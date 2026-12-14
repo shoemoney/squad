@@ -156,9 +156,9 @@ pub struct Parsed {
     pub protocol: bool,
     /// A successful terminal result event (Gemini and Qwen streams).
     pub terminal: bool,
-    /// Qwen's own `system/retry` event: the provider rejected the request (HTTP 429
-    /// quota or rate limit, or a 5xx) and the CLI is waiting to try again, up to ten
-    /// times with delays of a minute. Squad stops it at the first one.
+    /// Only an explicit HTTP 429 retry stops the Qwen child. Provider outages
+    /// remain inside the CLI wall-clock budget.
+    pub quota_retry: bool,
     pub retry: bool,
 }
 pub fn line(shape: EventShape, raw: &str) -> Option<Parsed> {
@@ -285,8 +285,11 @@ fn qwen_line(raw: &str) -> Parsed {
         Some("system") if v["subtype"] == "init" => {
             p.served_model = v["model"].as_str().map(str::to_owned)
         }
-        Some("system") if v["subtype"] == "retry" && v["data"]["reason"] == "retry" => {
-            p.retry = true
+        Some("system") if v["subtype"] == "retry" => {
+            p.retry = v["data"]["reason"] == "retry";
+            p.quota_retry = v["data"]["status"].as_u64() == Some(429)
+                || v["data"]["error"]["status"].as_u64() == Some(429)
+                || v["data"]["error"]["code"].as_u64() == Some(429)
         }
         Some("stream_event") if v["event"]["type"] == "content_block_delta" => {
             let delta = &v["event"]["delta"];
@@ -778,7 +781,7 @@ mod tests {
         ] {
             assert_eq!(
                 classify(CliKind::Qwen, Some(55), file),
-                CliOutcome::Quota,
+                CliOutcome::Timeout,
                 "{file}"
             );
         }
@@ -1146,6 +1149,23 @@ mod tests {
                 .unwrap()
                 .tool_call
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod qwen_retry_tests {
+    #[test]
+    fn qwen_unknown_and_server_retry_causes_continue_without_quota() {
+        for data in [
+            serde_json::json!({"reason":"retry","status":503}),
+            serde_json::json!({"reason":"model_fallback"}),
+            serde_json::json!({"reason":"unknown"}),
+        ] {
+            let raw =
+                serde_json::json!({"type":"system","subtype":"retry","data":data}).to_string();
+            let p = super::line(super::EventShape::QwenStreamJson, &raw).unwrap();
+            assert!(!p.protocol && !p.quota_retry);
         }
     }
 }

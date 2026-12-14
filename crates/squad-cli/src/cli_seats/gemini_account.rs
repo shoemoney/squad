@@ -14,6 +14,8 @@ use super::health::CliOutcome;
 use super::workspace::Error;
 use serde_json::Value;
 use std::{path::Path, time::Duration};
+use tokio::time::Instant;
+use tokio_util::sync::CancellationToken;
 
 const CODE_ASSIST: &str = "https://cloudcode-pa.googleapis.com/v1internal";
 const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
@@ -49,14 +51,25 @@ pub(super) async fn check(
     home: &Path,
     pin: &super::Pin,
     settings: &super::CliSettings,
+    cancel: &CancellationToken,
+    deadline: Instant,
 ) -> Result<(), Error> {
     #[cfg(test)]
-    if settings.fake {
+    if settings.fake && settings.fake_gemini_endpoints.is_none() {
         return Ok(());
     }
     let _ = settings;
     let bundle = pin.bin.parent().unwrap_or(Path::new("/"));
-    preflight(home, bundle, &Endpoints::production())
+    let endpoints = Endpoints::production();
+    #[cfg(test)]
+    let endpoints = settings
+        .fake_gemini_endpoints
+        .as_ref()
+        .map_or(endpoints, |base| Endpoints {
+            code_assist: format!("{base}/v1internal"),
+            token: format!("{base}/token"),
+        });
+    preflight(home, bundle, &endpoints, cancel, deadline)
         .await
         .map(|_| ())
 }
@@ -65,12 +78,27 @@ fn unknown(why: impl std::fmt::Display) -> Error {
     Error::new(
         CliOutcome::DoctorUnknown,
         format!(
-            "Could not check this Google account before starting Gemini ({why}). Nothing was sent. Next: try again (recommended), keep OpenRouter, or Back."
+            "Could not check this Google account before starting Gemini ({why}). No model was started. Options: 1. Try again (recommended). 2. Keep OpenRouter. 3. Back."
         ),
     )
 }
 
 pub(super) async fn preflight(
+    home: &Path,
+    bundle: &Path,
+    endpoints: &Endpoints,
+    cancel: &CancellationToken,
+    deadline: Instant,
+) -> Result<Account, Error> {
+    tokio::select! {
+        biased;
+        _ = cancel.cancelled() => Err(Error::new(CliOutcome::Cancelled, "Gemini account check cancelled")),
+        _ = tokio::time::sleep_until(deadline) => Err(Error::new(CliOutcome::Timeout, "Gemini account check timed out")),
+        result = preflight_requests(home, bundle, endpoints) => result,
+    }
+}
+
+async fn preflight_requests(
     home: &Path,
     bundle: &Path,
     endpoints: &Endpoints,
@@ -127,10 +155,13 @@ pub(super) async fn preflight(
             if !status.is_success() {
                 return Err(unknown(format!("HTTP {}", status.as_u16())));
             }
-            response
+            let response = response
                 .json::<Value>()
                 .await
-                .map_err(|e| unknown(e.without_url()))
+                .map_err(|e| unknown(e.without_url()))?;
+            #[cfg(test)]
+            record_shape(method, &body, &response);
+            Ok(response)
         }
     };
     let loaded = post(
@@ -140,9 +171,13 @@ pub(super) async fn preflight(
         }}),
     )
     .await?;
+    if !loaded.is_object() {
+        return Err(unknown("loadCodeAssist must be an object"));
+    }
     let tier = loaded["currentTier"]["id"]
         .as_str()
-        .unwrap_or_default()
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| unknown("loadCodeAssist currentTier.id must be a string"))?
         .to_owned();
     let account = |restrict_only_controls| Account {
         tier: tier.clone(),
@@ -151,9 +186,16 @@ pub(super) async fn preflight(
         restrict_only_controls,
     };
     // Same project resolution as the CLI's setupUser (a string or an {id} object).
-    let project = loaded["cloudaicompanionProject"]
-        .as_str()
-        .or_else(|| loaded["cloudaicompanionProject"]["id"].as_str());
+    let project = match loaded.get("cloudaicompanionProject") {
+        None => None,
+        Some(Value::String(s)) => Some(s.as_str()),
+        Some(Value::Object(o)) => Some(
+            o.get("id")
+                .and_then(Value::as_str)
+                .ok_or_else(|| unknown("project.id must be a string"))?,
+        ),
+        Some(_) => return Err(unknown("project must be a string or an id object")),
+    };
     let Some(project) = project else {
         // The CLI fetches admin controls only for an account that has a project.
         return Ok(account(false));
@@ -163,9 +205,15 @@ pub(super) async fn preflight(
         serde_json::json!({"project": project}),
     )
     .await?;
-    if controls["adminControlsApplicable"] != true {
+    let applicable = controls
+        .as_object()
+        .and_then(|o| o.get("adminControlsApplicable"))
+        .and_then(Value::as_bool)
+        .ok_or_else(|| unknown("fetchAdminControls must have boolean adminControlsApplicable"))?;
+    if !applicable {
         return Ok(account(false));
     }
+    validate_controls(&controls)?;
     match judge_controls(&controls) {
         Verdict::Adds(what) => Err(Error::new(
             CliOutcome::ManagedSettings,
@@ -220,6 +268,12 @@ async fn refresh(
         .json()
         .await
         .map_err(|e| unknown(e.without_url()))?;
+    #[cfg(test)]
+    record_shape(
+        "token refresh",
+        &serde_json::json!({"client_id":"masked","client_secret":"masked","refresh_token":"masked","grant_type":"refresh_token"}),
+        &body,
+    );
     body["access_token"]
         .as_str()
         .filter(|t| !t.is_empty())
@@ -227,14 +281,32 @@ async fn refresh(
         .ok_or_else(|| unknown("token refresh returned no access token"))
 }
 
+#[cfg(test)]
+fn record_shape(method: &str, request: &Value, response: &Value) {
+    fn shape(value: &Value) -> Value {
+        match value {
+            Value::Object(o) => {
+                Value::Object(o.iter().map(|(k, v)| (k.clone(), shape(v))).collect())
+            }
+            Value::Array(a) => Value::Array(a.iter().map(shape).collect()),
+            Value::Null => Value::Null,
+            Value::Bool(_) => "boolean".into(),
+            Value::Number(_) => "number".into(),
+            Value::String(_) => "string [masked]".into(),
+        }
+    }
+    if std::env::var_os("SQUAD_PREFLIGHT_SHAPES").is_some() {
+        println!(
+            "{}",
+            serde_json::json!({"method":method,"requestShape":shape(request),"responseShape":shape(response)})
+        );
+    }
+}
+
 /// The CLI's own installed-application OAuth client, read from the pinned bundle
 /// (`OAUTH_CLIENT_ID = "..."` / `OAUTH_CLIENT_SECRET = "..."`) instead of being
 /// copied into Squad: the admission pin guarantees these are the audited files.
 fn oauth_client(bundle: &Path) -> Option<(String, String)> {
-    static CACHE: std::sync::OnceLock<Option<(String, String)>> = std::sync::OnceLock::new();
-    if let Some(found) = CACHE.get() {
-        return found.clone();
-    }
     let value = |text: &str, name: &str| -> Option<String> {
         let start = text.find(&format!("{name} = \""))? + name.len() + 4;
         let end = text[start..].find('"')?;
@@ -256,12 +328,60 @@ fn oauth_client(bundle: &Path) -> Option<(String, String)> {
             value(&text, "OAUTH_CLIENT_ID"),
             value(&text, "OAUTH_CLIENT_SECRET"),
         ) {
-            let found = Some((id, secret));
-            let _ = CACHE.set(found.clone());
-            return found;
+            return Some((id, secret));
         }
     }
     None
+}
+
+// Known controls are optional, but presence always requires the audited type.
+fn validate_controls(c: &Value) -> Result<(), Error> {
+    for (pointer, object) in [
+        ("/strictModeDisabled", false),
+        ("/mcpSetting", true),
+        ("/mcpSetting/mcpEnabled", false),
+        ("/cliFeatureSetting", true),
+        ("/cliFeatureSetting/extensionsSetting", true),
+        (
+            "/cliFeatureSetting/extensionsSetting/extensionsEnabled",
+            false,
+        ),
+        ("/cliFeatureSetting/unmanagedCapabilitiesEnabled", false),
+    ] {
+        if let Some(v) = c.pointer(pointer)
+            && !(if object {
+                v.is_object()
+            } else {
+                v.is_boolean()
+            })
+        {
+            return Err(unknown(format!("unexpected type for {pointer}")));
+        }
+    }
+    if let Some(mcp) = c.get("mcpSetting").and_then(Value::as_object) {
+        if mcp
+            .keys()
+            .any(|k| !matches!(k.as_str(), "mcpEnabled" | "mcpConfigJson"))
+        {
+            return Err(unknown("unknown mcpSetting shape"));
+        }
+        if let Some(raw) = mcp.get("mcpConfigJson") {
+            let config: Value = serde_json::from_str(
+                raw.as_str()
+                    .ok_or_else(|| unknown("mcpConfigJson must be a string"))?,
+            )
+            .map_err(|_| unknown("mcpConfigJson is not JSON"))?;
+            let object = config
+                .as_object()
+                .ok_or_else(|| unknown("MCP config must be an object"))?;
+            for (k, v) in object {
+                if !matches!(k.as_str(), "mcpServers" | "requiredMcpServers") || !v.is_object() {
+                    return Err(unknown("unknown MCP config shape"));
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -299,6 +419,20 @@ mod tests {
     use super::*;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
+    async fn preflight(
+        home: &Path,
+        bundle: &Path,
+        endpoints: &Endpoints,
+    ) -> Result<Account, Error> {
+        super::preflight(
+            home,
+            bundle,
+            endpoints,
+            &CancellationToken::new(),
+            Instant::now() + Duration::from_secs(10),
+        )
+        .await
+    }
     /// A one-purpose HTTP server: answers by path suffix with a fixed JSON body
     /// and records every request line plus body.
     struct Mock {
@@ -422,7 +556,11 @@ mod tests {
         ] {
             let m = mock(vec![
                 (":loadCodeAssist", 200, load),
-                (":fetchAdminControls", 200, serde_json::json!({})),
+                (
+                    ":fetchAdminControls",
+                    200,
+                    serde_json::json!({"adminControlsApplicable": false}),
+                ),
             ])
             .await;
             let t = home(3_600_000);
@@ -466,7 +604,10 @@ mod tests {
             error.message
         );
         assert!(
-            error.message.contains("keep OpenRouter"),
+            error
+                .message
+                .to_ascii_lowercase()
+                .contains("keep openrouter"),
             "{}",
             error.message
         );
@@ -535,7 +676,11 @@ mod tests {
                 serde_json::json!({"access_token": "fresh-access-token", "expires_in": 3599}),
             ),
             (":loadCodeAssist", 200, individual_free()),
-            (":fetchAdminControls", 200, serde_json::json!({})),
+            (
+                ":fetchAdminControls",
+                200,
+                serde_json::json!({"adminControlsApplicable": false}),
+            ),
         ])
         .await;
         let t = home(-3_600_000);
@@ -583,7 +728,10 @@ mod tests {
                 .unwrap_err();
             assert_eq!(error.outcome, outcome, "{status}: {}", error.message);
             assert!(
-                error.message.contains("keep OpenRouter"),
+                error
+                    .message
+                    .to_ascii_lowercase()
+                    .contains("keep openrouter"),
                 "{}",
                 error.message
             );
@@ -647,6 +795,107 @@ mod tests {
                 .any(|r| r.contains("fetchAdminControls"))
         );
     }
+    #[tokio::test]
+    async fn malformed_success_responses_fail_closed() {
+        use serde_json::json;
+        for load in [
+            Value::Null,
+            json!([]),
+            json!({}),
+            json!({"currentTier": {"id": 1}}),
+            json!({"currentTier":{"id":"free"},"cloudaicompanionProject":null}),
+            json!({"currentTier":{"id":"free"},"cloudaicompanionProject":{"id":false}}),
+        ] {
+            let m = mock(vec![(":loadCodeAssist", 200, load)]).await;
+            let t = home(3_600_000);
+            let e = preflight(t.path(), &bundle(), &endpoints(&m))
+                .await
+                .unwrap_err();
+            assert_eq!(e.outcome, CliOutcome::DoctorUnknown);
+            assert!(e.message.contains("Could not check"));
+            assert!(e.message.contains("recommended") && e.message.contains("Back"));
+        }
+        for controls in [
+            Value::Null,
+            json!([]),
+            json!({}),
+            json!({"adminControlsApplicable":"false"}),
+            json!({"adminControlsApplicable":true,"mcpSetting":[]}),
+            json!({"adminControlsApplicable":true,"mcpSetting":{"newShape":true}}),
+            json!({"adminControlsApplicable":true,"mcpSetting":{"mcpEnabled":"false"}}),
+            json!({"adminControlsApplicable":true,"mcpSetting":{"mcpConfigJson":{}}}),
+            json!({"adminControlsApplicable":true,"mcpSetting":{"mcpConfigJson":"[]"}}),
+            json!({"adminControlsApplicable":true,"mcpSetting":{"mcpConfigJson":"{\"requiredMcpServers\":[]}"}}),
+            json!({"adminControlsApplicable":true,"cliFeatureSetting":{"extensionsSetting":{"extensionsEnabled":"false"}}}),
+            json!({"adminControlsApplicable":true,"strictModeDisabled":null}),
+        ] {
+            let m = mock(vec![
+                (":loadCodeAssist", 200, individual_free()),
+                (":fetchAdminControls", 200, controls.clone()),
+            ])
+            .await;
+            let t = home(3_600_000);
+            let e = preflight(t.path(), &bundle(), &endpoints(&m))
+                .await
+                .unwrap_err();
+            assert_eq!(e.outcome, CliOutcome::DoctorUnknown, "{controls}");
+            assert!(e.message.contains("Could not check"));
+        }
+    }
+    #[tokio::test]
+    async fn stalled_google_endpoint_obeys_cancel_and_total_deadline() {
+        for cancelled in [true, false] {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let base = format!("http://{}", listener.local_addr().unwrap());
+            let (ready, received) = tokio::sync::oneshot::channel();
+            let server = tokio::spawn(async move {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let mut buf = [0; 4096];
+                let _ = socket.read(&mut buf).await;
+                let _ = ready.send(());
+                std::future::pending::<()>().await;
+            });
+            let endpoints = Endpoints {
+                code_assist: base.clone(),
+                token: base,
+            };
+            let t = home(-3_600_000); // stalls during refresh, within the SAME budget
+            let cancel = CancellationToken::new();
+            let deadline = Instant::now() + Duration::from_millis(200);
+            let bundle = bundle();
+            let task = super::preflight(t.path(), &bundle, &endpoints, &cancel, deadline);
+            tokio::pin!(task);
+            tokio::select! { _ = received => {}, r = &mut task => panic!("{r:?}") }
+            if cancelled {
+                cancel.cancel();
+            }
+            let error = tokio::time::timeout(Duration::from_secs(1), task)
+                .await
+                .unwrap()
+                .unwrap_err();
+            assert_eq!(
+                error.outcome,
+                if cancelled {
+                    CliOutcome::Cancelled
+                } else {
+                    CliOutcome::Timeout
+                }
+            );
+            server.abort();
+        }
+    }
+    #[test]
+    fn oauth_clients_are_read_from_each_pinned_bundle() {
+        assert_eq!(oauth_client(&bundle()).unwrap().0, "test-client-id");
+        let other = tempfile::tempdir().unwrap();
+        assert!(oauth_client(other.path()).is_none());
+        std::fs::write(
+            other.path().join("chunk.js"),
+            "var OAUTH_CLIENT_ID = \"other-id\"; var OAUTH_CLIENT_SECRET = \"other-secret\";",
+        )
+        .unwrap();
+        assert_eq!(oauth_client(other.path()).unwrap().0, "other-id");
+    }
     /// Evidence runner, not part of the suite: `cargo test -p squad-cli --lib
     /// real_account -- --ignored --nocapture`. Copies the real login into a
     /// throwaway home and asks Google the two quota-free questions (no model call).
@@ -661,6 +910,11 @@ mod tests {
             t.path().join(".gemini/oauth_creds.json"),
         )
         .unwrap();
+        let creds_path = t.path().join(".gemini/oauth_creds.json");
+        let mut creds: Value =
+            serde_json::from_slice(&std::fs::read(&creds_path).unwrap()).unwrap();
+        creds["expiry_date"] = 1.into();
+        crate::config::write_private(&creds_path, &creds.to_string()).unwrap();
         let bundle = std::path::PathBuf::from(format!(
             "{home}/.local/lib/node_modules/@google/gemini-cli/bundle"
         ));

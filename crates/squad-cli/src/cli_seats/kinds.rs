@@ -78,9 +78,7 @@ impl CliKind {
             // token-plan proofs (smoke steps 1-5) have passed and the record is flipped.
             || (self == Self::Qwen
                 && cfg!(target_os = "linux")
-                // Unit tests exercise the admitted argv/env path against fake CLIs; the
-                // shipped record alone decides production.
-                && (cfg!(test) || super::admission::qwen().is_ok_and(|r| r["admitted"] == true)))
+                && super::admission::qwen().is_ok_and(|r| r["admitted"] == true))
     }
     pub fn admitted_versions(self) -> &'static [&'static str] {
         match self {
@@ -102,7 +100,7 @@ impl CliKind {
         if self == Self::Gemini {
             "Gemini seats are admitted only for the exact qualified Gemini CLI 0.73.0 package on Linux, with a stored Google plan login and no system policy directory. Next: keep OpenRouter (recommended), show docs/cli-seats.md, or Back"
         } else if self == Self::Qwen {
-            "Qwen seats are admitted only for the exact qualified Qwen Code 0.29.10 package on Linux, with your QwenCloud Token Plan key inherited through QWEN_TOKENPLAN_KEY (the key is never stored by Squad). Next: keep OpenRouter (recommended), show docs/cli-seats.md, or Back"
+            "This build does not admit Qwen yet: live qualification is pending. Adding a QWEN_TOKENPLAN_KEY does not enable it. Next: keep OpenRouter (recommended), show docs/cli-seats.md, or Back"
         } else if self == Self::Claude {
             "Claude seats are unavailable without the qualified Linux native pin, an inherited plan token, and a successful managed-settings preflight. Next: keep OpenRouter (recommended), show the guide, or Back"
         } else {
@@ -964,10 +962,10 @@ mod tests {
             }
             assert!(files.windows(2).all(|w| w[0] < w[1]));
             // Kimi is held for want of a proof; Gemini is admitted (Linux, exact pin);
-            // Qwen is admitted in unit tests only, and in production by its shipped record.
+            // Qwen stays held by its shipped record, including in unit tests.
             assert_eq!(
                 kind.admitted(),
-                matches!(kind, CliKind::Gemini | CliKind::Qwen) && cfg!(target_os = "linux")
+                matches!(kind, CliKind::Gemini) && cfg!(target_os = "linux")
             );
         }
     }
@@ -1088,7 +1086,7 @@ mod tests {
             assert_eq!(
                 kind.admitted(),
                 (kind == CliKind::Muse && cfg!(any(target_os = "linux", target_os = "macos")))
-                    || (matches!(kind, CliKind::Claude | CliKind::Gemini | CliKind::Qwen)
+                    || (matches!(kind, CliKind::Claude | CliKind::Gemini)
                         && cfg!(target_os = "linux"))
             );
         }
@@ -1387,5 +1385,20 @@ mod tests {
             assert!(!kind.admitted());
             assert!(kind.admitted_versions().is_empty());
         }
+    }
+}
+
+#[cfg(test)]
+mod qwen_refusal_tests {
+    #[test]
+    fn qwen_pending_live_qualification_cannot_be_enabled_by_adding_a_key() {
+        let text = super::CliKind::Qwen.missing_proof();
+        assert!(text.contains("This build does not admit Qwen yet"));
+        assert!(text.contains("live qualification is pending"));
+        assert!(text.contains("Adding a QWEN_TOKENPLAN_KEY does not enable it"));
+        assert!(
+            text.find("keep OpenRouter (recommended)").unwrap() < text.find("show docs").unwrap()
+        );
+        assert!(text.ends_with("or Back"));
     }
 }

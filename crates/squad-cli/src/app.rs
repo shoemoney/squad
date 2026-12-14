@@ -394,7 +394,7 @@ struct Reader {
 }
 
 pub struct App {
-    inconclusive_retries: std::collections::BTreeSet<String>,
+    inconclusive_retries: std::collections::BTreeMap<String, Kind>,
     seat_issue: Option<(Kind, crate::engine::SeatProblem)>,
     seat_selected: usize,
     seat_detail_scroll: u16,
@@ -1426,6 +1426,7 @@ impl App {
                 skipped,
             } => {
                 self.seat_proving = false;
+                self.inconclusive_retries.retain(|_, phase| *phase != kind);
                 self.seat_problems.retain(|(phase, _)| *phase != kind);
                 self.quote_notes = std::mem::take(&mut self.pending_notes);
                 if kind == Kind::Members {
@@ -3786,7 +3787,7 @@ impl App {
                         && p.seat.starts_with("member:"),
                 );
                 if p.outcome == crate::cli_seats::health::CliOutcome::DoctorUnknown
-                    && self.inconclusive_retries.contains(&p.seat)
+                    && self.inconclusive_retries.contains_key(&p.seat)
                 {
                     crate::cli_seats::recovery::repeated_options(&mut options);
                 }
@@ -3920,7 +3921,7 @@ impl App {
                     || option.starts_with("Run it again on the CLI")
                 {
                     if p.outcome == crate::cli_seats::health::CliOutcome::DoctorUnknown {
-                        self.inconclusive_retries.insert(p.seat.clone());
+                        self.inconclusive_retries.insert(p.seat.clone(), kind);
                     }
                     Some(Cmd::Seat(crate::engine::SeatCommand::Recheck { kind }))
                 } else if option.starts_with("Prove this version")
@@ -4065,7 +4066,7 @@ impl App {
             ));
             if !(p.proof && p.outcome == crate::cli_seats::health::CliOutcome::Cancelled) {
                 let detail = if p.outcome == crate::cli_seats::health::CliOutcome::DoctorUnknown
-                    && self.inconclusive_retries.contains(&p.seat)
+                    && self.inconclusive_retries.contains_key(&p.seat)
                 {
                     p.detail
                         .replace("Try again (recommended)", "Try again")
@@ -7869,6 +7870,24 @@ mod phase2_seat_choices {
             },
         ));
         assert_eq!(app.seat_options()[0], "Try again (recommended)");
+    }
+    #[test]
+    fn successful_quote_resets_inconclusive_retry_memory() {
+        let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.inconclusive_retries
+            .insert("member:claude".into(), Kind::Members);
+        app.inconclusive_retries
+            .insert("leader".into(), Kind::Combine);
+        // Selecting Recheck removes the issue before the successful quote arrives.
+        assert!(app.seat_problems.is_empty());
+        app.engine(Ev::Quote {
+            kind: Kind::Members,
+            quote: crate::money::Quote::default(),
+            skipped: vec![],
+        });
+        assert!(!app.inconclusive_retries.contains_key("member:claude"));
+        assert!(app.inconclusive_retries.contains_key("leader"));
     }
     #[test]
     fn binary_path_tab_completion_keeps_confirmation_and_escape_explicit() {

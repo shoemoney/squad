@@ -522,7 +522,7 @@ pub async fn run_with_proof(
         let cfg=config::load(options,env).map_err(|e|e.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))?;
         if cfg.cli.off { return Err("CLI seats are off; no proof, spawn or configuration write is allowed".to_owned()); }
         let kind=crate::cli_seats::CliKind::parse(name).ok_or_else(||format!("Unknown CLI kind: {name}"))?;
-        if kind!=crate::cli_seats::CliKind::Muse { return Err(if kind == crate::cli_seats::CliKind::Claude { "No complete prover for Claude; use OpenRouter (recommended), show docs/cli-seats.md, or Back.".to_owned() } else { "No complete proof suite for this kind. Next: keep OpenRouter (recommended), configure Muse, or Back.".to_owned() }); }
+        if kind!=crate::cli_seats::CliKind::Muse { return Err(if kind == crate::cli_seats::CliKind::Claude { "No complete prover for Claude. Options: 1. Keep OpenRouter (recommended): run squad normally. 2. Read docs/cli-seats.md for qualification requirements. 3. Exit doctor: this command has finished.".to_owned() } else { "No complete proof suite for this kind. Next: keep OpenRouter (recommended), configure Muse, or Back.".to_owned() }); }
         let pin=cfg.cli.pins.get(&kind).ok_or_else(||"Confirm the CLI path first".to_owned())?;
         let path=cfg.seats_file.as_ref().ok_or_else(||"No seats.env path".to_owned())?;
         use std::io::{IsTerminal,Write};
@@ -560,6 +560,27 @@ pub async fn run_with_proof(
 #[cfg(test)]
 mod seat_tests {
     use super::*;
+    #[tokio::test]
+    async fn claude_proof_refusal_has_labelled_executable_choices() {
+        let t = tempfile::tempdir().unwrap();
+        let env = BTreeMap::from([
+            ("HOME".into(), t.path().display().to_string()),
+            ("OPENROUTER_API_KEY".into(), "synthetic".into()),
+        ]);
+        let options = LoadOptions {
+            working_dir: t.path().into(),
+            env_file: None,
+        };
+        let (text, code) = run_with_proof(&options, &env, false, true, Some("claude")).await;
+        assert_eq!(code, 1);
+        assert!(
+            text.contains("1. Keep OpenRouter (recommended): run squad normally."),
+            "{text}"
+        );
+        assert!(text.contains("2. Read docs/cli-seats.md"));
+        assert!(text.contains("3. Exit doctor: this command has finished."));
+        assert!(!text.contains("or Back"));
+    }
     #[test]
     fn claude_doctor_routes_causes_and_ready_low_cap() {
         use crate::cli_seats::{

@@ -125,11 +125,6 @@ pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
         // Never quota: a budget abort says nothing about the plan.
         return if s.contains("tool-call budget") && s.contains("(--max-tool-calls)") {
             CliOutcome::Safety
-        } else if s.contains("[api error: 429") {
-            // A Token Plan 429 (insufficient_quota or a rate limit) makes Qwen retry
-            // with minute-long delays until its wall-clock budget aborts the run
-            // (exit 55): the abort wording is real, the cause is the plan.
-            CliOutcome::Quota
         } else if s.contains("wall-clock budget") && s.contains("(--max-wall-time)") {
             CliOutcome::Timeout
         } else {
@@ -153,7 +148,9 @@ pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
     {
         return CliOutcome::Quota;
     }
-    if s.contains("quota") || s.contains("rate limit") || s.contains("usage limit") {
+    if kind != CliKind::Qwen
+        && (s.contains("quota") || s.contains("rate limit") || s.contains("usage limit"))
+    {
         CliOutcome::Quota
     } else if s.contains("not logged in")
         || s.contains("logged out")
@@ -431,7 +428,7 @@ where
                     classify_auth(kind, &String::from_utf8_lossy(&status.stdout))
                 };
                 if kind == CliKind::Gemini && h.auth == Auth::Plan {
-                    super::gemini_account::check(&ws.home, pin, settings).await?;
+                    super::gemini_account::check(&ws.home, pin, settings, cancel, deadline).await?;
                 }
             } else if h.flags_ok && kind == CliKind::Qwen {
                 // Qwen has no login-status command. Its one admitted route is the
@@ -459,11 +456,7 @@ where
         h.detail = "The CLI login uses API-key billing rather than your plan subscription. Squad refuses per-token CLI billing; sign in with your plan or choose OpenRouter.".into();
     }
     if let Err(e) = result {
-        h.outcome = Some(if e.outcome == CliOutcome::Timeout {
-            CliOutcome::AuthUnknown
-        } else {
-            e.outcome
-        });
+        h.outcome = Some(e.outcome);
         h.detail = e.message;
     }
     h
@@ -944,7 +937,7 @@ mod synthetic_tests {
             &CancellationToken::new(),
         )
         .await;
-        assert_eq!(h.outcome, Some(CliOutcome::AuthUnknown));
+        assert_eq!(h.outcome, Some(CliOutcome::Timeout));
         assert!(start.elapsed() < Duration::from_secs(11));
         assert_eq!(fs::read_dir(t.path().join("squad-cli")).unwrap().count(), 0);
     }

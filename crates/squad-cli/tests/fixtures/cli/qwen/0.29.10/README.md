@@ -1,9 +1,9 @@
 # Qwen Code 0.29.10 fixtures
 
-Qwen has **no stored plan login on this machine** and cannot be given one without an interactive browser
-sign-in, so nothing here came from a plan model. Captured 2026-12-14 with the installed `qwen`, a throwaway
+Qwen remains **unadmitted**: its inherited Token Plan key route needs live qualification. Adding a key does
+not enable this build, and nothing here came from a plan model. Captured 2026-12-14 with the installed `qwen`, a throwaway
 private home and a **local mock OpenAI-compatible provider** (`--auth-type openai`, dummy key; scripts and
-logs in `/data/cache/cli-seats/evidence-p5/qwen/captures/`). Those flags are never used by Squad.
+logs in `/data/cache/cli-seats/evidence-p5/qwen/captures/`). Production constructs its fixed Token Plan argv and private key/endpoint environment; it never accepts arbitrary capture flags.
 
 | File | What it is |
 | --- | --- |
@@ -20,3 +20,8 @@ A model that asked for `read_file` on a canary file under `--max-tool-calls 0` n
 Event types here are the survey: `system`/`init` (it lists 25 tools; Qwen has no empty-tool mode, so safety
 rests on `--max-tool-calls 0` and plan mode), `stream_event` (`message_start`, `content_block_start`,
 `content_block_delta`, `content_block_stop`, `message_stop`), `assistant`, `result`.
+
+The retry capture is a real status-free `system/retry` envelope. Its associated stderr diagnostic carries
+HTTP 429; only that pair stops as Quota. A 5xx/unknown retry continues. Exit 55 is classified independently
+as Safety (tool cap), Timeout (wall time), otherwise Protocol, never Quota. The fake CLI emits the same
+retry envelope with separate 429 and 503 retry diagnostics. OS disk-quota failures use the local-failure path.

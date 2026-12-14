@@ -7,7 +7,7 @@ pub fn detail(outcome: &CliOutcome, linux: bool) -> &'static str {
     }
     match outcome {
         CliOutcome::Missing => {
-            "Claude binary is missing. Install Claude Code, then confirm its binary path (recommended), keep OpenRouter, or Back."
+            "Claude binary is missing. Keep OpenRouter (recommended), install Claude Code then confirm its binary path, or Back."
         }
         CliOutcome::Unconfirmed | CliOutcome::Unproven => {
             "The installed version differs from the qualified native 2.1.346 build; Claude may have auto-updated. Keep OpenRouter (recommended), confirm another binary path, or Back."
@@ -175,5 +175,16 @@ mod tests {
             assert!(GUIDE.contains(step));
         }
         assert!(CliOutcome::Safety.label().contains("isolation"));
+    }
+}
+
+#[cfg(test)]
+mod missing_tests {
+    #[test]
+    fn missing_binary_recommendation_agrees_with_options() {
+        let o = crate::cli_seats::health::CliOutcome::Missing;
+        assert!(super::detail(&o, true).contains("Keep OpenRouter (recommended)"));
+        assert!(super::options(&o, true, false)[0].contains("OpenRouter"));
+        assert_eq!(super::options(&o, true, false).last().unwrap(), "Back");
     }
 }

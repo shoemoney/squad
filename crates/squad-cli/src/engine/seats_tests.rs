@@ -1207,14 +1207,13 @@ async fn hidden_gemini_binary_shows_the_missing_cli_options_and_never_spawns() {
             Ev::SeatIssue { problems, .. } => {
                 let p = &problems[0];
                 assert_eq!(p.kind, CliKind::Gemini);
-                // A pinned binary that is no longer there is "not confirmed" at quote time.
-                assert_eq!(p.outcome, CliOutcome::Unconfirmed);
+                // A hidden pinned binary must use the Missing recovery state.
+                assert_eq!(p.outcome, CliOutcome::Missing);
+                assert!(p.detail.contains("hidden/gemini"));
                 let options = p.stage_options(Kind::Members, true);
                 // A way forward (OpenRouter, priced next), a way to fix it, and a way out.
-                assert!(
-                    options[0].contains("hidden/gemini") && options[0].contains("(recommended)")
-                );
-                assert!(options.iter().any(|o| o == "Enter another path"));
+                assert!(options[0].contains("OpenRouter") && options[0].contains("(recommended)"));
+                assert!(options.iter().any(|o| o == "Enter the path to the binary"));
                 assert!(
                     options
                         .iter()
@@ -4048,7 +4047,7 @@ fn claude_doctor_recovery_preserves_inconclusive_reason_and_retry() {
         "spawn failure",
         "unparseable",
     ] {
-        let detail = format!("Could not check this account for admin-managed settings ({reason})");
+        let detail = crate::cli_seats::run::doctor_error(reason).message;
         let problem = shared.seat_problem(
             "leader",
             "vendor/own",

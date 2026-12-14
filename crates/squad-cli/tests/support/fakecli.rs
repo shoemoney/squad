@@ -161,6 +161,22 @@ if GEMINI:
     if MODE != 'gemini-no-result':
         print(json.dumps({'type':'result','timestamp':ts,'status':'success','stats':{'total_tokens':30,'input_tokens':10,'output_tokens':20,'cached':4,'tool_calls':0}}),flush=True)
 elif QWEN:
+    if MODE in ['qwen-exit55-429','qwen-exit55-429-wall']:
+        print('[API Error: 429 insufficient_quota]',file=sys.stderr)
+        if MODE.endswith('-wall'): print('Run aborted: wall-clock budget of 90s exceeded (--max-wall-time).',file=sys.stderr)
+        sys.exit(55)
+    if MODE in ['qwen-retry-429','qwen-retry-429-reversed','qwen-retry-503','qwen-quota','qwen-ratelimit']:
+        status = 503 if MODE.endswith('503') else 429
+        open(ROOT+'/qwen-retry-pid','w').write(str(os.getpid()))
+        diagnostic = 'Retrying in 60s (attempt 1/10): [API Error: '+str(status)+' '+('insufficient_quota' if status == 429 else 'server error')+']'
+        event = json.dumps({'type':'system','subtype':'retry','data':{'reason':'retry','attempt':1,'maxRetries':10,'delayMs':60000,'discardedToolCalls':0,'preserveText':False}})
+        if MODE.endswith('reversed'):
+            print(event,flush=True); time.sleep(.05); print(diagnostic,file=sys.stderr,flush=True)
+        else:
+            print(diagnostic,file=sys.stderr,flush=True); print(event,flush=True)
+        if status == 429:
+            time.sleep(60)
+            open(ROOT+'/retry-survived','w').write('bad')
     if MODE == 'qwen-exit55-tool': print('Run aborted: tool-call budget of 0 exceeded (--max-tool-calls); observed 1.',file=sys.stderr); sys.exit(55)
     if MODE == 'qwen-exit55-wall': print('Run aborted: wall-clock budget of 90s exceeded (--max-wall-time).',file=sys.stderr); sys.exit(55)
     if MODE == 'qwen-exit55-other': print('quota exceeded; usage limit reached',file=sys.stderr); sys.exit(55)

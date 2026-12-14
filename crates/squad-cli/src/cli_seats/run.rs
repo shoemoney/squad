@@ -47,6 +47,47 @@ async fn drain<R: tokio::io::AsyncRead + Unpin>(
         data.extend_from_slice(&block[..n]);
     }
 }
+// Qwen 0.29.10 puts the HTTP status in retry-progress stderr, alongside a
+// status-free system/retry envelope on stdout. Join the two observations in
+// either arrival order; a 5xx or an unknown cause is never quota.
+async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
+    mut reader: R,
+    data: &mut Vec<u8>,
+    stream: Option<&WriterStream>,
+) -> std::io::Result<()> {
+    let mut block = [0; 8192];
+    loop {
+        let n = reader.read(&mut block).await?;
+        if n == 0 {
+            return Ok(());
+        }
+        if data.len() + n > 64 * 1024 {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "CLI stderr cap exceeded",
+            ));
+        }
+        data.extend_from_slice(&block[..n]);
+        if let Some(stream) =
+            stream.filter(|s| s.shape == super::events::EventShape::QwenStreamJson)
+        {
+            let diagnostic = String::from_utf8_lossy(data).to_ascii_lowercase();
+            if diagnostic.lines().any(|line| {
+                line.contains("retrying in ")
+                    && ["[api error: 429 ", "[api error: 429]", "[api error: 429:"]
+                        .iter()
+                        .any(|prefix| line.contains(prefix))
+            }) && stream
+                .qwen_retry
+                .fetch_or(2, std::sync::atomic::Ordering::SeqCst)
+                & 1
+                != 0
+            {
+                return Err(std::io::Error::other(QwenQuotaRetry));
+            }
+        }
+    }
+}
 struct ProbeWait(CancellationToken);
 impl Drop for ProbeWait {
     fn drop(&mut self) {
@@ -146,6 +187,7 @@ struct WriterStream {
     oauth: crate::config::ApiKey,
     login: Vec<crate::config::ApiKey>,
     dispatched: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    qwen_retry: std::sync::atomic::AtomicU8,
 }
 /// Complete-proof cancellation challenge: wait for actual answer output, cancel
 /// the supervisor and require its group-reap/cleanup path to settle promptly.
@@ -182,6 +224,7 @@ pub(super) async fn cancel_proof(
         oauth: ws.oauth_redactor(),
         login: ws.login_redactors(),
         dispatched: None,
+        qwen_retry: Default::default(),
     };
     let work = supervise(
         pin,
@@ -371,6 +414,14 @@ impl UserEcho {
         }
     }
 }
+#[derive(Debug)]
+struct QwenQuotaRetry;
+impl std::fmt::Display for QwenQuotaRetry {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Qwen HTTP 429 retry")
+    }
+}
+impl std::error::Error for QwenQuotaRetry {}
 fn emit_event(
     stream: &WriterStream,
     bytes: &[u8],
@@ -390,11 +441,15 @@ fn emit_event(
                 "tool event",
             ));
         }
-        if p.retry {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::QuotaExceeded,
-                "provider retry",
-            ));
+        if p.quota_retry
+            || (p.retry
+                && stream
+                    .qwen_retry
+                    .fetch_or(1, std::sync::atomic::Ordering::SeqCst)
+                    & 2
+                    != 0)
+        {
+            return Err(std::io::Error::other(QwenQuotaRetry));
         }
         let _ = stream.tx.send(redactor.push(&p.text, &p.thinking));
     }
@@ -513,6 +568,7 @@ pub(crate) async fn call_tracked(
             _ = stop.cancelled() => return Err(workspace::Error::new(CliOutcome::Cancelled,"Cancelled while waiting for the CLI")),
             p = semaphore.acquire_owned() => p,
         };
+        let deadline = tokio::time::Instant::now() + call.budget.min(settings.timeout).min(Duration::from_millis(crate::openrouter::entry_generation_timeout_ms(max_tokens)));
         let integrity = detect::Integrity::check(call.kind, &call.pin)
             .await
             .ok_or_else(|| {
@@ -539,7 +595,7 @@ pub(crate) async fn call_tracked(
             if call.kind == super::CliKind::Gemini {
                 // Admin-delivered controls that can inject MCP servers are refused here,
                 // before the CLI (and so any model call) starts.
-                super::gemini_account::check(&ws.home, &call.pin, &settings).await?;
+                super::gemini_account::check(&ws.home, &call.pin, &settings, &stop, deadline).await?;
             }
             let args = writer_args(&call, &ws, &settings)?;
             ws.write_prompt(&input)?;
@@ -575,10 +631,9 @@ pub(crate) async fn call_tracked(
                 oauth: ws.oauth_redactor(),
                 login: ws.login_redactors(),
                 dispatched,
+                qwen_retry: Default::default(),
             };
-            let budget = call.budget.min(settings.timeout).min(Duration::from_millis(
-                crate::openrouter::entry_generation_timeout_ms(max_tokens),
-            ));
+            let budget = deadline.saturating_duration_since(tokio::time::Instant::now());
             let output = supervise(
                 &call.pin,
                 &refs,
@@ -810,7 +865,7 @@ fn doctor_lines(output: &Output) -> Vec<String> {
 fn claude_doctor_none(output: &Output) -> bool {
     output.status.success() && doctor_lines(output) == [CLAUDE_DOCTOR_NONE]
 }
-fn doctor_error(reason: &str) -> workspace::Error {
+pub(crate) fn doctor_error(reason: &str) -> workspace::Error {
     workspace::Error::new(
         CliOutcome::DoctorUnknown,
         format!(
@@ -1113,7 +1168,7 @@ async fn supervise(
             let streams = async {
                 tokio::try_join!(
                     drain_output(stdout, &mut out, stream, policy.inventory),
-                    drain(stderr, &mut err, 64 * 1024),
+                    drain_stderr(stderr, &mut err, stream),
                     async {
                         if let Some(mut stdin) = stdin {
                             stdin
@@ -1155,7 +1210,7 @@ async fn supervise(
             Ok(Ok(output)) => Ok(output),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::TimedOut => Err(workspace::Error::new(CliOutcome::Timeout, "CLI stdout was silent for too long")),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(workspace::Error::new(CliOutcome::Safety, "CLI advertised execution capabilities or emitted a tool event; answer discarded")),
-            Ok(Err(e)) if e.kind() == std::io::ErrorKind::QuotaExceeded => Err(workspace::Error::new(CliOutcome::Quota, "Qwen Code's provider rejected the request and the CLI began retrying (on a Token Plan that is quota exhausted, a rate limit, or a provider outage). Squad stopped it and retried nothing. Next: wait for the plan to reset or the limit to pass, use OpenRouter (recommended), or Back")),
+            Ok(Err(e)) if e.get_ref().is_some_and(|e| e.is::<QwenQuotaRetry>()) => Err(workspace::Error::new(CliOutcome::Quota, "Qwen Code's provider rejected the request and the CLI began retrying (HTTP 429: quota exhausted or rate limited). Squad stopped it and retried nothing. Next: wait for the plan to reset or the limit to pass, use OpenRouter (recommended), or Back")),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidData => Err(workspace::Error::new(CliOutcome::Protocol, format!("CLI output was malformed, unsupported or exceeded its cap: {e}"))),
             Ok(Err(e)) => Err(workspace::Error::new(CliOutcome::LocalFailure, format!("Could not read or wait for CLI process: {e}"))),
             Err(_) => Err(workspace::Error::new(CliOutcome::Timeout, "CLI probe timed out")),
@@ -1211,12 +1266,13 @@ async fn cleanup_group(
     integrity: &detect::Integrity,
     mut signal: impl FnMut(u32, rustix::process::Signal) -> Result<(), workspace::Error>,
 ) -> Result<(), workspace::Error> {
-    let mut cleanup = signal(group.pid, rustix::process::Signal::TERM);
+    let mut cleanup =
+        settle_signal(signal(group.pid, rustix::process::Signal::TERM), group.pid).await;
     // Every stage runs even if signalling failed. The armed drop guard remains a final backstop.
     let _ = tokio::time::timeout(Duration::from_secs(2), leader_exited(group.pid)).await;
     // Give remaining helpers a bounded TERM grace even when the leader exited.
     tokio::time::sleep(Duration::from_millis(100)).await;
-    let kill = signal(group.pid, rustix::process::Signal::KILL);
+    let kill = settle_signal(signal(group.pid, rustix::process::Signal::KILL), group.pid).await;
     let killed = kill.is_ok();
     cleanup = workspace::combine_finish(cleanup, kill);
     let reap = match tokio::time::timeout(Duration::from_secs(2), group.child.wait()).await {
@@ -1279,18 +1335,32 @@ fn signal_group(pid: u32, signal: rustix::process::Signal) -> Result<(), workspa
     // evidence, allowing that evidence a bounded moment to appear. A live process
     // owned by us never gives EPERM, so a leader that never exits stays an error.
     let exited = result == Err(rustix::io::Errno::PERM)
-        && leader_exits_within(
-            pid.as_raw_nonzero().get() as u32,
-            EPERM_EXIT_EVIDENCE_WINDOW,
-        );
+        && leader_has_exited(pid.as_raw_nonzero().get() as u32).unwrap_or(false);
     signal_result(result, exited)
+}
+
+async fn settle_signal(
+    result: Result<(), workspace::Error>,
+    pid: u32,
+) -> Result<(), workspace::Error> {
+    if result.as_ref().is_err_and(|e| {
+        e.message
+            == format!(
+                "Could not signal CLI process group: {}",
+                rustix::io::Errno::PERM
+            )
+    }) && leader_exits_within(pid, EPERM_EXIT_EVIDENCE_WINDOW).await
+    {
+        return Ok(());
+    }
+    result
 }
 
 const EPERM_EXIT_EVIDENCE_WINDOW: Duration = Duration::from_millis(1500);
 
 /// Poll for exit evidence without consuming it. Only the EPERM path calls this,
-/// so the short blocking sleeps never run on a normal cancellation.
-fn leader_exits_within(pid: u32, window: Duration) -> bool {
+/// using async sleeps so other calls and cancellation can keep progressing.
+async fn leader_exits_within(pid: u32, window: Duration) -> bool {
     let deadline = std::time::Instant::now() + window;
     loop {
         if leader_has_exited(pid).unwrap_or(false) {
@@ -1299,7 +1369,7 @@ fn leader_exits_within(pid: u32, window: Duration) -> bool {
         if std::time::Instant::now() >= deadline {
             return false;
         }
-        std::thread::sleep(Duration::from_millis(2));
+        tokio::time::sleep(Duration::from_millis(2)).await;
     }
 }
 
@@ -1331,7 +1401,7 @@ mod tests {
             .unwrap();
         let pid = quick.id().unwrap();
         assert!(!leader_has_exited(pid).unwrap());
-        assert!(leader_exits_within(pid, Duration::from_secs(5)));
+        assert!(leader_exits_within(pid, Duration::from_secs(5)).await);
         quick.wait().await.unwrap();
         let mut live = tokio::process::Command::new("/bin/sh")
             .args(["-c", "exec sleep 30"])
@@ -1339,7 +1409,7 @@ mod tests {
             .unwrap();
         let live_pid = live.id().unwrap();
         let started = std::time::Instant::now();
-        assert!(!leader_exits_within(live_pid, Duration::from_millis(120)));
+        assert!(!leader_exits_within(live_pid, Duration::from_millis(120)).await);
         assert!(started.elapsed() >= Duration::from_millis(120));
         live.kill().await.unwrap();
     }
@@ -3192,6 +3262,8 @@ pub(crate) mod writer_tests {
             ("qwen-exit55-tool", CliOutcome::Safety),
             ("qwen-exit55-wall", CliOutcome::Timeout),
             ("qwen-exit55-other", CliOutcome::Protocol),
+            ("qwen-exit55-429", CliOutcome::Protocol),
+            ("qwen-exit55-429-wall", CliOutcome::Timeout),
             ("qwen-tool", CliOutcome::Safety),
         ] {
             let t = workspace::test_dir();
@@ -3208,6 +3280,175 @@ pub(crate) mod writer_tests {
             "A synthetic PRD with Unicode: café."
         );
     }
+    #[tokio::test]
+    async fn qwen_retry_429_stops_and_kills_but_503_keeps_running() {
+        for (mode, quota) in [
+            ("qwen-retry-429", true),
+            ("qwen-retry-429-reversed", true),
+            ("qwen-retry-503", false),
+        ] {
+            let t = workspace::test_dir();
+            let (call, settings, env) = qwen_fixture(t.path(), mode);
+            let result =
+                tokio::time::timeout(Duration::from_secs(5), invoke(&call, &settings, &env, None))
+                    .await
+                    .expect("429 retry must stop promptly");
+            if quota {
+                assert_eq!(result.unwrap_err().cli, Some(CliOutcome::Quota));
+            } else {
+                assert!(result.is_ok(), "{result:?}");
+            }
+            assert_eq!(spawns(t.path()), 1);
+            assert!(!t.path().join("fixture/retry-survived").exists());
+            let pid: i32 = std::fs::read_to_string(t.path().join("fixture/qwen-retry-pid"))
+                .unwrap()
+                .parse()
+                .unwrap();
+            assert_eq!(
+                rustix::process::test_kill_process(rustix::process::Pid::from_raw(pid).unwrap()),
+                Err(rustix::io::Errno::SRCH),
+                "retry child must be killed and reaped"
+            );
+        }
+        assert_ne!(
+            super::super::health::classify(CliKind::Qwen, Some(1), "429 insufficient_quota"),
+            CliOutcome::Quota
+        );
+        let disk = std::io::Error::from(std::io::ErrorKind::QuotaExceeded);
+        assert!(!disk.get_ref().is_some_and(|e| e.is::<QwenQuotaRetry>()));
+    }
+
+    #[tokio::test]
+    async fn gemini_call_and_health_preflight_cancel_release_home_guard_and_permit() {
+        use tokio::io::AsyncReadExt;
+        for health in [false, true] {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let base = format!("http://{}", listener.local_addr().unwrap());
+            let (ready, received) = tokio::sync::oneshot::channel();
+            let server = tokio::spawn(async move {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let mut buf = [0; 4096];
+                let _ = socket.read(&mut buf).await;
+                let _ = ready.send(());
+                std::future::pending::<()>().await;
+            });
+            let t = workspace::test_dir();
+            let (call, mut settings, env) = gemini_fixture(t.path(), "gemini-ok");
+            settings.fake_gemini_endpoints = Some(base);
+            let login = std::path::Path::new(&env["HOME"]).join(".gemini/oauth_creds.json");
+            crate::config::write_private(&login, r#"{"access_token":"synthetic-access","refresh_token":"synthetic-refresh","expiry_date":9999999999999}"#).unwrap();
+            let limiter = std::sync::Arc::new(super::super::calls::Limiter::new(1));
+            let key = crate::config::ApiKey::new("synthetic-key".into());
+            let stop = CancellationToken::new();
+            let mut run = Box::pin(async {
+                if health {
+                    let h = super::super::health::check_with(
+                        CliKind::Gemini,
+                        &call.pin,
+                        &env,
+                        &settings,
+                        &stop,
+                    )
+                    .await;
+                    assert_eq!(h.outcome, Some(CliOutcome::Cancelled));
+                } else {
+                    let _ = super::call(
+                        &call,
+                        None,
+                        "system",
+                        "user",
+                        64,
+                        &settings,
+                        &env,
+                        limiter.clone(),
+                        &key,
+                        |_| {},
+                    )
+                    .await;
+                }
+            });
+            tokio::select! { _ = received => {}, _ = &mut run => panic!("preflight call site did not contact the endpoint") }
+            if health {
+                stop.cancel();
+                tokio::time::timeout(Duration::from_secs(2), run)
+                    .await
+                    .unwrap();
+            } else {
+                drop(run);
+            }
+            tokio::time::timeout(Duration::from_secs(2), async {
+                loop {
+                    let clean = std::fs::read_dir(t.path().join("runtime/squad-cli"))
+                        .is_ok_and(|mut d| d.next().is_none());
+                    if clean && limiter.available_permits() == 1 {
+                        break;
+                    }
+                    tokio::time::sleep(Duration::from_millis(10)).await;
+                }
+            })
+            .await
+            .expect("preflight cancellation must clean home and release permit");
+            settings.fake_gemini_endpoints = None;
+            assert!(
+                invoke(&call, &settings, &env, None).await.is_ok(),
+                "credential guard must have been released"
+            );
+            server.abort();
+        }
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn native_exact_qwen_package_with_key_is_still_unadmitted() {
+        let real_home = std::env::var("HOME").unwrap();
+        let t = workspace::test_dir();
+        let (mut call, mut settings, mut env) = qwen_fixture(t.path(), "qwen-ok");
+        env.insert("PATH".into(), "/usr/bin:/bin".into());
+        settings.fake = false;
+        call.pin = detect::confirm(
+            CliKind::Qwen,
+            &std::path::PathBuf::from(format!("{real_home}/.local/bin/qwen")),
+            t.path(),
+            &settings,
+            &env,
+        )
+        .await
+        .unwrap();
+        call.bin = call.pin.bin.clone();
+        let record = super::super::admission::qwen().unwrap();
+        assert_eq!(call.pin.version, record["version"]);
+        assert_eq!(call.pin.sha256, record["binary_sha256"]);
+        assert_eq!(
+            call.pin.runtime_sha256.as_deref(),
+            record["runtime_sha256"].as_str()
+        );
+        assert_eq!(
+            invoke(&call, &settings, &env, None).await.unwrap_err().cli,
+            Some(CliOutcome::NotAdmitted)
+        );
+        let health = super::super::health::check(CliKind::Qwen, &call.pin, &env, &settings).await;
+        assert_eq!(health.outcome, Some(CliOutcome::NotAdmitted));
+        assert!(health.detail.contains("not admitted"));
+        assert_eq!(spawns(t.path()), 0);
+    }
+
+    #[tokio::test]
+    async fn production_qwen_refuses_even_a_qualified_package_and_key() {
+        assert_eq!(super::super::admission::qwen().unwrap()["admitted"], false);
+        assert!(!CliKind::Qwen.admitted());
+        let t = workspace::test_dir();
+        let (call, mut settings, env) = qwen_fixture(t.path(), "qwen-ok");
+        settings.fake = false;
+        assert_eq!(
+            invoke(&call, &settings, &env, None).await.unwrap_err().cli,
+            Some(CliOutcome::NotAdmitted)
+        );
+        let health = super::super::health::check(CliKind::Qwen, &call.pin, &env, &settings).await;
+        assert_eq!(health.outcome, Some(CliOutcome::NotAdmitted));
+        assert!(health.detail.contains("not admitted"));
+        assert_eq!(spawns(t.path()), 0);
+    }
+
     #[tokio::test]
     async fn qwen_token_plan_errors_classify_as_quota_or_logged_out_and_never_retry() {
         // Wording from the QwenCloud Token Plan FAQ and from Qwen Code's own rendering

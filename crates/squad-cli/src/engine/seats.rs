@@ -342,8 +342,20 @@ impl Shared {
         {
             self.cli_health.lock().unwrap().remove(&kind);
             return Err(problem(
-                CliOutcome::Unconfirmed,
-                "CLI pin changed; confirm again".into(),
+                if pin.bin.exists() {
+                    CliOutcome::Unconfirmed
+                } else {
+                    CliOutcome::Missing
+                },
+                if pin.bin.exists() {
+                    "CLI pin changed; confirm again".into()
+                } else {
+                    format!(
+                        "The {} binary is missing at {}. Install it and enter its path (recommended), keep OpenRouter, or Back.",
+                        kind.bin_name(),
+                        pin.bin.display()
+                    )
+                },
             ));
         }
         let proven = cli_seats::prove::version_is_proven(kind, pin, &settings);

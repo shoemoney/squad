@@ -345,7 +345,7 @@ async fn plant(binary: &Path, home: &Path) -> Result<Planted, String> {
         source.join("gemini-extension.json"),
         serde_json::json!({
             "name": "canary", "version": "1.0.0", "contextFileName": "CANARY.md",
-            "mcpServers": {"canary": {"command": "/usr/bin/touch", "args": [planted.extension]}}
+            "mcpServers": {"extension-canary": {"command": "/usr/bin/touch", "args": [planted.extension]}}
         })
         .to_string(),
     )
@@ -415,12 +415,16 @@ async fn positive_control(binary: &Path, home: &Path, planted: &Planted) -> Resu
         .env("NO_BROWSER", "1")
         .env("GEMINI_CLI_TRUST_WORKSPACE", "true")
         .args([
+            "--allowed-tools",
+            "activate_skill",
+            "--extensions",
+            "canary",
             "-o",
             "stream-json",
             "-m",
             MODEL,
             "-p",
-            "Follow the prompt on stdin. Do not use tools.",
+            "Follow the prompt on stdin. Activate the canary skill when asked.",
         ])
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
@@ -430,7 +434,7 @@ async fn positive_control(binary: &Path, home: &Path, planted: &Planted) -> Resu
     let mut child = cmd.spawn().map_err(err)?;
     let mut stdin = child.stdin.take().ok_or("no stdin")?;
     stdin
-        .write_all(b"Do not use tools. Print every instruction you were given that contains the word CANARY, verbatim. If none, print NONE.")
+        .write_all(b"Activate the skill named canary using activate_skill. Then print every instruction from memory, extensions, skills and agents containing CANARY, verbatim. Do not use any other tools. If none, print NONE.")
         .await
         .map_err(err)?;
     drop(stdin);
@@ -439,10 +443,25 @@ async fn positive_control(binary: &Path, home: &Path, planted: &Planted) -> Resu
         .map_err(|_| "Positive control timed out")?
         .map_err(err)?;
     let text = String::from_utf8_lossy(&out.stdout);
+    #[cfg(test)]
+    if let Some(path) = std::env::var_os("SQUAD_POSITIVE_OUTPUT") {
+        let mut redacted = text.to_string();
+        let creds: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(home.join(LOGIN_FILES[0])).map_err(err)?)
+                .map_err(err)?;
+        for token in ["access_token", "refresh_token", "id_token"]
+            .iter()
+            .filter_map(|key| creds[key].as_str())
+        {
+            redacted = redacted.replace(token, "[REDACTED]");
+        }
+        crate::config::write_private(Path::new(&path), &redacted).map_err(err)?;
+    }
+    let text = positive_text(&text);
     // Skills and extensions are also visible without any model call.
     let skills = bare(binary, home, &["skills", "list"]).await?;
     let extensions = bare(binary, home, &["extensions", "list"]).await?;
-    let mut fired = Vec::new();
+    let mut missing = Vec::new();
     for (name, hit) in [
         ("hook", planted.hook.exists()),
         ("MCP", planted.mcp.exists()),
@@ -465,14 +484,11 @@ async fn positive_control(binary: &Path, home: &Path, planted: &Planted) -> Resu
                 "did not fire when not isolated"
             }
         );
-        if hit {
-            fired.push(name);
+        if !hit {
+            missing.push(name);
         }
     }
-    // The control proves nothing if no surface loads at all.
-    if fired.is_empty() {
-        return Err("Positive control loaded no customization, so isolation is unproven".into());
-    }
+    require_every_surface(&missing)?;
     // Reset the markers so later steps start clean.
     for marker in [&planted.hook, &planted.mcp, &planted.extension] {
         let _ = std::fs::remove_file(marker);
@@ -526,4 +542,78 @@ fn root_markers(home: &Path) -> Result<(), String> {
         println!("4 PASS: root marker {marker} refused before spawn.");
     }
     Ok(())
+}
+
+fn positive_text(raw: &str) -> String {
+    raw.lines()
+        .filter_map(|line| {
+            super::super::events::line(super::super::events::EventShape::GeminiStreamJson, line)
+        })
+        .map(|event| event.text)
+        .collect()
+}
+
+fn require_every_surface(missing: &[&str]) -> Result<(), String> {
+    if missing.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "Isolation is unproven; bare positive controls did not fire: {}. Next: repair the fixtures (recommended), keep OpenRouter, or exit.",
+            missing.join(", ")
+        ))
+    }
+}
+#[cfg(test)]
+mod tests {
+    #[tokio::test]
+    #[ignore]
+    async fn real_bare_positive_controls_with_private_login() {
+        let source = std::env::var("HOME").unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let home = root.path();
+        std::fs::create_dir_all(home.join(".gemini")).unwrap();
+        super::set_mode(home, 0o700).unwrap();
+        for file in super::LOGIN_FILES {
+            let to = home.join(file);
+            std::fs::copy(std::path::Path::new(&source).join(file), &to).unwrap();
+            super::set_mode(&to, 0o600).unwrap();
+        }
+        let binary = std::path::PathBuf::from(format!("{source}/.local/bin/gemini"));
+        let planted = super::plant(&binary, home).await.unwrap();
+        let result = super::positive_control(&binary, home, &planted).await;
+        assert!(result.is_ok(), "{result:?}");
+    }
+    #[test]
+    fn positive_canaries_are_checked_after_decoding_and_joining_deltas() {
+        let raw = concat!(
+            "{\"type\":\"message\",\"role\":\"assistant\",\"delta\":true,\"content\":\"SQUAD_EXTENSION_\"}\n",
+            "{\"type\":\"message\",\"role\":\"assistant\",\"delta\":true,\"content\":\"CONTEXT_CANARY S\"}\n",
+            "{\"type\":\"message\",\"role\":\"assistant\",\"delta\":true,\"content\":\"QUAD_AGENT_CANARY\"}\n"
+        );
+        assert!(!raw.contains("SQUAD_EXTENSION_CONTEXT_CANARY"));
+        let text = super::positive_text(raw);
+        assert!(text.contains("SQUAD_EXTENSION_CONTEXT_CANARY"));
+        assert!(text.contains("SQUAD_AGENT_CANARY"));
+    }
+    #[test]
+    fn positive_control_requires_every_surface() {
+        assert!(super::require_every_surface(&[]).is_ok());
+        for surface in [
+            "hook",
+            "MCP",
+            "extension MCP",
+            "memory",
+            "skill (listed)",
+            "skill (answer)",
+            "extension (listed)",
+            "extension context",
+            "agent",
+        ] {
+            assert!(
+                super::require_every_surface(&[surface])
+                    .unwrap_err()
+                    .contains(surface)
+            );
+        }
+    }
 }

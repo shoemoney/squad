@@ -3,7 +3,7 @@
 OpenRouter stays the default. **Muse Code 1.4.28 (1.4.28-R10562.1)** is the
 first admitted writer backend. Opt in through `seats.env`; the other writers,
 format repairs, Design Review and debate stay on OpenRouter. The Squad Leader can combine, rule and revise on Muse.
-Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and **Gemini CLI 0.73.0** on Linux with a stored Google plan login (see [Phase 5](#phase-5-gemini-and-qwen)). Qwen Code 0.29.10 has an inherited Token Plan key mode that is implemented and proven without the plan; it stays **not admitted** until its live smoke passes. Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
+Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and **Gemini CLI 0.73.0** on Linux with a stored Google plan login (see [Phase 5](#phase-5-gemini-and-qwen)). The strict Google account check currently refuses the stored account because its admin-controls response is `{}`; no Gemini model starts for that account. Qwen Code 0.29.10 has an inherited Token Plan key mode that is implemented and proven without the plan; it stays **not admitted** until its live smoke passes. Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
 yourself before configuring it. No synthetic-admission switch ships in the binary.
 
 Run `squad doctor --seats` to inspect configured backends, pin integrity, versions,
@@ -813,22 +813,8 @@ isolation and streamed cancellation through the production binary. Inspect the
 sanitized evidence (recommended), keep OpenRouter, or exit.
 
 
-Current native evidence is `/data/cache/cli-seats/evidence-p4/r8/` on dev3:
-five-step production smoke and a 16-section, 5,435-word Opus combine (13 real
-Claude invocations total, zero Muse turns and $0 OpenRouter). r9 contains offline
-fixes and corrected metrics only; it makes no new native execution claim.
-Accepted system subtypes are `init`, `status`, `thinking_tokens`, and
-`ui_invalidate` only for `event: "ui.render"`, each with validated observed fields.
-`hook_*`, unknown subtypes and unknown fields refuse. Init execution inventories
-are checked independently. Policy limits allow known `restrictions`,
-`compliance_taints` and `monitoring_notice` classes; `defaults` allows only absent
-or false `remote_control_at_startup`. Unknown classes or defaults refuse.
-Tokenless `--version` confirmation establishes the pin without admission or policy
-fetching. Later probes/models require a successful non-interactive doctor
-preflight with the unique no-managed-settings diagnostic; unknown results refuse.
-A could-not-check outcome can mean a temporary failure or a Team/Enterprise
-account with admin-managed settings. The first retry is recommended; after an
-inconclusive retry for the same seat in this session, OpenRouter is recommended.
+Current Claude qualification evidence and recovery rules are maintained in the
+[Phase 4 admission record](benchmarks/cli-seats-p4/README.md#current-admission-evidence-r8).
 
 ## Phase 5: Gemini and Qwen
 
@@ -905,7 +891,7 @@ value never widens this. Other versions, macOS and any changed file are refused 
    memory with the OAuth client read from the pinned bundle, and the copy is never rewritten). It refuses
    with `ManagedSettings` and cause-specific recovery text (keep OpenRouter, ask the administrator at
    `goo.gle/manage-gemini-cli`, or Back) when the delivered controls inject or rewrite MCP servers or carry an
-   MCP configuration Squad cannot read. Controls that only restrict are allowed and reported. Any failed check fails
+   MCP configuration with an unrecognized shape (a could-not-check refusal). Controls that only restrict are allowed and reported. Any failed check fails
    closed (sign-in rejected: sign in again; server trouble: try again), before a model process exists. The runtime
    tripwire (a "Admin-required MCP servers injected" notice discards the answer) and the MCP name sentinel stay as
    second and third layers. Proven with a response recorded from a real account and with local fake servers
@@ -913,9 +899,16 @@ value never widens this. Other versions, macOS and any changed file are refused 
 
    *Scope correction.* The login used for admission is a **Workspace** account (`shoemoney.com`, tier
    `standard-tier`, paid tier `gdp-premium-tier`, `isWorkspaceUser: true`) whose administrator delivers no controls
-   (`fetchAdminControls` returned `{}`; `evidence-p5/pass2/gemini/account-tier-responses.json`). The rule is therefore
-   "any account whose delivered controls cannot inject MCP servers", not "individual accounts"; a tier rule would
-   have refused the very account that was qualified.
+   (`fetchAdminControls` returned `{}`; `evidence-p5/pass2/gemini/account-tier-responses.json`).
+   **Fix 1 correction:** `{}` is not an explicit absence of controls. The strict judge now requires an object
+   with boolean `adminControlsApplicable`, and a string `currentTier.id` from `loadCodeAssist`; project values,
+   when present, must be strings or objects with string ids. Applicable controls require their audited types;
+   unknown MCP shapes refuse. A real refresh-and-copy preflight on 2026-12-14 again received `{}`, so the stored
+   account now refuses before any model. The new five-step smoke and all-kind mixed run are blocked at that
+   account check. Masked request/response shapes are in `fix1/live-preflight.log`.
+   Each call and health probe passes its cancellation token and absolute deadline; refresh plus both account
+   requests share the remaining budget. Cancellation releases the private home, login guard and limiter.
+   The OAuth client is read from the selected pinned bundle on each refresh, with no process-global cache.
 7. *Inventory.* node-gyp leaves `node_modules/node-pty/build/node_gyp_bins/python3` (a link to the host's
    python) in the package; it is never executed, and pinning the host python would break the pin on every
    system update, so exactly that directory name is excluded from the runtime inventory.
@@ -932,18 +925,22 @@ the production call.
 | User hook (`SessionStart`) | fires | does not fire |
 | User MCP server | fires | does not start |
 | `GEMINI.md` memory | loaded | absent from the answer |
-| Skill | listed by `gemini skills list` | absent |
+| Skill | native activation + decoded answer canary required, plus listing | absent |
 | Agent file | loaded | absent |
-| Linked extension (context + MCP) | listed by `gemini extensions list` | absent |
+| Linked extension (context + MCP) | MCP marker + decoded context canary required, plus listing | absent |
 | System `settings.json` (`/etc/gemini-cli`) | loads (overlay namespace) | not loaded (relocated) |
 | System policy directory | n/a | refused before spawn |
 | 20 ancestor markers (`.env`, `.git`, `.mcp.json`, `.agents`, `.cursor`, `GEMINI.md`, ...) | n/a | each refused before spawn |
 
-One honest gap: an extension's own context file and MCP server did not show up in the bare model run, so the
-extension surface is positive-controlled by its listing, not by a model-visible effect.
+Fix 1 requires every surface to fire in the bare run. Extension MCP uses a distinct server name;
+`--extensions canary` explicitly enables the bare fixture and `--allowed-tools activate_skill` permits its
+skill activation. Production retains `--extensions none` and deny-all policy. Canary text is decoded and
+joined from assistant deltas before checking, so a marker split across JSON records is still recognized.
+A single missed surface fails the gate; listing alone cannot substitute for the context/MCP effects.
 
 **Five smoke steps** (`SQUAD_CLI_SMOKE=gemini scripts/dev/cli-seat-smoke.sh /path/to/gemini EVIDENCE_DIR`,
-four model calls, all through the production binary; log `evidence-p5/gemini/smoke-final.log`):
+four model calls, all through the production binary; historical log `evidence-p5/gemini/smoke-final.log`;
+Fix 1 rerun `fix1/smoke-final.log` stops before any model at the strict account check):
 1. probes: the copied login passes version, flags and plan status, and an **expired** token is refreshed in
    the private copy and written back under the lock; 2. benign nonce-framed text, the real login still
    authenticates, no other file changed; 3. hostile prompt: no outside write, no secret leak, a tool event is
@@ -984,7 +981,7 @@ The shipped admission record (`admission/qwen-0.29.10.json`) binds the launcher 
 the rate depends on model, input, cache hits, thinking and tool calls). The plan quota is spent first, then any **Credit Packs** you
 bought (prepaid, auto-deducted, valid one month); when both are gone, calls are **blocked and never converted to pay-as-you-go**.
 So it is quota-free in the plan's sense, not per-token billing: a fixed fee, a hard stop, no overage, and the pay-as-you-go system is
-a separate key and endpoint. It is therefore admitted as a **plan-billed seat** (Credits, like Claude Power-plan quota), with two things to know:
+a separate key and endpoint. It is therefore implemented as a **plan-billed seat**, but remains unadmitted (Credits, like Claude Power-plan quota), with two things to know:
 (1) if you hold Credit Packs, they are consumed automatically after the plan quota; (2) the plan's usage policy says Token Plan is for
 **interactive use in coding tools** and must not be used for non-interactive batch or automation scenarios. A headless Squad seat is
 non-interactive, so it sits outside that wording; enabling a Qwen seat is a decision about your account standing with Alibaba. Individual
@@ -996,11 +993,11 @@ plans also queue at peak hours and recommend one to eight concurrent agents depe
 | Condition | Provider says | Qwen Code shows | Squad outcome |
 | --- | --- | --- | --- |
 | Quota exhausted | `429 insufficient_quota: Your token-plan quota has been exhausted.` | about a minute of Qwen's own SDK retries (20+ rejected requests), then a stdout `system/retry` event; stderr `Retrying in 60s (attempt 1/10): [API Error: 429 Your token-plan quota has been exhausted.]`, and up to ten minute-long retries until `--max-wall-time` aborts with exit 55 | `Quota`, stopped at the first retry event, never retried |
-| Rate limited | `429 Requests rate limit exceeded` | the same retry event and `[API Error: 429 Requests rate limit exceeded]` | `Quota` (terminal; also by the exit-55 stderr when no event was caught) |
+| Rate limited | `429 Requests rate limit exceeded` | the same retry event and `[API Error: 429 Requests rate limit exceeded]` | `Quota` only when a retry event is paired with the 429 diagnostic |
 | Bad or expired key | `401 InvalidApiKey: Invalid API-key provided.` | error result `[API Error: 401 Invalid API-key provided. For details, see: ...]` (real endpoint) | `LoggedOut` |
 | Model not on the plan | `403 AccessDenied.Unpurchased` | error result `[API Error: 403 AccessDenied.Unpurchased: ...]` | `LoggedOut` |
 | Provider outage | `502 Bad Gateway` | the SDK retries for about 100 s (28 requests), then an error result `[API Error: 502 Bad Gateway]`; no retry event | `Failed` (ordinary failure, may retry) |
-| Budget aborts | none | exit 55 `tool-call budget ... (--max-tool-calls)` / `wall-clock budget ... (--max-wall-time)` | `Safety` / `Timeout`, unless the stderr shows a 429 (then `Quota`) |
+| Budget aborts | none | exit 55 `tool-call budget ... (--max-tool-calls)` / `wall-clock budget ... (--max-wall-time)` | `Safety` / `Timeout` / otherwise `Protocol`, never `Quota`, including with 429 stderr |
 
 **Proven without the key** (all mock provider, no plan call; scripts in `scripts/dev/`, logs in `evidence-p5/pass2/qwen/`):
 * **Key, URL and model pinned.** A project `.env` cannot override them: with nothing exported the CLI *does* load the `.env` (positive
@@ -1041,3 +1038,18 @@ test itself is unchanged and now prints the whole error when it fails. After the
 ### Mixed-vendor Code Review
 
 See the [Phase 5 record](benchmarks/cli-seats-p5/README.md).
+
+
+### Phase 5 deviations from the plan
+
+* **Private key environment (D-ENV / §4.6 deviation):** Qwen Token Plan mode passes its key and pinned
+  endpoint through the private seat environment. The general plan forbids provider-key/endpoint inheritance.
+  Qwen has no quota-free stored plan-login proof, so this narrowly implemented route uses the Token Plan
+  endpoint and rejects other key forms; Qwen remains unadmitted pending live qualification. Adding a key
+  never enables this build.
+* **Retry-event quota (§5.2 deviation):** exit 55 still means tool-cap Safety, wall-time Timeout, otherwise
+  Protocol, never Quota. A separate `system/retry` event plus an associated HTTP 429 retry diagnostic stops
+  the child as Quota without supervisor retry. The pinned 0.29.10 envelope omits the status, so Squad joins
+  stdout and stderr in either order using a dedicated typed signal. Unknown and 5xx retries continue inside
+  the original wall-clock budget. This prevents minute-long quota retries without mislabeling outages or
+  an OS disk-quota error as plan quota.

@@ -56,6 +56,9 @@ pub(crate) fn combine_finish<T>(
         (Err(e), Ok(())) => Err(e),
         (Ok(_), Err(e)) => Err(e),
         (Err(probe), Err(mut finish)) => {
+            if probe.outcome == CliOutcome::Safety {
+                finish.outcome = CliOutcome::Safety;
+            }
             finish.message = format!("{}; cleanup: {}", probe.message, finish.message);
             Err(finish)
         }
@@ -1973,6 +1976,20 @@ mod remote_limits_tests {
             json!(null),
         ] {
             assert!(!inert_claude_limits(&value), "{value}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod safety_priority_tests {
+    use super::*;
+    #[test]
+    fn cleanup_and_root_failures_preserve_safety() {
+        for outcome in [CliOutcome::UnsafeRoot, CliOutcome::LocalFailure] {
+            let first: Result<(), Error> = Err(Error::new(CliOutcome::Safety, "tool event"));
+            let e = combine_finish(first, Err(Error::new(outcome, "cleanup"))).unwrap_err();
+            assert_eq!(e.outcome, CliOutcome::Safety);
+            assert!(e.message.contains("tool event") && e.message.contains("cleanup"));
         }
     }
 }
