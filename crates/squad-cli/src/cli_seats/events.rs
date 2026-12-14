@@ -1226,14 +1226,14 @@ fn agy_line(raw: &str) -> Parsed {
                 return p;
             }
             if step["step_type"] == "agent_response" && step["state"] == "ERROR" {
-                p.error = Some(
-                    step["error"]
-                        .as_str()
-                        .or_else(|| step["error"]["message"].as_str())
-                        .or_else(|| step["message"].as_str())
-                        .unwrap_or("Antigravity step failed")
-                        .to_owned(),
-                );
+                let Some(error) = step["error"]
+                    .as_str()
+                    .or_else(|| step["error"]["message"].as_str())
+                    .or_else(|| step["message"].as_str())
+                else {
+                    return rejected("Antigravity", &v);
+                };
+                p.error = Some(error.to_owned());
                 return p;
             }
             if !matches!(step["state"].as_str(), Some("ACTIVE" | "DONE")) {

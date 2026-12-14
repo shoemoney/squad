@@ -157,7 +157,7 @@ if AGY:
         print(__AGY_DENIED__,flush=True); time.sleep(30)
     if MODE == 'agy-glog-capacity': print('E1214 12:00:00.123 1 caller.go:2] CAPACITY_EXHAUSTED: later',file=sys.stderr,flush=True); time.sleep(30)
     if MODE == 'agy-startup-auth': print(json.dumps({'event':'result','result':{'status':'ERROR','error':'not signed in; run agy login'}}),flush=True); sys.exit(0)
-    if MODE == 'agy-exit1': sys.exit(1)
+    if MODE == 'agy-exit1': print('Provider declined for an unknown reason',file=sys.stderr); sys.exit(1)
     if MODE == 'agy-capacity': print('CAPACITY_EXHAUSTED: try later',file=sys.stderr,flush=True); time.sleep(30)
     if MODE == 'agy-benign-credits': print('Documentation describes credits, quota and rate limits.',file=sys.stderr,flush=True)
     if MODE in ['agy-quota','agy-overage','agy-auth']:

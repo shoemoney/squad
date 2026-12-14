@@ -195,7 +195,12 @@ impl SeatProblem {
                     .iter_mut()
                     .find(|s| s.action == RecoveryAction::Recheck)
             {
-                retry.label = "Run it again on the CLI".into();
+                retry.label = if retry.label.contains("(recommended)") {
+                    "Run it again on the CLI (recommended)"
+                } else {
+                    "Run it again on the CLI"
+                }
+                .into();
             }
         }
         options

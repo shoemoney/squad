@@ -17,13 +17,19 @@ const TINY_FOLDER_FILES = 5;
 
 export function seatRecovery(problem) {
   const path = h('input', { type: 'text', placeholder: 'Absolute path to the CLI binary', 'aria-label': 'CLI binary path' });
-  const options = problem.options.map((o, i) => button({
-    label: (i + 1) + '. ' + o.label,
-    onclick: () => act({ type: 'seat_recover', seat: problem.seat, action: o.action, path: path.value || null }),
-  }));
+  const choices = optionList({
+    label: 'Recover ' + problem.who, selected: 0,
+    items: problem.options.map((o) => ({
+      label: o.label,
+      act: () => act({ type: 'seat_recover', seat: problem.seat, action: o.action, path: path.value || null }),
+    })),
+  });
+  const needsPath = problem.options.some((o) => ['enter_path', 'confirm_binary'].includes(o.action));
   return h('section', { class: 'notice', 'aria-label': 'CLI seat recovery' },
-    h('h2', null, problem.who), h('p', null, problem.detail), path, ...options);
+    h('h2', null, problem.who), h('p', null, problem.detail), needsPath ? path : null,
+    choices, h('p', { class: 'help' }, 'Choose a numbered button; use Tab or arrow keys and Enter. Back returns without a call.'));
 }
+
 
 function noticeBox() {
   const box = h('div', { class: 'notice', role: 'status', hidden: true });
