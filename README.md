@@ -252,7 +252,7 @@ only the private child environment. Keep OpenRouter (recommended), inspect the
 | Qwen Code | 0.29.10 | **Not admitted yet**: inherited QwenCloud Token Plan key mode is built and proven on a mock provider; every-surface/process-group controls are enforced; the four live model steps await the key (plan-billed Credits, hard stop, no pay-as-you-go) | No key enables this build; live qualification pending |
 | Codex, Grok, Kimi, opencode | | Held | |
 
-CLI attackers put reviewed documents before the final framing contract and bound their findings.
+CLI attackers put reviewed documents before the final framing contract and bound output to two findings and 300 words. The Phase 5 live attack proof uses `gemini-3.1-flash-lite` (Gemini), `opus` (Claude) and Muse; see the [current benchmark record](docs/benchmarks/cli-seats-p5/README.md).
 Gemini account checks have a separate cancellable budget; quota diagnostics at timeout stop retries.
 Both native positive controls require every decoded canary and settle whole process groups. Runtime
 pins exempt only the exact native-addon python build-shim path; missing binaries recommend OpenRouter.

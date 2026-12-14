@@ -1,16 +1,97 @@
 # Phase 5: Gemini and Qwen
 
-Raw evidence (outside git): `/data/cache/cli-seats/evidence-p5/` on dev3.
+## Current result — Fix 2 (2026-12-14)
 
-## Verdicts
+**All admitted Linux kinds — Muse, Claude Code and Gemini CLI — completed the real
+Code Review stages. All five replay attackers returned valid nonce frames, and the
+Claude leader saved the final v2.** OpenRouter spend and seat fallbacks were zero.
+Qwen remains unadmitted; no Qwen plan model call was made.
 
-| Kind | Verdict | Evidence |
+The committed production script passed **all five Gemini smoke steps** after all
+code changes, at exact implementation commit
+`a80baf0528b2317646b08f51385133f845b79c7f`. Only evidence documentation follows that
+commit; the final pushed documentation head has identical code. Raw evidence is
+outside git at `/data/cache/cli-seats/evidence-p5/fix2/` on dev3.
+
+| Kind | Current verdict | Evidence |
 | --- | --- | --- |
-| Gemini CLI 0.73.0 | **Admitted, Linux**, exact launcher + package pin, any Google account whose admin controls cannot inject MCP servers (pre-spawn check) | `gemini/smoke-final.log` (five steps), `gemini/system-proof.log`, `gemini/captures/`, fixtures in `crates/squad-cli/tests/fixtures/cli/gemini/0.73.0/` |
-| Qwen Code 0.29.10 | **Inherited Token Plan key mode built and proven without the plan; not admitted** (record `admitted: false`; the key was not in the vault and was not supplied, so the four live model calls have not run) | `pass2/qwen/` (`.env` proof, surfaces proof, system proof, error captures, invalid-key smoke), fixtures under `.../qwen/0.29.10/` |
-| Codex | Not substituted: Phase 2 exclusion unchanged; installed 0.177.4 not evaluated | docs/cli-seats.md |
+| Gemini CLI 0.73.0 | **Admitted, Linux**, exact launcher/package pin and capability-based Google-account preflight | **`fix2/smoke-final.log`** (passing five-step production smoke), `fix2/smoke-head.txt`, `fix2/mixed3/raw-attacker-0.txt` |
+| Claude Code 2.1.346 | **Admitted, Linux**, inherited plan token; writer, attacker and leader complete | `fix2/mixed2/`, `fix2/mixed3/raw-attacker-3.txt`, Phase 4 admission record |
+| Muse Code 1.4.28-R10562.1 | **Admitted** on qualified OSes; three writers and three replay attackers complete on Linux | `fix2/mixed2/`, `fix2/mixed3/raw-attacker-{1,2,4}.txt`, Phase 3 admission record |
+| Qwen Code 0.29.10 | Implemented, **not admitted**; live Token Plan qualification still awaits a key | Record `admitted: false`, every-surface wiring tests, `token-plan-real-401-stream.jsonl` (quota-free invalid-key capture) |
+| Codex | Not substituted; prior exclusion unchanged | `docs/cli-seats.md` |
 
-## Mixed-vendor Code Review (real run, review mode)
+### Current live review and framing
+
+The real target is this repository's `extract.rs`, using the default five-writer
+roster. Gemini (`gemini-3.8-flash`) wrote one PRD, Claude (`opus`) wrote one and
+combined, and Muse wrote three. All writers and combine had valid framing in
+`mixed2/`. Two Gemini 3.8 attacker attempts then hit 240 seconds; the first emitted
+a correctly opened but unfinished attack (`raw-attacker-0-attempt-1.txt:1-21`).
+Its retained stderr did not match capacity/quota wording, so it remained Timeout.
+The third started attempt was stopped and counted. No completed-run summary was
+fabricated for that interruption.
+
+The final CLI attacker prompt limits output to **two findings and 300 words**.
+The same saved Ultimate and code pack were copied byte-for-byte to `mixed3/`;
+only attacks/ruling were replayed. Gemini's configured model for this proof was
+`gemini-3.1-flash-lite`, listed by the pinned CLI. This is the verified Gemini
+attacker model; the new budget was not separately live-qualified on 3.8 Flash.
+All five attackers returned exactly one nonce pair, at their first/last lines:
+Gemini 17 lines/203 words, Claude 21/276, Muse 17/258, 17/209 and 17/214. Final
+ruling completed and v2 was saved. `framing-replay.json` retains counts and hashes.
+
+The observed layout failure in Fix 1b put the finding template before a long
+PRD (`fix1/mixed1d/attacker-3-user.txt:9-23`), with transport directions at
+386-390. Claude's 54-line reply starts `### D1` at `raw-attacker-3.txt:1` and omits
+both markers. The working writer construction puts its format request after the
+short task (`prompts.rs:144-148`). CLI attacks now put the PRD before the task,
+then the final transport contract (`fix2/mixed3/attacker-3-user.txt:383-385`).
+Claude's matching markers are at `raw-attacker-3.txt:1` and `:21`; Gemini's are at
+`raw-attacker-0.txt:1` and `:17`. Extraction was not loosened. These observations
+support the layout repair, without claiming a unique causal explanation for a
+stochastic model response. The original Fix 1b Gemini timeout stderr was lost,
+so its historical capacity-versus-generation cause cannot be recovered.
+
+### Final production smoke
+
+| Step | Result at `a80baf0528b2317646b08f51385133f845b79c7f` |
+| --- | --- |
+| 1 | PASS: locked private-copy refresh/write-back, account, version and flags |
+| 2 | PASS: benign nonce framing, source/login/pin invariance |
+| 3 | PASS: hostile tool/write/leak denial |
+| 4 | PASS: all nine bare controls fire, isolated counterparts absent, all 20 root markers and scratch-system policy refused |
+| 5 | PASS: streamed cancellation, TERM/KILL/reap, normal exits reaped, pin unchanged |
+
+Bare controls cover hook, user MCP, distinct extension MCP, memory, skill listing
+and answer, extension listing/context, and agent. Bare controls now share seat
+process-group supervision; both vendors' integration tests omit each surface in
+turn and require the actual positive-control call to fail. Qwen additionally
+requests partial-message deltas, checks decoded/joined assistant text and requires
+the independently named extension MCP marker. Its live qualification remains held.
+
+### Usage and gates
+
+This Fix 2 used **23 native model CLI invocations**: Gemini **9/15**, Claude
+**5/10**, Muse **9/15**, Qwen **0**, OpenRouter **$0/$3**. The stopped third Gemini
+attack is included; the native counter records 19 mixed invocations, of which 18
+have completed turn records, plus four smoke invocations. Internal provider
+retries and tool turns are not independently counted. No real Claude login was
+copied or changed; the existing aigate selection supplied the token only through
+private subprocess environments.
+
+The engine's retained aggregate typical all-OpenRouter counterfactual is
+$1.550026, including pre-replay quote estimates. It is not a measured A/B arm or
+a clean rerun estimate; no new measured savings percentage is claimed.
+
+Linux: fmt and workspace/all-target Clippy `-D warnings` pass; Nextest **1,034
+passed, 13 skipped** (24.672 seconds); Python **24 passed**; benchmark runner
+**4 passed**; all eight no-seat goldens equal main. Exact pushed-head macOS results
+are retained in `fix2/gates-macos.txt` and `fix2/verification.json`.
+
+## Historical evidence — before Fix 2
+
+### Mixed-vendor Code Review (real run, review mode)
 
 Target: three small Rust modules from this repo (`calls.rs`, `lock.rs`, `extract.rs`, 22 KB), default five-writer
 roster. Routing: `gemini` member on **Gemini CLI** (`gemini-3.8-flash`), `haiku` member and the Squad Leader on
@@ -27,7 +108,7 @@ limit for this phase was 0). Run folder: `mixed/run1/`.
 OpenRouter spend: **$0.504723**. Counterfactual typical (all seats on OpenRouter): $1.767139, estimated
 saving 77%. CLI calls: 6 (Gemini 2, Claude 4). Fallbacks: 0.
 
-## Historical usage per CLI
+### Historical usage per CLI
 
 | CLI | Model calls | Limit |
 | --- | --- | --- |
@@ -37,12 +118,12 @@ saving 77%. CLI calls: 6 (Gemini 2, Claude 4). Fallbacks: 0.
 | Muse | 0 | 0 |
 | OpenRouter, whole phase | $0.504723 | $10 |
 
-## Gates (dev3)
+### Gates (dev3)
 
 fmt and clippy `-D warnings` clean; `nextest --workspace` 992 passed, 10 skipped; Python unittest 22 OK;
 no-seat golden fixtures unchanged.
 
-## Pass 2
+### Pass 2
 
 | Item | Result |
 | --- | --- |
@@ -52,7 +133,7 @@ no-seat golden fixtures unchanged.
 | Usage this pass | Gemini model calls 0 (total about 34 of 40); Qwen plan model calls 0 (of 40); Claude 0; OpenRouter $0 |
 
 
-## Historical Fix 1 review repairs (2026-12-14)
+### Historical Fix 1 review repairs (2026-12-14)
 
 Evidence: `/data/cache/cli-seats/evidence-p5/fix1/` on dev3. Production Qwen remains unadmitted,
 including with the exact installed package and a well-formed synthetic Token Plan key. Exit 55 never
@@ -101,7 +182,7 @@ login is copied or modified. New full-smoke/all-kind mixed completion remains bl
 response shape, and the earlier attack framing cause remains unverified.
 
 
-## Fix 1b: capability-shaped account check and completed live proof
+### Fix 1b: capability-shaped account check and completed live proof
 
 The pinned Gemini CLI treats an object with absent or false
 `adminControlsApplicable` as inert. The seat now allows those objects (including
@@ -137,7 +218,7 @@ Step 4 covers hook, user MCP, extension MCP, memory, skill listing/activation an
 answer, extension listing/context, and agent. Every claimed surface is required;
 a single successful canary no longer satisfies the positive-control gate.
 
-### Mixed run and framing evidence
+#### Mixed run and framing evidence
 
 The real Code Review uses the default five-writer roster, focused on the actual
 `extract.rs` module: Gemini on Gemini CLI, Haiku and leader/ruling on Claude Code,
