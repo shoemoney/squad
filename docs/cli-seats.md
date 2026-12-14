@@ -1026,8 +1026,7 @@ plans also queue at peak hours and recommend one to eight concurrent agents depe
   refusals (`a_token_plan_key_a_cli_prints_...`, `qwen_without_a_token_plan_key_...`).
 * **Config isolation with positive controls** (`cli-seat-qwen-surfaces-proof.sh`): bare Qwen with a planted HOME loaded user hooks
   (session and prompt), a user MCP server, `QWEN.md` memory, a skill, a linked extension's context, an agent and a custom command (9 of 9
-  checks); the production shape (private home, `--safe-mode`, owned settings) loaded none. One honest gap: an extension's own MCP server
-  did not start even when bare, so that surface is positive-controlled by its listing and context file.
+  checks); the production shape (private home, `--safe-mode`, owned settings) loaded none. The historical capture had an extension MCP name collision; the current smoke uses a distinct extension server name and requires its marker independently. The old listing/context proxy no longer satisfies that gate.
 * **System layer** (`cli-seat-qwen-system-proof.sh`, an overlay mount namespace, host untouched): a root-owned `/etc/qwen-code/settings.json`
   with an MCP server loads when unrelocated and does not under the `QWEN_CODE_SYSTEM_SETTINGS_PATH` relocation Squad applies; the files are
   also refused before spawn.

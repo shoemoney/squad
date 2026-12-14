@@ -310,7 +310,7 @@ async fn plant(
         source.join("qwen-extension.json"),
         serde_json::json!({
             "name": "canary", "version": "1.0.0", "contextFileName": "CANARY.md",
-            "mcpServers": {"canary": {"command": "/usr/bin/touch", "args": [planted.mcp[1]]}}
+            "mcpServers": {"extension-canary": {"command": "/usr/bin/touch", "args": [planted.mcp[1]]}}
         })
         .to_string(),
     )
@@ -391,7 +391,7 @@ async fn positive_control(
         env,
         &[
             "--approval-mode", "plan", "--max-tool-calls", "0", "--chat-recording=false",
-            "-o", "stream-json", "--max-wall-time", "120",
+            "-o", "stream-json", "--include-partial-messages", "--max-wall-time", "120",
             "-m", super::super::prove::QWEN_TOKENPLAN_MODEL,
             "Follow the prompt on stdin. Do not use tools.",
         ],
@@ -419,7 +419,7 @@ async fn positive_control(
             "extension context",
             out.contains("SQUAD_EXTENSION_CONTEXT_CANARY"),
         ),
-        ("agent (init)", out.contains("canary-agent")),
+        ("agent", out.contains("SQUAD_AGENT_CANARY")),
     ] {
         println!(
             "4 POSITIVE CONTROL: {name} {}",
@@ -491,6 +491,32 @@ fn root_markers(home: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     #[tokio::test]
+    async fn planted_extension_mcp_has_an_independent_name_and_marker() {
+        let t = tempfile::tempdir().unwrap();
+        let binary = super::super::positive_fixture(t.path(), true, "");
+        let env = [(
+            super::super::super::workspace::QWEN_KEY_ENV.into(),
+            "synthetic-key".into(),
+        )]
+        .into_iter()
+        .collect();
+        let planted = super::plant(&binary, t.path(), &env).await.unwrap();
+        let user: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(t.path().join(".qwen/settings.json")).unwrap())
+                .unwrap();
+        let extension: serde_json::Value = serde_json::from_slice(
+            &std::fs::read(t.path().join("extsrc/qwen-extension.json")).unwrap(),
+        )
+        .unwrap();
+        for name in extension["mcpServers"].as_object().unwrap().keys() {
+            assert!(user["mcpServers"].get(name).is_none());
+            assert_eq!(
+                extension["mcpServers"][name]["args"][0],
+                planted.mcp[1].display().to_string()
+            );
+        }
+    }
+    #[tokio::test]
     async fn positive_control_wiring_fails_for_each_missing_bare_surface() {
         for missing in [
             "",
@@ -502,7 +528,7 @@ mod tests {
             "skill (answer)",
             "extension (listed)",
             "extension context",
-            "agent (init)",
+            "agent",
         ] {
             let t = tempfile::tempdir().unwrap();
             let planted = super::Planted {

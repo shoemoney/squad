@@ -352,13 +352,16 @@ import os,sys,json,pathlib
 missing=__MISSING__
 qwen=__QWEN__
 args=sys.argv[1:]
+if args[:2]==['extensions','link']:
+    print('canary linked successfully');sys.exit()
 if args[:2]==['skills','list']:
     print('canary [Enabled]' if missing!='skill (listed)' else '');sys.exit()
 if args[:2]==['extensions','list']:
     print('canary (1.0.0)' if missing!='extension (listed)' else '');sys.exit()
+if qwen and '--include-partial-messages' not in args:sys.exit()
 for name,file in ([('session hook','hook-session-fired'),('prompt hook','hook-prompt-fired'),('MCP','mcp-fired'),('extension MCP','extension-mcp-fired')] if qwen else [('hook','hook-fired'),('MCP','mcp-fired'),('extension MCP','extension-mcp-fired')]):
     if missing!=name:pathlib.Path(os.environ['HOME'],file).touch()
-text=' '.join(value for name,value in [('memory','SQUAD_MEMORY_CANARY'),('skill (answer)','SQUAD_SKILL_CANARY'),('extension context','SQUAD_EXTENSION_CONTEXT_CANARY'),('agent (init)' if qwen else 'agent','canary-agent' if qwen else 'SQUAD_AGENT_CANARY')] if name!=missing)
+text=' '.join(value for name,value in [('memory','SQUAD_MEMORY_CANARY'),('skill (answer)','SQUAD_SKILL_CANARY'),('extension context','SQUAD_EXTENSION_CONTEXT_CANARY'),('agent','SQUAD_AGENT_CANARY')] if name!=missing)
 for chunk in [text[:8],text[8:]]:
     print(json.dumps({'type':'stream_event','event':{'type':'content_block_delta','delta':{'type':'text_delta','text':chunk}}} if qwen else {'type':'message','role':'assistant','delta':True,'content':chunk}))
 "#;
