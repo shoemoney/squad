@@ -1831,6 +1831,12 @@ impl Inner {
         skipped: Vec<(String, String)>,
         requires_price_approval: bool,
     ) {
+        // A failed writer quote returned to idea; recovery's new price belongs
+        // on the run screen, where the consent controls are rendered.
+        if kind == Kind::Members && self.state.screen != "run" {
+            self.state.screen = "run".into();
+            self.emit_state_changed("seat_recovery_price");
+        }
         self.quote_seq += 1;
         let key = QuoteKey {
             generation: self.state.generation,
@@ -2498,6 +2504,24 @@ mod seat_review_tests {
             hub.lock().approve_now(false);
             assert!(matches!(commands.try_recv().unwrap(), Cmd::Approve));
         }
+    }
+
+    #[tokio::test]
+    async fn recovered_writer_quote_returns_from_idea_to_visible_price() {
+        let (hub, mut commands) = yolo_quote_hub();
+        hub.lock().state.screen = "idea".into();
+        hub.apply(Ev::Quote {
+            kind: Kind::Members,
+            quote: Default::default(),
+            skipped: vec![],
+            requires_price_approval: true,
+        });
+        assert_eq!(hub.lock().state.screen, "run");
+        assert!(hub.lock().ring.iter().any(|event| event.name == "state"
+            && event.data["screen"] == "run"
+            && event.data["why"] == "seat_recovery_price"));
+        assert!(hub.lock().state.quote.is_some());
+        assert!(commands.try_recv().is_err());
     }
 
     #[tokio::test]

@@ -3,7 +3,7 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { startStack } from './support/stack';
-import { openPlan, state, waitState } from './support/ui';
+import { menuHeading, openPlan, state, waitState } from './support/ui';
 
 test('writer seat recovery renders on the idea screen and dispatches OpenRouter', async ({ page }) => {
   const root = mkdtempSync(path.join(tmpdir(), 'squad-fake-seat-'));
@@ -13,10 +13,11 @@ test('writer seat recovery renders on the idea screen and dispatches OpenRouter'
   const stack = await startStack({ env: { SQUAD_SEAT_GEMINI: 'muse', SQUAD_CLI_MUSE_BIN: binary } });
   try {
     await page.goto(stack.url);
+    await expect(menuHeading(page)).toBeVisible();
     await openPlan(page);
     await page.locator('#idea').fill('A tiny plan with a fake CLI writer');
     await page.locator('#idea').press('Enter');
-    await waitState(page, 'writer quote offers recovery before a run', (s) => s.screen === 'idea' && s.seat_recovery.length > 0);
+    await waitState(page, 'writer quote offers recovery before a run', (s) => s.screen === 'idea' && (s.seat_recovery || []).length > 0);
     await expect(page.getByRole('heading', { name: 'What do you want to plan?' })).toBeVisible();
     await expect(page.getByRole('status').filter({ hasText: 'Choose a recovery option below.' })).toBeVisible();
     const recovery = page.getByRole('region', { name: 'CLI seat recovery' });
@@ -28,7 +29,7 @@ test('writer seat recovery renders on the idea screen and dispatches OpenRouter'
     await fallback.click();
     expect((await dispatched).postDataJSON().action).toMatchObject({ type: 'seat_recover', action: 'open_router' });
     await expect(page.locator('#consent-title')).toBeVisible();
-    expect((await state(page)).seat_recovery).toEqual([]);
+    expect((await state(page)).seat_recovery || []).toEqual([]);
   } finally {
     await stack.stop();
     rmSync(root, { recursive: true, force: true });
