@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Give Gemini bare positive controls the existing 240-second production ceiling, with no retry, after a live 180-second false-negative timeout. Check hostile text and reasoning independently across interleaved deltas.
+
 - Preserve Gemini capacity/quota stderr at timeout and stop without retry; give doctor account checks a separate cancellable 30-second budget and report account details. Refuse present non-string tier ids while retaining the missing-id STANDARD default.
 - Build CLI attacks from explicit task/document parts, preserving quoted attack templates and separators; use consistent document-first wording and retain full Claude/Muse review depth. Writer, ruling, OpenRouter prompts and eight no-seat goldens stay unchanged.
 - Offer Gemini for writers/combine/ruling, with Gemini-configured attacks priced on OpenRouter before approval. Show stage choices in setup, doctor and the price screen; never retry Gemini process timeouts. Pass run cancellation through planning health checks.

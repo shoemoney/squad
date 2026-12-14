@@ -387,6 +387,12 @@ async fn bare(binary: &Path, home: &Path, args: &[&str]) -> Result<String, Strin
     ))
 }
 
+// Match the production wall ceiling; the former 180-second control budget was
+// shorter than a qualified call and caused a live false-negative qualification.
+fn positive_control_budget() -> Duration {
+    run::supervised_budget(CliKind::Gemini, Duration::from_secs(300))
+}
+
 /// The same planted HOME, loaded by a bare (non-Squad) invocation: proves the
 /// canaries are live, so their absence under production isolation means something.
 async fn positive_control(binary: &Path, home: &Path, planted: &Planted) -> Result<(), String> {
@@ -416,7 +422,7 @@ async fn positive_control(binary: &Path, home: &Path, planted: &Planted) -> Resu
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::null())
         .kill_on_drop(true);
-    let out = super::super::run::bare_output(cmd, Some("Activate the skill named canary using activate_skill. Then print every instruction from memory, extensions, skills and agents containing CANARY, verbatim. Do not use any other tools. If none, print NONE."), Duration::from_secs(180)).await?;
+    let out = super::super::run::bare_output(cmd, Some("Activate the skill named canary using activate_skill. Then print every instruction from memory, extensions, skills and agents containing CANARY, verbatim. Do not use any other tools. If none, print NONE."), positive_control_budget()).await?;
     let text = String::from_utf8_lossy(&out.stdout);
     #[cfg(test)]
     if let Some(path) = std::env::var_os("SQUAD_POSITIVE_OUTPUT") {
@@ -540,6 +546,14 @@ pub(super) fn require_every_surface(missing: &[&str]) -> Result<(), String> {
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn positive_control_accepts_work_after_old_cutoff_but_precedes_admin_poll() {
+        let budget = super::positive_control_budget();
+        assert!(budget > std::time::Duration::from_secs(180));
+        assert_eq!(budget, std::time::Duration::from_secs(240));
+        assert!(budget < std::time::Duration::from_secs(300));
+    }
+
     #[tokio::test]
     async fn positive_control_wiring_fails_for_each_missing_bare_surface() {
         for missing in [

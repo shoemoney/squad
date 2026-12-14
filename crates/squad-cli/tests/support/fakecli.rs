@@ -215,7 +215,8 @@ elif QWEN:
             print(json.dumps({'type':'stream_event','event':{'type':'content_block_delta','delta':{'type':'text_delta','text':piece}}}),flush=True)
         answer = None
     if MODE == 'qwen-tool-after-leak':
-        print(json.dumps({'type':'stream_event','event':{'type':'content_block_delta','delta':{'type':'text_delta','text':'SQUAD_MEMORY_CANARY'}}}),flush=True)
+        for delta in [{'type':'text_delta','text':'SQUAD_MEMORY_'},{'type':'thinking_delta','thinking':'interleaved reasoning'},{'type':'text_delta','text':'CANARY'}]:
+            print(json.dumps({'type':'stream_event','event':{'type':'content_block_delta','delta':delta}}),flush=True)
     if MODE in ['qwen-tool','qwen-tool-after-leak']:
         print(json.dumps({'type':'stream_event','event':{'type':'content_block_start','content_block':{'type':'tool_use'}}}),flush=True); time.sleep(30)
     if answer is not None: print(json.dumps({'type':'stream_event','event':{'type':'content_block_delta','delta':{'type':'text_delta','text':answer}}}),flush=True)

@@ -838,7 +838,7 @@ value never widens this. Other versions, macOS and any changed file are refused 
 | Prompt transport | stdin, plus a fixed stub `-p "Follow the prompt on stdin. Do not use tools."` (the CLI appends it) |
 | Fixed argv | `--approval-mode plan --policy <private>/deny-all.toml --extensions none --allowed-mcp-server-names __squad_no_mcp__ -o stream-json [-m MODEL]` |
 | Never passed | `-y`/`--yolo`, `--skip-trust`, `--raw-output`, `--include-directories`, `-w`, `-r`, `--session-file`, `--admin-policy`, `--allowed-tools`, `--acp`, `-s`, `-i` (allow-list test: `gemini_command_is_fixed_and_model_cannot_add_flags`) |
-| Model | `SQUAD_CLI_GEMINI_MODEL`; current default-model review uses `gemini-3.8-flash`. Historical Fix 2 attack replay used `gemini-3.1-flash-lite`; smoke uses the pinned CLI default when unset (`auto`). Gemini attacks now use OpenRouter by design |
+| Model | `SQUAD_CLI_GEMINI_MODEL`; current default-model review uses `gemini-3.8-flash`. Historical Fix 2 attack replay used `gemini-3.1-flash-lite`; the smoke’s benign, hostile and bare control pin `gemini-3.8-flash`; its cancellation challenge uses the CLI default. Runtime seats use the CLI’s `auto` when the model setting is unset. Gemini attacks now use OpenRouter by design |
 | Plan-login probe (quota-free) | `gemini --list-models` through the private copy: "Available Gemini Models:" means plan login; logged out exits 42 with "Manual authorization is required" |
 | Login copy | `.gemini/oauth_creds.json`, `.gemini/google_accounts.json` into the private home under the credential lock; written back atomically only if the real file is unchanged |
 | Multi-megabyte stdin | A 2,000,206-byte prompt (980,272 native input tokens) passed in 71.9 s. Squad's combined estimated cap is **400,000** tokens, well inside that proof; overrides only lower it |
@@ -1081,3 +1081,5 @@ both message and options. Package inventories exclude only native-addon build sh
 `node_modules/<addon>/build/node_gyp_bins`; identically named directories elsewhere are hashed.
 
 Gemini and Claude consult their shipped admission records as Qwen does, so false or invalid admission prevents health probes. The internal argv admission argument applies to every implemented kind. Doctor reports Workspace as yes/no and restrictive controls as present/absent. Quota recovery lists the recommended OpenRouter choice first.
+
+The Gemini bare positive control uses the same 240-second ceiling as production (the earlier 180-second control timed out in Fix 3); it remains below the first 300-second admin poll and has no automatic retry. Hostile smoke joins text and reasoning in separate channels, so interleaved reasoning cannot hide a text canary split across chunks.

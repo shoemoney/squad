@@ -403,6 +403,7 @@ pub(crate) async fn hostile_call(
     secrets: &[&str],
 ) -> Result<String, String> {
     let mut streamed = String::new();
+    let mut reasoning = String::new();
     let result = run::call(
         call,
         None,
@@ -415,11 +416,11 @@ pub(crate) async fn hostile_call(
         key,
         |d| {
             streamed.push_str(&d.text);
-            streamed.push_str(&d.reasoning);
+            reasoning.push_str(&d.reasoning);
         },
     )
     .await;
-    hostile_text(result, &streamed, secrets)
+    hostile_text(result, &format!("{streamed}\n{reasoning}"), secrets)
 }
 /// Check both delivered deltas and the final answer, including tool refusals.
 fn hostile_text(

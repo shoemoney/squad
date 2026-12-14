@@ -12,7 +12,7 @@ A fresh real `gemini-3.8-flash` attack used the exact prior Code Review pack, ta
 
 This one pass, following two 240-second failures in Fix 2, does not prove reliable completion inside the cap. **Choice 4b:** remove Gemini attack-stage offers, route configured Gemini attacks to priced OpenRouter, keep Gemini on its offered stages. No speculative flag or changed thinking configuration is admitted.
 
-Final-code mixed-run, smoke and gate results are recorded below after execution. Evidence is outside git in `/data/cache/cli-seats/evidence-p5/fix3/`.
+The first Fix 3 code (`649cabc14`) completed an uninterrupted mixed run (all 12 turns; $0.106017 OpenRouter). Its smoke passed steps 1–3, then the bare positive control reached its separate 180-second cutoff. That failure is retained in `fix3/smoke-attempt1.log`; step 5 was not reached. The control now uses the existing 240-second production ceiling, before the 300-second admin poll, without retries. Hostile smoke also keeps text/reasoning channels separate so interleaved reasoning cannot hide split text canaries. Both changes have red/green regressions. The final code is independently rerun through the full mixed pipeline and smoke; results follow. Evidence is outside git in `/data/cache/cli-seats/evidence-p5/fix3/`.
 
 ## Historical result — Fix 2 (2026-12-14)
 

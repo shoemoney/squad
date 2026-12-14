@@ -91,7 +91,7 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
 // Pinned Gemini polls mutable admin controls every 300s. End the entire
 // supervised process within 240s (including startup), before its first poll.
 const GEMINI_WALL_LIMIT: Duration = Duration::from_secs(240);
-fn supervised_budget(kind: super::CliKind, budget: Duration) -> Duration {
+pub(crate) fn supervised_budget(kind: super::CliKind, budget: Duration) -> Duration {
     if kind == super::CliKind::Gemini {
         budget.min(GEMINI_WALL_LIMIT)
     } else {
