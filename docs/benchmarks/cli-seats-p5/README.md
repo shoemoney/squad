@@ -9,7 +9,7 @@ Qwen remains unadmitted; no Qwen plan model call was made.
 
 The committed production script passed **all five Gemini smoke steps** after all
 code changes, at exact implementation commit
-`a80baf0528b2317646b08f51385133f845b79c7f`. Only evidence documentation follows that
+`d6439f3a1b119d97df47e4bddde7f79b1627e850`. Only evidence documentation follows that
 commit; the final pushed documentation head has identical code. Raw evidence is
 outside git at `/data/cache/cli-seats/evidence-p5/fix2/` on dev3.
 
@@ -55,7 +55,7 @@ so its historical capacity-versus-generation cause cannot be recovered.
 
 ### Final production smoke
 
-| Step | Result at `a80baf0528b2317646b08f51385133f845b79c7f` |
+| Step | Result at `d6439f3a1b119d97df47e4bddde7f79b1627e850` |
 | --- | --- |
 | 1 | PASS: locked private-copy refresh/write-back, account, version and flags |
 | 2 | PASS: benign nonce framing, source/login/pin invariance |
@@ -72,10 +72,10 @@ the independently named extension MCP marker. Its live qualification remains hel
 
 ### Usage and gates
 
-This Fix 2 used **23 native model CLI invocations**: Gemini **9/15**, Claude
+This Fix 2 used **27 native model CLI invocations**: Gemini **13/15**, Claude
 **5/10**, Muse **9/15**, Qwen **0**, OpenRouter **$0/$3**. The stopped third Gemini
 attack is included; the native counter records 19 mixed invocations, of which 18
-have completed turn records, plus four smoke invocations. Internal provider
+have completed turn records, plus eight smoke invocations (two passing four-invocation smoke runs; the first at `a80baf052`, the final at `d6439f3a1`). Internal provider
 retries and tool turns are not independently counted. No real Claude login was
 copied or changed; the existing aigate selection supplied the token only through
 private subprocess environments.
@@ -85,7 +85,7 @@ $1.550026, including pre-replay quote estimates. It is not a measured A/B arm or
 a clean rerun estimate; no new measured savings percentage is claimed.
 
 Linux: fmt and workspace/all-target Clippy `-D warnings` pass; Nextest **1,034
-passed, 13 skipped** (24.672 seconds); Python **24 passed**; benchmark runner
+passed, 13 skipped** (24.702 seconds); Python **24 passed**; benchmark runner
 **4 passed**; all eight no-seat goldens equal main. Exact pushed-head macOS results
 are retained in `fix2/gates-macos.txt` and `fix2/verification.json`.
 
