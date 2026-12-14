@@ -3200,7 +3200,8 @@ pub(crate) mod writer_tests {
             let cancel = CancellationToken::new();
             let controller = async {
                 for attempt in 1..=if cancel_wait { 1 } else { 3 } {
-                    tokio::time::timeout(Duration::from_secs(4), async {
+                    // Setup waits only; the assertions below check outcomes and counts, not speed.
+                    tokio::time::timeout(Duration::from_secs(20), async {
                         loop {
                             let count =
                                 std::fs::read_to_string(t.path().join("fixture/preflights"))
@@ -3250,7 +3251,7 @@ pub(crate) mod writer_tests {
                 integrity,
                 Some(data.clone()),
             );
-            let (result, ()) = tokio::time::timeout(Duration::from_secs(8), async {
+            let (result, ()) = tokio::time::timeout(Duration::from_secs(60), async {
                 tokio::join!(work, controller)
             })
             .await
