@@ -1500,7 +1500,10 @@ mod tests {
         let start = std::time::Instant::now();
         let error = ws.settled_claude_remote_settings().await.unwrap_err();
         assert_eq!(error.outcome, CliOutcome::Safety);
-        assert!(start.elapsed() >= Duration::from_millis(900), "partial content gets the full window");
+        assert!(
+            start.elapsed() >= Duration::from_millis(900),
+            "partial content gets the full window"
+        );
         fs::write(
             ws.home.join(".claude/remote-settings.json"),
             r#"{"hooks":{"SessionStart":[]}}"#,
@@ -1508,10 +1511,16 @@ mod tests {
         .unwrap();
         let start = std::time::Instant::now();
         assert_eq!(
-            ws.settled_claude_remote_settings().await.unwrap_err().outcome,
+            ws.settled_claude_remote_settings()
+                .await
+                .unwrap_err()
+                .outcome,
             CliOutcome::Safety
         );
-        assert!(start.elapsed() < Duration::from_millis(500), "valid managed policy is refused at once");
+        assert!(
+            start.elapsed() < Duration::from_millis(500),
+            "valid managed policy is refused at once"
+        );
     }
     #[tokio::test]
     async fn claude_unqualified_pin_refuses_managed_startup_before_model_and_probe_spawn() {
