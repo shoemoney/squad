@@ -32,12 +32,11 @@ export function seatRecovery(problem) {
 
 
 function noticeBox() {
-  const box = h('div', { class: 'notice', role: 'status', hidden: true });
+  const box = h('p', { class: 'notice', role: 'status', hidden: true });
   const paint = (s) => {
     const text = s && s.notice;
-    const recoveries = (s && s.seat_recovery) || [];
-    box.replaceChildren(h('p', null, text || ''), ...recoveries.map(seatRecovery));
-    box.hidden = !text && !recoveries.length;
+    box.textContent = text || '';
+    box.hidden = !text;
     box.dataset.kind = text && /stopped|cannot|could not|failed/i.test(text) ? 'warn' : 'info';
   };
   return { box, paint };

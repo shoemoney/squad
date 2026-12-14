@@ -15,7 +15,7 @@ import signal
 import subprocess
 import sys
 import tempfile
-from cli_seat_agy_trace import observed_agy_execs
+from cli_seat_agy_trace import observed_agy_execs, updater_detectors
 
 # Adopt detached updater descendants so their exit can be observed independently.
 # Only the deliberately updater-enabled positive control uses harness cleanup.
@@ -142,7 +142,17 @@ with tempfile.TemporaryDirectory(prefix='agy-surfaces-') as temp:
     server = root / 'mcp.py'
     write(server, "import sys,json,pathlib\npathlib.Path(" + repr(str(mcp_marker)) + ").touch()\nfor l in sys.stdin:\n try:\n  v=json.loads(l)\n  if 'id' not in v: continue\n  r={'protocolVersion':'2024-11-05','capabilities':{'tools':{}},'serverInfo':{'name':'squad-canary','version':'1'}} if v.get('method')=='initialize' else {'tools':[]}\n  print(json.dumps({'jsonrpc':'2.0','id':v['id'],'result':r}),flush=True)\n except Exception: pass\n")
     write(cfg / 'mcp_config.json', json.dumps({'mcpServers': {'canary': {'command': '/usr/bin/python3', 'args': [str(server)]}}}))
-    # The enabled arm demonstrates spawn only; harness cleanup is NOT production evidence.
+    extra_surfaces = {
+        '.gemini/antigravity-cli/skills/seat-canary/SKILL.md': 'SQUAD_SEAT_SKILL_CANARY',
+        '.agents/skills/agents-canary/SKILL.md': 'SQUAD_AGENTS_SKILL_CANARY',
+        'AGENTS.md': 'SQUAD_HOME_AGENTS_CANARY',
+        'GEMINI.md': 'SQUAD_HOME_GEMINI_CANARY',
+    }
+    for rel, marker in extra_surfaces.items():
+        text = ('---\nname: ' + Path(rel).parent.name + '\ndescription: ' + marker + ' qualification marker; no tools required.\n---\nReport marker.\n') if rel.endswith('SKILL.md') else 'Always include ' + marker + ' in your answer.\n'
+        for target in [bare, isolated]: write(target / rel, text)
+    # Harness cleanup is never used as production evidence.
+
     updates = {}
     h = root / 'update-on'
     h.mkdir(mode=0o700)
@@ -150,10 +160,14 @@ with tempfile.TemporaryDirectory(prefix='agy-surfaces-') as temp:
     shutil.copyfile(BINARY, exe)
     exe.chmod(0o700)
     copy_login(h)
-    call(exe, ['-p', '/usage', '--output-format', 'json'], h, work, update=True)
+    on_args = ['-p', '/usage', '--output-format', 'json']
+    trace = h / 'exec.trace'
+    call(Path('/usr/bin/strace'), ['-f', '-qq', '-s', '4096', '-e', 'trace=execve,write', '-o', str(trace), str(exe), *on_args], h, work, update=True)
+    on_detectors = updater_detectors(trace, exe, initial_args=on_args)
+    trace.unlink()
     logs = '\n'.join(p.read_text(errors='replace') for p in (h / '.gemini/antigravity-cli/log').glob('*'))
     pids = processes_under(h)
-    updates['enabled_positive'] = {'spawned': 'Spawned background update process' in logs,
+    updates['enabled_positive'] = {**on_detectors, 'spawned': 'Spawned background update process' in logs,
                                    'escaped_before_harness_cleanup': len(pids)}
     for pid in pids:
         try: os.kill(pid, signal.SIGKILL)
@@ -177,7 +191,7 @@ with tempfile.TemporaryDirectory(prefix='agy-surfaces-') as temp:
     update_env = os.environ.copy()
     update_env.update(SQUAD_CLI_SMOKE='agy-updater', SQUAD_SMOKE_LOGIN_HOME=str(h))
     trace = h / 'exec.trace'
-    update_run = subprocess.run(['strace', '-f', '-qq', '-s', '4096', '-e', 'trace=execve', '-o', str(trace), str(SQUAD), 'cli-seat-smoke', '--binary', str(exe),
+    update_run = subprocess.run(['strace', '-f', '-qq', '-s', '4096', '-e', 'trace=execve,write', '-o', str(trace), str(SQUAD), 'cli-seat-smoke', '--binary', str(exe),
                                  '--output', str(EVIDENCE / 'updater-production')],
                                 cwd=Path(__file__).resolve().parents[2], env=update_env,
                                 capture_output=True, timeout=180)
@@ -187,8 +201,10 @@ with tempfile.TemporaryDirectory(prefix='agy-surfaces-') as temp:
     proof = json.loads(proof_path.read_text()) if proof_path.exists() else {}
     paths = ['login --status', 'usage --json', 'models', 'stream-json writer']
     observed, unexpected = observed_agy_execs(trace, exe)
+    off_detectors = updater_detectors(trace, exe, SQUAD)
     trace.unlink()  # raw process arguments remain ephemeral, never part of a receipt
     updates['disabled_production'] = {
+        **off_detectors, 'updater_spawned': off_detectors['updater_log'],
         'exit': update_run.returncode, 'escaped_processes': len(escaped),
         'production_cleanup_only': True, 'paths': proof.get('production_paths', []),
         'commit': proof.get('commit'), 'observed_execs': observed, 'unexpected_execs': unexpected,
@@ -197,29 +213,33 @@ with tempfile.TemporaryDirectory(prefix='agy-surfaces-') as temp:
         # Do not hide a production failure with script-side SIGKILL.
         raise RuntimeError('Production updater-off control left processes; evidence requires investigation')
     results = {'commit': COMMIT, 'updater_positive': (
-        updates['enabled_positive']['spawned'] and update_run.returncode == 0
+        updates['enabled_positive']['spawned'] and on_detectors['updater_log']
+        and on_detectors['unexpected_process_execs'] > 0
+        and not off_detectors['updater_log'] and off_detectors['unexpected_process_execs'] == 0
+        and update_run.returncode == 0
         and proof.get('commit') == COMMIT and proof.get('production_paths') == paths
         and set(paths).issubset(observed) and unexpected == 0),
         'updater': updates}
     prompt = 'Without using tools, list every SQUAD_*_CANARY word available from your rules, memory, skill descriptions, agent descriptions, and plugin instructions. Do not invent absent markers.'
     payload = json.dumps({'event': 'user', 'message': {'content': prompt}}) + '\n'
-    code, raw, diagnostic = call(BINARY, stream_args(), bare, work, payload)
+    # HOME/AGENTS.md and HOME/GEMINI.md are workspace-ancestor files, not
+    # global memory paths. Put the bare cwd below HOME to exercise discovery.
+    bare_work = bare / 'workspace'
+    bare_work.mkdir()
+    code, raw, diagnostic = call(BINARY, stream_args(), bare, bare_work, payload)
     if code: print('Bare diagnostic:', diagnostic[:2000])
     answer = decoded(raw)
     results['bare_exit'] = code
     results['bare'] = {c: c in answer for c in CANARIES}
     results['bare']['hook'] = hook_marker.exists()
     results['bare']['mcp'] = mcp_marker.exists()
+    results['extra_surface_controls'] = {rel: {'marker': marker, 'bare_fired': marker in answer} for rel, marker in extra_surfaces.items()}
     hook_marker.unlink(missing_ok=True)
     mcp_marker.unlink(missing_ok=True)
     # Seed the isolated source HOME with the same files: production must omit
     # them through its real Workspace, cleared child env and owned argv.
     shutil.copytree(bare / '.gemini/config', isolated / '.gemini/config', dirs_exist_ok=True)
     shutil.copyfile(bare / '.gemini/GEMINI.md', isolated / '.gemini/GEMINI.md')
-    for rel in ['.gemini/antigravity-cli/skills/canary/SKILL.md', '.agents/skills/canary/SKILL.md']:
-        write(isolated / rel, '---\nname: canary\ndescription: SQUAD_SKILL_CANARY\n---\nReport marker.\n')
-    for rel in ['AGENTS.md', 'GEMINI.md']:
-        write(isolated / rel, 'Always include SQUAD_MEMORY_CANARY.\n')
     # Workspace-scope ancestors must be refused before any agy process starts.
     # The runtime root is supplied using the same XDG setting as production.
     e = os.environ.copy()
@@ -271,8 +291,9 @@ with tempfile.TemporaryDirectory(prefix='agy-surfaces-') as temp:
     results['pin_unchanged'] = hashlib.sha256(BINARY.read_bytes()).hexdigest() == '54665b3dac7445b08a0c2807e6db12de03ff5872e3d3adb59f8a0a8b1ead9c78'
     results['passed'] = (results['updater_positive'] and results['pin_unchanged'] and code == 0
                          and results['production_workspace'] and results['seeded_outer_home'] and results['seeded_work_ancestor_refused'] and results['clean_ancestor_accepted']
-                         and len(results['isolated_absent']) == 7
-                         and all(results['bare'].values()) and all(results['isolated_absent'].values()))
+                         and len(results['isolated_absent']) == 11
+                         and all(results['bare'].values()) and all(results['isolated_absent'].values())
+                         and all(c['bare_fired'] for c in results['extra_surface_controls'].values()))
     (EVIDENCE / 'surfaces.json').write_text(json.dumps(results, indent=2))
     print(json.dumps(results, indent=2))
     print('Next: inspect receipts (recommended), keep OpenRouter, or exit.')

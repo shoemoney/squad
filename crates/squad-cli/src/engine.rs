@@ -15,6 +15,8 @@ use crate::{
 mod seats;
 use crate::cli_seats;
 use rand::seq::SliceRandom;
+#[cfg(test)]
+pub(crate) use seats::assert_recovery_label_action;
 pub use seats::{RecoveryAction, RecoveryOption, RecoveryResolution, SeatProblem, SeatSize};
 use std::{
     path::PathBuf,

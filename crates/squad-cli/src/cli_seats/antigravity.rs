@@ -22,11 +22,13 @@ pub const PROFILE: &str = include_str!("profiles/agy.json");
 pub const STAGE_POLICY: &str = super::WRITER_ONLY_POLICY;
 
 pub fn reinstall_guidance() -> String {
-    let record: serde_json::Value =
-        serde_json::from_str(include_str!("admission/agy-1.5.30.json")).expect("bundled admission");
+    let digest = super::admission::agy()
+        .ok()
+        .and_then(|r| r["binary_sha256"].as_str())
+        .unwrap_or("unavailable (keep OpenRouter and reinstall Squad)");
     format!(
         "Install the Linux agy 1.5.30 binary from https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.30 in a private directory. Verify SHA-256 {} with sha256sum, then choose Confirm another binary and enter its absolute path. See docs/cli-seats.md. Keep OpenRouter (recommended), confirm the binary, or Back. No local prove path exists.",
-        record["binary_sha256"].as_str().expect("bundled digest")
+        digest
     )
 }
 pub fn model_args(model: Option<&str>, budget: Duration) -> Result<Vec<String>, String> {
@@ -87,7 +89,7 @@ pub(super) fn check_source_settings(env: &BTreeMap<String, String>) -> Result<()
         Err(_) => {
             return Err(Error::new(
                 CliOutcome::Safety,
-                "Cannot inspect agy billing settings; keep OpenRouter (recommended), repair settings.json, or Back",
+                "Cannot inspect agy billing settings; keep OpenRouter (recommended), repair settings.json then Check again, or Back",
             ));
         }
     };
@@ -97,7 +99,7 @@ pub(super) fn check_source_settings(env: &BTreeMap<String, String>) -> Result<()
     {
         return Err(Error::new(
             CliOutcome::Safety,
-            "agy billing settings must be a bounded regular file; keep OpenRouter (recommended), repair settings.json, or Back",
+            "agy billing settings must be a bounded regular file; keep OpenRouter (recommended), repair settings.json then Check again, or Back",
         ));
     }
     let mut bytes = Vec::new();
@@ -540,6 +542,20 @@ mod tests {
         );
         std::fs::write(p.join("settings.json"), r#"{"modelProvider":null}"#).unwrap();
         assert!(check_source_settings(&e).is_ok());
+    }
+    #[cfg(unix)]
+    #[test]
+    fn agy_symlink_settings_refusal_is_recheckable() {
+        let t = tempfile::tempdir().unwrap();
+        let cfg = t.path().join(".gemini/antigravity-cli");
+        std::fs::create_dir_all(&cfg).unwrap();
+        let target = t.path().join("settings");
+        std::fs::write(&target, "{}").unwrap();
+        std::os::unix::fs::symlink(target, cfg.join("settings.json")).unwrap();
+        let env = BTreeMap::from([("HOME".into(), t.path().display().to_string())]);
+        let error = check_source_settings(&env).unwrap_err();
+        assert_eq!(error.outcome, CliOutcome::Safety);
+        assert!(error.message.contains("Check again"));
     }
     #[test]
     fn agy_requires_cli_account_and_quota_evidence() {

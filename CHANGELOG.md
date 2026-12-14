@@ -9,6 +9,8 @@ All notable changes to Squad will be documented in this file, following
 - Add an Antigravity CLI (`agy`) writer seat for personal Google accounts on Linux, using the exact native 1.5.30 pin, a private OAuth home and CLI-only account checks. Require weekly and five-hour paid quota, disable AI credits and automatic updates, enforce a prompt-only 32k estimate and bounded stream transport, and route attacks/combine/ruling through priced OpenRouter approval. Qualification uses a personal Ultra account; starter refusal is captured, while other account types and overage errors have synthetic coverage. Live hostile checks can report `pass_no_tool_attempted`; the tool tripwire is proven by real-capture replay plus a fake binary, with no live-refusal claim in that case.
 - Give every CLI seat recovery option a typed action in the terminal and web hub, including retry, sign-in, binary confirmation and exact-pin reinstall guidance. Unknown Antigravity failures and timeouts stop without automatic retry. Bind authenticated doctor probes to the admitted digest.
 
+- Preserve sign-in and settings-recheck recovery in both interfaces. Give tool safety events precedence over stream ordering errors; accept final-result responses when text deltas are absent, parse stderr diagnostics per line and ignore them after terminal success.
+
 ### Also changes for other CLI seats
 
 - Extend the shared ancestor-marker guard for Muse, Claude and Gemini (and the other CLI kinds) with agent/Jujutsu, Mercurial, repo/citc and codeium YAML markers. These prevent ancestor customization from reaching a private call.

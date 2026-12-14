@@ -323,6 +323,7 @@ pub struct WebState {
     pub folder: Option<String>,
     pub yolo: YoloView,
     pub notice: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub seat_recovery: Vec<Value>,
     pub members: Vec<MemberView>,
     pub combine: StageView,
@@ -1737,7 +1738,7 @@ impl Inner {
                     .iter()
                     .map(|(phase, p)| {
                         json!({
-                            "seat": p.seat, "who": p.who, "detail": p.detail,
+                            "seat": p.seat, "who": p.who, "detail": if matches!(p.outcome, crate::cli_seats::health::CliOutcome::LoggedOut | crate::cli_seats::health::CliOutcome::AuthUnknown) { format!("{} {}", p.detail, p.kind.login_guidance()) } else { p.detail.clone() },
                             "options": p.stage_choices(*phase, *phase == Kind::Members),
                         })
                     })
@@ -1745,9 +1746,9 @@ impl Inner {
                 let message = self
                     .seat_problems
                     .iter()
-                    .map(|(phase, p)| {
+                    .map(|(_, p)| {
                         format!(
-                            "{} on {}: {}. {} Choose a recovery option below. {}",
+                            "{} on {}: {}. {} Choose a recovery option below.",
                             p.who,
                             p.kind.bin_name(),
                             if p.proof
@@ -1757,8 +1758,7 @@ impl Inner {
                             } else {
                                 p.outcome.label()
                             },
-                            p.detail,
-                            p.stage_options(*phase, *phase == Kind::Members).join(" / ")
+                            p.detail
                         )
                     })
                     .collect::<Vec<_>>()
@@ -2420,11 +2420,24 @@ mod seat_review_tests {
                             openrouter_model: "v/m".into(),
                         };
                         for choice in p.stage_choices(stage, stage == Kind::Members) {
+                            crate::engine::assert_recovery_label_action(&choice);
                             let (hub, mut rx) = yolo_quote_hub();
                             hub.apply(Ev::SeatIssue {
                                 kind: stage,
                                 problems: vec![p.clone()],
                             });
+                            if matches!(
+                                outcome,
+                                crate::cli_seats::health::CliOutcome::LoggedOut
+                                    | crate::cli_seats::health::CliOutcome::AuthUnknown
+                            ) {
+                                assert!(
+                                    hub.lock().state.seat_recovery[0]["detail"]
+                                        .as_str()
+                                        .unwrap()
+                                        .contains(&kind.login_guidance())
+                                );
+                            }
                             hub.dispatch(ActionRequest {
                                 request_id: None,
                                 expected_revision: None,

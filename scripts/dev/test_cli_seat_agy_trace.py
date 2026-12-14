@@ -31,3 +31,16 @@ class AgyExecTrace(unittest.TestCase):
 
     def test_updater_arguments_are_unexpected(self):
         self.assertEqual(self.parse([['/private/agy', '--background-update']]), ([], 1))
+
+    def test_same_detectors_fire_for_log_and_updater_on_any_path(self):
+        from scripts.dev.cli_seat_agy_trace import updater_detectors
+        with tempfile.TemporaryDirectory() as root:
+            trace = Path(root) / 'trace'
+            for image in ['/private/agy', '/tmp/new-updater', '/bin/sh']:
+                trace.write_text('1 write(3, "Spawned background update process", 32) = 32\n'
+                                 + f'2 execve("{image}", ["{image}", "--background-update"], 0x0) = 0\n')
+                self.assertEqual(updater_detectors(trace, Path('/private/agy')),
+                                 {'updater_log': True, 'unexpected_process_execs': 1})
+            trace.write_text('1 execve("/private/agy", ["/private/agy", "usage", "--json"], 0x0) = 0\n')
+            self.assertEqual(updater_detectors(trace, Path('/private/agy')),
+                             {'updater_log': False, 'unexpected_process_execs': 0})

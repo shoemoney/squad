@@ -695,7 +695,7 @@ impl CliKind {
             Self::Kimi => &["/etc/kimi/code", "/Library/Application Support/Kimi/Code"],
         }
     }
-    pub fn update_off_env(self) -> BTreeMap<String, String> {
+    pub fn isolated_runtime_env(self) -> BTreeMap<String, String> {
         let values: &[(&str, &str)] = match self {
             Self::Antigravity => &[
                 ("AGY_CLI_DISABLE_AUTO_UPDATE", "true"),

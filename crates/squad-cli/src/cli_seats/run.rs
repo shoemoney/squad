@@ -61,8 +61,7 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
         let n = reader.read(&mut block).await?;
         if n == 0 {
             if stream.is_some_and(|s| s.shape == super::events::EventShape::AntigravityStreamJson)
-                && let Some(outcome) =
-                    super::antigravity::diagnostic(&String::from_utf8_lossy(&data[checked..]))
+                && let Some(outcome) = agy_stderr_failure(stream.unwrap(), &data[checked..])
             {
                 return Err(std::io::Error::other(AgyStop::new(
                     outcome,
@@ -84,8 +83,7 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
         if let Some(end) = data[checked..].iter().rposition(|b| *b == b'\n') {
             let end = checked + end + 1;
             if stream.is_some_and(|s| s.shape == super::events::EventShape::AntigravityStreamJson)
-                && let Some(outcome) =
-                    super::antigravity::diagnostic(&String::from_utf8_lossy(&data[checked..end]))
+                && let Some(outcome) = agy_stderr_failure(stream.unwrap(), &data[checked..end])
             {
                 return Err(std::io::Error::other(AgyStop::new(
                     outcome,
@@ -113,6 +111,14 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
             }
         }
     }
+}
+fn agy_stderr_failure(stream: &WriterStream, bytes: &[u8]) -> Option<CliOutcome> {
+    if stream.agy_session.lock().unwrap().successful() {
+        return None;
+    }
+    String::from_utf8_lossy(bytes)
+        .lines()
+        .find_map(super::antigravity::diagnostic)
 }
 // Bound Gemini admin-control freshness and Antigravity account use to 240s,
 // including startup and private-account probes.
@@ -503,15 +509,18 @@ fn emit_event(
     bytes: &[u8],
     redactor: &mut crate::config::StreamingRedactor,
 ) -> std::io::Result<()> {
-    if stream.shape == super::events::EventShape::AntigravityStreamJson {
-        stream
-            .agy_session
-            .lock()
-            .unwrap()
-            .accept(&String::from_utf8_lossy(bytes), &stream.requested_model)
-            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
-    }
-    if let Some(p) = super::events::line(stream.shape, &String::from_utf8_lossy(bytes)) {
+    let parsed = if stream.shape == super::events::EventShape::AntigravityStreamJson {
+        Some(
+            stream
+                .agy_session
+                .lock()
+                .unwrap()
+                .parse(&String::from_utf8_lossy(bytes), &stream.requested_model)?,
+        )
+    } else {
+        super::events::line(stream.shape, &String::from_utf8_lossy(bytes))
+    };
+    if let Some(p) = parsed {
         if p.protocol {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
@@ -835,11 +844,11 @@ pub(crate) async fn call_tracked(
             let mut terminal = false;
             let mut agy_session = super::events::AgySession::default();
             for raw in raw.lines().filter(|_| stream.shape.streams()) {
-                if call.kind == super::CliKind::Antigravity {
-                    agy_session.accept(raw, call.model.as_deref().unwrap_or(super::antigravity::DEFAULT_MODEL))
-                        .map_err(|e| workspace::Error::new(CliOutcome::Protocol, e))?;
-                }
-                if let Some(p) = super::events::line(stream.shape, raw) {
+                let parsed = if call.kind == super::CliKind::Antigravity {
+                    Some(agy_session.parse(raw, call.model.as_deref().unwrap_or(super::antigravity::DEFAULT_MODEL))
+                        .map_err(|e| workspace::Error::new(if e.kind() == std::io::ErrorKind::PermissionDenied { CliOutcome::Safety } else { CliOutcome::Protocol }, e.to_string()))?)
+                } else { super::events::line(stream.shape, raw) };
+                if let Some(p) = parsed {
                     if p.tool_call {
                         return Err(workspace::Error::new(
                             CliOutcome::Safety,
@@ -1401,7 +1410,7 @@ async fn supervise(
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(workspace::Error::new(CliOutcome::Safety, "CLI advertised execution capabilities or emitted a tool event; answer discarded")),
             Ok(Err(ref e)) if let Some(stop) = e.get_ref().and_then(|e| e.downcast_ref::<AgyStop>()) => {
                 Err(workspace::Error::new(stop.outcome.clone(),
-                    format!("Antigravity: {}. Squad stopped the process.", stop.cause)))
+                    format!("Antigravity: {}. Squad stopped the process. Next: keep OpenRouter (recommended), {} then check again, or Back.", stop.cause, if matches!(stop.outcome, CliOutcome::LoggedOut | CliOutcome::AuthUnknown | CliOutcome::UnsupportedAccount) { format!("run {};", super::CliKind::Antigravity.login_command()) } else { "wait for the selected model's quota or provider capacity to recover;".into() })))
             },
             Ok(Err(e)) if e.get_ref().is_some_and(|e| e.is::<QwenQuotaRetry>()) => Err(workspace::Error::new(CliOutcome::Quota, "Qwen Code's provider rejected the request and the CLI began retrying (HTTP 429: quota exhausted or rate limited). Squad stopped it and retried nothing. Next: use OpenRouter (recommended), wait for the plan to reset or the limit to pass, or Back")),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidData => Err(workspace::Error::new(CliOutcome::Protocol, format!("CLI output was malformed, unsupported or exceeded its cap: {e}"))),
@@ -3569,6 +3578,9 @@ pub(crate) mod writer_tests {
     async fn agy_production_stream_and_terminal_failures() {
         for (mode, expected) in [
             ("agy-tool", CliOutcome::Safety),
+            ("agy-tool-before-init", CliOutcome::Safety),
+            ("agy-tool-after-result", CliOutcome::Safety),
+            ("agy-stderr-json-lines", CliOutcome::Quota),
             ("agy-real-denied-replay", CliOutcome::Safety),
             ("agy-glog-capacity", CliOutcome::Capacity),
             ("agy-denied", CliOutcome::Safety),
@@ -3631,6 +3643,48 @@ pub(crate) mod writer_tests {
         assert!(v["env"].get("GEMINI_API_KEY").is_none());
         assert!(v["env"].get("GOOGLE_APPLICATION_CREDENTIALS").is_none());
         assert_eq!(v["env"]["AGY_CLI_DISABLE_AUTO_UPDATE"], "true");
+    }
+    #[tokio::test]
+    async fn agy_success_ignores_late_stderr_and_result_response_is_fallback() {
+        for mode in ["agy-success-stderr", "agy-response-only", "agy-ok"] {
+            let t = workspace::test_dir();
+            let (c, s, e) = agy_fixture(t.path(), mode);
+            let result = invoke(&c, &s, &e, None).await.unwrap();
+            assert_eq!(result.text.matches("synthetic PRD").count(), 1);
+            assert_eq!(spawns(t.path()), 1);
+            assert_group_dead(t.path());
+        }
+    }
+    #[tokio::test]
+    async fn agy_stream_cancellation_reaps_process_group() {
+        let t = workspace::test_dir();
+        let (c, s, e) = agy_fixture(t.path(), "agy-cancel-stream");
+        let stop = CancellationToken::new();
+        let ws = std::sync::Arc::new(
+            Workspace::create(CliKind::Antigravity, "cancel", &e, &s, true, &stop)
+                .await
+                .unwrap(),
+        );
+        let integrity = detect::Integrity::check(CliKind::Antigravity, &c.pin)
+            .await
+            .unwrap();
+        cancel_proof(
+            &c.pin,
+            &ws,
+            &s,
+            &stop,
+            &super::super::antigravity::input("stream until cancelled"),
+            integrity,
+            &t.path().join("data"),
+        )
+        .await
+        .unwrap();
+        assert!(
+            t.path().join("fixture/cancel-child").is_file(),
+            "a descendant must exist before streaming cancellation"
+        );
+        assert_group_dead(t.path());
+        Workspace::finish_shared(ws).unwrap();
     }
     fn assert_group_dead(root: &std::path::Path) {
         let bytes = std::fs::read(root.join("fixture/assert.json"))

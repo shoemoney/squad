@@ -39,6 +39,51 @@ impl RecoveryOption {
         }
     }
 }
+/// Independent label contract used by both front-end parity matrices.
+#[cfg(test)]
+pub(crate) fn assert_recovery_label_action(choice: &RecoveryOption) {
+    use RecoveryAction::*;
+    let label = choice.label.as_str();
+    let expected = if label.contains("OpenRouter") {
+        OpenRouter
+    } else if label.starts_with("Check again")
+        || label.starts_with("Wait,")
+        || label.starts_with("Try again")
+        || label.starts_with("Run it again on the CLI")
+    {
+        Recheck
+    } else if label.starts_with("Sign in") {
+        LoginGuide
+    } else if label.starts_with("Reinstall") {
+        Reinstall
+    } else if label.starts_with("Show the file") {
+        RemoveMarker
+    } else if label.starts_with("Claude isolation") {
+        IsolationGuide
+    } else if label.starts_with("Install Claude")
+        || label.starts_with("Enter ")
+        || label.starts_with("Confirm another")
+    {
+        EnterPath
+    } else if label.starts_with("Confirm the CLI") || label.starts_with("Use /") {
+        ConfirmBinary
+    } else if label.starts_with("Prove") || label.starts_with("Retry the proof") {
+        Prove
+    } else if label.starts_with("Leave this seat out") {
+        Skip
+    } else if label.starts_with("Leave it failed") {
+        LeaveFailed
+    } else if label.starts_with("Use fewer") {
+        FewerWriters
+    } else if label.starts_with("Cancel") {
+        Cancel
+    } else if label.starts_with("Back") {
+        Back
+    } else {
+        panic!("Unspecified recovery label contract: {label}")
+    };
+    assert_eq!(choice.action, expected, "{label}");
+}
 pub enum RecoveryResolution {
     Command(Cmd),
     Notice(String),
@@ -191,9 +236,9 @@ impl SeatProblem {
                 };
             }
             if stage == Kind::Blow
-                && let Some(retry) = options
-                    .iter_mut()
-                    .find(|s| s.action == RecoveryAction::Recheck)
+                && let Some(retry) = options.iter_mut().find(|s| {
+                    s.action == RecoveryAction::Recheck && s.label == "Wait, then try the CLI again"
+                })
             {
                 retry.label = if retry.label.contains("(recommended)") {
                     "Run it again on the CLI (recommended)"
@@ -298,6 +343,10 @@ impl SeatProblem {
             CliOutcome::ApiBilling => vec![
                 RecoveryOption::new("Sign in with your plan (shows the command) (recommended)", RecoveryAction::LoginGuide),
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
+            ],
+            CliOutcome::Safety if self.kind == CliKind::Antigravity => vec![
+                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
+                RecoveryOption::new("Check again after repairing the reported settings or safety cause", RecoveryAction::Recheck),
             ],
             CliOutcome::UnsafeRoot => vec![
                 RecoveryOption::new("Show the file to remove (recommended)", RecoveryAction::RemoveMarker),

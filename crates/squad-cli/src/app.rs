@@ -4504,7 +4504,7 @@ impl App {
             Span::styled("Worst-case total, retries included  ", theme.chrome()),
             Span::styled(money_or_free(total), theme.chrome()),
         ])];
-        let all_google_writer_only = self
+        let any_agy_seat = self
             .quote_notes
             .iter()
             .any(|n| n == crate::cli_seats::WRITER_ONLY_POLICY);
@@ -4513,7 +4513,7 @@ impl App {
         });
         if writer_only_paid_stages {
             for row in wrap_words(
-                if all_google_writer_only {
+                if any_agy_seat {
                     "Writers stay on the CLI; attacks, combine and ruling use priced OpenRouter, included in this price."
                 } else {
                     "Gemini stages use OpenRouter; included in this price."
@@ -7485,8 +7485,24 @@ mod seat_tests {
                         .into();
                         p.candidate = Some("/private/test-cli".into());
                         let choices = p.stage_choices(stage, stage == Kind::Members);
+                        if cli == crate::cli_seats::CliKind::Muse
+                            && stage == Kind::Blow
+                            && matches!(
+                                outcome,
+                                crate::cli_seats::health::CliOutcome::LoggedOut
+                                    | crate::cli_seats::health::CliOutcome::AuthUnknown
+                            )
+                            && !proof
+                        {
+                            assert!(
+                                choices
+                                    .iter()
+                                    .any(|o| o.label.contains("after you sign in"))
+                            );
+                        }
                         assert!(!choices.is_empty());
                         for choice in choices {
+                            crate::engine::assert_recovery_label_action(&choice);
                             let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
                             let mut app = App::new(Look::plain(), vec![], tx);
                             app.engine(Ev::SeatIssue {

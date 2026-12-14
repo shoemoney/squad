@@ -1185,12 +1185,20 @@ Antigravity unknown failures never retry automatically. Doctor refuses authentic
 the binary digest is outside the admitted pin, even if its version string says 1.5.30.
 
 Updater suppression is verified with the exact production stream writer and three authenticated
-probes. The control counts escaped processes after the production supervisor finishes, before
-any harness cleanup. The updater-enabled positive arm has separate harness cleanup and establishes
-only that an updater would spawn. Production does not claim to reap detached updater processes;
+probes. Both arms use the same updater log-write detector and an exec detector covering every image
+path and unexpected argv. Each must fire in the enabled arm and be absent in production.
+Escaped-process counts after production cleanup are supplementary; the enabled arm has separate
+harness cleanup. Production does not claim to reap detached updater processes;
 it prevents them through `AGY_CLI_DISABLE_AUTO_UPDATE=true`.
 
 A synthetic Workspace-labelled login with both quota buckets is refused. A Workspace account
 returning only the same Google OAuth label and paid buckets as the personal account cannot be
 distinguished by this adapter: paid buckets alone do not prove account ownership type. There is
 no real Workspace or separate Pro capture. Free weekly-only personal quota is deliberately refused.
+
+Antigravity stream safety takes precedence over sequence errors, including a tool step before
+init or after the result. Successful result.response is used only when no agent-response text
+arrived; streamed answers are never duplicated. Stderr is classified one line at a time and
+ignored for failure classification after a successful terminal result. A settings symlink
+remains refused; replace it with a bounded regular settings.json file and choose Check again.
+Mid-run sign-in recovery in both interfaces uses the same private-HOME login command.

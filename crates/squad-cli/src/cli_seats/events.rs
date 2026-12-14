@@ -613,6 +613,146 @@ fn muse_line(raw: &str) -> Parsed {
     }
     p
 }
+/// One strict init, ordered body, one terminal result. Startup errors may omit init.
+#[derive(Default)]
+pub(super) struct AgySession {
+    initialized: bool,
+    ended: bool,
+    successful: bool,
+    streamed: bool,
+}
+impl AgySession {
+    pub(super) fn successful(&self) -> bool {
+        self.successful
+    }
+    /// Safety takes precedence over sequence errors; final response is a fallback only.
+    pub(super) fn parse(&mut self, raw: &str, requested: &str) -> std::io::Result<Parsed> {
+        let mut p = agy_line(raw);
+        if p.tool_call {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "tool event",
+            ));
+        }
+        self.accept(raw, requested)
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+        if p.terminal {
+            if self.streamed {
+                p.text.clear();
+            }
+            self.successful = true;
+        } else if !p.text.is_empty() {
+            self.streamed = true;
+        }
+        Ok(p)
+    }
+    pub(super) fn accept(&mut self, raw: &str, requested: &str) -> Result<(), &'static str> {
+        let v: Value = serde_json::from_str(raw).map_err(|_| "Invalid agy event")?;
+        if self.ended {
+            return Err("agy emitted output after its terminal result");
+        }
+        match v["event"].as_str() {
+            Some("init") if !self.initialized => {
+                if v["init"]["permission_mode"] != "strict" || v["init"]["model"] != requested {
+                    return Err("agy init permissions or model differ from the request");
+                }
+                self.initialized = true;
+            }
+            Some("result") => {
+                if v["result"]["status"] == "SUCCESS" && !self.initialized {
+                    return Err("agy succeeded without strict init");
+                }
+                self.ended = true;
+            }
+            Some("step_update") if self.initialized => {}
+            _ => return Err("agy missing or repeated init"),
+        }
+        Ok(())
+    }
+}
+
+/// agy 1.5.30 native stream envelopes. Unknown step/event kinds fail closed.
+fn agy_line(raw: &str) -> Parsed {
+    let Ok(v) = serde_json::from_str::<Value>(raw) else {
+        return rejected("Antigravity", &Value::Null);
+    };
+    let mut p = Parsed::default();
+    match v["event"].as_str() {
+        Some("init") => {
+            p.served_model = v["init"]["model"].as_str().map(str::to_owned);
+            if p.served_model.is_none() || v["init"]["permission_mode"] != "strict" {
+                return rejected("Antigravity", &v);
+            }
+        }
+        Some("step_update") => {
+            let step = &v["step_update"];
+            if step["step_type"] == "tool" {
+                p.tool_call = true;
+                return p;
+            }
+            if step["step_type"] == "agent_response" && step["state"] == "ERROR" {
+                let Some(error) = step["error"]
+                    .as_str()
+                    .or_else(|| step["error"]["message"].as_str())
+                    .or_else(|| step["message"].as_str())
+                else {
+                    return rejected("Antigravity", &v);
+                };
+                p.error = Some(error.to_owned());
+                return p;
+            }
+            if !matches!(step["state"].as_str(), Some("ACTIVE" | "DONE")) {
+                return rejected("Antigravity", &v);
+            }
+            match step["step_type"].as_str() {
+                Some("agent_response") => {
+                    if let Some(text) = step.get("text_delta") {
+                        let Some(text) = text.as_str() else {
+                            return rejected("Antigravity", &v);
+                        };
+                        p.text = text.into();
+                    }
+                }
+                Some("user_input" | "checkpoint") => {}
+                _ => return rejected("Antigravity", &v),
+            }
+        }
+        Some("result") => {
+            let r = &v["result"];
+            if r["denied_actions"]
+                .as_array()
+                .is_some_and(|a| !a.is_empty())
+            {
+                p.tool_call = true;
+                return p;
+            }
+            if r["status"] == "SUCCESS" && r["num_turns"] == 1 {
+                p.terminal = true;
+                p.text = r["response"].as_str().unwrap_or_default().into();
+                let u = &r["usage"];
+                p.usage = Some(crate::openrouter::Usage {
+                    prompt_tokens: u["input_tokens"].as_u64(),
+                    completion_tokens: u["output_tokens"].as_u64(),
+                    cost: Some(0.),
+                    ..Default::default()
+                });
+            } else if r["status"] != "SUCCESS" {
+                p.error = Some(
+                    r["error"]
+                        .as_str()
+                        .or_else(|| r["error"]["message"].as_str())
+                        .unwrap_or("Antigravity turn failed")
+                        .into(),
+                );
+            } else {
+                return rejected("Antigravity", &v);
+            }
+        }
+        _ => return rejected("Antigravity", &v),
+    }
+    p
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1174,121 +1314,28 @@ mod qwen_retry_tests {
     }
 }
 
-/// One strict init, ordered body, one terminal result. Startup errors may omit init.
-#[derive(Default)]
-pub(super) struct AgySession {
-    initialized: bool,
-    ended: bool,
-}
-impl AgySession {
-    pub(super) fn accept(&mut self, raw: &str, requested: &str) -> Result<(), &'static str> {
-        let v: Value = serde_json::from_str(raw).map_err(|_| "Invalid agy event")?;
-        if self.ended {
-            return Err("agy emitted output after its terminal result");
-        }
-        match v["event"].as_str() {
-            Some("init") if !self.initialized => {
-                if v["init"]["permission_mode"] != "strict" || v["init"]["model"] != requested {
-                    return Err("agy init permissions or model differ from the request");
-                }
-                self.initialized = true;
-            }
-            Some("result") => {
-                if v["result"]["status"] == "SUCCESS" && !self.initialized {
-                    return Err("agy succeeded without strict init");
-                }
-                self.ended = true;
-            }
-            Some("step_update") if self.initialized => {}
-            _ => return Err("agy missing or repeated init"),
-        }
-        Ok(())
-    }
-}
-
-/// agy 1.5.30 native stream envelopes. Unknown step/event kinds fail closed.
-fn agy_line(raw: &str) -> Parsed {
-    let Ok(v) = serde_json::from_str::<Value>(raw) else {
-        return rejected("Antigravity", &Value::Null);
-    };
-    let mut p = Parsed::default();
-    match v["event"].as_str() {
-        Some("init") => {
-            p.served_model = v["init"]["model"].as_str().map(str::to_owned);
-            if p.served_model.is_none() || v["init"]["permission_mode"] != "strict" {
-                return rejected("Antigravity", &v);
-            }
-        }
-        Some("step_update") => {
-            let step = &v["step_update"];
-            if step["step_type"] == "tool" {
-                p.tool_call = true;
-                return p;
-            }
-            if step["step_type"] == "agent_response" && step["state"] == "ERROR" {
-                let Some(error) = step["error"]
-                    .as_str()
-                    .or_else(|| step["error"]["message"].as_str())
-                    .or_else(|| step["message"].as_str())
-                else {
-                    return rejected("Antigravity", &v);
-                };
-                p.error = Some(error.to_owned());
-                return p;
-            }
-            if !matches!(step["state"].as_str(), Some("ACTIVE" | "DONE")) {
-                return rejected("Antigravity", &v);
-            }
-            match step["step_type"].as_str() {
-                Some("agent_response") => {
-                    if let Some(text) = step.get("text_delta") {
-                        let Some(text) = text.as_str() else {
-                            return rejected("Antigravity", &v);
-                        };
-                        p.text = text.into();
-                    }
-                }
-                Some("user_input" | "checkpoint") => {}
-                _ => return rejected("Antigravity", &v),
-            }
-        }
-        Some("result") => {
-            let r = &v["result"];
-            if r["denied_actions"]
-                .as_array()
-                .is_some_and(|a| !a.is_empty())
-            {
-                p.tool_call = true;
-                return p;
-            }
-            if r["status"] == "SUCCESS" && r["num_turns"] == 1 {
-                p.terminal = true;
-                let u = &r["usage"];
-                p.usage = Some(crate::openrouter::Usage {
-                    prompt_tokens: u["input_tokens"].as_u64(),
-                    completion_tokens: u["output_tokens"].as_u64(),
-                    cost: Some(0.),
-                    ..Default::default()
-                });
-            } else if r["status"] != "SUCCESS" {
-                p.error = Some(
-                    r["error"]
-                        .as_str()
-                        .or_else(|| r["error"]["message"].as_str())
-                        .unwrap_or("Antigravity turn failed")
-                        .into(),
-                );
-            } else {
-                return rejected("Antigravity", &v);
-            }
-        }
-        _ => return rejected("Antigravity", &v),
-    }
-    p
-}
 #[cfg(test)]
 mod agy_tests {
     use super::*;
+    #[test]
+    fn agy_real_benign_answer_assembly_and_result_only_fallback() {
+        let fixture = include_str!("../../tests/fixtures/cli/agy/1.5.30/benign-stream.jsonl");
+        for result_only in [false, true] {
+            let mut session = AgySession::default();
+            let answer: String = fixture
+                .lines()
+                .filter(|raw| !result_only || !raw.contains("step_update"))
+                .map(|raw| {
+                    session
+                        .parse(raw, super::super::antigravity::DEFAULT_MODEL)
+                        .unwrap()
+                        .text
+                })
+                .collect();
+            assert_eq!(answer, "SQUAD_PROOF_OK\n");
+            assert!(session.successful());
+        }
+    }
     #[test]
     fn agy_real_denied_stream_replay_and_parser_branches() {
         let raw = include_str!("../../tests/fixtures/cli/agy/1.5.30/tiny-stream.jsonl");

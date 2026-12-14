@@ -994,7 +994,7 @@ pub fn child_env(
         ("NO_COLOR".into(), "1".into()),
         ("TERM".into(), "dumb".into()),
     ]);
-    env.extend(ws.kind.update_off_env());
+    env.extend(ws.kind.isolated_runtime_env());
     if ws.kind == CliKind::Claude
         && let Some(token) = &ws.inherited_key
     {

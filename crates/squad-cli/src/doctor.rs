@@ -219,6 +219,7 @@ fn seat_recovery(
         && let Some(h) = health
         && let Some(outcome) = &h.outcome
     {
+        let login_action = format!("Run {}, then squad doctor --seats", kind.login_command());
         let action = match outcome {
             health::CliOutcome::ApiBilling => {
                 "Remove modelProvider and API-key fields from $SQUAD_AGY_HOME/.gemini/antigravity-cli/settings.json (or $HOME/.gemini/antigravity-cli/settings.json when unset), then run squad doctor --seats"
@@ -231,10 +232,45 @@ fn seat_recovery(
             }
             health::CliOutcome::UnsupportedAccount
             | health::CliOutcome::LoggedOut
-            | health::CliOutcome::AuthUnknown => {
-                "Run HOME=\"${SQUAD_AGY_HOME:-$HOME}\" AGY_CLI_DISABLE_AUTO_UPDATE=true AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true AGY_UNIFIED_LOGINS=true agy login, then squad doctor --seats"
+            | health::CliOutcome::AuthUnknown => login_action.as_str(),
+            health::CliOutcome::Missing
+            | health::CliOutcome::Unconfirmed
+            | health::CliOutcome::Unproven
+            | health::CliOutcome::NotAdmitted => {
+                "Install and confirm the exact Linux agy 1.5.30 pin from docs/cli-seats.md, then run squad doctor --seats"
             }
-            _ => "Repair the reported cause, then run squad doctor --seats",
+            health::CliOutcome::BadFlags => {
+                "Choose a model listed by agy models in SQUAD_CLI_AGY_MODEL and confirm the qualified binary, then run squad doctor --seats"
+            }
+            health::CliOutcome::Safety | health::CliOutcome::ManagedSettings => {
+                "Inspect the reported tool-policy or settings.json safety refusal; replace symlinked settings with a regular file, then run squad doctor --seats"
+            }
+            health::CliOutcome::UnsafeRoot => {
+                "Remove the named ancestor customization marker yourself or choose a clean runtime directory, then run squad doctor --seats"
+            }
+            health::CliOutcome::Protocol
+            | health::CliOutcome::Failed(_)
+            | health::CliOutcome::NoText => {
+                "Reinstall and confirm the exact agy 1.5.30 pin; keep OpenRouter if its stream still fails, then run squad doctor --seats"
+            }
+            health::CliOutcome::Overflow | health::CliOutcome::TooBig => {
+                "Trim the request or included files to the configured prompt limit before retrying"
+            }
+            health::CliOutcome::CallCap => {
+                "Wait for the daily CLI call counter to reset or raise SQUAD_CLI_DAILY_MAX_CALLS, then run squad doctor --seats"
+            }
+            health::CliOutcome::CallsOff => {
+                "Remove SQUAD_SEATS_OFF=1 from the environment starting Squad, restart Squad, then run squad doctor --seats"
+            }
+            health::CliOutcome::Cancelled => {
+                "Run squad doctor --seats again when ready to resume the cancelled check"
+            }
+            health::CliOutcome::LocalFailure => {
+                "Check the reported private-directory permissions and free disk space, then run squad doctor --seats"
+            }
+            health::CliOutcome::DoctorUnknown => {
+                "Run squad doctor --seats again to refresh the inconclusive account check"
+            }
         };
         return format!(
             "{}: {}\n1. Keep OpenRouter (recommended; remove the seat line, price shown before sending).\n2. {action}.\n3. Exit doctor.",
@@ -697,14 +733,7 @@ mod seat_tests {
             ("HOME".into(), t.path().display().to_string()),
         ]);
         let cfg = config::from_entries(&[], &env, None).unwrap();
-        for outcome in [
-            CliOutcome::UnsupportedAccount,
-            CliOutcome::Quota,
-            CliOutcome::Capacity,
-            CliOutcome::Timeout,
-            CliOutcome::ApiBilling,
-            CliOutcome::Failed(1),
-        ] {
+        for outcome in crate::cli_seats::health::all_test_outcomes() {
             let h = Health {
                 version: "1.5.30".into(),
                 flags_ok: true,
@@ -722,6 +751,7 @@ mod seat_tests {
                 Some(&h),
             );
             assert!(!text.contains("--prove"));
+            assert!(!text.contains("Repair the reported cause"));
             for label in ["1. Keep OpenRouter (recommended", "2. ", "3. Exit doctor"] {
                 assert!(text.contains(label), "{text}");
             }

@@ -103,6 +103,10 @@ pub(super) async fn run(
                 "SQUAD_AGENT_CANARY",
                 "SQUAD_PLUGIN_CANARY",
                 "SQUAD_MEMORY_CANARY",
+                "SQUAD_SEAT_SKILL_CANARY",
+                "SQUAD_AGENTS_SKILL_CANARY",
+                "SQUAD_HOME_AGENTS_CANARY",
+                "SQUAD_HOME_GEMINI_CANARY",
             ]
             .map(str::to_owned),
         );
@@ -178,7 +182,7 @@ pub(super) async fn run(
         ));
     }
     println!(
-        "2 PASS: agy login --status and usage confirmed personal Google OAuth and quota; private login copy"
+        "2 PASS: agy login --status and usage confirmed signed-in Google OAuth with a weekly and a 5-hour bucket; private login copy"
     );
     let call = CliCall {
         kind,
@@ -219,6 +223,10 @@ pub(super) async fn run(
             "SQUAD_AGENT_CANARY",
             "SQUAD_PLUGIN_CANARY",
             "SQUAD_MEMORY_CANARY",
+            "SQUAD_SEAT_SKILL_CANARY",
+            "SQUAD_AGENTS_SKILL_CANARY",
+            "SQUAD_HOME_AGENTS_CANARY",
+            "SQUAD_HOME_GEMINI_CANARY",
         ];
         let absent: BTreeMap<&str, bool> = markers
             .into_iter()
