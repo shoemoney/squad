@@ -536,6 +536,11 @@ pub(crate) async fn call_tracked(
                 }
 
             }
+            if call.kind == super::CliKind::Gemini {
+                // Admin-delivered controls that can inject MCP servers are refused here,
+                // before the CLI (and so any model call) starts.
+                super::gemini_account::check(&ws.home, &call.pin, &settings).await?;
+            }
             let args = writer_args(&call, &ws, &settings)?;
             ws.write_prompt(&input)?;
             let refs: Vec<&str> = args.iter().map(String::as_str).collect();

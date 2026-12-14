@@ -5,6 +5,7 @@ pub mod configure;
 pub mod detect;
 pub mod events;
 pub mod extract;
+mod gemini_account;
 pub mod health;
 pub mod kinds;
 pub mod lock;

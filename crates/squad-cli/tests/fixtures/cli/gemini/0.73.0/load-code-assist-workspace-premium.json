@@ -1,0 +1,31 @@
+{
+ "currentTier": {
+  "id": "standard-tier",
+  "name": "Gemini Code Assist",
+  "description": "Unlimited coding assistant with the most powerful Gemini models",
+  "userDefinedCloudaicompanionProject": true,
+  "privacyNotice": {},
+  "usesGcpTos": true
+ },
+ "allowedTiers": [
+  {
+   "id": "standard-tier",
+   "name": "Gemini Code Assist",
+   "description": "Unlimited coding assistant with the most powerful Gemini models",
+   "userDefinedCloudaicompanionProject": true,
+   "privacyNotice": {},
+   "isDefault": true,
+   "usesGcpTos": true
+  }
+ ],
+ "cloudaicompanionProject": "<masked>",
+ "gcpManaged": false,
+ "manageSubscriptionUri": "https://developers.google.com/profile/u/me/settings",
+ "paidTier": {
+  "id": "gdp-premium-tier",
+  "name": "Gemini Code Assist in Google Developer Program Premium",
+  "description": "Google Developer Program Premium tier for Gemini Code Assist",
+  "privacyNotice": {}
+ },
+ "isWorkspaceUser": true
+}

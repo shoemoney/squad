@@ -805,6 +805,17 @@ mod tests {
                 "{error}"
             );
         }
+        // The real Token Plan endpoint (an invalid key, captured 2026-12-14) words it differently.
+        let real = parse(include_str!(
+            "../../tests/fixtures/cli/qwen/0.29.10/token-plan-real-401-stream.jsonl"
+        ));
+        let error = real.into_iter().find_map(|p| p.error).unwrap();
+        assert!(error.contains("401 Invalid API-key provided"), "{error}");
+        assert_eq!(
+            classify(CliKind::Qwen, None, &error),
+            CliOutcome::LoggedOut,
+            "{error}"
+        );
         // A 502 is an ordinary failure, not a plan problem: it may retry.
         let error = parse(include_str!(
             "../../tests/fixtures/cli/qwen/0.29.10/token-plan-502-stream.jsonl"

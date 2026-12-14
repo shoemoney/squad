@@ -1375,10 +1375,12 @@ mod tests {
             call.model = Some(model.into());
             assert!(CliKind::Muse.argv(&call, root).is_err());
         }
-        for kind in CliKind::ALL
-            .into_iter()
-            .filter(|kind| !matches!(kind, CliKind::Muse | CliKind::Claude | CliKind::Gemini))
-        {
+        for kind in CliKind::ALL.into_iter().filter(|kind| {
+            !matches!(
+                kind,
+                CliKind::Muse | CliKind::Claude | CliKind::Gemini | CliKind::Qwen
+            )
+        }) {
             assert!(!kind.admitted());
             assert!(kind.admitted_versions().is_empty());
         }

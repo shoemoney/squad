@@ -2,14 +2,14 @@
 # Opt-in production smoke for one CLI kind. Never reads a token from a file.
 #   SQUAD_CLI_SMOKE=claude scripts/dev/cli-seat-smoke.sh CLAUDE_BINARY EVIDENCE_DIR
 #   SQUAD_CLI_SMOKE=gemini scripts/dev/cli-seat-smoke.sh GEMINI_BINARY EVIDENCE_DIR
-#   SQUAD_CLI_SMOKE=qwen scripts/dev/cli-seat-smoke.sh QWEN_BINARY EVIDENCE_DIR   (confirmation only: no Qwen login yet)
+#   QWEN_TOKENPLAN_KEY=... SQUAD_CLI_SMOKE=qwen scripts/dev/cli-seat-smoke.sh QWEN_BINARY EVIDENCE_DIR   (inherited Token Plan key; set "admitted": true in admission/qwen-0.29.10.json locally first)
 # Gemini copies the stored login in $SQUAD_SMOKE_LOGIN_HOME (default $HOME) into a
 # throwaway HOME; the real ~/.gemini is only read.
 set -euo pipefail
 kind=${SQUAD_CLI_SMOKE:-}
 if [[ ($kind != claude && $kind != gemini && $kind != qwen) || $# != 2 ]]; then
   echo 'Usage: SQUAD_CLI_SMOKE=claude|gemini|qwen scripts/dev/cli-seat-smoke.sh BINARY EVIDENCE_DIR'
-  echo 'Qwen runs confirmation only until it has a stored plan login (docs/cli-seats.md).'
+  echo 'Qwen needs QWEN_TOKENPLAN_KEY (sk-sp-...) in the environment; see docs/cli-seats.md#qwen-code-02910.'
   echo 'Next: review the quota below (recommended), keep OpenRouter, or exit.'
   exit 2
 fi
@@ -17,7 +17,8 @@ if [[ $kind == claude ]]; then
   echo 'Quota: 11 Claude invocations total, including three plan model turns; $0 OpenRouter.'
   echo 'Requires inherited private token and private HOME/XDG roots. No real login is copied.'
 elif [[ $kind == qwen ]]; then
-  echo 'Quota: none. Qwen runs the tokenless confirmation only; the model steps wait for a plan login.'
+  echo 'Quota: 4 Qwen Token Plan model calls (benign, hostile, positive control, cancel) from your Credits; $0 OpenRouter.'
+  echo 'The key is inherited from the environment, passed only to the private seat environment, never written to a file.'
 else
   echo 'Quota: 4 Gemini plan model calls (benign, hostile, positive control, cancel) plus quota-free probes; $0 OpenRouter.'
   echo 'Copies your Gemini login into a throwaway HOME (never edits the real ~/.gemini).'

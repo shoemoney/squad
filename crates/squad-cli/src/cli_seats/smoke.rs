@@ -6,6 +6,7 @@ use super::{
 use std::{collections::BTreeMap, path::Path, sync::Arc, time::Duration};
 use tokio_util::sync::CancellationToken;
 mod gemini;
+mod qwen;
 
 pub async fn run(
     binary: &Path,
@@ -16,40 +17,9 @@ pub async fn run(
     match inherited.get("SQUAD_CLI_SMOKE").map(String::as_str) {
         Some("claude") => run_claude(binary, output, confirm_only, inherited).await,
         Some("gemini") => gemini::run(binary, output, confirm_only, inherited).await,
-        Some("qwen") => qwen_confirm(binary, output, inherited).await,
+        Some("qwen") => qwen::run(binary, output, confirm_only, inherited).await,
         _ => Err("Set SQUAD_CLI_SMOKE=claude, gemini or qwen after reviewing the script (recommended), keep OpenRouter, or exit.".into()),
     }
-}
-
-/// Qwen has no stored plan login on the capture machine, so only the tokenless
-/// confirmation (pin, runtime inventory) can run. The five model steps stay pending.
-async fn qwen_confirm(
-    binary: &Path,
-    output: &Path,
-    inherited: &BTreeMap<String, String>,
-) -> Result<(), String> {
-    std::fs::create_dir_all(output).map_err(|e| e.to_string())?;
-    let pin = detect::confirm(
-        CliKind::Qwen,
-        binary,
-        output,
-        &CliSettings::default(),
-        inherited,
-    )
-    .await?;
-    println!(
-        "Confirmed Qwen {} (runtime {}).",
-        pin.version,
-        pin.runtime_sha256.as_deref().unwrap_or("-")
-    );
-    if CliKind::Qwen.admitted() {
-        return Err("Qwen is marked admitted without a recorded plan-login proof".into());
-    }
-    println!(
-        "PENDING: the five model smoke steps need a Qwen plan login. {}",
-        CliKind::Qwen.missing_proof()
-    );
-    Ok(())
 }
 
 async fn run_claude(

@@ -430,6 +430,9 @@ where
                 } else {
                     classify_auth(kind, &String::from_utf8_lossy(&status.stdout))
                 };
+                if kind == CliKind::Gemini && h.auth == Auth::Plan {
+                    super::gemini_account::check(&ws.home, pin, settings).await?;
+                }
             } else if h.flags_ok && kind == CliKind::Qwen {
                 // Qwen has no login-status command. Its one admitted route is the
                 // inherited Token Plan key (a stored login is never copied), which the
@@ -991,9 +994,13 @@ mod synthetic_tests {
         };
         let settings = CliSettings::default();
         let env = BTreeMap::new();
-        assert_eq!(
-            check(CliKind::Qwen, &p, &env, &settings).await.outcome,
-            Some(CliOutcome::NotAdmitted)
+        // Qwen is admitted in unit tests (production reads its shipped record); this
+        // scratch tree is no registered test root, so the check refuses before any spawn.
+        assert!(
+            check(CliKind::Qwen, &p, &env, &settings)
+                .await
+                .outcome
+                .is_some()
         );
         for file in [&bin, &interp, &runtime] {
             let before = fs::read(file).unwrap();

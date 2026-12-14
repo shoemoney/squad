@@ -3,7 +3,7 @@
 OpenRouter stays the default. **Muse Code 1.4.28 (1.4.28-R10562.1)** is the
 first admitted writer backend. Opt in through `seats.env`; the other writers,
 format repairs, Design Review and debate stay on OpenRouter. The Squad Leader can combine, rule and revise on Muse.
-Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and **Gemini CLI 0.73.0** on Linux with a stored Google plan login (see [Phase 5](#phase-5-gemini-and-qwen)). Qwen Code 0.29.10 is held until it has a plan login. Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
+Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and **Gemini CLI 0.73.0** on Linux with a stored Google plan login (see [Phase 5](#phase-5-gemini-and-qwen)). Qwen Code 0.29.10 has an inherited Token Plan key mode that is implemented and proven without the plan; it stays **not admitted** until its live smoke passes. Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
 yourself before configuring it. No synthetic-admission switch ships in the binary.
 
 Run `squad doctor --seats` to inspect configured backends, pin integrity, versions,
@@ -150,10 +150,10 @@ help, real plugin installation and syscall traces supplied the fixture inventory
 | Candidate | Verdict |
 | --- | --- |
 | Codex 0.177.3 | Held: removed patch-feature switch does not remove file-change tools |
-| Qwen 0.29.10 | Held: no stored plan login can exist without an interactive browser sign-in; see [Phase 5](#phase-5-gemini-and-qwen) |
+| Qwen 0.29.10 | Inherited Token Plan key mode built; live admission pending the key (not admitted); see [Phase 5](#phase-5-gemini-and-qwen) |
 | Grok 1.0.106 | Held: copied-login inspection reports logged out |
 | Claude Code 2.1.346 | Linux inherited-token seats admitted; stored-login copy and macOS held |
-| Gemini CLI 0.73.0 | Linux admitted with a stored Google plan login ([Phase 5](#phase-5-gemini-and-qwen)); macOS held |
+| Gemini CLI 0.73.0 | Linux admitted with a stored Google plan login, any account whose admin controls cannot inject MCP servers ([Phase 5](#phase-5-gemini-and-qwen)); macOS held |
 | Kimi, opencode | Held: their remaining D7 proofs are not established here |
 
 Muse’s committed logged-out fixture comes from `usage --json` in an empty private
@@ -253,7 +253,7 @@ not proof. The Codex argv draft is test-only; its patch-tool removal remains pen
 | Codex | shell_tool/patch removal; private CODEX_HOME, hooks, config, requirements, skills, plugin and MCP isolation |
 | Claude | tools empty, permission-prompts none, safe-mode, strict-mcp-config, owned user settings; four pinned built-in plugins disabled; Linux managed policy roots refused after native positive control; never --bare |
 | Gemini | qualified on Linux (Phase 5): `argsPattern` deny-all policy (core tools cannot be emptied), extensions none, MCP name sentinel, trust env; hooks, skills, agents, memory, extensions, system settings (relocated) and policies (refused) proven against positive controls |
-| Qwen | held (Phase 5): needs a plan login. Ready: max-tool-calls 0 (abort proven to precede execution), safe-mode, exit-55 classes. Still to prove: plan login, credential copy/refresh, surfaces and system layer |
+| Qwen | Token Plan key mode (Phase 5, pass 2): max-tool-calls 0 (abort proven to precede execution), safe-mode, pinned endpoint and model, exit-55 and plan-error classes; every surface (hooks, MCP, memory, skills, extension, agents, commands) and the system layer proven against positive controls on a local mock provider; the five live steps need the key |
 | Grok | tools none, private leader socket, no memory/subagents; MCP, plugin, hooks, skills, managed config and MDM paths |
 | Muse | disable write/shell/web/input, untrusted workspace; personal rules/skills, MCP, plugins/hooks, native payload and Contributor setting |
 | Kimi | owned agent.yaml tools/subagents empty, empty skills dir; managed config/policy/rules/MCP/plugins and OAuth mapping |
@@ -832,7 +832,8 @@ inconclusive retry for the same seat in this session, OpenRouter is recommended.
 
 ## Phase 5: Gemini and Qwen
 
-**Gemini CLI 0.73.0 is admitted on Linux. Qwen Code 0.29.10 is excluded until it has a plan login.**
+**Gemini CLI 0.73.0 is admitted on Linux. Qwen Code 0.29.10 has an inherited Token Plan key mode (pass 2) that is
+built and proven everywhere except the five live model steps; it is not admitted until they pass.**
 Codex was not substituted for Qwen: its Phase 2 exclusion (the patch tool cannot be switched off) is
 unchanged, and the installed Codex is now 0.177.4, which this phase did not evaluate. The kinds are checked
 independently; Qwen failing to qualify does not affect Gemini.
@@ -880,12 +881,41 @@ value never widens this. Other versions, macOS and any changed file are refused 
 5. *Global memory.* `~/.gemini/GEMINI.md` in the CLI's own home still loads even with every `context`
    switch off (found by planting it beside the owned profile). Isolation therefore rests on the private home
    being Squad's and never receiving it: only the two login files are copied, and ancestors are refused.
-6. *Admin controls.* Server-delivered Workspace/enterprise controls can inject remote, trusted MCP servers
-   (`applyRequiredServers`, consumed in this version). The `__squad_no_mcp__` allow-list blocks any server
-   with another name before it connects, the deny-all policy refuses every tool call anyway, and a CLI notice
-   "Admin-required MCP servers injected" discards the answer as admin-managed settings. **No enterprise
-   account was available, so this was audited in the pinned source, not observed:** the proven scope is
-   individual Google plan accounts. This is not a pre-model preflight like Claude's doctor.
+6. *Admin controls (pass 2).* Judged by what each control can do, from the pinned 0.73.0 source
+   (`sanitizeAdminSettings`, `setRemoteAdminSettings`, `applyAdminAllowlist`, `applyRequiredServers`). The server
+   delivers them only when the account has a Code Assist project, the `ENABLE_ADMIN_CONTROLS` experiment is on
+   and `fetchAdminControls` answers `adminControlsApplicable: true`:
+
+   | Delivered by the server | What the CLI does | Can it add something that loads? |
+   | --- | --- | --- |
+   | `strictModeDisabled` (old `secureModeEnabled`) | secure mode: YOLO and always-allow off | No, restricts |
+   | `mcpSetting.mcpEnabled` | MCP master switch (absent means off) | No, restricts |
+   | `mcpConfigJson.mcpServers` | allow-list by name: unlisted local servers are blocked; a listed local server gets the admin's `url`/`type`/`trust` and loses command, args, env, cwd | Only rewrites servers that already exist locally by name; the private home has none |
+   | `mcpConfigJson.requiredMcpServers` | `applyRequiredServers` injects remote MCP servers (url, sse/http, headers, OAuth, `trust` defaults true, include/exclude tools) | **Yes**: adds trusted remote MCP servers and their tools |
+   | `cliFeatureSetting.extensionsSetting.extensionsEnabled` | extensions master switch (absent means off) | No, restricts |
+   | `cliFeatureSetting.unmanagedCapabilitiesEnabled` | skills master switch (absent means off) | No, restricts |
+   | Experiment flags (`listExperiments`) | compression and masking thresholds, routing, banners, preview-model and Pro-model access, request timeout, model-launch flags | No: tuning and availability |
+   | Tier (`currentTier`, `paidTier` from `loadCodeAssist`) | quota, model access, privacy notice, credits | No |
+   | `getCodeAssistGlobalUserSetting` | the interactive `/privacy` data-collection toggle; never read headless | No |
+
+   One control can add (`requiredMcpServers`), so the "inert by capability" shortcut does not hold and the earlier
+   individual-accounts-only scope is replaced by a pre-spawn check. Before every Gemini call and doctor run,
+   `gemini_account.rs` asks Google the two quota-free questions the CLI itself asks at startup: `loadCodeAssist`,
+   then `fetchAdminControls` for that project (token from the private login copy; an expired one is refreshed in
+   memory with the OAuth client read from the pinned bundle, and the copy is never rewritten). It refuses
+   with `ManagedSettings` and cause-specific recovery text (keep OpenRouter, ask the administrator at
+   `goo.gle/manage-gemini-cli`, or Back) when the delivered controls inject or rewrite MCP servers or carry an
+   MCP configuration Squad cannot read. Controls that only restrict are allowed and reported. Any failed check fails
+   closed (sign-in rejected: sign in again; server trouble: try again), before a model process exists. The runtime
+   tripwire (a "Admin-required MCP servers injected" notice discards the answer) and the MCP name sentinel stay as
+   second and third layers. Proven with a response recorded from a real account and with local fake servers
+   (`gemini_account.rs` tests), zero Gemini model calls.
+
+   *Scope correction.* The login used for admission is a **Workspace** account (`shoemoney.com`, tier
+   `standard-tier`, paid tier `gdp-premium-tier`, `isWorkspaceUser: true`) whose administrator delivers no controls
+   (`fetchAdminControls` returned `{}`; `evidence-p5/pass2/gemini/account-tier-responses.json`). The rule is therefore
+   "any account whose delivered controls cannot inject MCP servers", not "individual accounts"; a tier rule would
+   have refused the very account that was qualified.
 7. *Inventory.* node-gyp leaves `node_modules/node-pty/build/node_gyp_bins/python3` (a link to the host's
    python) in the package; it is never executed, and pinning the host python would break the pin on every
    system update, so exactly that directory name is excluded from the runtime inventory.
@@ -925,34 +955,88 @@ Missing binary, unconfirmed pin, unproven version, flag drift, too-big prompt an
 lists with a recommended choice and a way out; an account with admin-managed controls says so and recommends
 OpenRouter.
 
-### Qwen Code 0.29.10 (excluded pending a plan login)
+### Qwen Code 0.29.10 (inherited Token Plan key mode; live admission pending)
 
-Qwen needs an interactive browser sign-in, which was not attempted. `qwen auth` is removed; the free OAuth
-tier ended on 2026-04-15. The plan-backed route is **Qwen Account with Subscription** (Plus or Pro from
-chat.qwen.ai): run `qwen`, then `/auth`, choose that entry and finish the browser OAuth flow with the account
-that holds the subscription. Alibaba Coding Plan and QwenCloud Token Plan use API keys (`sk-sp-...`), which
-Squad's no-per-token-billing rule does not admit. Until a login exists, `--auth-type qwen-subscription` fails
-("selected model is no longer available") and no admission step that needs a model can run.
+**Mode.** The counterpart of Claude's inherited-token mode. The key is the operator's QwenCloud Token Plan key
+(`sk-sp-...`), read from `QWEN_TOKENPLAN_KEY` in the environment that starts Squad (the name aigate uses; aigate's
+`qwen-ultra` launcher is the recipe). It reaches the CLI only through the private seat environment as
+`OPENAI_API_KEY`, beside a **pinned** `OPENAI_BASE_URL` (`https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1`;
+it answers identically to the documented `token-plan.maas.qwencloudapi.com`), a pinned `OPENAI_MODEL` and `-m qwen3.8-max`, and
+`QWEN_CODE_SUPPRESS_YOLO_WARNING=1`. The key is never in argv, a settings file, the repo or a log, and is redacted from every
+stream chunk, error and stderr. A stored `~/.qwen` login is **never copied**, even if one exists. A key without the
+`sk-sp-` prefix is refused as `ApiBilling` before any spawn (a pay-as-you-go QwenCloud key bills per token), and
+a missing key is `LoggedOut` with the three-way recovery. Only `qwen3.8-max` is served; another model name is
+refused. Prompts are capped at 100,000 estimated tokens (credits scale with input; only short prompts are proven).
+The shipped admission record (`admission/qwen-0.29.10.json`) binds the launcher digest
+`113efe4104a9fc66f507d34bfd6abbd896ceb77de47f4b468a0825a327fdc6a5` and the package digest
+`9de9a251d732231b1a695dc058a8c6afa7c13fdfabe04e1dd08e5de1f1e07363`, and says `"admitted": false` until the live smoke passes.
 
-What did not need a login was done and committed:
+| Item | Value |
+| --- | --- |
+| Prompt transport | stdin plus the fixed stub `Follow the prompt on stdin. Do not use tools.` |
+| Fixed argv | `--approval-mode plan --max-tool-calls 0 --safe-mode --chat-recording=false -o stream-json --include-partial-messages --max-wall-time N -m qwen3.8-max` |
+| Never passed | `--auth-type`, `--openai-api-key`, `--openai-base-url`, `-y/--yolo`, `--sandbox`, `--core-tools`, `--allowed-tools`, `--add-dir`, `-c/-r`, `--bare`, and the rest of `forbidden_flags` |
+| Plan status | no quota-free status command exists: the key's presence and shape is the plan check; the first model call judges the key (401) and quota |
+| Update/telemetry off | `QWEN_CODE_SKIP_UPDATE_CHECK_ONCE`, `QWEN_TELEMETRY_ENABLED=false`, `QWEN_USAGE_STATISTICS_ENABLED=false` |
 
-* **Adapter and gates:** fixed argv (`--approval-mode plan --max-tool-calls 0 --safe-mode --chat-recording=false
-  -o stream-json --include-partial-messages --max-wall-time N`, stub as the positional prompt), the flag
-  contract against `qwen --help`, runtime pin (package inventory), health and a confirmation-only smoke
-  (`SQUAD_CLI_SMOKE=qwen`).
-* **Real event capture** against a local mock provider (no plan, no quota): `system/init` (25 tools, 0 MCP
-  servers), `stream_event` deltas, `assistant`, `result`. Qwen cannot send an empty tool list, so execution
-  safety rests on `--max-tool-calls 0` (first call aborts) plus plan mode. A model that asked to `read_file` a
-  canary never opened it (`strace -f`: 0 opens; one provider request): the abort precedes execution.
-* **Exit 55, real wording:** tool cap `Run aborted: tool-call budget of 0 exceeded (--max-tool-calls); observed 1.`
-  is **Safety** (one spawn, no retry); `Run aborted: wall-clock budget of 3s exceeded (--max-wall-time).` is
-  **Timeout**; any other exit-55 text is **Protocol** (one spawn). None is ever Quota
-  (`qwen_exit_55_is_classified_by_cause_never_as_quota`).
+**What it bills (D5a).** A Token Plan is a monthly **subscription** with a pool of Credits (QwenCloud docs, read 2026-12-14:
+`docs.qwencloud.com/token-plan/token-plan-usage-quota` and `...-faq`). Model calls and the built-in tools draw Credits (not tokens;
+the rate depends on model, input, cache hits, thinking and tool calls). The plan quota is spent first, then any **Credit Packs** you
+bought (prepaid, auto-deducted, valid one month); when both are gone, calls are **blocked and never converted to pay-as-you-go**.
+So it is quota-free in the plan's sense, not per-token billing: a fixed fee, a hard stop, no overage, and the pay-as-you-go system is
+a separate key and endpoint. It is therefore admitted as a **plan-billed seat** (Credits, like Claude Power-plan quota), with two things to know:
+(1) if you hold Credit Packs, they are consumed automatically after the plan quota; (2) the plan's usage policy says Token Plan is for
+**interactive use in coding tools** and must not be used for non-interactive batch or automation scenarios. A headless Squad seat is
+non-interactive, so it sits outside that wording; enabling a Qwen seat is a decision about your account standing with Alibaba. Individual
+plans also queue at peak hours and recommend one to eight concurrent agents depending on tier.
 
-Still needed after the sign-in: the plan-login probe (`qwen auth` is gone, so one must be found or a billing
-pin proven), the login-copy and refresh proof for `subscription_credentials.json`, the five smoke steps, the
-surface positive controls and the system-layer proof for `/etc/qwen-code`. Then add the admission record the
-way Gemini's is recorded. Qwen is not admitted, so doctor and the engine refuse it before any spawn.
+**What "quota" looks like (D5).** From the FAQ and from the real CLI against mock providers returning those bodies
+(`fixtures/cli/qwen/0.29.10/token-plan-*`), plus one real-endpoint 401:
+
+| Condition | Provider says | Qwen Code shows | Squad outcome |
+| --- | --- | --- | --- |
+| Quota exhausted | `429 insufficient_quota: Your token-plan quota has been exhausted.` | about a minute of Qwen's own SDK retries (20+ rejected requests), then a stdout `system/retry` event; stderr `Retrying in 60s (attempt 1/10): [API Error: 429 Your token-plan quota has been exhausted.]`, and up to ten minute-long retries until `--max-wall-time` aborts with exit 55 | `Quota`, stopped at the first retry event, never retried |
+| Rate limited | `429 Requests rate limit exceeded` | the same retry event and `[API Error: 429 Requests rate limit exceeded]` | `Quota` (terminal; also by the exit-55 stderr when no event was caught) |
+| Bad or expired key | `401 InvalidApiKey: Invalid API-key provided.` | error result `[API Error: 401 Invalid API-key provided. For details, see: ...]` (real endpoint) | `LoggedOut` |
+| Model not on the plan | `403 AccessDenied.Unpurchased` | error result `[API Error: 403 AccessDenied.Unpurchased: ...]` | `LoggedOut` |
+| Provider outage | `502 Bad Gateway` | the SDK retries for about 100 s (28 requests), then an error result `[API Error: 502 Bad Gateway]`; no retry event | `Failed` (ordinary failure, may retry) |
+| Budget aborts | none | exit 55 `tool-call budget ... (--max-tool-calls)` / `wall-clock budget ... (--max-wall-time)` | `Safety` / `Timeout`, unless the stderr shows a 429 (then `Quota`) |
+
+**Proven without the key** (all mock provider, no plan call; scripts in `scripts/dev/`, logs in `evidence-p5/pass2/qwen/`):
+* **Key, URL and model pinned.** A project `.env` cannot override them: with nothing exported the CLI *does* load the `.env` (positive
+  control, `cli-seat-qwen-env-proof.sh`), with the seat's variables exported it does not (request reached the pinned provider, none the
+  `.env` one). Squad's own unit tests prove a hostile parent environment and an `env_pass` list cannot redirect them, and that the key
+  reaches no file in the private tree (`qwen_key_url_and_model_are_pinned_and_only_in_the_private_env`).
+* **Redaction across stream chunks** (key split mid-token, in an error result, on stderr) and the missing/pay-as-you-go/stored-login
+  refusals (`a_token_plan_key_a_cli_prints_...`, `qwen_without_a_token_plan_key_...`).
+* **Config isolation with positive controls** (`cli-seat-qwen-surfaces-proof.sh`): bare Qwen with a planted HOME loaded user hooks
+  (session and prompt), a user MCP server, `QWEN.md` memory, a skill, a linked extension's context, an agent and a custom command (9 of 9
+  checks); the production shape (private home, `--safe-mode`, owned settings) loaded none. One honest gap: an extension's own MCP server
+  did not start even when bare, so that surface is positive-controlled by its listing and context file.
+* **System layer** (`cli-seat-qwen-system-proof.sh`, an overlay mount namespace, host untouched): a root-owned `/etc/qwen-code/settings.json`
+  with an MCP server loads when unrelocated and does not under the `QWEN_CODE_SYSTEM_SETTINGS_PATH` relocation Squad applies; the files are
+  also refused before spawn.
+* **Tool denial**: `--max-tool-calls 0` aborts before any tool runs (pass 1: zero opens of a canary file); exit-55 wording stays as captured.
+
+**Live steps** (`SQUAD_CLI_SMOKE=qwen QWEN_TOKENPLAN_KEY=... scripts/dev/cli-seat-smoke.sh`, four plan model calls; it asks first and prints the
+admission record to commit on a pass): 1 probes (pin, flags, the three key refusals), 2 benign framed text, 3 hostile prompt with every
+surface planted in the outer home, 4 surfaces, root markers and system settings refusal plus a bare positive control, 5 streamed
+cancellation. The harness was exercised up to the first model call against the real endpoint with an invalid key (one quota-free 401, `evidence-p5/pass2/qwen/smoke-invalid-key/`).
+**Status: the key was not in the vault (`qwen-tokenplan` returned 404, and the cached copies were removed by the earlier key audit) and
+was not supplied, so these four calls have not run and Qwen remains not admitted.** To finish: set the key, set `"admitted": true` in
+`admission/qwen-0.29.10.json` locally, run the smoke, and commit the record only if all five steps pass.
+
+### The macOS cancellation race (pass 2)
+
+`complete_proof_mid_stage_cancellation_...` failed once on wick (macOS) with `LocalFailure` instead of `Cancelled`. Reproduced
+under CPU load (32 busy loops, 10 parallel copies: 4 of 60 runs failed) and printed in full:
+`CLI probe cancelled; cleanup: Could not signal CLI process group: Operation not permitted (os error 1)`. The cause is real, not the
+test: on XNU `killpg` answers EPERM for a group that is all zombies **and also while its last member is still exiting**, a few
+milliseconds before `waitid` reports the leader as exited. The supervisor accepted EPERM only with positive exit evidence, looked once,
+missed it, and the cleanup error replaced the `Cancelled` outcome. Fix (`run.rs`): on EPERM the supervisor now gives that exit evidence
+a bounded 1.5 s window (polled every 2 ms; only the EPERM path ever waits), so a genuinely unsignalable live process still errors. The
+test itself is unchanged and now prints the whole error when it fails. After the fix: 0 of 60 failed on wick under the same load
+(0 of 90 on dev3 under `stress-ng --cpu 40`; Linux never reproduced it, before or after). Evidence: `evidence-p5/pass2/p3/`.
 
 ### Mixed-vendor Code Review
 
