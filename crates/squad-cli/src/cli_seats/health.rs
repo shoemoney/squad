@@ -125,11 +125,26 @@ pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
         // Never quota: a budget abort says nothing about the plan.
         return if s.contains("tool-call budget") && s.contains("(--max-tool-calls)") {
             CliOutcome::Safety
+        } else if s.contains("[api error: 429") {
+            // A Token Plan 429 (insufficient_quota or a rate limit) makes Qwen retry
+            // with minute-long delays until its wall-clock budget aborts the run
+            // (exit 55): the abort wording is real, the cause is the plan.
+            CliOutcome::Quota
         } else if s.contains("wall-clock budget") && s.contains("(--max-wall-time)") {
             CliOutcome::Timeout
         } else {
             CliOutcome::Protocol
         };
+    }
+    if kind == CliKind::Qwen
+        && (s.contains("invalidapikey")
+            || s.contains("invalid api-key")
+            || s.contains("incorrect api key")
+            || s.contains("no api-key provided")
+            || s.contains("accessdenied.unpurchased"))
+    {
+        // Token Plan: a rejected key, an expired subscription or a model the plan lacks.
+        return CliOutcome::LoggedOut;
     }
     if kind == CliKind::Gemini
         && (s.contains("resource_exhausted")
@@ -415,6 +430,12 @@ where
                 } else {
                     classify_auth(kind, &String::from_utf8_lossy(&status.stdout))
                 };
+            } else if h.flags_ok && kind == CliKind::Qwen {
+                // Qwen has no login-status command. Its one admitted route is the
+                // inherited Token Plan key (a stored login is never copied), which the
+                // workspace already refused to run without; the key itself is judged by
+                // the first model call (401, quota and rate-limit wording below).
+                h.auth = Auth::Plan;
             }
             Ok::<_, workspace::Error>(())
         }

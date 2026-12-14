@@ -2,6 +2,13 @@
 use serde_json::Value;
 static GEMINI: std::sync::LazyLock<Result<Value, &'static str>> =
     std::sync::LazyLock::new(|| parse_gemini(include_str!("admission/gemini-0.73.0.json")));
+static QWEN: std::sync::LazyLock<Result<Value, &'static str>> = std::sync::LazyLock::new(|| {
+    parse_script_bundle(
+        include_str!("admission/qwen-0.29.10.json"),
+        "0.29.10",
+        "Qwen",
+    )
+});
 static CLAUDE: std::sync::LazyLock<Result<Value, &'static str>> =
     std::sync::LazyLock::new(|| parse(include_str!("admission/claude-2.1.346.json")));
 fn parse(text: &str) -> Result<Value, &'static str> {
@@ -22,24 +29,38 @@ fn parse(text: &str) -> Result<Value, &'static str> {
     }
     Ok(record)
 }
-/// Gemini 0.73.0 is a script bundle, so the record binds launcher and package digests.
+/// Gemini 0.73.0 and Qwen 0.29.10 are script bundles, so the record binds launcher and package digests.
 fn parse_gemini(text: &str) -> Result<Value, &'static str> {
-    const INVALID: &str = "Invalid Gemini admission record";
-    let record: Value = serde_json::from_str(text).map_err(|_| INVALID)?;
+    parse_script_bundle(text, "0.73.0", "Gemini")
+}
+fn parse_script_bundle(
+    text: &str,
+    version: &str,
+    name: &'static str,
+) -> Result<Value, &'static str> {
+    let invalid: &'static str = if name == "Gemini" {
+        "Invalid Gemini admission record"
+    } else {
+        "Invalid Qwen admission record"
+    };
+    let record: Value = serde_json::from_str(text).map_err(|_| invalid)?;
     let hex = |key: &str| {
         record[key]
             .as_str()
             .is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
     };
     if record.as_object().is_none_or(|o| o.len() != 4)
-        || record["version"] != "0.73.0"
+        || record["version"] != version
         || record["admitted"].as_bool().is_none()
         || !hex("binary_sha256")
         || !hex("runtime_sha256")
     {
-        return Err(INVALID);
+        return Err(invalid);
     }
     Ok(record)
+}
+pub(super) fn qwen() -> Result<&'static Value, &'static str> {
+    QWEN.as_ref().map_err(|e| *e)
 }
 pub(super) fn gemini() -> Result<&'static Value, &'static str> {
     GEMINI.as_ref().map_err(|e| *e)

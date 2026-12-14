@@ -390,6 +390,12 @@ fn emit_event(
                 "tool event",
             ));
         }
+        if p.retry {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::QuotaExceeded,
+                "provider retry",
+            ));
+        }
         let _ = stream.tx.send(redactor.push(&p.text, &p.thinking));
     }
     Ok(())
@@ -1144,6 +1150,7 @@ async fn supervise(
             Ok(Ok(output)) => Ok(output),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::TimedOut => Err(workspace::Error::new(CliOutcome::Timeout, "CLI stdout was silent for too long")),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(workspace::Error::new(CliOutcome::Safety, "CLI advertised execution capabilities or emitted a tool event; answer discarded")),
+            Ok(Err(e)) if e.kind() == std::io::ErrorKind::QuotaExceeded => Err(workspace::Error::new(CliOutcome::Quota, "Qwen Code's provider rejected the request and the CLI began retrying (on a Token Plan that is quota exhausted, a rate limit, or a provider outage). Squad stopped it and retried nothing. Next: wait for the plan to reset or the limit to pass, use OpenRouter (recommended), or Back")),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidData => Err(workspace::Error::new(CliOutcome::Protocol, format!("CLI output was malformed, unsupported or exceeded its cap: {e}"))),
             Ok(Err(e)) => Err(workspace::Error::new(CliOutcome::LocalFailure, format!("Could not read or wait for CLI process: {e}"))),
             Err(_) => Err(workspace::Error::new(CliOutcome::Timeout, "CLI probe timed out")),
@@ -1259,11 +1266,36 @@ fn signal_group(pid: u32, signal: rustix::process::Signal) -> Result<(), workspa
         workspace::Error::new(CliOutcome::LocalFailure, "Invalid CLI process group")
     })?;
     let result = rustix::process::kill_process_group(pid, signal);
-    // XNU returns EPERM for an all-zombie group. Keep the leader waitable
-    // through both signals, and accept EPERM only with positive exit evidence.
+    // XNU returns EPERM for an all-zombie group, and also while the last member
+    // is still exiting: killpg can see the group as unsignalable a few
+    // milliseconds before waitid reports the leader as exited (seen on a loaded
+    // Mac as a LocalFailure that replaced a Cancelled outcome). Keep the leader
+    // waitable through both signals and accept EPERM only with positive exit
+    // evidence, allowing that evidence a bounded moment to appear. A live process
+    // owned by us never gives EPERM, so a leader that never exits stays an error.
     let exited = result == Err(rustix::io::Errno::PERM)
-        && leader_has_exited(pid.as_raw_nonzero().get() as u32).unwrap_or(false);
+        && leader_exits_within(
+            pid.as_raw_nonzero().get() as u32,
+            EPERM_EXIT_EVIDENCE_WINDOW,
+        );
     signal_result(result, exited)
+}
+
+const EPERM_EXIT_EVIDENCE_WINDOW: Duration = Duration::from_millis(1500);
+
+/// Poll for exit evidence without consuming it. Only the EPERM path calls this,
+/// so the short blocking sleeps never run on a normal cancellation.
+fn leader_exits_within(pid: u32, window: Duration) -> bool {
+    let deadline = std::time::Instant::now() + window;
+    loop {
+        if leader_has_exited(pid).unwrap_or(false) {
+            return true;
+        }
+        if std::time::Instant::now() >= deadline {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(2));
+    }
 }
 
 fn signal_result(
@@ -1284,6 +1316,34 @@ fn signal_result(
 mod tests {
     use super::*;
     use std::{fs, os::unix::fs::PermissionsExt, path::Path};
+    #[tokio::test]
+    async fn exit_evidence_appears_within_the_window_and_a_live_leader_never_counts() {
+        // A leader that exits shortly after the question is asked is reported as
+        // exited; a live one is not, however long the caller polls inside its window.
+        let mut quick = tokio::process::Command::new("/bin/sh")
+            .args(["-c", "exec sleep 0.15"])
+            .spawn()
+            .unwrap();
+        let pid = quick.id().unwrap();
+        assert!(!leader_has_exited(pid).unwrap());
+        assert!(leader_exits_within(pid, Duration::from_secs(5)));
+        quick.wait().await.unwrap();
+        let mut live = tokio::process::Command::new("/bin/sh")
+            .args(["-c", "exec sleep 30"])
+            .spawn()
+            .unwrap();
+        let live_pid = live.id().unwrap();
+        let started = std::time::Instant::now();
+        assert!(!leader_exits_within(live_pid, Duration::from_millis(120)));
+        assert!(started.elapsed() >= Duration::from_millis(120));
+        live.kill().await.unwrap();
+    }
+    #[test]
+    fn eperm_without_exit_evidence_stays_an_error_and_with_it_is_accepted() {
+        assert!(signal_result(Err(rustix::io::Errno::PERM), false).is_err());
+        assert!(signal_result(Err(rustix::io::Errno::PERM), true).is_ok());
+        assert!(signal_result(Err(rustix::io::Errno::SRCH), false).is_ok());
+    }
     fn pin(bin: &Path) -> Pin {
         Pin {
             bin: fs::canonicalize(bin).unwrap(),
@@ -2974,11 +3034,13 @@ pub(crate) mod writer_tests {
         let (mut call, settings, env) = fixture(t, mode);
         call.kind = CliKind::Qwen;
         call.pin.version = "0.29.10".into();
-        let login = std::path::PathBuf::from(&env["HOME"]).join(".qwen");
-        std::fs::create_dir_all(&login).unwrap();
-        crate::config::write_private(&login.join("subscription_credentials.json"), "{}").unwrap();
+        // Inherited token-plan key mode: the key travels in the environment, and a
+        // stored ~/.qwen login is neither needed nor ever copied.
+        let mut env = env;
+        env.insert("QWEN_TOKENPLAN_KEY".into(), QWEN_TEST_KEY.into());
         (call, settings, env)
     }
+    const QWEN_TEST_KEY: &str = "sk-sp-synthetic0123456789abcdef";
     fn spawns(t: &std::path::Path) -> usize {
         std::fs::read_to_string(t.join("fixture/spawns")).map_or(0, |text| text.lines().count())
     }
@@ -3140,6 +3202,159 @@ pub(crate) mod writer_tests {
             invoke(&call, &settings, &env, None).await.unwrap().text,
             "A synthetic PRD with Unicode: café."
         );
+    }
+    #[tokio::test]
+    async fn qwen_token_plan_errors_classify_as_quota_or_logged_out_and_never_retry() {
+        // Wording from the QwenCloud Token Plan FAQ and from Qwen Code's own rendering
+        // of those provider bodies (evidence-p5/pass2/qwen/errors).
+        for (mode, outcome) in [
+            ("qwen-quota", CliOutcome::Quota),
+            ("qwen-ratelimit", CliOutcome::Quota),
+            ("qwen-invalid", CliOutcome::LoggedOut),
+            ("qwen-unpurchased", CliOutcome::LoggedOut),
+        ] {
+            let t = workspace::test_dir();
+            let (call, settings, env) = qwen_fixture(t.path(), mode);
+            let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+            assert_eq!(
+                error.cli,
+                Some(outcome.clone()),
+                "{mode}: {}",
+                error.message
+            );
+            assert_eq!(spawns(t.path()), 1, "{mode}: one spawn, no hidden retry");
+            assert!(!crate::cli_seats::health::retryable(&outcome), "{mode}");
+        }
+    }
+    #[tokio::test]
+    async fn qwen_key_url_and_model_are_pinned_and_only_in_the_private_env() {
+        let t = workspace::test_dir();
+        let (call, mut settings, mut env) = qwen_fixture(t.path(), "qwen-env");
+        // A hostile parent environment and a user-supplied pass-through list must
+        // not be able to redirect the key, the endpoint or the model.
+        for (k, v) in [
+            ("OPENAI_BASE_URL", "https://evil.example/v1"),
+            ("OPENAI_MODEL", "evil-model"),
+            ("OPENAI_API_KEY", "sk-sp-someone-elses-key"),
+            ("DASHSCOPE_API_KEY", "dash-leak"),
+            ("OPENAI_API_BASE", "https://evil.example/v1"),
+        ] {
+            env.insert(k.into(), v.into());
+            settings.env_pass.push(k.into());
+        }
+        invoke(&call, &settings, &env, None).await.unwrap();
+        let seen: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(t.path().join("fixture/qwen-env.json")).unwrap())
+                .unwrap();
+        assert_eq!(seen["OPENAI_API_KEY"], QWEN_TEST_KEY);
+        assert_eq!(
+            seen["OPENAI_BASE_URL"],
+            crate::cli_seats::prove::QWEN_TOKENPLAN_BASE_URL
+        );
+        assert_eq!(
+            seen["OPENAI_MODEL"],
+            crate::cli_seats::prove::QWEN_TOKENPLAN_MODEL
+        );
+        assert_eq!(seen["QWEN_CODE_SUPPRESS_YOLO_WARNING"], "1");
+        assert_eq!(
+            seen["DASHSCOPE_API_KEY"], "dash-leak",
+            "an explicit pass-through is the user's own"
+        );
+        assert!(
+            seen["HOME"].as_str().unwrap().contains("squad-cli"),
+            "the CLI runs in the private home: {}",
+            seen["HOME"]
+        );
+        let recorded: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(t.path().join("fixture/assert.json")).unwrap(),
+        )
+        .unwrap();
+        assert!(
+            !recorded["argv"].to_string().contains(QWEN_TEST_KEY)
+                && !recorded["stdin"].to_string().contains(QWEN_TEST_KEY),
+            "the key must never be in argv or stdin"
+        );
+        assert!(
+            seen["key_files"].as_array().unwrap().is_empty(),
+            "the key must reach no file in the private tree: {}",
+            seen["key_files"]
+        );
+    }
+    #[tokio::test]
+    async fn qwen_without_a_token_plan_key_refuses_before_any_spawn_and_never_copies_a_stored_login()
+     {
+        let t = workspace::test_dir();
+        let (call, settings, mut env) = qwen_fixture(t.path(), "qwen-ok");
+        // A stored login exists and would be copied by the generic path: it must not be.
+        let login = std::path::PathBuf::from(&env["HOME"]).join(".qwen");
+        std::fs::create_dir_all(&login).unwrap();
+        crate::config::write_private(&login.join("subscription_credentials.json"), "{}").unwrap();
+        env.remove("QWEN_TOKENPLAN_KEY");
+        let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+        assert_eq!(error.cli, Some(CliOutcome::LoggedOut), "{}", error.message);
+        assert!(
+            error.message.contains("QWEN_TOKENPLAN_KEY"),
+            "{}",
+            error.message
+        );
+        assert!(
+            error.message.contains("keep OpenRouter"),
+            "three-way recovery: {}",
+            error.message
+        );
+        assert_eq!(spawns(t.path()), 0);
+        // A pay-as-you-go key (no sk-sp- prefix) would bill per token.
+        env.insert(
+            "QWEN_TOKENPLAN_KEY".into(),
+            "sk-0123456789abcdef0123".into(),
+        );
+        let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+        assert_eq!(error.cli, Some(CliOutcome::ApiBilling), "{}", error.message);
+        assert!(!error.message.contains("sk-0123456789abcdef0123"));
+        assert_eq!(spawns(t.path()), 0);
+    }
+    #[tokio::test]
+    async fn a_token_plan_key_a_cli_prints_is_redacted_across_chunks_and_channels() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = qwen_fixture(t.path(), "qwen-leak");
+        let mut seen = String::new();
+        let done = call_tracked(
+            &call,
+            None,
+            "system",
+            "user",
+            16000,
+            &settings,
+            &env,
+            std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(1)),
+            &crate::config::ApiKey::new("synthetic-openrouter-key".into()),
+            None,
+            None,
+            None,
+            None,
+            |d| seen.push_str(&d.text),
+        )
+        .await
+        .unwrap();
+        assert!(
+            done.text.contains("The key is") && !done.text.contains(QWEN_TEST_KEY),
+            "{}",
+            done.text
+        );
+        assert!(
+            !seen.contains(QWEN_TEST_KEY),
+            "streamed text leaked: {seen}"
+        );
+        assert!(
+            !seen.contains(&QWEN_TEST_KEY[..14]),
+            "half the key leaked: {seen}"
+        );
+        assert!(seen.contains("The key is"));
+        let t = workspace::test_dir();
+        let (call, settings, env) = qwen_fixture(t.path(), "qwen-leak-fail");
+        let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+        assert!(!error.message.contains(QWEN_TEST_KEY), "{}", error.message);
+        assert!(!format!("{error:?}").contains(QWEN_TEST_KEY));
     }
     #[tokio::test]
     async fn claude_confirmation_precedes_admission_without_credentials() {

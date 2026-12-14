@@ -72,12 +72,21 @@ fn version_is_proven_on(kind: CliKind, pin: &Pin, settings: &CliSettings, os: &s
                 && pin.runtime_sha256.is_some()
                 && record["runtime_sha256"].as_str() == pin.runtime_sha256.as_deref()
         }
+        CliKind::Qwen => {
+            let Ok(record) = super::admission::qwen() else {
+                return false;
+            };
+            record["admitted"] == true
+                && record["binary_sha256"].as_str() == Some(pin.sha256.as_str())
+                && pin.runtime_sha256.is_some()
+                && record["runtime_sha256"].as_str() == pin.runtime_sha256.as_deref()
+        }
         _ => true,
     };
     (kind.admission_platforms().contains(&os)
         && kind.admitted_versions().contains(&pin.version.as_str())
         && native_pin_matches)
-        || (!matches!(kind, CliKind::Claude | CliKind::Gemini)
+        || (!matches!(kind, CliKind::Claude | CliKind::Gemini | CliKind::Qwen)
             && settings.proven.get(&kind) == Some(&binding(pin)))
 }
 pub const MUSE_CONSENT: &str = "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad forces --contributor-mode off on every model call and preserves your account settings. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts.";
@@ -425,9 +434,14 @@ pub fn gemini_model_args(
     args.extend(["-p".into(), STDIN_STUB.into()]);
     Ok(args)
 }
-/// Pinned Qwen headless command. Written from `qwen --help` and the logged-out
-/// capture; no model call has run because this machine has no Qwen login, so
-/// Qwen stays unadmitted.
+/// QwenCloud Token Plan, OpenAI-compatible endpoint: the working recipe from the
+/// operator's `qwen-ultra` launcher. Fixed here, never taken from the environment,
+/// a settings file or a project `.env`.
+pub const QWEN_TOKENPLAN_BASE_URL: &str =
+    "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1";
+pub const QWEN_TOKENPLAN_MODEL: &str = "qwen3.8-max";
+/// Inherited token-plan key mode. The model is fixed to the one that was
+/// qualified; the key travels only in the private seat environment.
 pub fn qwen_model_args(model: Option<&str>, wall_secs: u64) -> Result<Vec<String>, String> {
     let mut args: Vec<String> = [
         "--approval-mode",
@@ -451,8 +465,13 @@ pub fn qwen_model_args(model: Option<&str>, wall_secs: u64) -> Result<Vec<String
                 "Choose a nonempty Qwen model name without flags or control characters".into(),
             );
         }
-        args.extend(["-m".into(), model.into()]);
+        if model != QWEN_TOKENPLAN_MODEL {
+            return Err(format!(
+                "Qwen seats serve only {QWEN_TOKENPLAN_MODEL} in token-plan key mode. Next: use {QWEN_TOKENPLAN_MODEL} (recommended), keep OpenRouter, or Back"
+            ));
+        }
     }
+    args.extend(["-m".into(), QWEN_TOKENPLAN_MODEL.into()]);
     args.push(STDIN_STUB.into());
     Ok(args)
 }

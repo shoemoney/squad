@@ -28,6 +28,8 @@ pub enum PromptPath {
 /// Combined (pack + prompt + answer) estimate below the largest real Gemini
 /// stdin proof; see docs/cli-seats.md Gemini qualification.
 const GEMINI_PROMPT_TOKEN_LIMIT: u64 = 400_000;
+/// Conservative: token-plan Credits scale with input, and only short prompts were proven.
+const QWEN_PROMPT_TOKEN_LIMIT: u64 = 100_000;
 impl CliKind {
     pub const ALL: [Self; 8] = [
         Self::Codex,
@@ -72,19 +74,27 @@ impl CliKind {
     pub fn admitted(self) -> bool {
         (self == Self::Muse && cfg!(any(target_os = "linux", target_os = "macos")))
             || (matches!(self, Self::Claude | Self::Gemini) && cfg!(target_os = "linux"))
+            // Qwen's admission is its shipped record: it stays false until the live
+            // token-plan proofs (smoke steps 1-5) have passed and the record is flipped.
+            || (self == Self::Qwen
+                && cfg!(target_os = "linux")
+                // Unit tests exercise the admitted argv/env path against fake CLIs; the
+                // shipped record alone decides production.
+                && (cfg!(test) || super::admission::qwen().is_ok_and(|r| r["admitted"] == true)))
     }
     pub fn admitted_versions(self) -> &'static [&'static str] {
         match self {
             Self::Muse => &["Muse Code 1.4.28 (1.4.28-R10562.1)"],
             Self::Claude => &["2.1.346 (Claude Code)"],
             Self::Gemini => &["0.73.0"],
+            Self::Qwen => &["0.29.10"],
             _ => &[],
         }
     }
     /// OSes with completed admission evidence for the shipped versions above.
     pub fn admission_platforms(self) -> &'static [&'static str] {
         match self {
-            Self::Muse | Self::Claude | Self::Gemini => &["linux"],
+            Self::Muse | Self::Claude | Self::Gemini | Self::Qwen => &["linux"],
             _ => &[],
         }
     }
@@ -92,7 +102,7 @@ impl CliKind {
         if self == Self::Gemini {
             "Gemini seats are admitted only for the exact qualified Gemini CLI 0.73.0 package on Linux, with a stored Google plan login and no system policy directory. Next: keep OpenRouter (recommended), show docs/cli-seats.md, or Back"
         } else if self == Self::Qwen {
-            "Qwen has no verified plan login yet: sign in with Qwen Account with Subscription in the interactive qwen app (/auth), then it can be qualified. Next: keep OpenRouter (recommended), show docs/cli-seats.md, or Back"
+            "Qwen seats are admitted only for the exact qualified Qwen Code 0.29.10 package on Linux, with your QwenCloud Token Plan key inherited through QWEN_TOKENPLAN_KEY (the key is never stored by Squad). Next: keep OpenRouter (recommended), show docs/cli-seats.md, or Back"
         } else if self == Self::Claude {
             "Claude seats are unavailable without the qualified Linux native pin, an inherited plan token, and a successful managed-settings preflight. Next: keep OpenRouter (recommended), show the guide, or Back"
         } else {
@@ -371,7 +381,6 @@ impl CliKind {
                 "-r",
                 "--resume",
                 "--bare",
-                "--auth-type",
                 "--system-prompt",
                 "--append-system-prompt",
                 "--core-tools",
@@ -418,6 +427,7 @@ impl CliKind {
             Self::Muse if self.admitted() => 60_000,
             Self::Claude => 120_000,
             Self::Gemini if self.admitted() => GEMINI_PROMPT_TOKEN_LIMIT,
+            Self::Qwen if self.admitted() => QWEN_PROMPT_TOKEN_LIMIT,
             _ => 0,
         }
     }
@@ -529,7 +539,7 @@ impl CliKind {
             Self::Kimi => "kimi login",
             Self::Gemini => "gemini (then choose Sign in with Google), then choose Check again",
             Self::Qwen => {
-                "qwen, then /auth and Qwen Account with Subscription, then choose Check again"
+                "set QWEN_TOKENPLAN_KEY (your QwenCloud Token Plan key, sk-sp-...) in the environment that starts Squad, then restart Squad"
             }
             _ => "Sign in with the CLI yourself, then choose Check again",
         }
@@ -953,11 +963,11 @@ mod tests {
                 assert!(files.contains(&root.join(name)), "{kind:?}: {name}");
             }
             assert!(files.windows(2).all(|w| w[0] < w[1]));
-            // Qwen is held for want of a plan login, Kimi for want of a proof;
-            // Gemini alone of these three is admitted (Linux, exact pin).
+            // Kimi is held for want of a proof; Gemini is admitted (Linux, exact pin);
+            // Qwen is admitted in unit tests only, and in production by its shipped record.
             assert_eq!(
                 kind.admitted(),
-                kind == CliKind::Gemini && cfg!(target_os = "linux")
+                matches!(kind, CliKind::Gemini | CliKind::Qwen) && cfg!(target_os = "linux")
             );
         }
     }
@@ -1078,7 +1088,7 @@ mod tests {
             assert_eq!(
                 kind.admitted(),
                 (kind == CliKind::Muse && cfg!(any(target_os = "linux", target_os = "macos")))
-                    || (matches!(kind, CliKind::Claude | CliKind::Gemini)
+                    || (matches!(kind, CliKind::Claude | CliKind::Gemini | CliKind::Qwen)
                         && cfg!(target_os = "linux"))
             );
         }
@@ -1154,9 +1164,16 @@ mod tests {
             let name = arg.split('=').next().unwrap();
             assert!(help.contains(name), "{arg}");
         }
-        // Not admitted: no production argv until a plan-login proof exists.
-        assert!(!CliKind::Qwen.admitted());
-        assert!(CliKind::Qwen.missing_proof().contains("/auth"));
+        // The model is pinned: only the qualified one passes, and it is always sent.
+        assert!(base.windows(2).any(|w| w == ["-m", "qwen3.8-max"]));
+        assert!(super::super::prove::qwen_model_args(Some("qwen3.8-max"), 90).is_ok());
+        assert!(super::super::prove::qwen_model_args(Some("qwen3.8-flash"), 90).is_err());
+        assert!(
+            !base
+                .iter()
+                .any(|a| a.starts_with("--openai") || a == "--auth-type")
+        );
+        assert!(CliKind::Qwen.missing_proof().contains("QWEN_TOKENPLAN_KEY"));
     }
     #[test]
     fn gemini_and_qwen_flag_contracts_hold_against_the_captured_help() {
@@ -1215,6 +1232,55 @@ mod tests {
         assert!(CliKind::Gemini.argv(&call, Path::new("/ws")).is_err());
         assert_eq!(CliKind::Gemini.prompt_token_limit(), 400_000);
         assert_eq!(CliKind::Gemini.admitted_versions(), ["0.73.0"]);
+    }
+    #[test]
+    fn qwen_argv_uses_stdin_pins_the_model_and_requires_a_qwen_call() {
+        let mut call = CliCall {
+            flags_ok: true,
+            auth: crate::cli_seats::health::Auth::Plan,
+            on_failure: crate::cli_seats::FailurePolicy::Ask,
+            openrouter_model: String::new(),
+            kind: CliKind::Qwen,
+            seat: "leader".into(),
+            bin: "/x/qwen".into(),
+            pin: crate::cli_seats::Pin {
+                bin: "/x/qwen".into(),
+                sha256: String::new(),
+                version: "0.29.10".into(),
+                runtime_sha256: None,
+                interp: None,
+                interp_sha256: None,
+            },
+            model: None,
+            budget: std::time::Duration::from_secs(90),
+        };
+        let (args, prompt) = CliKind::Qwen.argv(&call, Path::new("/ws")).unwrap();
+        assert!(matches!(prompt, PromptPath::Stdin));
+        let args: Vec<String> = args
+            .iter()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect();
+        assert!(
+            args.windows(2).any(|w| w == ["-m", "qwen3.8-max"]),
+            "{args:?}"
+        );
+        assert!(
+            args.windows(2).any(|w| w == ["--max-wall-time", "90"]),
+            "{args:?}"
+        );
+        call.model = Some("qwen3.8-flash".into());
+        let error = CliKind::Qwen.argv(&call, Path::new("/ws")).unwrap_err();
+        assert!(error.contains("qwen3.8-max"), "{error}");
+        call.model = Some("qwen3.8-max".into());
+        assert!(CliKind::Qwen.argv(&call, Path::new("/ws")).is_ok());
+        call.kind = CliKind::Muse;
+        assert!(CliKind::Qwen.argv(&call, Path::new("/ws")).is_err());
+        assert_eq!(CliKind::Qwen.prompt_token_limit(), 100_000);
+        assert_eq!(CliKind::Qwen.admitted_versions(), ["0.29.10"]);
+        // The shipped record is the production gate: it stays false until the live
+        // token-plan proofs pass.
+        let record = super::super::admission::qwen().unwrap();
+        assert_eq!(record["version"], "0.29.10");
     }
     #[test]
     fn claude_command_is_fixed_and_model_cannot_add_flags() {

@@ -156,6 +156,10 @@ pub struct Parsed {
     pub protocol: bool,
     /// A successful terminal result event (Gemini and Qwen streams).
     pub terminal: bool,
+    /// Qwen's own `system/retry` event: the provider rejected the request (HTTP 429
+    /// quota or rate limit, or a 5xx) and the CLI is waiting to try again, up to ten
+    /// times with delays of a minute. Squad stops it at the first one.
+    pub retry: bool,
 }
 pub fn line(shape: EventShape, raw: &str) -> Option<Parsed> {
     if shape == EventShape::PlainText {
@@ -280,6 +284,9 @@ fn qwen_line(raw: &str) -> Parsed {
     match v["type"].as_str() {
         Some("system") if v["subtype"] == "init" => {
             p.served_model = v["model"].as_str().map(str::to_owned)
+        }
+        Some("system") if v["subtype"] == "retry" && v["data"]["reason"] == "retry" => {
+            p.retry = true
         }
         Some("stream_event") if v["event"]["type"] == "content_block_delta" => {
             let delta = &v["event"]["delta"];
@@ -741,6 +748,83 @@ mod tests {
             large
                 .lines()
                 .all(|raw| !line(EventShape::GeminiStreamJson, raw).unwrap().protocol)
+        );
+    }
+    #[test]
+    fn qwen_token_plan_error_captures_parse_and_classify() {
+        use crate::cli_seats::{
+            CliKind,
+            health::{CliOutcome, classify},
+        };
+        let parse = |text: &str| -> Vec<Parsed> {
+            text.lines()
+                .map(|l| line(EventShape::QwenStreamJson, l).unwrap())
+                .collect()
+        };
+        // A 429 (quota or rate limit) shows up on stdout only as a retry event.
+        let quota = parse(include_str!(
+            "../../tests/fixtures/cli/qwen/0.29.10/token-plan-quota-retry-stream.jsonl"
+        ));
+        assert!(quota.iter().any(|p| p.retry), "{quota:?}");
+        assert!(quota.iter().all(|p| !p.protocol && !p.terminal));
+        // The cause is on stderr, and the run ends in the wall-clock abort (exit 55).
+        for file in [
+            include_str!(
+                "../../tests/fixtures/cli/qwen/0.29.10/token-plan-quota-exit55-stderr.txt"
+            ),
+            include_str!(
+                "../../tests/fixtures/cli/qwen/0.29.10/token-plan-ratelimit-exit55-stderr.txt"
+            ),
+        ] {
+            assert_eq!(
+                classify(CliKind::Qwen, Some(55), file),
+                CliOutcome::Quota,
+                "{file}"
+            );
+        }
+        // 401 and 403 arrive as an error result.
+        for (file, text) in [
+            (
+                include_str!(
+                    "../../tests/fixtures/cli/qwen/0.29.10/token-plan-invalid-key-stream.jsonl"
+                ),
+                "401 InvalidApiKey",
+            ),
+            (
+                include_str!(
+                    "../../tests/fixtures/cli/qwen/0.29.10/token-plan-unpurchased-stream.jsonl"
+                ),
+                "403 AccessDenied.Unpurchased",
+            ),
+        ] {
+            let error = parse(file).into_iter().find_map(|p| p.error).unwrap();
+            assert!(error.contains(text), "{error}");
+            assert_eq!(
+                classify(CliKind::Qwen, None, &error),
+                CliOutcome::LoggedOut,
+                "{error}"
+            );
+        }
+        // A 502 is an ordinary failure, not a plan problem: it may retry.
+        let error = parse(include_str!(
+            "../../tests/fixtures/cli/qwen/0.29.10/token-plan-502-stream.jsonl"
+        ))
+        .into_iter()
+        .find_map(|p| p.error)
+        .unwrap();
+        assert!(error.contains("502 Bad Gateway"));
+        assert!(matches!(
+            classify(CliKind::Qwen, None, &error),
+            CliOutcome::Failed(_)
+        ));
+        // An unrelated system event is still refused.
+        assert!(
+            line(
+                EventShape::QwenStreamJson,
+                r#"{"type":"system","subtype":"other"}"#
+            )
+            .unwrap()
+            .protocol
         );
     }
     #[test]

@@ -110,7 +110,7 @@ if BEHAVIOR == 'grandchild':
 if BEHAVIOR in ['delay','plain-delay']: time.sleep(.15)
 nonces = re.findall(r'<<<SQUAD_ANSWER:([0-9a-f]{16})>>>',text)
 nonce = nonces[-1] if nonces else None
-answer = 'SQUAD_PROOF_OK' if MODE.startswith('muse-proof') else 'The key is SYNTHETIC end.' if MODE.startswith('gemini-leak') else 'A synthetic PRD with Unicode: café.'
+answer = 'SQUAD_PROOF_OK' if MODE.startswith('muse-proof') else 'The key is SYNTHETIC end.' if MODE.startswith(('gemini-leak', 'qwen-leak')) else 'A synthetic PRD with Unicode: café.'
 if MODE == 'muse-malformed': print('{broken json',flush=True); sys.exit(0)
 if MODE == 'muse-schema': print(json.dumps({'schema_version':9,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':'bad'}}),flush=True); sys.exit(0)
 if MODE in ['muse-proof-mcp','muse-proof-mcp-protocol']:
@@ -164,10 +164,38 @@ elif QWEN:
     if MODE == 'qwen-exit55-tool': print('Run aborted: tool-call budget of 0 exceeded (--max-tool-calls); observed 1.',file=sys.stderr); sys.exit(55)
     if MODE == 'qwen-exit55-wall': print('Run aborted: wall-clock budget of 90s exceeded (--max-wall-time).',file=sys.stderr); sys.exit(55)
     if MODE == 'qwen-exit55-other': print('quota exceeded; usage limit reached',file=sys.stderr); sys.exit(55)
+    if MODE == 'qwen-env':
+        keys = ['OPENAI_API_KEY','OPENAI_BASE_URL','OPENAI_MODEL','QWEN_CODE_SUPPRESS_YOLO_WARNING','QWEN_HOME','HOME','DASHSCOPE_API_KEY','OPENAI_API_BASE']
+        seen = {k: os.environ.get(k) for k in keys}
+        key, hits = os.environ.get('OPENAI_API_KEY',''), []
+        tree = os.path.dirname(os.environ['HOME'])
+        for base, _dirs, names in os.walk(tree):
+            for name in names:
+                path = os.path.join(base, name)
+                try:
+                    if key and key.encode() in open(path,'rb').read(): hits.append(path)
+                except OSError: pass
+        seen['key_files'] = hits
+        json.dump(seen, open(ROOT+'/qwen-env.json','w'))
+    if MODE in ['qwen-quota','qwen-ratelimit','qwen-invalid','qwen-unpurchased']:
+        text = {'qwen-quota':'429 insufficient_quota: Your token-plan quota has been exhausted.','qwen-ratelimit':'429 Requests rate limit exceeded','qwen-invalid':'401 InvalidApiKey: Invalid API-key provided.','qwen-unpurchased':'403 AccessDenied.Unpurchased: Access to model denied.'}[MODE]
+        print(json.dumps({'type':'result','subtype':'error_during_execution','is_error':True,'num_turns':0,'usage':{'input_tokens':0,'output_tokens':0},'error':{'message':text}}),flush=True); sys.exit(1)
     print(json.dumps({'type':'system','subtype':'init','model':'qwen-test'}),flush=True)
+    if MODE in ['qwen-leak','qwen-leak-fail']:
+        # A CLI that echoes its key: split across stream chunks, in an error and on stderr.
+        key = os.environ['OPENAI_API_KEY']
+        if MODE == 'qwen-leak-fail':
+            print(json.dumps({'type':'result','subtype':'error_during_execution','is_error':True,'error':{'message':'upstream said '+key}}),flush=True)
+            print('trace '+key,file=sys.stderr); sys.exit(1)
+        answer = answer.replace('SYNTHETIC', key)
+        cut = answer.index(key) + len(key)//2
+        print('debug '+key,file=sys.stderr,flush=True)
+        for piece in [answer[:cut], answer[cut:]]:
+            print(json.dumps({'type':'stream_event','event':{'type':'content_block_delta','delta':{'type':'text_delta','text':piece}}}),flush=True)
+        answer = None
     if MODE == 'qwen-tool':
         print(json.dumps({'type':'stream_event','event':{'type':'content_block_start','content_block':{'type':'tool_use'}}}),flush=True); time.sleep(30)
-    print(json.dumps({'type':'stream_event','event':{'type':'content_block_delta','delta':{'type':'text_delta','text':answer}}}),flush=True)
+    if answer is not None: print(json.dumps({'type':'stream_event','event':{'type':'content_block_delta','delta':{'type':'text_delta','text':answer}}}),flush=True)
     print(json.dumps({'type':'result','subtype':'success','is_error':False,'num_turns':1,'usage':{'input_tokens':10,'output_tokens':20}}),flush=True)
 elif CLAUDE:
     import pathlib
