@@ -1,16 +1,14 @@
 # Changelog
 
-## Unreleased — CLI seats final Phase 4 fixes
-
-- Route Claude doctor failures to actionable cause-specific CLI recovery and retain leader capacity warnings.
-- Distinguish missing tokens and binaries; recommend OpenRouter after an inconclusive account-check retry.
-- Verify each smoke customization surface independently, move policy reads off the async runtime, and derive native combine metrics from saved output.
-
 All notable changes to Squad will be documented in this file, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+- Route Claude doctor failures to actionable cause-specific CLI recovery and retain leader capacity warnings.
+- Distinguish missing tokens and binaries; recommend OpenRouter after an inconclusive account-check retry.
+- Verify each smoke customization surface independently, move policy reads off the async runtime, and derive native combine metrics from saved output.
 
 - Accept Claude 2.1.346 inert thinking-token and UI-render system events with only observed fields, while refusing hooks and unknown events. Identify rejected event type/subtype names in protocol diagnostics without including event content.
 

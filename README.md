@@ -244,6 +244,11 @@ only the private child environment. Keep OpenRouter (recommended), inspect the
 [setup guide](docs/cli-seats.md), or Back.
 See the [Phase 4 record](docs/benchmarks/cli-seats-p4/README.md). Ten matched default-roster pairs completed all stages: $16.390257 OpenRouter for A versus $0 for Muse writers + Claude leader B (100% reduction). A/B blind means were 8.2475/7.2875 for writers and 8.3625/7.3375 for Ultimates; order agreement and every repair are reported there. All twenty final documents pass section checks.
 
+Claude seat diagnostics identify missing tokens/binaries, pin updates and managed
+settings separately. `squad doctor --seats` also warns when a lowered leader cap
+cannot fit the default combine; retrying an inconclusive account check keeps a
+priced OpenRouter fallback available. See [CLI seats](docs/cli-seats.md).
+
 Ten small-roster pairs (two writers) and three unmodified default-roster pairs (five writers) completed writers, combine, attacks and ruling. Measured OpenRouter spend reduction was median 100.00% (range 100.00%–100.00%; aggregate 100.00%) for the small roster and median 100.00% (range 45.26%–100.00%; aggregate 70.17%) for the default roster. Plan-billed Gemini and Codex judges assessed independent writer alternatives and final Ultimates in separate calls, both randomized label orders. On comparisons with stable orders and judge consensus, all-OpenRouter A won 8 writer/6 Ultimate pairs; routed B won 0/0. This is a billing comparison, with quality differences reported explicitly. See the [measurement note](docs/benchmarks/cli-seats-p3/README.md) for per-pair scores, agreement, every failure and retained v1.
 
 Phase 3's default roster stopped at three pairs because further Muse-led pairs would
@@ -290,8 +295,3 @@ cargo nextest run --workspace
 Earlier versions had many more features (modes, `run plan`, sessions). The MCP server is back, rebuilt on this engine. They were removed on purpose and live in git history on the branch `archive/full-squad-1.0`; `docs/steps/parked.md` lists what to bring back. The plan for this version is in `docs/steps/step-1.md`.
 
 License: Apache-2.0.
-
-Claude seat diagnostics identify missing tokens/binaries, pin updates and managed
-settings separately. `squad doctor --seats` also warns when a lowered leader cap
-cannot fit the default combine; retrying an inconclusive account check keeps a
-priced OpenRouter fallback available. See [CLI seats](docs/cli-seats.md).
