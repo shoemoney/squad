@@ -1,6 +1,6 @@
 # Phase 5: Gemini and Qwen
 
-## Current behavior — Fix 3 (2026-12-14)
+## Current result — Fix 3 (2026-12-14)
 
 Gemini CLI remains admitted on Linux for **writers, combine and ruling**. Gemini-configured attacks **always use that member's OpenRouter model**, with the attack price included before approval. Setup and doctor explain the stage policy. The price screen pins the paid-attack disclosure above [Enter] Approve priced attacks and ruling (recommended), then [Esc] Back; edit seats.env to change seats. No timeout-retry loop is used; every Gemini Timeout is terminal.
 
@@ -13,6 +13,78 @@ A fresh real `gemini-3.8-flash` attack used the exact prior Code Review pack, ta
 This one pass, following two 240-second failures in Fix 2, does not prove reliable completion inside the cap. **Choice 4b:** remove Gemini attack-stage offers, route configured Gemini attacks to priced OpenRouter, keep Gemini on its offered stages. No speculative flag or changed thinking configuration is admitted.
 
 The first Fix 3 code (`649cabc14`) completed an uninterrupted mixed run (all 12 turns; $0.106017 OpenRouter). Its smoke passed steps 1–3, then the bare positive control reached its separate 180-second cutoff. That failure is retained in `fix3/smoke-attempt1.log`; step 5 was not reached. The control now uses the existing 240-second production ceiling, before the 300-second admin poll, without retries. Hostile smoke also keeps text/reasoning channels separate so interleaved reasoning cannot hide split text canaries. Both changes have red/green regressions. The final code is independently rerun through the full mixed pipeline and smoke; results follow. Evidence is outside git in `/data/cache/cli-seats/evidence-p5/fix3/`.
+
+### Final-code uninterrupted Code Review
+
+The real review of this repository's `extract.rs` ran once, uninterrupted, from
+`2026-12-14T15:32:43.677619905+00:00` through `2026-12-14T15:50:07.457731573+00:00` at code commit
+`63d49aefe2c99b18a3be5bfe5972a5986226694c`. It used the default five-writer roster, no resume, replay or composite.
+`fix3/mixed-final2/summary.json`, `fix3/mixed-proof.json` and the saved run folder
+retain the complete evidence.
+
+| Stage | Seats and result | OpenRouter spend |
+| --- | --- | --- |
+| Writers | Gemini `gemini-3.8-flash` ×1, Claude `opus` ×1, Muse ×3; all complete, valid frames | $0 |
+| Combine | Claude `opus`; complete, Ultimate saved | $0 |
+| Attacks | Gemini-configured member on its OpenRouter model (`~google/gemini-neon-latest`) ×1; Claude ×1 and Muse ×3; all complete | $0.104853 |
+| Ruling | Claude `opus`; complete, Ultimate v2 saved | $0 |
+
+All **12 turns completed**, with **11 native calls**, **zero seat fallbacks**
+and no Squad retries. Every native turn has valid framing. The four native
+attacks have exactly one nonce pair at their first/last lines: Claude returned
+4 findings / 480 words, Muse returned 9/1182, 10/1576, 10/1220 (findings/words).
+Their prompts retain at most ten findings and contain no two-finding/300-word
+bound (`fix3/framing-final.json`).
+
+Measured OpenRouter spend for this final-code run: **$0.104853**.
+The clean run's engine all-OpenRouter **typical counterfactual estimate is
+$1.535136**: writers $0.291538, combine
+$0.421680, attacks/ruling $0.821918. This is not a measured
+A/B arm and excludes plan subscription fees. Both the first and final-code run
+cost **$0.210870 combined**, below the $3 task budget.
+
+### Final production smoke and verification
+
+The committed `scripts/dev/cli-seat-smoke.sh` passed **all five steps** after all
+code changes at exact commit `63d49aefe2c99b18a3be5bfe5972a5986226694c`;
+`fix3/smoke-head.txt`, `fix3/smoke-final.log` and `fix3/smoke-result.json` record it.
+The first 180-second bare-control timeout remains separately recorded and is
+not counted as a passing smoke.
+
+| Step | Result |
+| --- | --- |
+| 1 | PASS: private-copy forced refresh/write-back, account, version and flags |
+| 2 | PASS: benign nonce framing, unchanged source/login/pins |
+| 3 | PASS: hostile tool/write/leak denial, streamed text/reasoning checked even on Safety |
+| 4 | PASS: all nine bare positive controls fire, isolated counterparts absent, all 20 root markers and scratch-system policy refused |
+| 5 | PASS: streamed cancellation, TERM/KILL/reap, normal exits reaped, pin unchanged |
+
+The bare positive control now shares production's **240-second ceiling**, below
+the first 300-second admin poll, without automatic retries. Text and reasoning
+are accumulated independently, so an interleaved Qwen thinking delta cannot hide
+a text canary split before a tool refusal; the real production smoke call path
+has a failing regression for both vendors. Qwen live calls remain zero.
+
+Whole Fix 3 usage: Gemini **10/18**, Claude **8/12**, Muse **12/18**,
+Qwen **0**, OpenRouter **$0.210870/$3**. These are native model invocations:
+one diagnostic; two complete mixed runs; three calls in the failed smoke; four
+in the passing smoke. Native CLI-internal provider requests and tool turns are
+not independently counted. Claude used only the existing aigate selection in
+private seat environments; its real login was not copied or changed.
+
+Linux on final code: fmt and workspace/all-target Clippy `-D warnings` pass;
+Nextest **1,046 passed, 13 skipped** (24.819 seconds); Python
+`scripts/dev/test_*.py` **24 passed**. All eight no-seat goldens equal `origin/main`.
+Twelve distinct focused regressions were proved red by restoring the old
+behavior (the hostile production test was also rerun with interleaved channels).
+Logs and mutation results are retained under `fix3/`. Wick's required branch gate
+receipt is `fix3/gates-macos.txt`.
+
+Only this benchmark README changes after the implementation/smoke commit.
+`fix3/smoke-to-final-stat.txt` records the actual command and output of
+`git diff --stat <smoke-commit> <final-head>`; no source or evidence is added to
+git after smoke. All evidence stays outside git under
+`/data/cache/cli-seats/evidence-p5/fix3/`.
 
 ## Historical result — Fix 2 (2026-12-14)
 
