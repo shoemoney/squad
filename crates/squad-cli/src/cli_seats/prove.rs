@@ -1854,7 +1854,7 @@ esac
 mod local_admission_tests {
     use super::*;
     #[tokio::test]
-    async fn claude_admission_is_disabled_until_pre_session_policy_is_proven() {
+    async fn claude_admission_requires_exact_linux_pin_and_inherited_token() {
         let kind = CliKind::Claude;
         let record: serde_json::Value = serde_json::from_str(include_str!(
             "../../tests/fixtures/cli/claude/2.1.346/admission.json"
@@ -1869,10 +1869,10 @@ mod local_admission_tests {
             interp_sha256: None,
         };
         let settings = CliSettings::default();
-        assert!(!kind.admitted());
+        assert_eq!(kind.admitted(), cfg!(target_os = "linux"));
         assert_eq!(kind.prompt_token_limit(), 120_000);
         assert_eq!(kind.admission_platforms(), &["linux"]);
-        assert!(!version_is_proven_on(kind, &pin, &settings, "linux"));
+        assert!(version_is_proven_on(kind, &pin, &settings, "linux"));
         assert!(!version_is_proven_on(kind, &pin, &settings, "macos"));
         let mut manufactured = settings.clone();
         manufactured.proven.insert(kind, binding(&pin));

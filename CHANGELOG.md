@@ -6,8 +6,7 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
-- Disable production Claude seats before all model and probe spawns (U1 option c): quota-free auth status does not fetch account policy, and direct endpoint behavior is not proven inert. Keep the qualification fixtures, share fallible shipped admission data, settle partial policy writes, distinguish recovery causes and preserve member Skip. Replace the joined stream fixture with a sanitized single native invocation. Historical benchmark results below do not grant current admission.
-
+- Re-admit Claude Code 2.1.346 only for Linux inherited-token seats with the exact native pin and a proven non-interactive `claude doctor` preflight. Only its “none configured” outcome admits dispatch; applied/failed/skipped/malformed/timeout results refuse before model and probe processes. Native hook positive control proves doctor does not execute SessionStart hooks. Keep macOS, stored-login copy and managed accounts excluded, retain policy settling during/after dispatch, and accept capability-limit values independently of their restriction direction. Add adversarial model/probe gates and a real production Squad Leader combine check. See the [Phase 4 record](docs/benchmarks/cli-seats-p4/README.md).
 
 - Close Phase 4 Claude admission and stream gaps: reject non-inert remote managed settings, unfinished drains and manufactured PROVEN values; preserve startup errors and classify failures without model text. Redact tokens across text/thinking deltas and final answers, clamp prompt caps, validate model names and use Claude-specific flag exclusions. Remove unavailable Claude proof recovery, distinguish missing Linux tokens from macOS unavailability, cache checked built-in inventories without drain-path panics, and repair macOS zombie-group assertions. Add recorded-stream and fake Claude leader coverage. See [CLI seats](docs/cli-seats.md).
 

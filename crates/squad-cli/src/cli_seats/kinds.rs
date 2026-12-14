@@ -67,7 +67,8 @@ impl CliKind {
         self.bin_name()
     }
     pub fn admitted(self) -> bool {
-        self == Self::Muse && cfg!(any(target_os = "linux", target_os = "macos"))
+        (self == Self::Muse && cfg!(any(target_os = "linux", target_os = "macos")))
+            || (self == Self::Claude && cfg!(target_os = "linux"))
     }
     pub fn admitted_versions(self) -> &'static [&'static str] {
         match self {
@@ -85,7 +86,7 @@ impl CliKind {
     }
     pub fn missing_proof(self) -> &'static str {
         if self == Self::Claude {
-            "Claude seats are unavailable: pre-session admin-managed settings isolation is unproven. Next: keep OpenRouter (recommended), show the guide, or Back"
+            "Claude seats are unavailable without the qualified Linux native pin, an inherited plan token, and a successful managed-settings preflight. Next: keep OpenRouter (recommended), show the guide, or Back"
         } else {
             "tool denial, config isolation, plan login, credential refresh and process cleanup not proven"
         }
@@ -922,7 +923,7 @@ mod tests {
         }
     }
     #[test]
-    fn every_kind_has_conservative_system_paths_and_only_muse_is_admitted() {
+    fn every_kind_has_conservative_system_paths_and_platform_scoped_admission() {
         for kind in CliKind::ALL {
             assert!(!kind.system_config_paths().is_empty(), "{kind:?}");
             assert!(
@@ -933,6 +934,7 @@ mod tests {
             assert_eq!(
                 kind.admitted(),
                 (kind == CliKind::Muse && cfg!(any(target_os = "linux", target_os = "macos")))
+                    || (kind == CliKind::Claude && cfg!(target_os = "linux"))
             );
         }
     }

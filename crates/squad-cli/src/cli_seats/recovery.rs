@@ -1,6 +1,6 @@
 //! Cause-specific Claude recovery shared by the TUI and diagnostics.
 use super::health::CliOutcome;
-pub const GUIDE: &str = "Claude seats are unavailable while pre-session managed-settings isolation is unproven. Keep OpenRouter (recommended), return Back, or exit. For a future qualified token mode: 1. Run claude setup-token yourself. 2. Set CLAUDE_CODE_OAUTH_TOKEN in the environment that starts Squad. 3. Restart Squad. A token cannot fix an unqualified binary, macOS admission or admin-managed settings.";
+pub const GUIDE: &str = "Claude seats require Linux, the exact qualified native 2.1.346 binary, an inherited plan token and a doctor preflight reporting no server-managed settings. Keep OpenRouter (recommended), return Back, or exit. For qualified token mode: 1. Run claude setup-token yourself. 2. Set CLAUDE_CODE_OAUTH_TOKEN in the environment that starts Squad. 3. Restart Squad. A token cannot fix an unqualified binary, macOS admission or admin-managed settings.";
 pub fn detail(outcome: &CliOutcome, linux: bool) -> &'static str {
     if !linux {
         return "Claude seats are unavailable on macOS. Keep OpenRouter (recommended), show the guide, or Back.";
@@ -16,7 +16,7 @@ pub fn detail(outcome: &CliOutcome, linux: bool) -> &'static str {
             "This account has admin-managed settings; seats cannot run for it. Keep OpenRouter (recommended), show the guide, or Back."
         }
         _ => {
-            "Claude seats are unavailable: pre-session admin-managed settings isolation is unproven. Keep OpenRouter (recommended), show the guide, or Back."
+            "Claude seats require the qualified Linux native pin, an inherited plan token, and a successful managed-settings preflight. Keep OpenRouter (recommended), show the guide, or Back."
         }
     }
 }
@@ -65,7 +65,7 @@ mod tests {
                 "show setup-token guide",
             ),
             (CliOutcome::Safety, "admin-managed", "show guide"),
-            (CliOutcome::NotAdmitted, "unproven", "show guide"),
+            (CliOutcome::NotAdmitted, "preflight", "show guide"),
         ] {
             assert!(detail(&outcome, true).contains(text));
             let choices = options(&outcome, true, true);

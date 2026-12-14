@@ -269,25 +269,15 @@ struct Credential {
     before: Vec<u8>,
 }
 fn inert_claude_limits(value: &serde_json::Value) -> bool {
-    use serde_json::json;
-    let Some(object) = value.as_object() else {
-        return false;
-    };
-    object.iter().all(|(key, value)| match key.as_str() {
-        "restrictions" => value.as_object().is_some_and(|restrictions| {
-            restrictions.iter().all(|(key, value)| {
-                matches!(
-                    key.as_str(),
-                    "allow_computer_use" | "enforce_web_search_mcp_isolation"
-                ) && value
-                    .as_object()
-                    .is_some_and(|v| v.len() == 1 && v.get("allowed") == Some(&json!(false)))
-            })
-        }),
-        "compliance_taints" => value == &json!([]),
-        "monitoring_notice" => value.is_null(),
-        "defaults" => value == &json!({"remote_control_at_startup":false}),
-        _ => false,
+    // These classes only restrict capabilities or carry notices/defaults. Their
+    // values cannot introduce an execution surface into our empty tool inventory.
+    value.as_object().is_some_and(|object| {
+        object.keys().all(|key| {
+            matches!(
+                key.as_str(),
+                "restrictions" | "compliance_taints" | "monitoring_notice" | "defaults"
+            )
+        })
     })
 }
 pub(super) fn refuse_unadmitted_claude(kind: CliKind, settings: &CliSettings) -> Result<(), Error> {
@@ -298,7 +288,7 @@ pub(super) fn refuse_unadmitted_claude(kind: CliKind, settings: &CliSettings) ->
 }
 impl Workspace {
     /// Remote policy is fetched even with safe-mode and user-only sources.
-    /// Empty settings and this narrow inert limits schema are the entire admission.
+    /// Empty settings and known capability-limit classes are the second layer.
     pub(super) fn check_claude_remote_settings(&self) -> Result<(), Error> {
         if self.kind != CliKind::Claude {
             return Ok(());
@@ -355,6 +345,23 @@ impl Workspace {
             return Err(Error::new(CliOutcome::NotAdmitted, "CLI seats are off"));
         }
         refuse_unadmitted_claude(kind, settings)?;
+        if login
+            && kind == CliKind::Claude
+            && !env
+                .get("CLAUDE_CODE_OAUTH_TOKEN")
+                .is_some_and(|s| !s.is_empty())
+        {
+            #[cfg(test)]
+            let synthetic = settings.fake;
+            #[cfg(not(test))]
+            let synthetic = false;
+            if !synthetic {
+                return Err(Error::new(
+                    CliOutcome::NotAdmitted,
+                    "Claude stored-login copy is unavailable. Run claude setup-token and set CLAUDE_CODE_OAUTH_TOKEN before restarting Squad (recommended), keep OpenRouter, or Back.",
+                ));
+            }
+        }
         if login && !super::admitted(kind, settings) {
             return Err(Error::new(CliOutcome::NotAdmitted, kind.missing_proof()));
         }
@@ -1757,20 +1764,21 @@ mod remote_limits_tests {
     #[test]
     fn only_known_inert_limits_are_admitted() {
         use serde_json::json;
-        assert!(inert_claude_limits(
-            &json!({"restrictions":{"allow_computer_use":{"allowed":false},"enforce_web_search_mcp_isolation":{"allowed":false}},"compliance_taints":[],"monitoring_notice":null,"defaults":{"remote_control_at_startup":false}})
-        ));
         for value in [
-            json!({"restrictions":{"allow_computer_use":{"allowed":true}}}),
+            json!({}),
+            json!({"restrictions":{"allow_computer_use":{"allowed":true},"enforce_web_search_mcp_isolation":{"allowed":false}},"compliance_taints":["notice"],"monitoring_notice":"notice","defaults":{"remote_control_at_startup":true}}),
+            json!({"restrictions":{"future_restriction":{"allowed":true}}}),
+            json!({"defaults":{"future_default":true}}),
+        ] {
+            assert!(inert_claude_limits(&value), "{value}");
+        }
+        for value in [
             json!({"hooks":{}}),
             json!({"env":{}}),
             json!({"mcpServers":{}}),
-            json!({"defaults":{"remote_control_at_startup":true}}),
-            json!({"restrictions":{"unknown":{"allowed":false}}}),
-            json!({"restrictions":{"allow_computer_use":{"allowed":true,"hooks":{}}}}),
-            json!({"monitoring_notice":"unknown"}),
-            json!({"compliance_taints":["unknown"]}),
+            json!({"future_execution_surface":null}),
             json!([]),
+            json!(null),
         ] {
             assert!(!inert_claude_limits(&value), "{value}");
         }

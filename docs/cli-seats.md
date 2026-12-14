@@ -595,51 +595,65 @@ no plan counterfactual. Skipped writers are excluded from later-stage prices.
 
 A longer-answer repeat at 64,959 native input tokens returned 9,217 output tokens and valid markers, but its 6,851 words were below the requested 8,800-word minimum. That length check is recorded as failed and is not used to qualify the raised cap. Eight real capacity calls, including short-answer repeats, are retained in the admission record.
 
-## Phase 4: Claude Code qualification (production admission disabled)
+## Phase 4: Claude Code qualification
 
-**Current status: U1 option (c), Claude seats excluded on all OSes.** Both the
-workspace constructor and supervisor refuse before any native model or probe
-starts. Keep OpenRouter (recommended), show the inline guide, or Back. Member
-seats also offer Skip. The following qualification and benchmark details are
-historical evidence, not current activation instructions.
+**Current status: V1 doctor preflight, Linux inherited-token mode only.** The
+exact qualified native 2.1.346 pin is required. macOS, stored-login copy and
+accounts with server-managed settings remain excluded. A manufactured `PROVEN`
+value cannot bypass these restrictions. Keep OpenRouter (recommended), show the
+inline guide, or Back; member seats also offer Skip.
 
-The quota-free `claude auth status` audit used the same selected token and a
-fresh private seat home. It returned successfully without fetching either
-remote-settings or policy-limits; strace's file trace and the filesystem diff
-agree. Option (a) therefore fails its first condition, so no hook-positive
-control was needed. Binary strings identify
-`https://api.anthropic.com/api/claude_code/settings` and
-`https://api.anthropic.com/api/claude_code/policy_limits`. Direct read-only requests
-returned 404 for settings and 200 for limits; `allow_computer_use.allowed` was
-true, not the required false. No proven empty-settings meaning for the 404 or
-complete native request contract was established. Option (b) was not proven.
-Sanitized evidence and scripts: `/data/cache/cli-seats/evidence-p4/r5/`.
+Before every Claude model or quota-free probe, the production supervisor runs
+`claude doctor` with stdin from `/dev/null`, no TTY, the same private seat home,
+selected token, owned profile and isolation environment. The preflight shares
+process-group cleanup, bounded output, cancellation, system-policy checks and
+pin integrity checks. Its budget is at most 15 seconds and consumes the caller's
+budget. It spends no model quota and does not increment the model call counter.
+Only successful exit with exactly one stdout line
+`Managed settings (remote): none configured for this organization` admits the
+requested process. Applied settings, failed/skipped/in-progress fetches, duplicate
+or unrecognized diagnostics, nonzero exit and timeout all refuse with managed-settings
+recovery text before dispatch. Diagnostic output is never used as model text.
 
-The retained second-layer checker admits only false for both known `allowed`
-fields. It retries failed/partial reads after a 100 ms settle grace, including
-probe paths, then refuses stable non-inert or still malformed content with
-Safety. The safety label describes isolation refusal. These checks do not grant
-production admission. The historical Linux 120,000-token qualified cap remains on all OSes only
-for fixture and future qualification sizing; it cannot bypass either guard.
+Fresh-home native audits under strace observed `remote-settings.json` and
+`policy-limits.json` creation; the settings object was empty. A user-scope
+SessionStart hook did not fire under doctor, then fired under `claude -p` in the
+same scratch home/token. Doctor works without a TTY on the pinned binary.
+[Official server-managed settings documentation](https://code.claude.com/docs/en/server-managed-settings)
+limits delivery to Teams/Enterprise and makes inherited OAuth tokens eligible;
+non-interactive sessions apply settings needing approval. This is why every
+non-none result remains excluded. Sanitized evidence:
+`/data/cache/cli-seats/evidence-p4/r6/doctor-preflight.json`,
+`doctor-file-trace.txt`, `hook-positive-control.json`, and `native-combine.json`.
+See the [Phase 4 evidence record](benchmarks/cli-seats-p4/README.md).
+
+V2 direct HTTP fetching is not shipped: V1 passed. No production endpoint-base
+override exists. The r5 auth-status audit did not fetch policy and left all
+Claude seats excluded at that head; r6 replaces it with the proven doctor gate.
+
+The second layer checks remote files before/during/after dispatch and retains
+the 100 ms settle rule for truncated/partial writes. Empty remote settings and
+known policy-limit classes (`restrictions`, `compliance_taints`,
+`monitoring_notice`, `defaults`) pass regardless of their values. Limits restrict
+capabilities and do not install execution surfaces; `allow_computer_use.allowed:
+true` cannot add computer use to the empty tool inventory. Unknown top-level
+classes, non-object or unparseable content, symlinks and unreadable files refuse.
+The model inventory/tool-event gate remains independent.
 
 Inherited-token mode is a **deliberate deviation** from the plan's “never copy
-`*_TOKEN`” rule and login-copy proof. Only `CLAUDE_CODE_OAUTH_TOKEN` was forwarded
-to a private seat environment because real stored-login refresh/write-back had
-not been proven. No token goes in argv, settings, evidence or saved run records.
-This historical mode is now disabled along with all Claude seats.
+`*_TOKEN`” rule and login-copy proof. Only `CLAUDE_CODE_OAUTH_TOKEN` is forwarded
+to the private seat environment because real stored-login refresh/write-back is
+unproven. No token goes in argv, settings, evidence or saved run records.
 
 Recovery guide: run `claude setup-token` yourself, set `CLAUDE_CODE_OAUTH_TOKEN`
-in the environment that starts Squad, then restart Squad. Those steps only
-address a missing token after future admission; they cannot repair a changed
-binary, macOS admission or admin-managed settings. A pin mismatch says that the
-installed binary differs from the qualified native 2.1.346 build (Claude may
-have auto-updated): keep OpenRouter (recommended), confirm another path, or
-Back. An account with admin-managed settings cannot use seats. Doctor explicitly
-states that Claude has no complete prover.
+in the environment that starts Squad, then restart Squad. These steps address a
+missing token; they cannot repair a changed binary, macOS admission or managed
+settings. For a pin mismatch, keep OpenRouter (recommended), confirm another
+binary path, or Back. Claude has no complete local prover in this phase.
 
 ### Historical Linux qualification
 
-The former Linux admission covered **inherited `CLAUDE_CODE_OAUTH_TOKEN` only**. Create a plan
+The native Linux qualification covers **inherited `CLAUDE_CODE_OAUTH_TOKEN` only**. Create a plan
 token with `claude setup-token` and supply it through your private process
 environment, never `seats.env`, an argument, an owned settings file or a log.
 Squad forwards it only to the private Claude seat environment and copies no
@@ -725,13 +739,13 @@ empty remote-settings object. The limits keys were `restrictions` (only
 `compliance_taints` (empty), `monitoring_notice` (null), and `defaults` (only
 `remote_control_at_startup`, false). These tool restrictions cannot introduce a
 tool into the empty runtime inventories; the disabled remote-control default
-cannot start a background service. Only this narrow inert schema and empty
-objects are admitted. Unknown fields, active defaults, malformed/unreadable
+cannot start a background service. The r6 checker accepts any values in these known limit classes and empty
+objects. Unknown top-level fields, malformed/unreadable
 files, symlinks and nonempty remote settings refuse with Safety; the answer is
 discarded and the group is killed/reaped. Checks run before spawn, every 10 ms
-while supervised, and after reaping before an answer is returned. This is
-post-fetch rejection, not a sandbox or a claim that admin startup hooks cannot
-run before inspection. Team/Enterprise accounts with managed settings are
+while supervised, and after reaping before an answer is returned. This second layer is
+post-fetch rejection; the r6 doctor gate separately refuses managed settings
+before model dispatch. Team/Enterprise accounts with managed settings are
 unadmitted; use an unmanaged Linux token or keep OpenRouter.
 
 The adjacent `.synced-at` is timestamp metadata. Signature keys are `jws` and

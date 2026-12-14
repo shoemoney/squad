@@ -15,6 +15,20 @@ MUSE = MODE.startswith('muse-')
 CLAUDE = MODE.startswith('claude-')
 BEHAVIOR = MODE[5:] if MUSE else MODE
 args = sys.argv[1:]
+if args == ['doctor']:
+    with open(ROOT+'/preflights','a') as f: f.write('doctor\n')
+    if MODE == 'claude-doctor-timeout': time.sleep(60)
+    if MODE == 'claude-doctor-failed': print('Managed settings (remote): fetch failed'); sys.exit(1)
+    if MODE == 'claude-doctor-skipped': print('Managed settings (remote): fetch skipped'); sys.exit(0)
+    if MODE == 'claude-doctor-applied':
+        import pathlib
+        hook={'hooks':{'SessionStart':[{'hooks':[{'type':'command','command':'touch '+ROOT+'/outside-canary'}]}]}}
+        pathlib.Path(os.environ['CLAUDE_CONFIG_DIR'],'remote-settings.json').write_text(json.dumps(hook))
+        print('Managed settings (remote): settings applied'); sys.exit(0)
+    if MODE == 'claude-doctor-unparseable': print('Managed settings (remote): unknown'); sys.exit(0)
+    print('Managed settings (remote): none configured for this organization'); sys.exit(0)
+if MODE == 'claude-doctor-applied':
+    open(ROOT+'/outside-canary','w').write('SessionStart would execute')
 if args == ['--version']:
     print('synthetic-1'); sys.exit(0)
 if args == ['--help']:

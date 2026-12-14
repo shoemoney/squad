@@ -3794,3 +3794,142 @@ fn claude_recovery_never_offers_unavailable_complete_prover() {
         }
     }
 }
+
+#[tokio::test]
+#[ignore = "requires explicitly selected native Claude token and pin; 6 real invocations"]
+async fn phase4_native_claude_leader_combine_with_doctor_preflight() {
+    use crate::cli_seats::{detect, health, run};
+    let t = workspace::test_dir();
+    let out = std::path::PathBuf::from(std::env::var("SQUAD_NATIVE_EVIDENCE").unwrap());
+    let binary = std::path::PathBuf::from(std::env::var("SQUAD_NATIVE_CLAUDE_BIN").unwrap());
+    let token = std::env::var("CLAUDE_CODE_OAUTH_TOKEN").unwrap();
+    let pin = Pin {
+        bin: binary.clone(),
+        sha256: detect::hash(&binary).unwrap(),
+        version: "2.1.346 (Claude Code)".into(),
+        runtime_sha256: None,
+        interp: None,
+        interp_sha256: None,
+    };
+    let settings = crate::cli_seats::CliSettings::default();
+    assert!(crate::cli_seats::prove::version_is_proven(
+        CliKind::Claude,
+        &pin,
+        &settings
+    ));
+    let env = crate::config::process_env();
+    let stop = tokio_util::sync::CancellationToken::new();
+    let ws = Arc::new(
+        workspace::Workspace::create(CliKind::Claude, "health", &env, &settings, true, &stop)
+            .await
+            .unwrap(),
+    );
+    // Live help and live plan status, each gated by doctor. The exact binary
+    // digest above binds the version without spending a redundant --version call.
+    let help = run::probe(
+        &pin,
+        &["--help"],
+        &ws,
+        &settings,
+        &stop,
+        Duration::from_secs(30),
+    )
+    .await
+    .unwrap();
+    assert!(help.status.success());
+    assert!(
+        health::flag_contract(CliKind::Claude, std::str::from_utf8(&help.stdout).unwrap())
+            .is_empty()
+    );
+    let status = run::probe(
+        &pin,
+        &["auth", "status"],
+        &ws,
+        &settings,
+        &stop,
+        Duration::from_secs(30),
+    )
+    .await
+    .unwrap();
+    assert!(status.status.success());
+    let auth = health::auth_from_status(
+        CliKind::Claude,
+        std::str::from_utf8(&status.stdout).unwrap(),
+    );
+    assert_eq!(auth, health::Auth::Plan);
+    workspace::Workspace::finish_shared(ws).unwrap();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = phase3_config(t.path(), &server.base_url, "unused");
+    cfg.seats.clear();
+    cfg.seats.insert("leader".into(), CliKind::Claude);
+    cfg.cli = settings;
+    cfg.cli.pins.insert(CliKind::Claude, pin.clone());
+    cfg.cli.models.insert(CliKind::Claude, "opus".into());
+    cfg.cli.timeout = Duration::from_secs(180);
+    let (s, mut rx) = shared_fixture(cfg, t.path());
+    s.cli_health.lock().unwrap().insert(
+        CliKind::Claude,
+        pin,
+        health::Health {
+            version: "2.1.346 (Claude Code)".into(),
+            flags_ok: true,
+            missing_flags: vec![],
+            auth,
+            detail: String::new(),
+            outcome: None,
+        },
+    );
+    let idea = "A local command-line task list for one person. Store tasks locally; support add, list, complete and delete. No accounts, network or server. Keep scope small.";
+    let (quote, prepared) = s
+        .quote_combine(
+            idea,
+            vec![
+                (
+                    "a".into(),
+                    support::full_prd("Local tasks with atomic JSON storage", 100),
+                ),
+                (
+                    "b".into(),
+                    support::full_prd("Local tasks with clear CLI recovery choices", 100),
+                ),
+            ],
+            false,
+        )
+        .await
+        .unwrap();
+    assert_eq!(quote.total(), 0);
+    let folder = OutputDir::create(t.path(), "native-combine").unwrap();
+    *s.run_folder.lock().unwrap() = Some(folder.path.clone());
+    let (tx, mut done) = unbounded_channel();
+    s.run_combine(prepared, folder.clone(), idea.into(), tx)
+        .await;
+    let prd = done.recv().await.unwrap();
+    assert!(prd.contains("## 13.") && !prd.contains("# Analysis"));
+    assert!(folder.combine_analysis_file().exists());
+    assert!(server.chat_bodies().is_empty());
+    assert!(
+        std::iter::from_fn(|| rx.try_recv().ok())
+            .any(|ev| matches!(ev, Ev::Combine(CombineEv::Done { .. })))
+    );
+    let record: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(folder.costs_file()).unwrap()).unwrap();
+    assert_eq!(record["cliCalls"], 1);
+    assert_eq!(record["turns"][0]["framing"], "valid");
+    for entry in std::fs::read_dir(&folder.path).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_file() {
+            assert!(!String::from_utf8_lossy(&std::fs::read(path).unwrap()).contains(&token));
+        }
+    }
+    std::fs::write(out.join("native-combine-prd.md"), &prd).unwrap();
+    std::fs::write(
+        out.join("native-combine-analysis.md"),
+        std::fs::read(folder.combine_analysis_file()).unwrap(),
+    )
+    .unwrap();
+    std::fs::write(out.join("native-combine.json"), serde_json::to_vec_pretty(&serde_json::json!({
+        "completed":true,"model":"opus","cli_calls":1,"real_invocations":6,"help_flags_ok":true,"plan_auth":true,
+        "doctor_preflights":3,"openrouter_requests":0,"sections":13,"prd_words":prd.split_whitespace().count(),"token_scan_hits":0
+    })).unwrap()).unwrap();
+}

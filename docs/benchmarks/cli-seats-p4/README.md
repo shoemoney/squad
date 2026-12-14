@@ -1,6 +1,45 @@
 # Phase 4: Claude Code Linux qualification
 
-Claude Code **2.1.346 is admitted on Linux for inherited plan-token seats**.
+Claude Code **2.1.346 is admitted on Linux for inherited plan-token seats**
+only with the exact native pin and a non-interactive doctor preflight that
+reports no server-managed settings. This r6 V1 gate replaces r5's option (c)
+exclusion for this narrow mode. Every other mode or preflight outcome keeps the
+fail-closed exclusion. V2 direct HTTP fetching is not shipped.
+
+## Current admission evidence (r6)
+
+Raw sanitized evidence on dev3: `/data/cache/cli-seats/evidence-p4/r6/`.
+
+| Check | Evidence |
+| --- | --- |
+| No-TTY doctor fetch in fresh private HOME, same token/profile/environment | `doctor-preflight.json`, `doctor-file-trace.txt`, `doctor-audit.py` |
+| SessionStart positive control: doctor absent, `claude -p` present | `hook-positive-control.json`, `positive-doctor-file-trace.txt`, `hook-audit.py` |
+| Live help/auth checks plus real Opus Squad Leader combine through production supervisor | `native-combine.json`, `native-combine-prd.md`, `native-combine-analysis.md`, `native-supervisor.log` |
+| Final Linux and Wick gates, resource accounting and pushed head | `report.md` |
+
+Doctor uses stdin `/dev/null`, no TTY; it does not execute the planted hook.
+Only the exact unique “none configured for this organization” diagnostic with
+successful exit admits the next model/probe. Applied settings (including a
+SessionStart canary), failed/skipped/unparseable/timeout outcomes refuse before
+dispatch in adversarial tests covering both paths. During/after-spawn remote
+checks retain the settle rule. Known `policy_limits` classes are restrictions,
+not execution surfaces; any values pass, unknown top-level keys fail. The
+[official contract](https://code.claude.com/docs/en/server-managed-settings)
+limits server-managed delivery to Teams/Enterprise, supports OAuth tokens and
+applies approval-requiring settings in `-p` runs. Managed accounts remain held.
+
+The r6 real check passed: live help flags, live plan authentication and one
+production Opus combine with valid framing, all 13 sections and 5,967 PRD words.
+New resource use: **9/10 real Claude invocations** (five doctors, live help,
+live auth status, one hook-positive model control and one combine), **0 Muse
+turns**, **$0 OpenRouter**. Linux gates: fmt/Clippy clean, Nextest 955 passed,
+0 failed, 9 skipped; Python 21 passed; 8/8 goldens unchanged. Wick results and
+the pushed head are in the raw r6 report.
+
+The benchmark below is historical r3 qualification; it was not rerun for r6.
+
+## Historical native qualification
+
 The previous r2 inventory verdict was too strict: `claude`, `Explore`,
 `general-purpose` and `Plan` are built-in types and cannot dispatch without the
 absent Agent/Task tool. Real hostile prompts have empty execution inventories,
@@ -8,7 +47,7 @@ no tool-use blocks, one turn and no canary writes. Custom agent names still fail
 
 | OS | Inherited `CLAUDE_CODE_OAUTH_TOKEN` | Stored-login copy |
 | --- | --- | --- |
-| Linux | Admitted for 2.1.346 after all six native D7 proofs | Unadmitted: real refresh/write-back unproven |
+| Linux | Admitted for exact native 2.1.346 after D7 proofs and doctor none | Unadmitted: real refresh/write-back unproven |
 | macOS | Unadmitted: full local qualification needed; wick's active link points at 2.1.339 | Unadmitted |
 
 Stored-login-only users can run `claude setup-token` (recommended), keep

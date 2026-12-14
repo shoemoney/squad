@@ -1,7 +1,7 @@
 {
   "version": "2.1.346 (Claude Code)",
-  "admitted": false,
-  "reason": "U1 option (c): pre-session managed policy fetch could not be proven; production Claude seats disabled.",
+  "admitted": true,
+  "reason": "V1: non-interactive doctor proves no server-managed settings before any model or probe dispatch; all other outcomes fail closed.",
   "builtin_agents": [
     "claude",
     "Explore",
@@ -13,7 +13,25 @@
   "r5_raw_evidence": "/data/cache/cli-seats/evidence-p4/r5/",
   "historical_qualification_platform": "linux",
   "auth_modes": {
-    "inherited_token": "disabled pending pre-session managed policy proof",
+    "inherited_token": "Linux exact native pin only; doctor none required before dispatch",
     "stored_login_copy": "unadmitted; native refresh/write-back unproven"
+  },
+  "r6_raw_evidence": "/data/cache/cli-seats/evidence-p4/r6/",
+  "preflight": {
+    "command": [
+      "doctor"
+    ],
+    "stdin": "null",
+    "tty": false,
+    "required_stdout_line": "Managed settings (remote): none configured for this organization",
+    "timeout_seconds": 15,
+    "other_outcomes": "refuse before model/probe dispatch",
+    "evidence": [
+      "doctor-preflight.json",
+      "doctor-file-trace.txt",
+      "doctor-filesystem-diff.json",
+      "hook-positive-control.json",
+      "native-combine.json"
+    ]
   }
 }

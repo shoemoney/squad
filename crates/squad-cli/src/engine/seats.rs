@@ -820,6 +820,7 @@ impl Shared {
             let current = self.seats.read().unwrap();
             cfg.cli.fake = current.settings.fake;
             cfg.cli.fake_require_proof = current.settings.fake_require_proof;
+            cfg.cli.fake_claude_preflight = current.settings.fake_claude_preflight;
             cfg.cli.fake_env = current.settings.fake_env.clone();
             cfg
         };

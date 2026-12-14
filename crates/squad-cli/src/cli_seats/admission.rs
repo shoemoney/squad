@@ -28,6 +28,6 @@ mod tests {
         for text in ["{", "{}", r#"{"admitted":true}"#] {
             assert!(super::parse(text).is_err());
         }
-        assert_eq!(super::claude().unwrap()["admitted"], false);
+        assert_eq!(super::claude().unwrap()["admitted"], true);
     }
 }

@@ -629,6 +629,27 @@ impl SupervisionPolicy {
         }
     }
 }
+const CLAUDE_DOCTOR_NONE: &str = "Managed settings (remote): none configured for this organization";
+const CLAUDE_MANAGED_REFUSAL: &str = "Claude managed-settings preflight could not prove this account has no admin-managed settings; nothing was sent. Next: keep OpenRouter (recommended), show the isolation guide, or Back.";
+
+fn claude_doctor_none(output: &Output) -> bool {
+    // Exact, unique pinned diagnostic on stdout only. No substring success or
+    // contradictory secondary outcome, no terminal-control sequence stripping.
+    let Ok(stdout) = std::str::from_utf8(&output.stdout) else {
+        return false;
+    };
+    let Ok(stderr) = std::str::from_utf8(&output.stderr) else {
+        return false;
+    };
+    let lines: Vec<_> = stdout
+        .lines()
+        .filter(|l| l.contains("Managed settings (remote)"))
+        .collect();
+    output.status.success()
+        && lines == [CLAUDE_DOCTOR_NONE]
+        && !stderr.contains("Managed settings (remote)")
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn supervise(
     pin: &Pin,
@@ -642,6 +663,7 @@ async fn supervise(
     counter: Option<&super::calls::CallCounter>,
     stream: Option<&WriterStream>,
 ) -> Result<Output, workspace::Error> {
+    let started = std::time::Instant::now();
     if budget.is_zero() {
         return Err(workspace::Error::new(
             CliOutcome::Timeout,
@@ -655,6 +677,20 @@ async fn supervise(
         ));
     }
     workspace::refuse_unadmitted_claude(ws.kind, settings)?;
+    let preflight = ws.kind == super::CliKind::Claude;
+    #[cfg(test)]
+    let preflight = preflight && (!settings.fake || settings.fake_claude_preflight);
+    if preflight
+        && (!super::prove::version_is_proven(ws.kind, pin, settings)
+            || !workspace::child_env(ws, Some(pin), &ws.admitted_env)
+                .get("CLAUDE_CODE_OAUTH_TOKEN")
+                .is_some_and(|s| !s.is_empty()))
+    {
+        return Err(workspace::Error::new(
+            CliOutcome::NotAdmitted,
+            ws.kind.missing_proof(),
+        ));
+    }
     ws.recheck()?;
     ws.settled_claude_remote_settings().await?;
     if !integrity.unchanged_async().await {
@@ -675,6 +711,7 @@ async fn supervise(
         && args != ["--version"]
         && args != ["--help"]
         && (status.is_empty() || args != status)
+        && !(preflight && args == ["doctor"])
         && !super::prove::inspection_args(ws.kind, args)
     {
         return Err(workspace::Error::new(
@@ -752,6 +789,44 @@ async fn supervise(
         }
         break guard;
     };
+    if preflight && args != ["doctor"] {
+        let doctor = Box::pin(supervise(
+            pin,
+            &["doctor"],
+            ws,
+            settings,
+            cancel,
+            budget
+                .saturating_sub(started.elapsed())
+                .min(Duration::from_secs(15)),
+            integrity,
+            None,
+            None,
+            None,
+        ))
+        .await;
+        match doctor {
+            Ok(output) if claude_doctor_none(&output) => {}
+            Err(error) if error.outcome == CliOutcome::Cancelled => return Err(error),
+            _ => {
+                return Err(workspace::Error::new(
+                    CliOutcome::Safety,
+                    CLAUDE_MANAGED_REFUSAL,
+                ));
+            }
+        }
+    }
+    let budget = if preflight {
+        budget.saturating_sub(started.elapsed())
+    } else {
+        budget
+    };
+    if preflight && budget.is_zero() {
+        return Err(workspace::Error::new(
+            CliOutcome::Safety,
+            CLAUDE_MANAGED_REFUSAL,
+        ));
+    }
     ws.recheck()?;
     ws.settled_claude_remote_settings().await?;
     if !integrity.unchanged_async().await {
@@ -1323,7 +1398,7 @@ mod tests {
         }
     }
     #[tokio::test]
-    async fn claude_admission_off_refuses_managed_startup_before_model_and_probe_spawn() {
+    async fn claude_unqualified_pin_refuses_managed_startup_before_model_and_probe_spawn() {
         for input in [None, Some("do not run")] {
             let t = workspace::test_dir();
             let ws = std::sync::Arc::new(
@@ -2575,80 +2650,6 @@ pub(crate) mod writer_tests {
         )
         .await
     }
-    #[tokio::test]
-    #[ignore = "future admission requalification: requires native Claude and private aigate token"]
-    async fn claude_native_remote_policy_with_production_supervisor() {
-        let completion = native_claude_call().await.unwrap();
-        assert_eq!(completion.text.trim(), "REMOTE_POLICY_OK");
-    }
-    #[tokio::test]
-    #[ignore = "requires explicit native Claude pin and private aigate token"]
-    async fn claude_native_final_head_is_refused_before_dispatch() {
-        assert_eq!(
-            native_claude_call().await.unwrap_err().cli,
-            Some(CliOutcome::NotAdmitted)
-        );
-    }
-    async fn native_claude_call()
-    -> Result<crate::openrouter::Completion, crate::openrouter::CallError> {
-        let t = workspace::test_dir();
-        let binary = std::path::PathBuf::from(std::env::var("SQUAD_NATIVE_CLAUDE_BIN").unwrap());
-        let env = std::collections::BTreeMap::from([
-            ("HOME".into(), t.path().join("home").display().to_string()),
-            (
-                "XDG_RUNTIME_DIR".into(),
-                t.path().join("runtime").display().to_string(),
-            ),
-            (
-                "XDG_DATA_HOME".into(),
-                t.path().join("data").display().to_string(),
-            ),
-            (
-                "CLAUDE_CODE_OAUTH_TOKEN".into(),
-                std::env::var("CLAUDE_CODE_OAUTH_TOKEN").unwrap(),
-            ),
-        ]);
-        let call = CliCall {
-            flags_ok: true,
-            auth: crate::cli_seats::health::Auth::Plan,
-            on_failure: crate::cli_seats::FailurePolicy::Ask,
-            openrouter_model: "unused".into(),
-            kind: CliKind::Claude,
-            seat: "leader".into(),
-            bin: binary.clone(),
-            pin: Pin {
-                bin: binary.clone(),
-                sha256: detect::hash(&binary).unwrap(),
-                version: "2.1.346 (Claude Code)".into(),
-                runtime_sha256: None,
-                interp: None,
-                interp_sha256: None,
-            },
-            model: Some("sonnet".into()),
-            budget: Duration::from_secs(60),
-        };
-        let result = super::call(
-            &call,
-            None,
-            "Reply with only the requested text. Do not use tools.",
-            "Reply exactly REMOTE_POLICY_OK.",
-            1024,
-            &CliSettings::default(),
-            &env,
-            std::sync::Arc::new(super::super::calls::Limiter::new(1)),
-            &crate::config::ApiKey::new(String::new()),
-            |_| {},
-        )
-        .await;
-        let report = serde_json::json!({"model_invocations":u8::from(result.is_ok()),"completed":result.is_ok(),"outcome":result.as_ref().err().map(|e| format!("{:?}",e.cli)),"remote_settings_gate":"U1 option c: production admission disabled before dispatch","openrouter_usd":0});
-        std::fs::write(
-            std::path::PathBuf::from(std::env::var("SQUAD_NATIVE_EVIDENCE").unwrap())
-                .join("native-remote-policy.json"),
-            report.to_string(),
-        )
-        .unwrap();
-        result
-    }
     fn claude_fixture(
         t: &std::path::Path,
         mode: &str,
@@ -2665,6 +2666,98 @@ pub(crate) mod writer_tests {
         );
         (call, settings, env)
     }
+    #[tokio::test]
+    async fn claude_doctor_gates_model_and_probe_before_dispatch() {
+        for mode in [
+            "claude-doctor-none",
+            "claude-doctor-applied",
+            "claude-doctor-failed",
+            "claude-doctor-skipped",
+            "claude-doctor-unparseable",
+            "claude-doctor-timeout",
+        ] {
+            for model in [false, true] {
+                let t = workspace::test_dir();
+                let (mut call, mut settings, env) = claude_fixture(t.path(), mode);
+                settings.fake_claude_preflight = true;
+                let timeout = if mode.ends_with("timeout") {
+                    Duration::from_millis(300)
+                } else {
+                    Duration::from_secs(5)
+                };
+                call.budget = timeout;
+                let result = if model {
+                    invoke(&call, &settings, &env, None)
+                        .await
+                        .map(|_| ())
+                        .map_err(|e| e.cli.unwrap())
+                } else {
+                    let ws = std::sync::Arc::new(
+                        Workspace::create(
+                            CliKind::Claude,
+                            "probe",
+                            &env,
+                            &settings,
+                            true,
+                            &CancellationToken::new(),
+                        )
+                        .await
+                        .unwrap(),
+                    );
+                    let result = probe(
+                        &call.pin,
+                        &["--version"],
+                        &ws,
+                        &settings,
+                        &CancellationToken::new(),
+                        timeout,
+                    )
+                    .await
+                    .map(|_| ())
+                    .map_err(|e| e.outcome);
+                    Workspace::finish_shared(ws).unwrap();
+                    result
+                };
+                assert!(
+                    t.path().join("fixture/preflights").exists(),
+                    "{mode} {model}"
+                );
+                if mode.ends_with("none") {
+                    assert_eq!(result, Ok(()), "{mode} {model}");
+                } else {
+                    assert_eq!(result, Err(CliOutcome::Safety), "{mode} {model}");
+                    assert!(!t.path().join("fixture/spawns").exists());
+                }
+                assert!(!t.path().join("fixture/outside-canary").exists());
+            }
+        }
+    }
+
+    #[test]
+    fn claude_doctor_requires_exact_unique_success() {
+        let output = |text: &str, stderr: &str, code| Output {
+            status: std::os::unix::process::ExitStatusExt::from_raw(code),
+            stdout: text.as_bytes().to_vec(),
+            stderr: stderr.as_bytes().to_vec(),
+        };
+        assert!(claude_doctor_none(&output(CLAUDE_DOCTOR_NONE, "", 0)));
+        for text in [
+            format!("{CLAUDE_DOCTOR_NONE}\n{CLAUDE_DOCTOR_NONE}"),
+            format!("{CLAUDE_DOCTOR_NONE}\nManaged settings (remote): fetch failed"),
+            format!("prefix {CLAUDE_DOCTOR_NONE}"),
+            format!("\x1b[32m{CLAUDE_DOCTOR_NONE}"),
+            "".into(),
+        ] {
+            assert!(!claude_doctor_none(&output(&text, "", 0)));
+        }
+        assert!(!claude_doctor_none(&output(CLAUDE_DOCTOR_NONE, "", 256)));
+        assert!(!claude_doctor_none(&output(
+            CLAUDE_DOCTOR_NONE,
+            "Managed settings (remote): skipped",
+            0
+        )));
+    }
+
     #[tokio::test]
     async fn claude_early_exit_preserves_auth_and_network_diagnostics() {
         for (mode, expected, message) in [
