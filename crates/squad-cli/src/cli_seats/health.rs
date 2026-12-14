@@ -254,7 +254,7 @@ pub(crate) async fn check_cached(
         cancel,
         || workspace::Workspace::create(kind, "health", env, settings, true, cancel),
         auth_from_status,
-        kind.admitted(),
+        super::admitted(kind, settings),
         cache,
     )
     .await
