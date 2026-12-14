@@ -904,6 +904,7 @@ impl Backend {
                     kind: Kind::Members,
                     quote,
                     skipped,
+                    ..
                 } => break (quote, skipped),
                 Ev::Failed {
                     kind: Kind::Members,

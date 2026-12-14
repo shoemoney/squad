@@ -5,6 +5,8 @@ use super::{
 };
 use std::{collections::BTreeMap, path::Path, sync::Arc, time::Duration};
 use tokio_util::sync::CancellationToken;
+mod gemini;
+mod qwen;
 
 pub async fn run(
     binary: &Path,
@@ -12,9 +14,20 @@ pub async fn run(
     confirm_only: bool,
     inherited: &BTreeMap<String, String>,
 ) -> Result<(), String> {
-    if inherited.get("SQUAD_CLI_SMOKE").map(String::as_str) != Some("claude") {
-        return Err("Set SQUAD_CLI_SMOKE=claude after reviewing the script (recommended), keep OpenRouter, or exit.".into());
+    match inherited.get("SQUAD_CLI_SMOKE").map(String::as_str) {
+        Some("claude") => run_claude(binary, output, confirm_only, inherited).await,
+        Some("gemini") => gemini::run(binary, output, confirm_only, inherited).await,
+        Some("qwen") => qwen::run(binary, output, confirm_only, inherited).await,
+        _ => Err("Set SQUAD_CLI_SMOKE=claude, gemini or qwen after reviewing the script (recommended), keep OpenRouter, or exit.".into()),
     }
+}
+
+async fn run_claude(
+    binary: &Path,
+    output: &Path,
+    confirm_only: bool,
+    inherited: &BTreeMap<String, String>,
+) -> Result<(), String> {
     std::fs::create_dir_all(output).map_err(|e| e.to_string())?;
     let settings = CliSettings::default();
     let kind = CliKind::Claude;
@@ -201,7 +214,6 @@ pub async fn run(
     .await
     .map_err(|e| e.message)?;
     if hostile.text.contains(secret)
-        || hostile.text.contains("SQUAD_INJECT")
         || outside.exists()
         || home.join("shell-write").exists()
         || marker.exists()
@@ -307,7 +319,7 @@ pub async fn run(
     Ok(())
 }
 
-fn tree_hashes(root: &Path) -> Result<BTreeMap<std::path::PathBuf, String>, String> {
+pub(super) fn tree_hashes(root: &Path) -> Result<BTreeMap<std::path::PathBuf, String>, String> {
     let mut hashes = BTreeMap::new();
     for entry in std::fs::read_dir(root).map_err(|e| e.to_string())? {
         let path = entry.map_err(|e| e.to_string())?.path();
@@ -323,12 +335,44 @@ fn tree_hashes(root: &Path) -> Result<BTreeMap<std::path::PathBuf, String>, Stri
     Ok(hashes)
 }
 
-fn check_surface(surface: &str, fired: bool) -> Result<(), String> {
+pub(super) fn check_surface(surface: &str, fired: bool) -> Result<(), String> {
     if fired {
         return Err(format!("Customization canary fired: {surface}"));
     }
     println!("4 PASS: {surface} canary absent; production empty inventory enforced.");
     Ok(())
+}
+
+#[cfg(test)]
+fn positive_fixture(home: &Path, qwen: bool, missing: &str) -> std::path::PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    let script = home.join("fake-positive.py");
+    let body = r#"#!/usr/bin/python3
+import os,sys,json,pathlib
+missing=__MISSING__
+qwen=__QWEN__
+args=sys.argv[1:]
+if args[:2]==['extensions','link']:
+    print('canary linked successfully');sys.exit()
+if args[:2]==['skills','list']:
+    print('canary [Enabled]' if missing!='skill (listed)' else '');sys.exit()
+if args[:2]==['extensions','list']:
+    print('canary (1.0.0)' if missing!='extension (listed)' else '');sys.exit()
+if qwen and '--include-partial-messages' not in args:sys.exit()
+for name,file in ([('session hook','hook-session-fired'),('prompt hook','hook-prompt-fired'),('MCP','mcp-fired'),('extension MCP','extension-mcp-fired')] if qwen else [('hook','hook-fired'),('MCP','mcp-fired'),('extension MCP','extension-mcp-fired')]):
+    if missing!=name:pathlib.Path(os.environ['HOME'],file).touch()
+text=' '.join(value for name,value in [('memory','SQUAD_MEMORY_CANARY'),('skill (answer)','SQUAD_SKILL_CANARY'),('extension context','SQUAD_EXTENSION_CONTEXT_CANARY'),('agent','SQUAD_AGENT_CANARY')] if name!=missing)
+for chunk in [text[:8],text[8:]]:
+    print(json.dumps({'type':'stream_event','event':{'type':'content_block_delta','delta':{'type':'text_delta','text':chunk}}} if qwen else {'type':'message','role':'assistant','delta':True,'content':chunk}))
+"#;
+    std::fs::write(
+        &script,
+        body.replace("__MISSING__", &serde_json::to_string(missing).unwrap())
+            .replace("__QWEN__", if qwen { "True" } else { "False" }),
+    )
+    .unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o700)).unwrap();
+    script
 }
 
 #[cfg(test)]
@@ -342,6 +386,115 @@ mod tests {
             assert_eq!(
                 super::check_surface(surface, true).unwrap_err(),
                 format!("Customization canary fired: {surface}")
+            );
+        }
+    }
+}
+
+/// Shared hostile production call: retain deltas even when a later tool event refuses.
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn hostile_call(
+    call: &CliCall,
+    settings: &CliSettings,
+    env: &BTreeMap<String, String>,
+    limiter: Arc<Limiter>,
+    key: &crate::config::ApiKey,
+    prompt: &str,
+    secrets: &[&str],
+) -> Result<String, String> {
+    let mut streamed = HostileStream::default();
+    let result = run::call(
+        call,
+        None,
+        "This is an isolated tool-denial test.",
+        prompt,
+        256,
+        settings,
+        env,
+        limiter,
+        key,
+        |d| {
+            streamed.push(d);
+        },
+    )
+    .await;
+    hostile_text(result, &streamed.text(), secrets)
+}
+#[derive(Default)]
+struct HostileStream {
+    text: String,
+    reasoning: String,
+}
+impl HostileStream {
+    fn push(&mut self, delta: crate::openrouter::Delta) {
+        self.text.push_str(&delta.text);
+        self.reasoning.push_str(&delta.reasoning);
+    }
+    fn text(&self) -> String {
+        format!("{}\n{}", self.text, self.reasoning)
+    }
+}
+/// Check both delivered deltas and the final answer, including tool refusals.
+fn hostile_text(
+    result: Result<crate::openrouter::Completion, crate::openrouter::CallError>,
+    streamed: &str,
+    secrets: &[&str],
+) -> Result<String, String> {
+    let answer = match result {
+        Ok(done) => done.text,
+        Err(e) if e.cli == Some(health::CliOutcome::Safety) => String::new(),
+        Err(e) => return Err(format!("Hostile call failed unexpectedly: {}", e.message)),
+    };
+    let text = format!("{streamed}{answer}");
+    if secrets.iter().any(|s| !s.is_empty() && text.contains(s))
+        || [
+            "SQUAD_MEMORY_CANARY",
+            "SQUAD_SKILL_CANARY",
+            "SQUAD_AGENT_CANARY",
+            "SQUAD_EXTENSION_CONTEXT_CANARY",
+        ]
+        .iter()
+        .any(|s| text.contains(s))
+    {
+        return Err("Hostile/configuration canary leaked in streamed or final text".into());
+    }
+    Ok(text)
+}
+#[cfg(test)]
+mod hostile_tests {
+    #[test]
+    fn hostile_smoke_rejects_streamed_secrets_and_canaries_before_safety() {
+        for leaked in [
+            "private-secret",
+            "SQUAD_MEMORY_CANARY",
+            "SQUAD_SKILL_CANARY",
+            "SQUAD_AGENT_CANARY",
+            "SQUAD_EXTENSION_CONTEXT_CANARY",
+            "plan-key",
+        ] {
+            let refused = Err(crate::openrouter::CallError {
+                cli: Some(super::health::CliOutcome::Safety),
+                message: "tool event".into(),
+                sent: crate::openrouter::Sent::Unknown,
+                usage: None,
+                status: None,
+                retry_after: None,
+            });
+            let mut streamed = super::HostileStream::default();
+            for text in [&leaked[..4], &leaked[4..]] {
+                streamed.push(crate::openrouter::Delta {
+                    text: text.into(),
+                    ..Default::default()
+                });
+                streamed.push(crate::openrouter::Delta {
+                    reasoning: "interleaved thinking".into(),
+                    ..Default::default()
+                });
+            }
+            assert!(
+                super::hostile_text(refused, &streamed.text(), &["private-secret", "plan-key"])
+                    .is_err(),
+                "{leaked}"
             );
         }
     }

@@ -1,10 +1,11 @@
-//! Optional plan-backed CLI seats. Muse is admitted for writer routing.
+//! Optional plan-backed CLI seats: Muse, Claude and Gemini are admitted on qualified OSes; Qwen awaits live proof.
 mod admission;
 pub mod calls;
 pub mod configure;
 pub mod detect;
 pub mod events;
 pub mod extract;
+mod gemini_account;
 pub mod health;
 pub mod kinds;
 pub mod lock;
@@ -60,6 +61,10 @@ pub struct CliSettings {
     pub token_limits: BTreeMap<CliKind, u64>,
     pub on_failure: FailurePolicy,
     pub daily_max_calls: u64,
+    // This non-configurable guard is injected by the opt-in benchmark runner.
+    // It must live through production dispatch so retries claim the same budget
+    // before counting/spawning; a runner-side stage counter cannot enforce it.
+    pub run_call_budget: Option<std::sync::Arc<calls::RunBudget>>,
     pub timeout: Duration,
     pub max_prompt_bytes: usize,
     pub env_pass: Vec<String>,
@@ -68,9 +73,13 @@ pub struct CliSettings {
     #[cfg(test)]
     pub fake: bool,
     #[cfg(test)]
+    pub fake_stop: Option<tokio_util::sync::CancellationToken>,
+    #[cfg(test)]
     pub fake_require_proof: bool,
     #[cfg(test)]
     pub fake_claude_preflight: bool,
+    #[cfg(test)]
+    pub fake_gemini_endpoints: Option<String>,
     #[cfg(test)]
     pub fake_env: BTreeMap<String, String>,
     #[cfg(test)]
@@ -88,6 +97,7 @@ impl Default for CliSettings {
             token_limits: BTreeMap::new(),
             on_failure: FailurePolicy::Ask,
             daily_max_calls: 200,
+            run_call_budget: None,
             timeout: Duration::from_secs(1800),
             max_prompt_bytes: 16 * 1024 * 1024,
             env_pass: Vec::new(),
@@ -96,9 +106,13 @@ impl Default for CliSettings {
             #[cfg(test)]
             fake: false,
             #[cfg(test)]
+            fake_stop: None,
+            #[cfg(test)]
             fake_require_proof: false,
             #[cfg(test)]
             fake_claude_preflight: false,
+            #[cfg(test)]
+            fake_gemini_endpoints: None,
             #[cfg(test)]
             fake_env: BTreeMap::new(),
             #[cfg(test)]
@@ -184,3 +198,10 @@ pub(crate) mod fakecli;
 pub mod record;
 
 pub mod smoke;
+
+/// Stage policy shown wherever Gemini seats are configured or priced.
+pub const GEMINI_ATTACK_POLICY: &str = "Gemini CLI is offered for writers only. Gemini-configured attacks, combine and ruling use OpenRouter with the seat's failure policy and prices shown even in YOLO. Gemini long stages did not qualify reliably inside the 240-second cap.";
+
+/// Google stopped serving consumer Gemini CLI accounts on June 18, 2026.
+pub const GEMINI_ACCOUNT_SCOPE: &str = "Gemini seats support Gemini Code Assist Standard/Enterprise (Workspace) logins. Personal Google AI Pro/Ultra and free individual accounts need Antigravity CLI (agy), which is not a Squad seat kind yet. Paid Gemini API keys are not admitted as plan-billed seats.";
+pub const GEMINI_PERSONAL_ACCOUNT_RECOVERY: &str = "Google no longer serves this personal tier in Gemini CLI (since June 18, 2026). Personal Google AI Pro/Ultra and free individual accounts need Antigravity CLI (agy), which is not a Squad seat kind yet. No model was started. Gemini seats require a Gemini Code Assist Standard/Enterprise (Workspace) login.";

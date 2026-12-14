@@ -1,0 +1,2 @@
+{"type":"system","subtype":"init","model":"qwen3.8-max"}
+{"type":"system","subtype":"retry","uuid":"cb20ab41-71f8-4d5f-a5c2-14383f273073","session_id":"026611e2-fd6e-404d-98df-2ef5600118d8","parent_tool_use_id":null,"data":{"reason":"retry","attempt":1,"maxRetries":10,"delayMs":60000,"discardedToolCalls":0,"preserveText":false}}

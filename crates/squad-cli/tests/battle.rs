@@ -80,6 +80,7 @@ fn arena(level: FxLevel, mono: bool) -> (App, UnboundedReceiver<Cmd>) {
     });
     app.update(key(KeyCode::Enter));
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Blow,
         quote: Quote {
             title: "Blow it up".into(),

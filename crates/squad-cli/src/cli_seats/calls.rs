@@ -23,6 +23,28 @@ impl std::fmt::Display for CallRefusal {
         }
     }
 }
+/// Optional caller-authorized model-spawn budget, shared across engine retries.
+/// Quota-free probes do not claim it. Unlisted kinds are refused.
+#[derive(Debug)]
+pub struct RunBudget(std::sync::Mutex<std::collections::BTreeMap<super::CliKind, u64>>);
+impl RunBudget {
+    pub fn new(limits: std::collections::BTreeMap<super::CliKind, u64>) -> Self {
+        Self(std::sync::Mutex::new(limits))
+    }
+    pub(super) fn claim(&self, kind: super::CliKind) -> bool {
+        let Ok(mut limits) = self.0.lock() else {
+            return false;
+        };
+        let Some(left) = limits.get_mut(&kind) else {
+            return false;
+        };
+        if *left == 0 {
+            return false;
+        }
+        *left -= 1;
+        true
+    }
+}
 pub struct CallCounter {
     path: PathBuf,
 }

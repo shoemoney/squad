@@ -9,22 +9,29 @@ use tokio_util::sync::CancellationToken;
 const CODEX_PROFILE: &str = include_str!("profiles/codex.toml");
 const CLAUDE_PROFILE: &str = include_str!("profiles/claude.json");
 const QWEN_PROFILE: &str = include_str!("profiles/qwen.json");
+/// The inherited environment variable carrying the QwenCloud Token Plan key (the name aigate uses).
+pub const QWEN_KEY_ENV: &str = "QWEN_TOKENPLAN_KEY";
+/// Token Plan keys are issued with this prefix; pay-as-you-go QwenCloud keys start with plain `sk-`.
+const QWEN_KEY_PREFIX: &str = "sk-sp-";
 const GROK_PROFILE: &str = include_str!("profiles/grok.toml");
 const MUSE_PROFILE: &str = include_str!("profiles/muse.json");
 const KIMI_CONFIG_PROFILE: &str = include_str!("profiles/kimi.toml");
 const KIMI_AGENT_PROFILE: &str = include_str!("profiles/kimi-agent.yaml");
 const GEMINI_PROFILE: &str = include_str!("profiles/gemini.json");
+const GEMINI_POLICY: &str = include_str!("profiles/gemini-deny-all.toml");
 
 #[derive(Debug)]
 pub struct Error {
     pub outcome: CliOutcome,
     pub message: String,
+    pub(super) errno: Option<rustix::io::Errno>,
 }
 impl Error {
     pub fn new(outcome: CliOutcome, message: impl Into<String>) -> Self {
         Self {
             outcome,
             message: message.into(),
+            errno: None,
         }
     }
     pub fn io_at(path: &Path, cause: std::io::Error) -> Self {
@@ -51,6 +58,9 @@ pub(crate) fn combine_finish<T>(
         (Err(e), Ok(())) => Err(e),
         (Ok(_), Err(e)) => Err(e),
         (Err(probe), Err(mut finish)) => {
+            if probe.outcome == CliOutcome::Safety {
+                finish.outcome = CliOutcome::Safety;
+            }
             finish.message = format!("{}; cleanup: {}", probe.message, finish.message);
             Err(finish)
         }
@@ -260,8 +270,9 @@ pub struct Workspace {
     system_paths: Vec<PathBuf>,
     real_home: PathBuf,
     credentials: Vec<Credential>,
-    // Only Claude plan authentication may bypass login-file copying. Never persisted.
-    claude_oauth: Option<crate::config::ApiKey>,
+    // The inherited Claude plan token or Qwen token-plan key: the only credentials that
+    // bypass login-file copying. Held in memory and the child env only, never persisted.
+    inherited_key: Option<crate::config::ApiKey>,
     guard: Option<Guard>,
     keep: bool,
     pub(crate) admitted_env: BTreeMap<String, String>,
@@ -270,6 +281,32 @@ struct Credential {
     real: PathBuf,
     private: PathBuf,
     before: Vec<u8>,
+}
+/// String values under keys that name a credential, anywhere in a JSON login file.
+fn collect_secrets(bytes: &[u8], out: &mut std::collections::BTreeSet<String>) {
+    fn walk(value: &serde_json::Value, out: &mut std::collections::BTreeSet<String>) {
+        match value {
+            serde_json::Value::Object(map) => {
+                for (key, value) in map {
+                    let key = key.to_ascii_lowercase();
+                    let named = ["token", "secret", "key", "password"]
+                        .iter()
+                        .any(|word| key.contains(word));
+                    match value {
+                        serde_json::Value::String(text) if named && text.len() >= 16 => {
+                            out.insert(text.clone());
+                        }
+                        _ => walk(value, out),
+                    }
+                }
+            }
+            serde_json::Value::Array(items) => items.iter().for_each(|item| walk(item, out)),
+            _ => {}
+        }
+    }
+    if let Ok(value) = serde_json::from_slice(bytes) {
+        walk(&value, out);
+    }
 }
 fn inert_claude_limits(value: &serde_json::Value) -> bool {
     // Restrictions remove abilities. Defaults require their own narrow contract.
@@ -526,7 +563,7 @@ impl Workspace {
                 .collect(),
             real_home: real_home.into(),
             credentials: Vec::new(),
-            claude_oauth: None,
+            inherited_key: None,
             guard: None,
             keep,
             admitted_env: BTreeMap::new(),
@@ -592,8 +629,33 @@ impl Workspace {
         {
             // A copied stored login can outrank an injected setup token. Choose
             // exactly one mechanism; the inherited token never reaches a file.
-            self.claude_oauth = Some(crate::config::ApiKey::new(token.clone()));
+            self.inherited_key = Some(crate::config::ApiKey::new(token.clone()));
             return Ok(());
+        }
+        if self.kind == CliKind::Qwen {
+            // Inherited token-plan key mode is the only admitted Qwen route. A stored
+            // ~/.qwen login is never copied, even when one exists: it could select a
+            // different billing path (the free OAuth tier ended; an Alibaba Coding Plan
+            // or pay-as-you-go key is per-token). Choose exactly one mechanism, and
+            // keep the key out of every file.
+            return match env.get(QWEN_KEY_ENV).filter(|k| !k.trim().is_empty()) {
+                Some(key) if !key.trim().starts_with(QWEN_KEY_PREFIX) => Err(Error::new(
+                    CliOutcome::ApiBilling,
+                    format!(
+                        "{QWEN_KEY_ENV} is not a QwenCloud Token Plan key (it must start with {QWEN_KEY_PREFIX}). A pay-as-you-go key bills per token and Squad refuses it. Use your Token Plan key (recommended), keep OpenRouter, or Back."
+                    ),
+                )),
+                Some(key) => {
+                    self.inherited_key = Some(crate::config::ApiKey::new(key.trim().to_owned()));
+                    Ok(())
+                }
+                None => Err(Error::new(
+                    CliOutcome::LoggedOut,
+                    format!(
+                        "{QWEN_KEY_ENV} is missing. Qwen seats use your QwenCloud Token Plan key and never copy a stored login. Set {QWEN_KEY_ENV} (sk-sp-...) in the environment that starts Squad and restart Squad (recommended), keep OpenRouter, or Back."
+                    ),
+                )),
+            };
         }
         let paths = self
             .kind
@@ -749,12 +811,33 @@ impl Workspace {
             .collect()
     }
     pub(super) fn redact(&self, text: &str) -> String {
-        self.claude_oauth
+        let mut text = self
+            .inherited_key
             .as_ref()
-            .map_or_else(|| text.to_owned(), |token| token.redact(text))
+            .map_or_else(|| text.to_owned(), |token| token.redact(text));
+        for secret in self.login_redactors() {
+            text = secret.redact(&text);
+        }
+        text
+    }
+    /// Token-like values in the copied login files, as they were copied and as the
+    /// CLI may have refreshed them. A CLI never prints these, but if one did, they
+    /// must not reach events, files or the tab.
+    pub(super) fn login_redactors(&self) -> Vec<crate::config::ApiKey> {
+        let mut secrets = std::collections::BTreeSet::new();
+        for c in &self.credentials {
+            collect_secrets(&c.before, &mut secrets);
+            if let Ok(now) = fs::read(&c.private) {
+                collect_secrets(&now, &mut secrets);
+            }
+        }
+        secrets
+            .into_iter()
+            .map(crate::config::ApiKey::new)
+            .collect()
     }
     pub(super) fn oauth_redactor(&self) -> crate::config::ApiKey {
-        self.claude_oauth
+        self.inherited_key
             .clone()
             .unwrap_or_else(|| crate::config::ApiKey::new(String::new()))
     }
@@ -768,7 +851,7 @@ impl Workspace {
         }
     }
     pub fn finish(&mut self) -> Result<(), Error> {
-        self.claude_oauth = None;
+        self.inherited_key = None;
         let mut result = Ok(());
         let mut scrub_failed = false;
         for c in &self.credentials {
@@ -830,6 +913,9 @@ impl Workspace {
             write(&self.dir.join("agent.yaml"), KIMI_AGENT_PROFILE)?;
             private_dir(&self.dir.join("empty"))?;
         }
+        if self.kind == CliKind::Gemini {
+            write(&self.dir.join("deny-all.toml"), GEMINI_POLICY)?;
+        }
         if matches!(self.kind, CliKind::Gemini | CliKind::Qwen) {
             write(&self.home.join("system-settings.json"), "{}")?;
             write(&self.home.join("system-defaults.json"), "{}")?;
@@ -888,9 +974,26 @@ pub fn child_env(
     ]);
     env.extend(ws.kind.update_off_env());
     if ws.kind == CliKind::Claude
-        && let Some(token) = &ws.claude_oauth
+        && let Some(token) = &ws.inherited_key
     {
         env.insert("CLAUDE_CODE_OAUTH_TOKEN".into(), token.expose().into());
+    }
+    if ws.kind == CliKind::Qwen
+        && let Some(key) = &ws.inherited_key
+    {
+        // Exported, so a project `.env` (Qwen reads the first one found upward from
+        // its working directory, then ~/.qwen/.env and ~/.env) cannot override any of
+        // these: dotenv never replaces a variable that is already set.
+        env.insert("OPENAI_API_KEY".into(), key.expose().into());
+        env.insert(
+            "OPENAI_BASE_URL".into(),
+            super::prove::QWEN_TOKENPLAN_BASE_URL.into(),
+        );
+        env.insert(
+            "OPENAI_MODEL".into(),
+            super::prove::QWEN_TOKENPLAN_MODEL.into(),
+        );
+        env.insert("QWEN_CODE_SUPPRESS_YOLO_WARNING".into(), "1".into());
     }
     if matches!(ws.kind, CliKind::Gemini | CliKind::Qwen) {
         let prefix = if ws.kind == CliKind::Gemini {
@@ -1180,7 +1283,7 @@ mod tests {
                             "advanced": {"ignoreLocalEnv":true, "autoConfigureMemory":false},
                             "security": {"auth":{"selectedType":"oauth-personal", "enforcedType":"oauth-personal"}},
                             "billing":{"overageStrategy":"never"},
-                            "tools":{"core":[],"useRipgrep":false},
+                            "tools":{"useRipgrep":false},
                             "hooksConfig":{"enabled":false}, "skills":{"enabled":false},
                             "experimental":{"enableAgents":false,"autoMemory":false},
                             "ide":{"enabled":false}, "privacy":{"usageStatisticsEnabled":false},
@@ -1206,7 +1309,22 @@ mod tests {
                         assert_eq!(v.pointer(p), Some(&serde_json::json!(false)), "{p}");
                     }
                     assert_eq!(v["advanced"]["ignoreLocalEnv"], true);
-                    assert_eq!(v["tools"]["core"], serde_json::json!([]));
+                    // An empty tool list makes Gemini CLI 0.73.0 send an invalid
+                    // request, so tools are refused by the deny-all policy instead.
+                    assert!(v["tools"].get("core").is_none());
+                    let policy = fs::read_to_string(w.dir.join("deny-all.toml")).unwrap();
+                    assert!(policy.contains("toolName = \"*\""));
+                    assert!(policy.contains("argsPattern"));
+                    assert!(policy.contains("decision = \"deny\""));
+                    assert_eq!(
+                        fs::metadata(w.dir.join("deny-all.toml"))
+                            .unwrap()
+                            .permissions()
+                            .mode()
+                            & 0o777,
+                        0o600
+                    );
+                    assert_eq!(e["GEMINI_CLI_TRUST_WORKSPACE"], "true");
                     assert_eq!(v["billing"]["overageStrategy"], "never");
                     assert_eq!(v["security"]["auth"]["enforcedType"], "oauth-personal");
                 }
@@ -1351,7 +1469,7 @@ mod tests {
         );
         assert!(!format!("{:?}", w.oauth_redactor()).contains("synthetic-plan-credential"));
         w.finish().unwrap();
-        assert!(w.claude_oauth.is_none());
+        assert!(w.inherited_key.is_none());
         assert_eq!(fs::read_to_string(login).unwrap(), "stored-login-fixture");
         // The exception is scoped to Claude, never arbitrary *_TOKEN forwarding.
         let (_t, mut other) = fixture(CliKind::Codex);
@@ -1400,7 +1518,7 @@ mod tests {
                 .outcome,
             CliOutcome::Cancelled
         );
-        assert!(w.claude_oauth.is_none());
+        assert!(w.inherited_key.is_none());
     }
     #[test]
     fn claude_owned_settings_disable_hooks_mcp_and_each_observed_builtin_plugin() {
@@ -1681,6 +1799,30 @@ mod process_tests {
             let (real, private) = paths.last().unwrap();
             fs::create_dir_all(real.parent().unwrap()).unwrap();
             fs::write(real, "legacy-login").unwrap();
+            if kind == CliKind::Qwen {
+                // Token-plan key mode is the only admitted Qwen route: a stored login
+                // is never copied, and the key (never a file) is what authenticates.
+                let refused = w
+                    .copy_login(&env, &t.path().join("data"), &CancellationToken::new())
+                    .await
+                    .unwrap_err();
+                assert_eq!(refused.outcome, CliOutcome::LoggedOut);
+                assert!(!private.exists(), "a stored Qwen login was copied");
+                env.insert(
+                    "QWEN_TOKENPLAN_KEY".into(),
+                    "sk-sp-synthetic0123456789".into(),
+                );
+                w.copy_login(&env, &t.path().join("data"), &CancellationToken::new())
+                    .await
+                    .unwrap();
+                assert!(!private.exists());
+                let child = child_env(&w, None, &BTreeMap::new());
+                assert_eq!(child["OPENAI_API_KEY"], "sk-sp-synthetic0123456789");
+                w.finish().unwrap();
+                assert_eq!(fs::read(real).unwrap(), b"legacy-login");
+                assert!(!child_env(&w, None, &BTreeMap::new()).contains_key("OPENAI_API_KEY"));
+                continue;
+            }
             w.copy_login(&env, &t.path().join("data"), &CancellationToken::new())
                 .await
                 .unwrap();
@@ -1836,6 +1978,20 @@ mod remote_limits_tests {
             json!(null),
         ] {
             assert!(!inert_claude_limits(&value), "{value}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod safety_priority_tests {
+    use super::*;
+    #[test]
+    fn cleanup_and_root_failures_preserve_safety() {
+        for outcome in [CliOutcome::UnsafeRoot, CliOutcome::LocalFailure] {
+            let first: Result<(), Error> = Err(Error::new(CliOutcome::Safety, "tool event"));
+            let e = combine_finish(first, Err(Error::new(outcome, "cleanup"))).unwrap_err();
+            assert_eq!(e.outcome, CliOutcome::Safety);
+            assert!(e.message.contains("tool event") && e.message.contains("cleanup"));
         }
     }
 }

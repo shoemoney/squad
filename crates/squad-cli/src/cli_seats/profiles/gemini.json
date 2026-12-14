@@ -17,7 +17,6 @@
     "overageStrategy": "never"
   },
   "tools": {
-    "core": [],
     "useRipgrep": false
   },
   "hooksConfig": {

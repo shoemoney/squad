@@ -5,6 +5,7 @@ use std::sync::Arc;
 pub fn cli_plan(call: CliCall, prefix: Option<Arc<String>>, max_tokens: u64) -> CallPlan {
     CallPlan {
         model: format!("cli:{}", call.kind.bin_name()),
+        cli_attack: None,
         cli: Some(Arc::new(call)),
         max_tokens,
         max_micros: 0,

@@ -215,6 +215,15 @@ fn seat_recovery(
             return recovery::cli_detail(outcome, true);
         }
     }
+    if *kind == CliKind::Gemini
+        && let Some(h) = health
+        && h.outcome == Some(health::CliOutcome::UnsupportedAccount)
+    {
+        return format!(
+            "{}\n1. Keep OpenRouter (recommended; price shown before sending): remove the seat line.\n2. Sign in with a Gemini Code Assist Standard/Enterprise (Workspace) login using gemini, then run doctor again.\n3. Exit doctor.",
+            h.detail
+        );
+    }
     if !cfg.cli.pins.contains_key(kind) || pin.starts_with("unconfirmed") {
         format!(
             "Confirm the {} CLI path first (recommended), or remove the seat line to use OpenRouter",
@@ -231,8 +240,8 @@ fn seat_recovery(
         )
     }) {
         format!(
-            "Sign in yourself: {} (recommended), then run doctor again; or remove the seat line to use OpenRouter",
-            kind.login_command()
+            "{} Then run doctor again (recommended), or remove the seat line to use OpenRouter; exit doctor when finished.",
+            kind.login_guidance()
         )
     } else if let Some(h) = health
         && matches!(
@@ -336,6 +345,22 @@ async fn seat_checks(
         None,
         "optional member and leader seats; OpenRouter stays the default".into(),
     );
+    if cfg
+        .seats
+        .values()
+        .any(|k| *k == crate::cli_seats::CliKind::Gemini)
+    {
+        line(
+            "Gemini stages",
+            None,
+            crate::cli_seats::GEMINI_ATTACK_POLICY.into(),
+        );
+        line(
+            "Gemini login scope",
+            None,
+            crate::cli_seats::GEMINI_ACCOUNT_SCOPE.into(),
+        );
+    }
     if cfg.cli.off {
         line("Seat gate", None, "off because SQUAD_SEATS_OFF is effective; no probe or write allowed; next: unset the switch to inspect seats, or keep OpenRouter".into());
     }
@@ -522,7 +547,7 @@ pub async fn run_with_proof(
         let cfg=config::load(options,env).map_err(|e|e.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))?;
         if cfg.cli.off { return Err("CLI seats are off; no proof, spawn or configuration write is allowed".to_owned()); }
         let kind=crate::cli_seats::CliKind::parse(name).ok_or_else(||format!("Unknown CLI kind: {name}"))?;
-        if kind!=crate::cli_seats::CliKind::Muse { return Err(if kind == crate::cli_seats::CliKind::Claude { "No complete prover for Claude; use OpenRouter (recommended), show docs/cli-seats.md, or Back.".to_owned() } else { "No complete proof suite for this kind. Next: keep OpenRouter (recommended), configure Muse, or Back.".to_owned() }); }
+        if kind!=crate::cli_seats::CliKind::Muse { return Err(if kind == crate::cli_seats::CliKind::Claude { "No complete prover for Claude. Options: 1. Keep OpenRouter (recommended): run squad normally. 2. Read docs/cli-seats.md for qualification requirements. 3. Exit doctor: this command has finished.".to_owned() } else { "No complete proof suite for this kind. Next: keep OpenRouter (recommended), configure Muse, or Exit doctor.".to_owned() }); }
         let pin=cfg.cli.pins.get(&kind).ok_or_else(||"Confirm the CLI path first".to_owned())?;
         let path=cfg.seats_file.as_ref().ok_or_else(||"No seats.env path".to_owned())?;
         use std::io::{IsTerminal,Write};
@@ -560,6 +585,65 @@ pub async fn run_with_proof(
 #[cfg(test)]
 mod seat_tests {
     use super::*;
+    #[tokio::test]
+    async fn claude_proof_refusal_has_labelled_executable_choices() {
+        let t = tempfile::tempdir().unwrap();
+        let env = BTreeMap::from([
+            ("HOME".into(), t.path().display().to_string()),
+            ("OPENROUTER_API_KEY".into(), "synthetic".into()),
+        ]);
+        let options = LoadOptions {
+            working_dir: t.path().into(),
+            env_file: None,
+        };
+        let (text, code) = run_with_proof(&options, &env, false, true, Some("claude")).await;
+        assert_eq!(code, 1);
+        assert!(
+            text.contains("1. Keep OpenRouter (recommended): run squad normally."),
+            "{text}"
+        );
+        assert!(text.contains("2. Read docs/cli-seats.md"));
+        assert!(text.contains("3. Exit doctor: this command has finished."));
+        assert!(!text.contains("or Back"));
+    }
+    #[test]
+    fn gemini_personal_account_doctor_keeps_cause_and_three_recovery_paths() {
+        use crate::cli_seats::{
+            CliKind,
+            health::{Auth, CliOutcome, Health},
+        };
+        let t = tempfile::tempdir().unwrap();
+        let mut env = std::collections::BTreeMap::from([(
+            "OPENROUTER_API_KEY".into(),
+            "synthetic-key".into(),
+        )]);
+        env.insert("HOME".into(), t.path().to_string_lossy().into_owned());
+        let cfg = config::from_entries(&[], &env, None).unwrap();
+        let h = Health {
+            version: "0.73.0".into(),
+            flags_ok: true,
+            missing_flags: vec![],
+            auth: Auth::Plan,
+            detail: crate::cli_seats::GEMINI_PERSONAL_ACCOUNT_RECOVERY.into(),
+            outcome: Some(CliOutcome::UnsupportedAccount),
+        };
+        let text = seat_recovery(
+            &cfg,
+            "member:gemini",
+            &CliKind::Gemini,
+            "confirmed",
+            false,
+            Some(&h),
+        );
+        for expected in [
+            "1. Keep OpenRouter (recommended",
+            "Standard/Enterprise (Workspace)",
+            "Antigravity CLI (agy)",
+            "3. Exit doctor",
+        ] {
+            assert!(text.contains(expected));
+        }
+    }
     #[test]
     fn claude_doctor_routes_causes_and_ready_low_cap() {
         use crate::cli_seats::{

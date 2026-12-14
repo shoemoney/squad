@@ -25,6 +25,11 @@ pub enum PromptPath {
     Stdin,
     File(PathBuf),
 }
+/// Combined (pack + prompt + answer) estimate below the largest real Gemini
+/// stdin proof; see docs/cli-seats.md Gemini qualification.
+const GEMINI_PROMPT_TOKEN_LIMIT: u64 = 400_000;
+/// Conservative: token-plan Credits scale with input, and only short prompts were proven.
+const QWEN_PROMPT_TOKEN_LIMIT: u64 = 100_000;
 impl CliKind {
     pub const ALL: [Self; 8] = [
         Self::Codex,
@@ -66,26 +71,43 @@ impl CliKind {
     pub fn plan_label(self) -> &'static str {
         self.bin_name()
     }
+    /// Record-gated kinds also require their qualified OS and exact pin at dispatch.
     pub fn admitted(self) -> bool {
-        (self == Self::Muse && cfg!(any(target_os = "linux", target_os = "macos")))
-            || (self == Self::Claude && cfg!(target_os = "linux"))
+        match self {
+            Self::Muse => cfg!(any(target_os = "linux", target_os = "macos")),
+            Self::Claude => self.record_admitted(super::admission::claude()),
+            Self::Gemini => self.record_admitted(super::admission::gemini()),
+            Self::Qwen => self.record_admitted(super::admission::qwen()),
+            _ => false,
+        }
+    }
+    fn record_admitted(self, record: Result<&serde_json::Value, &str>) -> bool {
+        matches!(self, Self::Claude | Self::Gemini | Self::Qwen)
+            && cfg!(target_os = "linux")
+            && record.is_ok_and(|r| r["admitted"] == true)
     }
     pub fn admitted_versions(self) -> &'static [&'static str] {
         match self {
             Self::Muse => &["Muse Code 1.4.28 (1.4.28-R10562.1)"],
             Self::Claude => &["2.1.346 (Claude Code)"],
+            Self::Gemini => &["0.73.0"],
+            Self::Qwen => &["0.29.10"],
             _ => &[],
         }
     }
     /// OSes with completed admission evidence for the shipped versions above.
     pub fn admission_platforms(self) -> &'static [&'static str] {
         match self {
-            Self::Muse | Self::Claude => &["linux"],
+            Self::Muse | Self::Claude | Self::Gemini | Self::Qwen => &["linux"],
             _ => &[],
         }
     }
     pub fn missing_proof(self) -> &'static str {
-        if self == Self::Claude {
+        if self == Self::Gemini {
+            "Gemini seats are admitted only for the exact qualified Gemini CLI 0.73.0 package on Linux, with a stored Gemini Code Assist Standard/Enterprise (Workspace) login and no system policy directory. Next: keep OpenRouter (recommended), show docs/cli-seats.md, or Back"
+        } else if self == Self::Qwen {
+            "This build does not admit Qwen yet: live qualification is pending. Adding a QWEN_TOKENPLAN_KEY does not enable it. Next: keep OpenRouter (recommended), show docs/cli-seats.md, or Back"
+        } else if self == Self::Claude {
             "Claude seats are unavailable without the qualified Linux native pin, an inherited plan token, and a successful managed-settings preflight. Next: keep OpenRouter (recommended), show the guide, or Back"
         } else {
             "tool denial, config isolation, plan login, credential refresh and process cleanup not proven"
@@ -227,6 +249,13 @@ impl CliKind {
             Vec::new()
         }
     }
+    /// Directory that digest names are relative to: the package root when the
+    /// launcher sits in a known package layout, else the launcher's folder.
+    pub(super) fn runtime_root(self, bin: &Path) -> &Path {
+        self.package_layout_root(bin)
+            .or_else(|| bin.parent())
+            .unwrap_or(Path::new("/"))
+    }
     fn package_root(self, bin: &Path) -> Option<&Path> {
         let root = self.package_layout_root(bin)?;
         package_manifest(root, self).then_some(root)
@@ -265,8 +294,24 @@ impl CliKind {
                 "--include-partial-messages",
                 "--verbose",
             ],
-            Self::Gemini => &["--policy", "--extensions", "--allowed-mcp-server-names"],
-            Self::Qwen => &["--safe-mode", "--max-tool-calls"],
+            Self::Gemini => &[
+                "--policy",
+                "--extensions",
+                "--allowed-mcp-server-names",
+                "--approval-mode",
+                "--output-format",
+                "--prompt",
+                "--model",
+            ],
+            Self::Qwen => &[
+                "--safe-mode",
+                "--max-tool-calls",
+                "--max-wall-time",
+                "--approval-mode",
+                "--output-format",
+                "--include-partial-messages",
+                "--chat-recording",
+            ],
             Self::Grok => &["--tools", "--leader-socket", "--no-memory"],
             Self::Muse => &["--disable-shell", "--disable-write", "--contributor-mode"],
             Self::Kimi => &["--agent-file", "--skills-dir"],
@@ -298,6 +343,56 @@ impl CliKind {
                 "--chrome",
                 "--cloud",
                 "--bg",
+            ];
+        }
+        if self == Self::Gemini {
+            return &[
+                "-y",
+                "--yolo",
+                "--skip-trust",
+                "--raw-output",
+                "--accept-raw-output-risk",
+                "--include-directories",
+                "-w",
+                "--worktree",
+                "-r",
+                "--resume",
+                "--session-file",
+                "--admin-policy",
+                "--allowed-tools",
+                "--acp",
+                "--experimental-acp",
+                "-s",
+                "--sandbox",
+                "-i",
+                "--prompt-interactive",
+            ];
+        }
+        if self == Self::Qwen {
+            return &[
+                "-y",
+                "--yolo",
+                "--insecure",
+                "--openai-api-key",
+                "--openai-base-url",
+                "--worktree",
+                "--mcp-config",
+                "--allowed-tools",
+                "--add-dir",
+                "--include-directories",
+                "-c",
+                "--continue",
+                "-r",
+                "--resume",
+                "--bare",
+                "--system-prompt",
+                "--append-system-prompt",
+                "--core-tools",
+                "--json-fd",
+                "--json-file",
+                "--input-file",
+                "--sandbox",
+                "-s",
             ];
         }
         if self == Self::Muse {
@@ -335,11 +430,21 @@ impl CliKind {
         match self {
             Self::Muse if self.admitted() => 60_000,
             Self::Claude => 120_000,
+            Self::Gemini if self.admitted() => GEMINI_PROMPT_TOKEN_LIMIT,
+            Self::Qwen if self.admitted() => QWEN_PROMPT_TOKEN_LIMIT,
             _ => 0,
         }
     }
     pub fn argv(self, call: &CliCall, ws: &Path) -> Result<(Vec<OsString>, PromptPath), String> {
-        if self == Self::Claude && self.admitted() {
+        self.argv_admitted(call, ws, self.admitted())
+    }
+    fn argv_admitted(
+        self,
+        call: &CliCall,
+        ws: &Path,
+        admitted: bool,
+    ) -> Result<(Vec<OsString>, PromptPath), String> {
+        if self == Self::Claude && admitted {
             if call.kind != Self::Claude {
                 return Err("Claude argv requires a Claude call".into());
             }
@@ -349,7 +454,29 @@ impl CliKind {
                 PromptPath::Stdin,
             ));
         }
-        if self == Self::Muse && self.admitted() {
+        if self == Self::Gemini && admitted {
+            if call.kind != Self::Gemini {
+                return Err("Gemini argv requires a Gemini call".into());
+            }
+            let args =
+                super::prove::gemini_model_args(&ws.join("deny-all.toml"), call.model.as_deref())?;
+            return Ok((
+                args.into_iter().map(OsString::from).collect(),
+                PromptPath::Stdin,
+            ));
+        }
+        if self == Self::Qwen && admitted {
+            if call.kind != Self::Qwen {
+                return Err("Qwen argv requires a Qwen call".into());
+            }
+            let secs = call.budget.as_secs().clamp(1, 1800);
+            let args = super::prove::qwen_model_args(call.model.as_deref(), secs)?;
+            return Ok((
+                args.into_iter().map(OsString::from).collect(),
+                PromptPath::Stdin,
+            ));
+        }
+        if self == Self::Muse && admitted {
             if call.kind != Self::Muse {
                 return Err("Muse argv requires a Muse call".into());
             }
@@ -422,7 +549,21 @@ impl CliKind {
             Self::Grok => "grok login",
             Self::Muse => "muse login",
             Self::Kimi => "kimi login",
+            Self::Gemini => {
+                "gemini (Sign in with Google using a Gemini Code Assist Standard/Enterprise Workspace login; personal accounts require Antigravity CLI (agy))"
+            }
+            Self::Qwen => {
+                "Qwen is not admitted in this build; adding QWEN_TOKENPLAN_KEY does not enable it. See docs/cli-seats.md for developer qualification"
+            }
             _ => "Sign in with the CLI yourself, then choose Check again",
+        }
+    }
+    /// Complete sentences for UI guidance, without embedding a second option list.
+    pub fn login_guidance(self) -> String {
+        match self {
+            Self::Gemini => "Run gemini yourself and sign in with Google using a Gemini Code Assist Standard/Enterprise Workspace login. Personal accounts need Antigravity CLI (agy), which is not a Squad seat kind yet.".into(),
+            Self::Qwen => "Qwen is not admitted in this build; adding QWEN_TOKENPLAN_KEY does not enable it. See docs/cli-seats.md for developer qualification.".into(),
+            _ => format!("Run {} yourself.", self.login_command()),
         }
     }
     pub fn status_args(self) -> &'static [&'static str] {
@@ -499,7 +640,14 @@ impl CliKind {
                 ("DISABLE_TELEMETRY", "1"),
                 ("DISABLE_ERROR_REPORTING", "1"),
             ],
-            Self::Gemini => &[("GEMINI_TELEMETRY_ENABLED", "false"), ("NO_BROWSER", "1")],
+            Self::Gemini => &[
+                ("GEMINI_TELEMETRY_ENABLED", "false"),
+                ("NO_BROWSER", "1"),
+                // The private working directory is Squad-owned and empty; ancestor
+                // markers are refused before spawn. Without this, headless Gemini
+                // downgrades plan mode and exits before any answer.
+                ("GEMINI_CLI_TRUST_WORKSPACE", "true"),
+            ],
             Self::Qwen => &[
                 ("QWEN_CODE_SKIP_UPDATE_CHECK_ONCE", "true"),
                 ("QWEN_TELEMETRY_ENABLED", "false"),
@@ -659,6 +807,21 @@ fn inventory(start: &Path, boundary: &Path, files: &mut Vec<PathBuf>) -> std::io
         }
         for entry in std::fs::read_dir(dir)? {
             let entry = entry?;
+            // node-gyp leaves a PATH shim directory (python3 -> /usr/bin/python3) in
+            // native add-ons such as Gemini's node-pty. It exists only while compiling
+            // and is never executed by the CLI, and pinning the host's python would
+            // break the pin on every system update.
+            if entry.file_name() == "node_gyp_bins"
+                && entry.file_type()?.is_dir()
+                && entry.path().strip_prefix(&root).is_ok_and(|p| {
+                    let parts: Vec<_> = p.components().collect();
+                    parts.len() >= 4
+                        && parts[parts.len() - 4].as_os_str() == "node_modules"
+                        && parts[parts.len() - 2].as_os_str() == "build"
+                })
+            {
+                continue;
+            }
             visited += 1;
             if visited > 100_000 {
                 return Err(std::io::Error::other("runtime inventory exceeds limit"));
@@ -720,6 +883,55 @@ fn argv_draft(model: Option<&str>) -> Result<Vec<String>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn qwen_login_advice_cannot_enable_unadmitted_build() {
+        let advice = CliKind::Qwen.login_command();
+        assert!(advice.contains("adding QWEN_TOKENPLAN_KEY does not enable it"));
+        assert!(!advice.contains("restart Squad"));
+        for kind in [CliKind::Gemini, CliKind::Qwen] {
+            let guidance = kind.login_guidance();
+            assert!(!guidance.contains("recommended"));
+            assert!(!guidance.contains("1."));
+            assert!(guidance.ends_with('.'));
+        }
+    }
+    #[test]
+    fn unrelated_node_gyp_bins_is_in_the_runtime_inventory() {
+        let t = tempfile::tempdir().unwrap();
+        let root = std::fs::canonicalize(t.path()).unwrap();
+        for path in [
+            "node_gyp_bins/payload.js",
+            "assets/node_gyp_bins/payload.js",
+            "addon/build/node_gyp_bins/payload.js",
+            "node_modules/addon/build/node_gyp_bins",
+        ] {
+            let file = root.join(path);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(&file, "runtime").unwrap();
+            let mut files = Vec::new();
+            inventory(&root, &root, &mut files).unwrap();
+            assert!(files.contains(&file), "{path}");
+            let before = super::super::detect::hash(&file).unwrap();
+            std::fs::write(&file, "changed runtime").unwrap();
+            assert_ne!(before, super::super::detect::hash(&file).unwrap());
+        }
+    }
+    #[test]
+    fn node_gyp_build_shims_are_not_part_of_the_runtime_inventory() {
+        use std::os::unix::fs::symlink;
+        let t = tempfile::tempdir().unwrap();
+        let root = std::fs::canonicalize(t.path()).unwrap().join("package");
+        let shim = root.join("node_modules/addon/build/node_gyp_bins");
+        std::fs::create_dir_all(&shim).unwrap();
+        std::fs::write(root.join("index.js"), "x").unwrap();
+        symlink("/usr/bin/python3", shim.join("python3")).unwrap();
+        let mut files = Vec::new();
+        assert!(inventory(&root, &root, &mut files).is_ok());
+        assert!(files.iter().all(|f| !f.starts_with(&shim)));
+        // The exemption is exactly that directory name: any other escape still fails.
+        symlink("/usr/bin/python3", root.join("node_modules/addon/python3")).unwrap();
+        assert!(inventory(&root, &root, &mut Vec::new()).is_err());
+    }
     #[test]
     fn runtime_links_cannot_leave_then_reenter_package() {
         use std::os::unix::fs::symlink;
@@ -814,7 +1026,12 @@ mod tests {
                 assert!(files.contains(&root.join(name)), "{kind:?}: {name}");
             }
             assert!(files.windows(2).all(|w| w[0] < w[1]));
-            assert!(!kind.admitted());
+            // Kimi is held for want of a proof; Gemini is admitted (Linux, exact pin);
+            // Qwen stays held by its shipped record, including in unit tests.
+            assert_eq!(
+                kind.admitted(),
+                matches!(kind, CliKind::Gemini) && cfg!(target_os = "linux")
+            );
         }
     }
     #[test]
@@ -934,9 +1151,218 @@ mod tests {
             assert_eq!(
                 kind.admitted(),
                 (kind == CliKind::Muse && cfg!(any(target_os = "linux", target_os = "macos")))
-                    || (kind == CliKind::Claude && cfg!(target_os = "linux"))
+                    || (matches!(kind, CliKind::Claude | CliKind::Gemini)
+                        && cfg!(target_os = "linux"))
             );
         }
+    }
+    #[test]
+    fn gemini_command_is_fixed_and_model_cannot_add_flags() {
+        let policy = Path::new("/private/seat/deny-all.toml");
+        let base = super::super::prove::gemini_model_args(policy, None).unwrap();
+        for pair in [
+            ["--approval-mode", "plan"],
+            ["--policy", "/private/seat/deny-all.toml"],
+            ["--extensions", "none"],
+            ["--allowed-mcp-server-names", "__squad_no_mcp__"],
+            ["-o", "stream-json"],
+        ] {
+            assert!(base.windows(2).any(|w| w == pair), "{pair:?}");
+        }
+        // The fixed stub is the only prompt text on the command line.
+        assert_eq!(
+            &base[base.len() - 2..],
+            ["-p", "Follow the prompt on stdin. Do not use tools."]
+        );
+        for forbidden in CliKind::Gemini.forbidden_flags() {
+            assert!(!base.iter().any(|arg| arg == forbidden), "{forbidden}");
+            assert!(super::super::prove::gemini_model_args(policy, Some(forbidden)).is_err());
+        }
+        for model in ["", "--yolo", "a b", "x\ny", "x\0y"] {
+            assert!(super::super::prove::gemini_model_args(policy, Some(model)).is_err());
+        }
+        for path in ["/a,b/deny.toml", "/a\nb/deny.toml"] {
+            assert!(super::super::prove::gemini_model_args(Path::new(path), None).is_err());
+        }
+        let flash =
+            super::super::prove::gemini_model_args(policy, Some("gemini-3.8-flash")).unwrap();
+        let at = flash.iter().position(|a| a == "-m").unwrap();
+        assert_eq!(flash[at + 1], "gemini-3.8-flash");
+        // Every long flag we pass exists in the captured help, so the contract cannot drift.
+        let help = include_str!("../../tests/fixtures/cli/gemini/0.73.0/help.txt");
+        for arg in flash.iter().filter(|a| a.starts_with("--")) {
+            assert!(help.contains(arg.as_str()), "{arg}");
+        }
+    }
+    #[test]
+    fn qwen_command_is_fixed_and_model_cannot_add_flags() {
+        let base = super::super::prove::qwen_model_args(None, 90).unwrap();
+        for pair in [
+            ["--approval-mode", "plan"],
+            ["--max-tool-calls", "0"],
+            ["-o", "stream-json"],
+            ["--max-wall-time", "90"],
+        ] {
+            assert!(base.windows(2).any(|w| w == pair), "{pair:?}");
+        }
+        for flag in [
+            "--safe-mode",
+            "--chat-recording=false",
+            "--include-partial-messages",
+        ] {
+            assert!(base.iter().any(|a| a == flag), "{flag}");
+        }
+        // Positional stub last; the deprecated -p is never used.
+        assert_eq!(
+            base.last().unwrap(),
+            "Follow the prompt on stdin. Do not use tools."
+        );
+        assert!(!base.iter().any(|a| a == "-p"));
+        for forbidden in CliKind::Qwen.forbidden_flags() {
+            assert!(!base.iter().any(|arg| arg == forbidden), "{forbidden}");
+            assert!(super::super::prove::qwen_model_args(Some(forbidden), 90).is_err());
+        }
+        let help = include_str!("../../tests/fixtures/cli/qwen/0.29.10/help.txt");
+        for arg in base.iter().filter(|a| a.starts_with("--")) {
+            let name = arg.split('=').next().unwrap();
+            assert!(help.contains(name), "{arg}");
+        }
+        // The model is pinned: only the qualified one passes, and it is always sent.
+        assert!(base.windows(2).any(|w| w == ["-m", "qwen3.8-max"]));
+        assert!(super::super::prove::qwen_model_args(Some("qwen3.8-max"), 90).is_ok());
+        assert!(super::super::prove::qwen_model_args(Some("qwen3.8-flash"), 90).is_err());
+        assert!(
+            !base
+                .iter()
+                .any(|a| a.starts_with("--openai") || a == "--auth-type")
+        );
+        assert!(CliKind::Qwen.missing_proof().contains("QWEN_TOKENPLAN_KEY"));
+    }
+    #[test]
+    fn gemini_and_qwen_flag_contracts_hold_against_the_captured_help() {
+        for (kind, help) in [
+            (
+                CliKind::Gemini,
+                include_str!("../../tests/fixtures/cli/gemini/0.73.0/help.txt"),
+            ),
+            (
+                CliKind::Qwen,
+                include_str!("../../tests/fixtures/cli/qwen/0.29.10/help.txt"),
+            ),
+        ] {
+            assert!(
+                super::super::health::flag_contract(kind, help).is_empty(),
+                "{kind:?}"
+            );
+            // And a help screen missing one safety flag is caught.
+            for flag in kind.required_flags() {
+                let broken = help.replace(flag, "--removed");
+                assert!(
+                    super::super::health::flag_contract(kind, &broken).contains(&flag.to_string()),
+                    "{kind:?} {flag}"
+                );
+            }
+        }
+    }
+    #[test]
+    fn gemini_argv_uses_stdin_and_requires_a_gemini_call() {
+        if !CliKind::Gemini.admitted() {
+            return;
+        }
+        let mut call = CliCall {
+            flags_ok: true,
+            auth: crate::cli_seats::health::Auth::Plan,
+            on_failure: crate::cli_seats::FailurePolicy::Ask,
+            openrouter_model: String::new(),
+            kind: CliKind::Gemini,
+            seat: "leader".into(),
+            bin: "/x/gemini".into(),
+            pin: crate::cli_seats::Pin {
+                bin: "/x/gemini".into(),
+                sha256: String::new(),
+                version: "0.73.0".into(),
+                runtime_sha256: None,
+                interp: None,
+                interp_sha256: None,
+            },
+            model: Some("gemini-3.8-flash".into()),
+            budget: std::time::Duration::from_secs(60),
+        };
+        let (args, prompt) = CliKind::Gemini.argv(&call, Path::new("/ws")).unwrap();
+        assert!(matches!(prompt, PromptPath::Stdin));
+        assert!(args.iter().any(|a| a == "/ws/deny-all.toml"));
+        call.kind = CliKind::Muse;
+        assert!(CliKind::Gemini.argv(&call, Path::new("/ws")).is_err());
+        assert_eq!(CliKind::Gemini.prompt_token_limit(), 400_000);
+        assert_eq!(CliKind::Gemini.admitted_versions(), ["0.73.0"]);
+    }
+    #[test]
+    fn qwen_argv_uses_stdin_pins_the_model_and_requires_a_qwen_call() {
+        let settings = super::super::CliSettings {
+            fake: true,
+            ..Default::default()
+        };
+        let admitted = super::super::admitted(CliKind::Qwen, &settings);
+        assert!(admitted);
+        let mut call = CliCall {
+            flags_ok: true,
+            auth: crate::cli_seats::health::Auth::Plan,
+            on_failure: crate::cli_seats::FailurePolicy::Ask,
+            openrouter_model: String::new(),
+            kind: CliKind::Qwen,
+            seat: "leader".into(),
+            bin: "/x/qwen".into(),
+            pin: crate::cli_seats::Pin {
+                bin: "/x/qwen".into(),
+                sha256: String::new(),
+                version: "0.29.10".into(),
+                runtime_sha256: None,
+                interp: None,
+                interp_sha256: None,
+            },
+            model: None,
+            budget: std::time::Duration::from_secs(90),
+        };
+        let (args, prompt) = CliKind::Qwen
+            .argv_admitted(&call, Path::new("/ws"), admitted)
+            .unwrap();
+        assert!(matches!(prompt, PromptPath::Stdin));
+        let args: Vec<String> = args
+            .iter()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect();
+        assert!(
+            args.windows(2).any(|w| w == ["-m", "qwen3.8-max"]),
+            "{args:?}"
+        );
+        assert!(
+            args.windows(2).any(|w| w == ["--max-wall-time", "90"]),
+            "{args:?}"
+        );
+        call.model = Some("qwen3.8-flash".into());
+        let error = CliKind::Qwen
+            .argv_admitted(&call, Path::new("/ws"), admitted)
+            .unwrap_err();
+        assert!(error.contains("qwen3.8-max"), "{error}");
+        call.model = Some("qwen3.8-max".into());
+        assert!(
+            CliKind::Qwen
+                .argv_admitted(&call, Path::new("/ws"), admitted)
+                .is_ok()
+        );
+        call.kind = CliKind::Muse;
+        assert!(
+            CliKind::Qwen
+                .argv_admitted(&call, Path::new("/ws"), admitted)
+                .is_err()
+        );
+        assert_eq!(QWEN_PROMPT_TOKEN_LIMIT, 100_000);
+        assert_eq!(CliKind::Qwen.prompt_token_limit(), 0);
+        assert_eq!(CliKind::Qwen.admitted_versions(), ["0.29.10"]);
+        // The shipped record is the production gate: it stays false until the live
+        // token-plan proofs pass.
+        let record = super::super::admission::qwen().unwrap();
+        assert_eq!(record["version"], "0.29.10");
     }
     #[test]
     fn claude_command_is_fixed_and_model_cannot_add_flags() {
@@ -1031,12 +1457,88 @@ mod tests {
             call.model = Some(model.into());
             assert!(CliKind::Muse.argv(&call, root).is_err());
         }
-        for kind in CliKind::ALL
-            .into_iter()
-            .filter(|kind| !matches!(kind, CliKind::Muse | CliKind::Claude))
-        {
+        for kind in CliKind::ALL.into_iter().filter(|kind| {
+            !matches!(
+                kind,
+                CliKind::Muse | CliKind::Claude | CliKind::Gemini | CliKind::Qwen
+            )
+        }) {
             assert!(!kind.admitted());
             assert!(kind.admitted_versions().is_empty());
+        }
+    }
+}
+
+#[cfg(test)]
+mod qwen_refusal_tests {
+    #[test]
+    fn qwen_pending_live_qualification_cannot_be_enabled_by_adding_a_key() {
+        let text = super::CliKind::Qwen.missing_proof();
+        assert!(text.contains("This build does not admit Qwen yet"));
+        assert!(text.contains("live qualification is pending"));
+        assert!(text.contains("Adding a QWEN_TOKENPLAN_KEY does not enable it"));
+        assert!(
+            text.find("keep OpenRouter (recommended)").unwrap() < text.find("show docs").unwrap()
+        );
+        assert!(text.ends_with("or Back"));
+    }
+}
+
+#[cfg(test)]
+mod record_gate_tests {
+    use super::*;
+    #[test]
+    fn all_record_gated_kinds_refuse_false_or_invalid_admission() {
+        for kind in [CliKind::Claude, CliKind::Gemini, CliKind::Qwen] {
+            for record in [
+                serde_json::json!({"admitted":false}),
+                serde_json::json!({}),
+                serde_json::json!({"admitted":"true"}),
+            ] {
+                assert!(!kind.record_admitted(Ok(&record)), "{kind:?}");
+            }
+            assert!(!kind.record_admitted(Err("invalid record")));
+            assert_eq!(
+                kind.record_admitted(Ok(&serde_json::json!({"admitted":true}))),
+                cfg!(target_os = "linux")
+            );
+        }
+    }
+    #[test]
+    fn argv_admission_argument_gates_every_implemented_kind() {
+        for kind in [
+            CliKind::Claude,
+            CliKind::Gemini,
+            CliKind::Muse,
+            CliKind::Qwen,
+        ] {
+            let call = CliCall {
+                kind,
+                flags_ok: true,
+                auth: super::super::health::Auth::Plan,
+                on_failure: super::super::FailurePolicy::Fail,
+                openrouter_model: String::new(),
+                seat: "leader".into(),
+                bin: "/x/cli".into(),
+                pin: super::super::Pin {
+                    bin: "/x/cli".into(),
+                    sha256: String::new(),
+                    version: String::new(),
+                    runtime_sha256: None,
+                    interp: None,
+                    interp_sha256: None,
+                },
+                model: None,
+                budget: std::time::Duration::from_secs(60),
+            };
+            assert!(
+                kind.argv_admitted(&call, Path::new("/ws"), false).is_err(),
+                "{kind:?}"
+            );
+            assert!(
+                kind.argv_admitted(&call, Path::new("/ws"), true).is_ok(),
+                "{kind:?}"
+            );
         }
     }
 }

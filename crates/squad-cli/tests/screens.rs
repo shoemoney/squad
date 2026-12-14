@@ -92,6 +92,7 @@ fn to_results(app: &mut App, rx: &mut UnboundedReceiver<Cmd>) {
     app.update(key(KeyCode::Enter));
     assert!(matches!(rx.try_recv(), Ok(Cmd::Submit(idea)) if idea == "a game about bees"));
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Members,
         quote: quote(),
         skipped: vec![],
@@ -125,6 +126,7 @@ fn the_price_is_shown_and_declining_sends_nothing() {
     app.update(key(KeyCode::Enter));
     rx.try_recv().unwrap();
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Members,
         quote: quote(),
         skipped: vec![],
@@ -148,6 +150,7 @@ fn no_seats_idea_rendered_quote_golden() {
     app.update(key(KeyCode::Enter));
     assert!(matches!(rx.try_recv(), Ok(Cmd::Submit(_))));
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Members,
         quote: quote(),
         skipped: vec![],
@@ -263,6 +266,7 @@ fn combine_is_locked_until_everyone_settled_and_two_prds_exist() {
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
     // Priced, approved, and the Ultimate PRD opens by itself when it lands.
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Combine,
         quote: quote(),
         skipped: vec![],
@@ -297,6 +301,7 @@ fn the_agent_handoff_panel_follows_the_ultimate_prd_and_fits_both_sizes() {
     app.update(key(KeyCode::Enter));
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Combine,
         quote: quote(),
         skipped: vec![],
@@ -718,6 +723,7 @@ fn r_on_a_failed_member_asks_the_price_and_only_approval_sends() {
     assert!(rx.try_recv().is_err(), "asking for a price is not a retry");
     // The price arrives: it is shown, and Esc cancels without sending anything.
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Retry(1),
         quote: quote(),
         skipped: vec![],
@@ -736,6 +742,7 @@ fn r_on_a_failed_member_asks_the_price_and_only_approval_sends() {
     app.update(key(KeyCode::Char('r')));
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareRetry(1))));
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Retry(1),
         quote: quote(),
         skipped: vec![],
@@ -942,6 +949,7 @@ fn the_price_screen_lists_the_retry_and_fallback_worst_case() {
         micros: 2_500_000,
     });
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Members,
         quote: q,
         skipped: vec![],
@@ -1028,6 +1036,7 @@ fn an_opened_folder_unlocks_blow_it_up_and_asks_for_the_price_first() {
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareBlow)));
     app.update(Msg::Engine(Ev::Pricing(Kind::Blow)));
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Blow,
         quote: Quote {
             title: "Blow it up: the members attack".into(),
@@ -1049,6 +1058,7 @@ fn an_opened_folder_unlocks_blow_it_up_and_asks_for_the_price_first() {
     // Enter approves.
     app.update(key(KeyCode::Enter));
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Blow,
         quote: quote(),
         skipped: vec![],
@@ -1064,6 +1074,7 @@ fn attacks_and_the_ruling_stream_visibly_and_v2_opens_in_the_reader() {
     app.load(&run_on_disk(true, false));
     app.show_prompt = true;
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Blow,
         quote: quote(),
         skipped: vec![],
@@ -1825,6 +1836,7 @@ fn to_decide(app: &mut App, rx: &mut UnboundedReceiver<Cmd>) {
     app.update(key(KeyCode::Enter));
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Combine,
         quote: quote(),
         skipped: vec![],
@@ -1932,6 +1944,7 @@ fn v2_lands_on_build_read_exit_with_build_recommended() {
     app.update(key(KeyCode::Char('1')));
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareBlow)));
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Blow,
         quote: quote(),
         skipped: vec![],
@@ -1990,6 +2003,7 @@ fn no_price_screen(app: &App) {
 }
 fn quote_msg(kind: Kind) -> Msg {
     Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind,
         quote: quote(),
         skipped: vec![],
@@ -2630,6 +2644,7 @@ fn the_finale_cost_counts_every_spend_including_blow_it_up() {
     app.update(key(KeyCode::Char('1')));
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareBlow)));
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Blow,
         quote: quote(),
         skipped: vec![],
@@ -2682,6 +2697,7 @@ fn no_status_or_hint_line_is_cut_mid_word_at_80x24() {
     let _ = rx.try_recv();
     check(&screen(&mut app, 80, 24), "pricing");
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Members,
         quote: quote(),
         skipped: vec![],
@@ -2953,6 +2969,7 @@ fn every_plan_screen_survives_the_width_sweep() {
         micros: 700_000,
     });
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Members,
         quote: q.clone(),
         skipped: vec![("grok".into(), "no price".into())],
@@ -2987,6 +3004,7 @@ fn every_plan_screen_survives_the_width_sweep() {
     app.tab = app.combine_tab();
     app.update(key(KeyCode::Enter));
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Combine,
         quote: q.clone(),
         skipped: vec![],
@@ -3016,6 +3034,7 @@ fn the_blow_screens_survive_the_width_sweep() {
         micros: 700_000,
     });
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Blow,
         quote: q,
         skipped: vec![],
@@ -3131,6 +3150,7 @@ fn a_retry_while_writers_run_extends_the_live_ceiling() {
     let mut small = quote();
     small.lines[0].micros = 300_000;
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Retry(1),
         quote: small,
         skipped: vec![],
@@ -3173,6 +3193,7 @@ fn a_long_saved_path_wraps_instead_of_being_cut_with_dots() {
     app.update(key(KeyCode::Enter));
     let _ = rx.try_recv();
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Members,
         quote: quote(),
         skipped: vec![],
@@ -3377,6 +3398,7 @@ fn the_handoff_helper_line_is_complete_at_both_sizes() {
     app.update(key(KeyCode::Enter));
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Combine,
         quote: quote(),
         skipped: vec![],

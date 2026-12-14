@@ -549,6 +549,7 @@ fn the_price_screen_names_the_pack_and_what_caching_changes() {
         "Typical cost: about $0.0100 (most runs land near this; the worst case above is the most it can cost).".into(),
     ])));
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Members,
         quote: Quote {
             title: "Six PRDs".into(),
@@ -1016,6 +1017,7 @@ fn the_left_out_list_has_a_labelled_back_option() {
 
 fn price_quote(title: &str, names: &[&str]) -> Msg {
     Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Members,
         quote: Quote {
             title: title.into(),
@@ -1092,6 +1094,7 @@ fn a_skipped_writer_is_not_counted_in_the_price_heading_or_blamed_for_failed_att
     let (mut app, _rx) = app_in(&root, Look::plain());
     to_price(&mut app);
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Members,
         quote: Quote {
             title: "Two PRDs written at the same time · broken skipped: not in OpenRouter's model list".into(),

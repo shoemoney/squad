@@ -84,6 +84,7 @@ fn start(level: FxLevel, mono: bool) -> (App, UnboundedReceiver<Cmd>) {
     }
     app.update(key(KeyCode::Enter));
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Members,
         quote: quote(),
         skipped: vec![],
@@ -212,6 +213,7 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
         app.update(key(KeyCode::Enter));
         let _ = rx.try_recv();
         app.update(Msg::Engine(Ev::Quote {
+            requires_price_approval: false,
             kind: Kind::Combine,
             quote: quote(),
             skipped: vec![],
@@ -260,6 +262,7 @@ fn each_milestone_starts_a_cue_that_ends_and_leaves_text_alone() {
         app.update(key(KeyCode::Enter));
         let _ = rx.try_recv();
         app.update(Msg::Engine(Ev::Quote {
+            requires_price_approval: false,
             kind: Kind::Blow,
             quote: quote(),
             skipped: vec![],

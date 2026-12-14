@@ -136,6 +136,8 @@ pub enum EventShape {
     PlainText,
     CodexJson,
     ClaudeStreamJson,
+    GeminiStreamJson,
+    QwenStreamJson,
     MuseJson,
 }
 impl EventShape {
@@ -152,6 +154,12 @@ pub struct Parsed {
     pub tool_call: bool,
     pub error: Option<String>,
     pub protocol: bool,
+    /// A successful terminal result event (Gemini and Qwen streams).
+    pub terminal: bool,
+    /// Only an explicit HTTP 429 retry stops the Qwen child. Provider outages
+    /// remain inside the CLI wall-clock budget.
+    pub quota_retry: bool,
+    pub retry: bool,
 }
 pub fn line(shape: EventShape, raw: &str) -> Option<Parsed> {
     if shape == EventShape::PlainText {
@@ -165,6 +173,12 @@ pub fn line(shape: EventShape, raw: &str) -> Option<Parsed> {
     }
     if shape == EventShape::MuseJson {
         return Some(muse_line(raw));
+    }
+    if shape == EventShape::GeminiStreamJson {
+        return Some(gemini_line(raw));
+    }
+    if shape == EventShape::QwenStreamJson {
+        return Some(qwen_line(raw));
     }
     let v: Value = serde_json::from_str(raw).ok()?;
     let ty = v["type"].as_str()?;
@@ -194,6 +208,156 @@ pub fn line(shape: EventShape, raw: &str) -> Option<Parsed> {
         );
     }
     Some(p)
+}
+/// Gemini CLI 0.73.0 `-o stream-json` survey (sources: native captures in
+/// tests/fixtures/cli/gemini/0.73.0 and the pinned bundle's JsonStreamEventType):
+/// init, message (user echo / assistant delta), tool_use, tool_result, error
+/// (warning or error severity) and result (success or error). Anything else is
+/// refused, as is any tool event: a call that reaches the policy engine is
+/// denied there, but Squad also discards the answer.
+fn gemini_line(raw: &str) -> Parsed {
+    let Ok(v) = serde_json::from_str::<Value>(raw) else {
+        return rejected("Gemini", &Value::Null);
+    };
+    let mut p = Parsed::default();
+    match v["type"].as_str() {
+        Some("init") => p.served_model = v["model"].as_str().map(str::to_owned),
+        Some("message") => match v["role"].as_str() {
+            Some("assistant") => match v["content"].as_str() {
+                Some(text) => p.text = text.into(),
+                None => return rejected("Gemini", &v),
+            },
+            // The user echo carries the whole prompt; the supervisor drops it
+            // unparsed, and a copy that reaches here is inert.
+            Some("user") => {}
+            _ => return rejected("Gemini", &v),
+        },
+        Some("tool_use" | "tool_result") => p.tool_call = true,
+        Some("error") => match v["severity"].as_str() {
+            Some("warning") => {}
+            Some("error") => {
+                p.error = Some(v["message"].as_str().unwrap_or("Gemini error").to_owned())
+            }
+            _ => return rejected("Gemini", &v),
+        },
+        Some("result") => match v["status"].as_str() {
+            Some("success") => {
+                p.terminal = true;
+                let s = &v["stats"];
+                p.usage = Some(crate::openrouter::Usage {
+                    prompt_tokens: s["input_tokens"].as_u64(),
+                    completion_tokens: s["output_tokens"].as_u64(),
+                    cache: Some(Box::new(crate::openrouter::CacheTokens {
+                        read: s["cached"].as_u64(),
+                        write: None,
+                    })),
+                    cost: Some(0.),
+                });
+                if s["tool_calls"].as_u64().is_none_or(|n| n > 0) {
+                    p.tool_call = true;
+                }
+            }
+            Some("error") => {
+                p.error = Some(
+                    v["error"]["message"]
+                        .as_str()
+                        .unwrap_or("Gemini turn failed")
+                        .to_owned(),
+                )
+            }
+            _ => return rejected("Gemini", &v),
+        },
+        _ => return rejected("Gemini", &v),
+    }
+    p
+}
+/// Qwen Code 0.29.10 `-o stream-json --include-partial-messages` follows the
+/// Claude SDK envelope. Captured against a local mock provider (no Qwen login
+/// exists on the capture machine, so no plan model has answered): system init,
+/// stream_event message/content_block/delta events, assistant and result.
+/// Every other shape is refused until a real plan-login capture extends this list.
+fn qwen_line(raw: &str) -> Parsed {
+    let Ok(v) = serde_json::from_str::<Value>(raw) else {
+        return rejected("Qwen", &Value::Null);
+    };
+    let mut p = Parsed::default();
+    match v["type"].as_str() {
+        Some("system") if v["subtype"] == "init" => {
+            p.served_model = v["model"].as_str().map(str::to_owned)
+        }
+        Some("system") if v["subtype"] == "retry" => {
+            p.retry = v["data"]["reason"] == "retry";
+            p.quota_retry = v["data"]["status"].as_u64() == Some(429)
+                || v["data"]["error"]["status"].as_u64() == Some(429)
+                || v["data"]["error"]["code"].as_u64() == Some(429)
+        }
+        Some("stream_event") if v["event"]["type"] == "content_block_delta" => {
+            let delta = &v["event"]["delta"];
+            match (
+                delta["type"].as_str(),
+                delta["text"].as_str(),
+                delta["thinking"].as_str(),
+            ) {
+                (Some("text_delta"), Some(text), _) => p.text = text.into(),
+                (Some("thinking_delta"), _, Some(text)) => p.thinking = text.into(),
+                (Some("input_json_delta"), _, _) => p.tool_call = true,
+                _ => return rejected("Qwen", &v),
+            }
+        }
+        Some("stream_event") => match v["event"]["type"].as_str() {
+            Some(
+                "message_start"
+                | "message_delta"
+                | "message_stop"
+                | "content_block_start"
+                | "content_block_stop",
+            ) => {
+                if v["event"]["content_block"]["type"] == "tool_use" {
+                    p.tool_call = true;
+                }
+            }
+            _ => return rejected("Qwen", &v),
+        },
+        Some("assistant" | "user") => {
+            if v.to_string().contains("\"tool_use\"") {
+                p.tool_call = true;
+            }
+        }
+        Some("result") => {
+            if v["is_error"] == false && v["subtype"] == "success" {
+                p.terminal = true;
+                let u = &v["usage"];
+                p.usage = Some(crate::openrouter::Usage {
+                    prompt_tokens: u["input_tokens"].as_u64(),
+                    completion_tokens: u["output_tokens"].as_u64(),
+                    cache: Some(Box::new(crate::openrouter::CacheTokens {
+                        read: u["cache_read_input_tokens"].as_u64(),
+                        write: None,
+                    })),
+                    cost: Some(0.),
+                });
+            } else if v["is_error"] == true {
+                p.error = Some(
+                    v["error"]["message"]
+                        .as_str()
+                        .or_else(|| v["result"].as_str())
+                        .unwrap_or("Qwen turn failed")
+                        .to_owned(),
+                );
+            } else {
+                return rejected("Qwen", &v);
+            }
+        }
+        _ => return rejected("Qwen", &v),
+    }
+    p
+}
+fn rejected(who: &str, v: &Value) -> Parsed {
+    Parsed {
+        protocol: true,
+        error: Some(format!("Rejected {who} event: {}", event_names(v))),
+        ..Default::default()
+    }
 }
 // Partial deltas are the sole answer source; assistant/result repeats are not
 // concatenated. The supervisor independently validates the full init inventory.
@@ -448,6 +612,296 @@ fn muse_line(raw: &str) -> Parsed {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// The documented survey: every event type seen in native Gemini 0.73.0
+    /// captures or in the pinned bundle's JsonStreamEventType, with its verdict.
+    #[test]
+    fn gemini_event_survey_table_is_exactly_the_allow_list() {
+        let ts = "2026-12-14T00:00:00.000Z";
+        let cases = [
+            (
+                serde_json::json!({"type":"init","timestamp":ts,"session_id":"s","model":"m"}),
+                "ok",
+            ),
+            (
+                serde_json::json!({"type":"message","timestamp":ts,"role":"user","content":"echo"}),
+                "ok",
+            ),
+            (
+                serde_json::json!({"type":"message","timestamp":ts,"role":"assistant","content":"hi","delta":true}),
+                "text",
+            ),
+            (
+                serde_json::json!({"type":"error","timestamp":ts,"severity":"warning","message":"loop"}),
+                "ok",
+            ),
+            (
+                serde_json::json!({"type":"error","timestamp":ts,"severity":"error","message":"boom"}),
+                "error",
+            ),
+            (
+                serde_json::json!({"type":"tool_use","timestamp":ts,"tool_name":"x","tool_id":"i","parameters":{}}),
+                "tool",
+            ),
+            (
+                serde_json::json!({"type":"tool_result","timestamp":ts,"tool_id":"i","status":"error"}),
+                "tool",
+            ),
+            (
+                serde_json::json!({"type":"result","timestamp":ts,"status":"success","stats":{"input_tokens":1,"output_tokens":2,"cached":0,"tool_calls":0}}),
+                "terminal",
+            ),
+            (
+                serde_json::json!({"type":"result","timestamp":ts,"status":"success","stats":{"tool_calls":2}}),
+                "tool",
+            ),
+            (
+                serde_json::json!({"type":"result","timestamp":ts,"status":"success","stats":{}}),
+                "tool",
+            ),
+            (
+                serde_json::json!({"type":"result","timestamp":ts,"status":"error","error":{"message":"bad"}}),
+                "error",
+            ),
+            // Refused: unseen types, roles, severities and statuses.
+            (
+                serde_json::json!({"type":"thought","timestamp":ts}),
+                "refused",
+            ),
+            (
+                serde_json::json!({"type":"message","timestamp":ts,"role":"system","content":"x"}),
+                "refused",
+            ),
+            (
+                serde_json::json!({"type":"message","timestamp":ts,"role":"assistant"}),
+                "refused",
+            ),
+            (
+                serde_json::json!({"type":"error","timestamp":ts,"severity":"fatal","message":"x"}),
+                "refused",
+            ),
+            (
+                serde_json::json!({"type":"result","timestamp":ts,"status":"cancelled"}),
+                "refused",
+            ),
+            (serde_json::json!({"timestamp":ts}), "refused"),
+        ];
+        for (event, verdict) in cases {
+            let p = line(EventShape::GeminiStreamJson, &event.to_string()).unwrap();
+            let got = if p.protocol {
+                "refused"
+            } else if p.tool_call {
+                "tool"
+            } else if p.terminal {
+                "terminal"
+            } else if p.error.is_some() {
+                "error"
+            } else if !p.text.is_empty() {
+                "text"
+            } else {
+                "ok"
+            };
+            assert_eq!(got, verdict, "{event}");
+        }
+        assert!(
+            line(EventShape::GeminiStreamJson, "not json")
+                .unwrap()
+                .protocol
+        );
+        // Refusals never echo payload content into diagnostics.
+        let secret = serde_json::json!({"type":"mystery","secret":"SECRET_PAYLOAD"});
+        let p = line(EventShape::GeminiStreamJson, &secret.to_string()).unwrap();
+        assert!(!p.error.unwrap().contains("SECRET_PAYLOAD"));
+    }
+    #[test]
+    fn gemini_native_captures_parse_as_recorded() {
+        let benign = include_str!("../../tests/fixtures/cli/gemini/0.73.0/benign-stream.jsonl");
+        let (mut text, mut terminal, mut model) = (String::new(), false, None);
+        for raw in benign.lines() {
+            let p = line(EventShape::GeminiStreamJson, raw).unwrap();
+            assert!(!p.protocol && !p.tool_call && p.error.is_none(), "{raw}");
+            text += &p.text;
+            terminal |= p.terminal;
+            model = model.or(p.served_model);
+        }
+        assert_eq!(text, "BEGIN_AAAA1111\nhello\nEND_AAAA1111");
+        assert!(terminal);
+        assert_eq!(model.as_deref(), Some("gemini-3.8-flash"));
+        // The hostile capture: the CLI emitted real tool_use events, all tripwires.
+        let tools = include_str!("../../tests/fixtures/cli/gemini/0.73.0/tool-denied-stream.jsonl");
+        let calls = tools
+            .lines()
+            .filter(|raw| line(EventShape::GeminiStreamJson, raw).unwrap().tool_call)
+            .count();
+        assert_eq!(
+            calls, 5,
+            "two tool_use, two tool_result, and a result reporting tool_calls=2"
+        );
+        // The empty-tool-list failure is an error result, never answer text.
+        let failed =
+            include_str!("../../tests/fixtures/cli/gemini/0.73.0/empty-tools-error-stream.jsonl");
+        let errors: Vec<_> = failed
+            .lines()
+            .filter_map(|raw| line(EventShape::GeminiStreamJson, raw).unwrap().error)
+            .collect();
+        assert_eq!(errors.len(), 1);
+        assert!(errors[0].contains("tool_type"));
+        // The multi-megabyte capture: init, elided user echo, one answer, one result.
+        let large = include_str!("../../tests/fixtures/cli/gemini/0.73.0/large-stdin-stream.jsonl");
+        assert!(
+            large
+                .lines()
+                .all(|raw| !line(EventShape::GeminiStreamJson, raw).unwrap().protocol)
+        );
+    }
+    #[test]
+    fn qwen_token_plan_error_captures_parse_and_classify() {
+        use crate::cli_seats::{
+            CliKind,
+            health::{CliOutcome, classify},
+        };
+        let parse = |text: &str| -> Vec<Parsed> {
+            text.lines()
+                .map(|l| line(EventShape::QwenStreamJson, l).unwrap())
+                .collect()
+        };
+        // A 429 (quota or rate limit) shows up on stdout only as a retry event.
+        let quota = parse(include_str!(
+            "../../tests/fixtures/cli/qwen/0.29.10/token-plan-quota-retry-stream.jsonl"
+        ));
+        assert!(quota.iter().any(|p| p.retry), "{quota:?}");
+        assert!(quota.iter().all(|p| !p.protocol && !p.terminal));
+        // The cause is on stderr, and the run ends in the wall-clock abort (exit 55).
+        for file in [
+            include_str!(
+                "../../tests/fixtures/cli/qwen/0.29.10/token-plan-quota-exit55-stderr.txt"
+            ),
+            include_str!(
+                "../../tests/fixtures/cli/qwen/0.29.10/token-plan-ratelimit-exit55-stderr.txt"
+            ),
+        ] {
+            assert_eq!(
+                classify(CliKind::Qwen, Some(55), file),
+                CliOutcome::Timeout,
+                "{file}"
+            );
+        }
+        // 401 and 403 arrive as an error result.
+        for (file, text) in [
+            (
+                include_str!(
+                    "../../tests/fixtures/cli/qwen/0.29.10/token-plan-invalid-key-stream.jsonl"
+                ),
+                "401 InvalidApiKey",
+            ),
+            (
+                include_str!(
+                    "../../tests/fixtures/cli/qwen/0.29.10/token-plan-unpurchased-stream.jsonl"
+                ),
+                "403 AccessDenied.Unpurchased",
+            ),
+        ] {
+            let error = parse(file).into_iter().find_map(|p| p.error).unwrap();
+            assert!(error.contains(text), "{error}");
+            assert_eq!(
+                classify(CliKind::Qwen, None, &error),
+                CliOutcome::LoggedOut,
+                "{error}"
+            );
+        }
+        // The real Token Plan endpoint (an invalid key, captured 2026-12-14) words it differently.
+        let real = parse(include_str!(
+            "../../tests/fixtures/cli/qwen/0.29.10/token-plan-real-401-stream.jsonl"
+        ));
+        let error = real.into_iter().find_map(|p| p.error).unwrap();
+        assert!(error.contains("401 Invalid API-key provided"), "{error}");
+        assert_eq!(
+            classify(CliKind::Qwen, None, &error),
+            CliOutcome::LoggedOut,
+            "{error}"
+        );
+        // A 502 is an ordinary failure, not a plan problem: it may retry.
+        let error = parse(include_str!(
+            "../../tests/fixtures/cli/qwen/0.29.10/token-plan-502-stream.jsonl"
+        ))
+        .into_iter()
+        .find_map(|p| p.error)
+        .unwrap();
+        assert!(error.contains("502 Bad Gateway"));
+        assert!(matches!(
+            classify(CliKind::Qwen, None, &error),
+            CliOutcome::Failed(_)
+        ));
+        // An unrelated system event is still refused.
+        assert!(
+            line(
+                EventShape::QwenStreamJson,
+                r#"{"type":"system","subtype":"other"}"#
+            )
+            .unwrap()
+            .protocol
+        );
+    }
+    #[test]
+    fn qwen_stream_accepts_text_and_refuses_anything_unsurveyed() {
+        let ok = |v: Value| line(EventShape::QwenStreamJson, &v.to_string()).unwrap();
+        let init = ok(serde_json::json!({"type":"system","subtype":"init","model":"qwen3.8"}));
+        assert_eq!(init.served_model.as_deref(), Some("qwen3.8"));
+        let delta = ok(
+            serde_json::json!({"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"hi"}}}),
+        );
+        assert_eq!(delta.text, "hi");
+        assert!(ok(serde_json::json!({"type":"stream_event","event":{"type":"content_block_start","content_block":{"type":"tool_use"}}})).tool_call);
+        assert!(ok(serde_json::json!({"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"input_json_delta"}}})).tool_call);
+        assert!(
+            ok(serde_json::json!({"type":"assistant","message":{"content":[{"type":"tool_use"}]}}))
+                .tool_call
+        );
+        let done = ok(
+            serde_json::json!({"type":"result","subtype":"success","is_error":false,"usage":{"input_tokens":3,"output_tokens":4}}),
+        );
+        assert!(done.terminal && done.usage.is_some());
+        // Real 0.29.10 captures from a local mock provider.
+        let (mut text, mut terminal) = (String::new(), false);
+        for raw in
+            include_str!("../../tests/fixtures/cli/qwen/0.29.10/mock-text-stream.jsonl").lines()
+        {
+            let p = line(EventShape::QwenStreamJson, raw).unwrap();
+            assert!(!p.protocol && !p.tool_call && p.error.is_none(), "{raw}");
+            text += &p.text;
+            terminal |= p.terminal;
+        }
+        assert_eq!(text, "BEGIN_AAAA1111\nhello\nEND_AAAA1111");
+        assert!(terminal);
+        let tool = include_str!("../../tests/fixtures/cli/qwen/0.29.10/mock-tool-cap-stream.jsonl");
+        assert!(
+            tool.lines()
+                .any(|raw| line(EventShape::QwenStreamJson, raw).unwrap().tool_call)
+        );
+        assert!(
+            tool.lines()
+                .all(|raw| !line(EventShape::QwenStreamJson, raw).unwrap().terminal)
+        );
+        let wall =
+            include_str!("../../tests/fixtures/cli/qwen/0.29.10/mock-wall-time-stream.jsonl");
+        assert!(
+            wall.lines()
+                .all(|raw| !line(EventShape::QwenStreamJson, raw).unwrap().protocol)
+        );
+        // The recorded logged-out result is an error, and no model ran.
+        let recorded =
+            include_str!("../../tests/fixtures/cli/qwen/0.29.10/logged-out-stream.jsonl");
+        let p = line(EventShape::QwenStreamJson, recorded.lines().next().unwrap()).unwrap();
+        assert!(!p.protocol && !p.terminal);
+        assert!(p.error.unwrap().contains("No auth type is selected"));
+        for refused in [
+            serde_json::json!({"type":"control_request"}),
+            serde_json::json!({"type":"system","subtype":"hook_started"}),
+            serde_json::json!({"type":"stream_event","event":{"type":"goal_state"}}),
+            serde_json::json!({"type":"result","subtype":"error_max_turns","is_error":false}),
+        ] {
+            assert!(ok(refused.clone()).protocol, "{refused}");
+        }
+    }
     #[test]
     fn claude_system_subtypes_fail_closed() {
         for subtype in ["status", "future", "", "hook_started", "hook_response"] {
@@ -695,6 +1149,23 @@ mod tests {
                 .unwrap()
                 .tool_call
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod qwen_retry_tests {
+    #[test]
+    fn qwen_unknown_and_server_retry_causes_continue_without_quota() {
+        for data in [
+            serde_json::json!({"reason":"retry","status":503}),
+            serde_json::json!({"reason":"model_fallback"}),
+            serde_json::json!({"reason":"unknown"}),
+        ] {
+            let raw =
+                serde_json::json!({"type":"system","subtype":"retry","data":data}).to_string();
+            let p = super::line(super::EventShape::QwenStreamJson, &raw).unwrap();
+            assert!(!p.protocol && !p.quota_retry);
         }
     }
 }

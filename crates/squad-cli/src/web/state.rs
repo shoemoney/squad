@@ -1595,13 +1595,26 @@ impl Inner {
                 }
                 self.push("pricing", json!({"kind": kind_name(kind).0}));
             }
+            Ev::PricingCancelled(kind) => {
+                self.state.pricing = None;
+                self.state.quote = None;
+                self.state.yolo.run = false;
+                self.state.screen = if kind == Kind::Members { "idea" } else { "run" }.into();
+                match kind {
+                    Kind::Combine => self.state.combine.status = "idle".into(),
+                    Kind::Blow => self.state.blow.rule.status = "idle".into(),
+                    _ => {}
+                }
+                self.emit_state_changed("pricing cancelled");
+            }
             Ev::Quote {
                 kind,
                 quote,
                 skipped,
+                requires_price_approval,
             } => {
                 self.seat_problems.retain(|(phase, _)| *phase != kind);
-                self.quote(kind, quote, skipped);
+                self.quote(kind, quote, skipped, requires_price_approval);
             }
             Ev::Failed { kind, message } => self.failed(cfg, kind, message),
             Ev::Started { folder } => {
@@ -1720,7 +1733,13 @@ impl Inner {
         self.push("fit", json!({"fit": view}));
     }
 
-    fn quote(&mut self, kind: Kind, quote: Quote, skipped: Vec<(String, String)>) {
+    fn quote(
+        &mut self,
+        kind: Kind,
+        quote: Quote,
+        skipped: Vec<(String, String)>,
+        requires_price_approval: bool,
+    ) {
         self.quote_seq += 1;
         let key = QuoteKey {
             generation: self.state.generation,
@@ -1730,7 +1749,7 @@ impl Inner {
         let notes = std::mem::take(&mut self.notes_pending);
         let view = quote_view(key, "run", name, retry, false, &quote, skipped, notes);
         self.state.pricing = None;
-        let auto = self.auto_approves(kind);
+        let auto = self.auto_approves(kind) && !requires_price_approval;
         self.push("quote", json!({"quote": view, "auto": auto}));
         if auto {
             // YOLO: no price screen. The engine still holds every call against the daily cap.
@@ -2256,6 +2275,68 @@ mod seat_review_tests {
         engine::SeatProblem,
         money::Ledger,
     };
+    fn yolo_quote_hub() -> (Arc<WebHub>, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
+        let cfg = HubConfig {
+            members: vec![],
+            base: PathBuf::new(),
+            cap_usd: 3.0,
+            yolo_file: None,
+            env_file: None,
+            allow: vec![],
+        };
+        let (cmd, rx) = tokio::sync::mpsc::unbounded_channel();
+        let (_, events) = tokio::sync::mpsc::unbounded_channel();
+        let hub = WebHub::start(
+            cfg,
+            cmd,
+            events,
+            Arc::new(Mutex::new(Ledger::in_memory())),
+            false,
+            false,
+        );
+        {
+            let mut inner = hub.lock();
+            inner.state.yolo.on = true;
+            inner.state.yolo.run = true;
+        }
+        (hub, rx)
+    }
+
+    #[tokio::test]
+    async fn yolo_gemini_attack_requires_price_approval() {
+        for kind in [Kind::Members, Kind::Combine, Kind::Blow] {
+            let (hub, mut commands) = yolo_quote_hub();
+            // The engine marks Gemini stage routing and paid CLI fallback quotes.
+            // No note is needed: changing presentation text cannot bypass consent.
+            hub.apply(Ev::Quote {
+                kind,
+                quote: Default::default(),
+                skipped: vec![],
+                requires_price_approval: true,
+            });
+            assert!(hub.lock().state.quote.is_some());
+            assert!(commands.try_recv().is_err());
+            hub.lock().approve_now(false);
+            assert!(matches!(commands.try_recv().unwrap(), Cmd::Approve));
+        }
+    }
+
+    #[tokio::test]
+    async fn plain_yolo_without_seats_auto_approves() {
+        for kind in [Kind::Members, Kind::Combine, Kind::Blow] {
+            let (hub, mut commands) = yolo_quote_hub();
+            hub.apply(Ev::Quote {
+                kind,
+                quote: Default::default(),
+                skipped: vec![],
+                requires_price_approval: false,
+            });
+            assert!(hub.lock().state.quote.is_none());
+            assert!(matches!(commands.try_recv().unwrap(), Cmd::Approve));
+            assert!(commands.try_recv().is_err());
+        }
+    }
+
     #[tokio::test]
     async fn web_keeps_note_batches_and_reports_every_seat_in_plain_words() {
         let t = tempfile::tempdir().unwrap();
@@ -2294,6 +2375,7 @@ mod seat_review_tests {
         }));
         hub.apply(Ev::QuoteNote(vec!["2 calls left".into()]));
         hub.apply(Ev::Quote {
+            requires_price_approval: false,
             kind: Kind::Members,
             quote: Default::default(),
             skipped: vec![],
@@ -2310,6 +2392,7 @@ mod seat_review_tests {
         assert!(!snapshot.contains("about $0.0373 typical"));
         hub.apply(Ev::QuoteNote(vec!["fresh quote".into()]));
         hub.apply(Ev::Quote {
+            requires_price_approval: false,
             kind: Kind::Members,
             quote: Default::default(),
             skipped: vec![],

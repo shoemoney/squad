@@ -53,6 +53,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         env.insert("SQUAD_SEATS_OFF".into(), "1".into());
     }
     let mut cfg = config::from_entries(&[], &env, None).map_err(|e| format!("{e:?}"))?;
+    if let Some(spec) = process.get("SQUAD_BENCH_CLI_BUDGETS") {
+        let mut limits = BTreeMap::new();
+        for entry in spec.split(',') {
+            let (kind, count) = entry.split_once('=').ok_or("CLI budgets use kind=count")?;
+            limits.insert(
+                CliKind::parse(kind).ok_or("Unknown budget kind")?,
+                count.parse::<u64>()?,
+            );
+        }
+        cfg.cli.run_call_budget = Some(Arc::new(squad::cli_seats::calls::RunBudget::new(limits)));
+    }
     let max_usd = process
         .get("SQUAD_BENCH_MAX_USD")
         .and_then(|v| v.parse::<f64>().ok())
@@ -99,8 +110,41 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             CliKind::Muse
         };
         cfg.seats.insert("leader".into(), leader_kind);
+    } else if args[3] == "mixed" {
+        // Mixed vendors: SQUAD_BENCH_MIXED="gemini=gemini,haiku=claude,leader=claude" names the
+        // seat (a member nick or `leader`) and its CLI; every other seat stays on OpenRouter.
+        let spec = process.get("SQUAD_BENCH_MIXED").ok_or(
+            "Set SQUAD_BENCH_MIXED=nick=kind,...,leader=kind; Next: name the seats, or exit",
+        )?;
+        for entry in spec.split(',') {
+            let (seat, name) = entry
+                .split_once('=')
+                .ok_or("SQUAD_BENCH_MIXED entries look like nick=kind")?;
+            let kind = CliKind::parse(name).ok_or("Unknown CLI kind in SQUAD_BENCH_MIXED")?;
+            if !cfg.cli.pins.contains_key(&kind) {
+                let var = format!("SQUAD_BENCH_{}_BIN", kind.env_name());
+                let binary = process
+                    .get(&var)
+                    .ok_or_else(|| format!("Set {var} to the CLI binary; Next: set it, or exit"))?;
+                let pin =
+                    detect::confirm(kind, &PathBuf::from(binary), &root, &cfg.cli, &env).await?;
+                config::write_private(
+                    &root.join(format!("pin-{}.json", kind.bin_name())),
+                    &serde_json::to_string_pretty(
+                        &serde_json::json!({"bin":pin.bin,"version":pin.version,"sha256":pin.sha256,"runtimeSha256":pin.runtime_sha256,"interp":pin.interp,"interpSha256":pin.interp_sha256}),
+                    )?,
+                )?;
+                cfg.cli.pins.insert(kind, pin);
+            }
+            let key = if seat == "leader" {
+                "leader".to_owned()
+            } else {
+                format!("member:{seat}")
+            };
+            cfg.seats.insert(key, kind);
+        }
     } else if args[3] != "baseline" {
-        return Err("Arm must be baseline or routed; Next: choose one, or exit".into());
+        return Err("Arm must be baseline, routed or mixed; Next: choose one, or exit".into());
     }
     let mut mixed = false;
     let roster: Vec<_> = cfg
@@ -150,15 +194,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         for (i, plan) in saved.plans.iter().enumerate() {
             failed[i] = plan.is_none();
         }
-        let previous: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(root.join("summary.json"))?)?;
+        let previous = resume_summary(&root)?;
         if let Some(start) = previous["startedAt"].as_str() {
             started_at = start.into();
         }
         log = previous["events"].as_array().cloned().unwrap_or_default();
-        log.push(serde_json::json!({"resume":"retry missing writer with fresh nonce; successful PRDs retained"}));
+        log.push(serde_json::json!({"resume":if failed.iter().any(|f| *f) {"retry missing writers with fresh nonces; successful PRDs retained"} else {"retained complete writers and Ultimate; replay attacks"}}));
         let backup = root.join("summary-attempt-1.json");
-        if !backup.exists() {
+        if !backup.exists() && root.join("summary.json").exists() {
             std::fs::copy(root.join("summary.json"), backup)?;
         }
         Some(saved)
@@ -228,6 +271,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             }))?;
         }
     }
+    let mut raw_attacks = vec![String::new(); members];
     let mut success = false;
     let mut reason = String::new();
     while let Some(ev) = tokio::time::timeout(Duration::from_secs(1900), events.recv()).await? {
@@ -280,6 +324,27 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         cmd.send(Cmd::PrepareCombine)?;
                     }
                 }
+            }
+            Ev::Attack(
+                i,
+                MemberEv::Prompt {
+                    label,
+                    model,
+                    system,
+                    user,
+                },
+            ) => {
+                config::write_private(
+                    &root.join(format!("attacker-{i}-prompt.json")),
+                    &serde_json::to_string_pretty(
+                        &serde_json::json!({"label":label,"model":model,"system":system,"user":user}),
+                    )?,
+                )?;
+            }
+            Ev::Attack(i, MemberEv::Text(text)) => {
+                // Transport text is already streamed through the production redactor.
+                // Preserve markers and all reply text, including failed framing.
+                capture_attack(&root, i, &mut raw_attacks[i], &text)?;
             }
             Ev::Attack(i, MemberEv::Done { cost, .. })
             | Ev::Attack(i, MemberEv::Failed { cost, .. }) => {
@@ -370,6 +435,24 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     Ok(())
 }
+fn resume_summary(root: &std::path::Path) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
+    match std::fs::read(root.join("summary.json")) {
+        Ok(bytes) => Ok(serde_json::from_slice(&bytes)?),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(serde_json::json!({
+            "events":[{"interruptedBeforeSummary":true,"reason":"Resume uses saved PRDs/costs; no completed-run summary was written"}]
+        })),
+        Err(error) => Err(error.into()),
+    }
+}
+fn capture_attack(
+    root: &std::path::Path,
+    i: usize,
+    raw: &mut String,
+    delta: &str,
+) -> std::io::Result<()> {
+    raw.push_str(delta);
+    config::write_private(&root.join(format!("raw-attacker-{i}.txt")), raw)
+}
 // The product's normal open action requires two PRDs. This evidence-only path
 // restores an explicitly selected failed writer without inventing a second PRD.
 fn load_partial_run(
@@ -455,6 +538,43 @@ fn smoke_seed() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn interrupted_resume_does_not_require_or_fabricate_a_completed_summary() {
+        let t = tempfile::tempdir().unwrap();
+        let value = resume_summary(t.path()).unwrap();
+        assert_eq!(value["events"][0]["interruptedBeforeSummary"], true);
+        assert!(value.get("success").is_none());
+        assert!(value.get("startedAt").is_none());
+        assert!(!t.path().join("summary.json").exists());
+        std::fs::write(
+            t.path().join("summary.json"),
+            r#"{"startedAt":"original","events":[]}"#,
+        )
+        .unwrap();
+        assert_eq!(resume_summary(t.path()).unwrap()["startedAt"], "original");
+        std::fs::write(t.path().join("summary.json"), "malformed").unwrap();
+        assert!(resume_summary(t.path()).is_err());
+    }
+    #[test]
+    fn raw_attack_evidence_retains_transport_markers_and_split_text() {
+        let t = tempfile::tempdir().unwrap();
+        let mut raw = String::new();
+        for delta in [
+            "<<<SQUAD_ANSWER:",
+            "0123456789abcdef>>>\n### D1. Test\n",
+            "<<<END_SQUAD_ANSWER:0123456789abcdef>>>",
+        ] {
+            capture_attack(t.path(), 2, &mut raw, delta).unwrap();
+        }
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("raw-attacker-2.txt")).unwrap(),
+            raw
+        );
+        assert_eq!(
+            squad::cli_seats::extract::answer(&raw, "0123456789abcdef").unwrap(),
+            "### D1. Test"
+        );
+    }
     #[test]
     fn partial_repair_restores_one_writer_and_costs_without_inventing_a_prd() {
         let t = tempfile::tempdir().unwrap();

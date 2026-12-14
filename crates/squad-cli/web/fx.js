@@ -112,8 +112,7 @@ class Sparks {
     }
     ctx.globalAlpha = 1;
     if (this.holes) {
-      // Layout can change between any two frames (streaming, prompt load,
-      // scrolling). Cached text rectangles expose newly arrived words.
+      // Invalidation tracks streaming text, layout and viewport changes.
       for (const r of this.holes()) ctx.clearRect(r.x, r.y, r.w, r.h);
     }
     this.parts = this.parts.filter((p) => p.t < p.life);
@@ -137,7 +136,10 @@ export function setFxZone(el) {
 }
 
 /** Rectangles sparks must never cover: every piece of text, and whole opaque panels and form controls. */
+let holesCache = null;
+const invalidateHoles = () => { holesCache = null; };
 function textHoles() {
+  if (holesCache) return holesCache;
   const shell = document.getElementById('shell');
   if (!shell) return [];
   const out = [];
@@ -159,18 +161,27 @@ function textHoles() {
     range.selectNodeContents(n);
     for (const r of range.getClientRects()) push(r, 5);
   }
+  holesCache = out;
   return out;
 }
 
 export function fxStart(canvas) {
   layer = new Sparks(canvas);
   layer.holes = textHoles;
+  const shell = document.getElementById('shell');
+  if (shell) {
+    new ResizeObserver(invalidateHoles).observe(shell);
+  }
+  window.addEventListener('resize', invalidateHoles);
+  window.addEventListener('scroll', invalidateHoles, true);
+  document.fonts?.addEventListener('loadingdone', invalidateHoles);
   const fit = () => layer.size(window.innerWidth, window.innerHeight);
   fit();
   window.addEventListener('resize', fit);
   // A DOM update may precede the next animation frame. Erase the old frame
   // immediately so newly laid-out text can never sit under stale spark pixels.
   const clear = () => {
+    invalidateHoles();
     layer.ctx.save();
     layer.ctx.resetTransform();
     layer.ctx.clearRect(0, 0, canvas.width, canvas.height);

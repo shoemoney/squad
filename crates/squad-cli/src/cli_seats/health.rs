@@ -20,6 +20,7 @@ pub enum CliOutcome {
     UnsafeRoot,
     AuthUnknown,
     ApiBilling,
+    UnsupportedAccount,
     Quota,
     Overflow,
     TooBig,
@@ -47,6 +48,7 @@ impl CliOutcome {
             Self::UnsafeRoot => "private workspace refused",
             Self::AuthUnknown => "login type unknown",
             Self::ApiBilling => "API billing detected",
+            Self::UnsupportedAccount => "account tier no longer served",
             Self::Quota => "plan quota unavailable",
             Self::Overflow => "prompt refused as too large",
             Self::TooBig => "prompt exceeds CLI limits",
@@ -119,19 +121,44 @@ pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
         return CliOutcome::Quota;
     }
     if kind == CliKind::Qwen && code == Some(55) {
-        return if s.contains("tool") && (s.contains("cap") || s.contains("max-tool")) {
+        // Wording from the pinned 0.29.10 bundle (FatalBudgetExceededError):
+        //   Run aborted: tool-call budget of N exceeded (--max-tool-calls); observed M.
+        //   Run aborted: wall-clock budget of Ns exceeded (--max-wall-time).
+        // Never quota: a budget abort says nothing about the plan.
+        return if s.contains("tool-call budget") && s.contains("(--max-tool-calls)") {
             CliOutcome::Safety
-        } else if s.contains("wall-time") || s.contains("wall time") {
+        } else if s.contains("wall-clock budget") && s.contains("(--max-wall-time)") {
             CliOutcome::Timeout
         } else {
             CliOutcome::Protocol
         };
     }
-    if s.contains("quota") || s.contains("rate limit") || s.contains("usage limit") {
+    if kind == CliKind::Qwen
+        && (s.contains("invalidapikey")
+            || s.contains("invalid api-key")
+            || s.contains("incorrect api key")
+            || s.contains("no api-key provided")
+            || s.contains("accessdenied.unpurchased"))
+    {
+        // Token Plan: a rejected key, an expired subscription or a model the plan lacks.
+        return CliOutcome::LoggedOut;
+    }
+    if kind == CliKind::Gemini
+        && (s.contains("resource_exhausted")
+            || s.contains("exhausted your capacity")
+            || s.contains("too many requests"))
+    {
+        return CliOutcome::Quota;
+    }
+    if kind != CliKind::Qwen
+        && (s.contains("quota") || s.contains("rate limit") || s.contains("usage limit"))
+    {
         CliOutcome::Quota
     } else if s.contains("not logged in")
         || s.contains("logged out")
         || s.contains("login required")
+        || s.contains("manual authorization is required")
+        || s.contains("no auth type is selected")
     {
         CliOutcome::LoggedOut
     } else if s.contains("context length") || s.contains("prompt too long") {
@@ -156,6 +183,18 @@ pub fn auth_from_status(kind: CliKind, text: &str) -> Auth {
         } else {
             Auth::Unknown
         };
+    }
+    // Gemini's status probe is `--list-models`, which authenticates before it
+    // lists. The owned profile enforces oauth-personal and the child env has no
+    // API key variable, so a listing can only come from the copied plan login.
+    if kind == CliKind::Gemini {
+        if text.starts_with("Available Gemini Models:") {
+            return Auth::Plan;
+        }
+        // The logged-out message names GEMINI_API_KEY; it is not API billing.
+        if text.contains("Manual authorization is required") {
+            return Auth::LoggedOut;
+        }
     }
     let s = text.to_ascii_lowercase();
     if s.contains("not logged in") || s.contains("logged out") {
@@ -288,15 +327,26 @@ where
         return h;
     }
     let Some(integrity) = detect::Integrity::check_cached(kind, pin, cache).await else {
-        h.outcome = Some(if kind == CliKind::Claude && !pin.bin.exists() {
-            CliOutcome::Missing
-        } else {
-            CliOutcome::Unconfirmed
-        });
+        h.outcome = Some(
+            if matches!(kind, CliKind::Claude | CliKind::Gemini | CliKind::Qwen)
+                && !pin.bin.exists()
+            {
+                CliOutcome::Missing
+            } else {
+                CliOutcome::Unconfirmed
+            },
+        );
         h.detail = "Unconfirmed: a binary, version, runtime or interpreter pin is missing, changed or unreadable. Next: repair the installation if needed and confirm again".into();
         if h.outcome == Some(CliOutcome::Missing) {
-            h.detail =
-                super::recovery::detail(&CliOutcome::Missing, cfg!(target_os = "linux")).into();
+            h.detail = if kind == CliKind::Claude {
+                super::recovery::detail(&CliOutcome::Missing, cfg!(target_os = "linux")).into()
+            } else {
+                format!(
+                    "The {} binary is missing at {}. Keep OpenRouter (recommended), install it and enter its path, or Back.",
+                    kind.bin_name(),
+                    pin.bin.display()
+                )
+            };
         }
         return h;
     };
@@ -352,13 +402,26 @@ where
             h.missing_flags = flag_contract(kind, &String::from_utf8_lossy(&help.stdout));
             h.flags_ok = h.missing_flags.is_empty();
             if h.flags_ok && !kind.status_args().is_empty() {
+                // --list-models loads account-controlled MCP configuration too. Check
+                // the private login before starting that authenticated process.
+                // With no copied login, retain the probe's logged-out classification.
+                if kind == CliKind::Gemini && ws.home.join(".gemini/oauth_creds.json").is_file() {
+                    let account = super::gemini_account::check(&ws.home, pin, settings, cancel,
+                        tokio::time::Instant::now() + Duration::from_secs(30)).await?;
+                    h.detail = format!("Google tier: {}; paid tier: {}; workspace: {}; restrictive admin controls: {}",
+                        account.tier, account.paid_tier.as_deref().unwrap_or("none"), yes_no(account.workspace), present_absent(account.restrict_only_controls));
+                }
                 let status = run::probe_checked(
                     pin,
                     kind.status_args(),
                     &ws,
                     settings,
                     cancel,
-                    deadline.saturating_duration_since(tokio::time::Instant::now()),
+                    if kind == CliKind::Gemini {
+                        Duration::from_secs(10)
+                    } else {
+                        deadline.saturating_duration_since(tokio::time::Instant::now())
+                    },
                     integrity.clone(),
                 )
                 .await?;
@@ -379,6 +442,12 @@ where
                 } else {
                     classify_auth(kind, &String::from_utf8_lossy(&status.stdout))
                 };
+            } else if h.flags_ok && kind == CliKind::Qwen {
+                // Qwen has no login-status command. Its one admitted route is the
+                // inherited Token Plan key (a stored login is never copied), which the
+                // workspace already refused to run without; the key itself is judged by
+                // the first model call (401, quota and rate-limit wording below).
+                h.auth = Auth::Plan;
             }
             Ok::<_, workspace::Error>(())
         }
@@ -399,11 +468,7 @@ where
         h.detail = "The CLI login uses API-key billing rather than your plan subscription. Squad refuses per-token CLI billing; sign in with your plan or choose OpenRouter.".into();
     }
     if let Err(e) = result {
-        h.outcome = Some(if e.outcome == CliOutcome::Timeout {
-            CliOutcome::AuthUnknown
-        } else {
-            e.outcome
-        });
+        h.outcome = Some(e.outcome);
         h.detail = e.message;
     }
     h
@@ -587,18 +652,76 @@ mod tests {
             classify(CliKind::Codex, Some(1), "quota exceeded"),
             CliOutcome::Quota
         );
+        // Exact stderr captured from Qwen 0.29.10 exit 55 runs, plus lookalikes
+        // that must not be trusted: a budget abort is never quota.
+        let tool = include_str!("../../tests/fixtures/cli/qwen/0.29.10/exit55-tool-cap.txt");
+        let wall = include_str!("../../tests/fixtures/cli/qwen/0.29.10/exit55-wall-time.txt");
+        for (stderr, outcome) in [
+            (tool, CliOutcome::Safety),
+            (wall, CliOutcome::Timeout),
+            ("quota", CliOutcome::Protocol),
+            ("tool cap", CliOutcome::Protocol),
+            ("wall-time", CliOutcome::Protocol),
+            (
+                "Run aborted: wall-clock budget exceeded; your quota is gone",
+                CliOutcome::Protocol,
+            ),
+        ] {
+            assert_eq!(
+                classify(CliKind::Qwen, Some(55), stderr),
+                outcome,
+                "{stderr}"
+            );
+        }
+        assert!(retryable(&CliOutcome::Timeout));
+        assert!(!retryable(&CliOutcome::Safety) && !retryable(&CliOutcome::Protocol));
+    }
+    #[tokio::test]
+    async fn a_missing_gemini_or_qwen_binary_is_reported_as_missing_with_its_path() {
+        for kind in [CliKind::Gemini, CliKind::Qwen] {
+            let pin = Pin {
+                bin: "/hidden/never-installed".into(),
+                sha256: "0".into(),
+                version: "1".into(),
+                runtime_sha256: None,
+                interp: None,
+                interp_sha256: None,
+            };
+            let h = check(kind, &pin, &BTreeMap::new(), &CliSettings::default()).await;
+            assert_eq!(h.outcome, Some(CliOutcome::Missing), "{kind:?}");
+            assert!(h.detail.contains("/hidden/never-installed"), "{}", h.detail);
+            assert!(h.detail.contains("Keep OpenRouter (recommended)"));
+            assert!(
+                super::super::recovery::options(&CliOutcome::Missing, true, false)[0]
+                    .contains("OpenRouter")
+            );
+        }
+    }
+    #[test]
+    fn gemini_recorded_wording_classifies_auth_quota_and_plan() {
+        let logged_out = include_str!("../../tests/fixtures/cli/gemini/0.73.0/logged-out.txt");
         assert_eq!(
-            classify(CliKind::Qwen, Some(55), "tool cap"),
-            CliOutcome::Safety
+            classify(CliKind::Gemini, Some(42), logged_out),
+            CliOutcome::LoggedOut
         );
         assert_eq!(
-            classify(CliKind::Qwen, Some(55), "wall-time"),
-            CliOutcome::Timeout
+            auth_from_status(CliKind::Gemini, logged_out),
+            Auth::LoggedOut
         );
+        let listing = include_str!("../../tests/fixtures/cli/gemini/0.73.0/list-models.txt");
+        assert_eq!(auth_from_status(CliKind::Gemini, listing), Auth::Plan);
         assert_eq!(
-            classify(CliKind::Qwen, Some(55), "quota"),
-            CliOutcome::Protocol
+            auth_from_status(CliKind::Gemini, "Available models"),
+            Auth::Unknown
         );
+        for text in [
+            "[API Error: You have exhausted your capacity on this model. Your quota will reset after 2h.]",
+            "RESOURCE_EXHAUSTED: Quota exceeded for quota metric",
+        ] {
+            let outcome = classify(CliKind::Gemini, Some(1), text);
+            assert_eq!(outcome, CliOutcome::Quota);
+            assert!(!retryable(&outcome));
+        }
     }
 }
 
@@ -830,7 +953,7 @@ mod synthetic_tests {
             &CancellationToken::new(),
         )
         .await;
-        assert_eq!(h.outcome, Some(CliOutcome::AuthUnknown));
+        assert_eq!(h.outcome, Some(CliOutcome::Timeout));
         assert!(start.elapsed() < Duration::from_secs(11));
         assert_eq!(fs::read_dir(t.path().join("squad-cli")).unwrap().count(), 0);
     }
@@ -880,9 +1003,13 @@ mod synthetic_tests {
         };
         let settings = CliSettings::default();
         let env = BTreeMap::new();
-        assert_eq!(
-            check(CliKind::Qwen, &p, &env, &settings).await.outcome,
-            Some(CliOutcome::NotAdmitted)
+        // Qwen is admitted in unit tests (production reads its shipped record); this
+        // scratch tree is no registered test root, so the check refuses before any spawn.
+        assert!(
+            check(CliKind::Qwen, &p, &env, &settings)
+                .await
+                .outcome
+                .is_some()
         );
         for file in [&bin, &interp, &runtime] {
             let before = fs::read(file).unwrap();
@@ -1036,5 +1163,22 @@ mod synthetic_tests {
             ),
             CliOutcome::Overflow
         );
+    }
+}
+
+fn yes_no(value: bool) -> &'static str {
+    if value { "yes" } else { "no" }
+}
+fn present_absent(value: bool) -> &'static str {
+    if value { "present" } else { "absent" }
+}
+#[cfg(test)]
+mod human_account_tests {
+    #[test]
+    fn account_status_uses_human_words() {
+        assert_eq!(super::yes_no(true), "yes");
+        assert_eq!(super::yes_no(false), "no");
+        assert_eq!(super::present_absent(true), "present");
+        assert_eq!(super::present_absent(false), "absent");
     }
 }

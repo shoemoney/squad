@@ -130,6 +130,10 @@ impl SeatProblem {
             ];
         }
         let mut options: Vec<String> = match self.outcome {
+            CliOutcome::UnsupportedAccount => vec![
+                "Use this seat's OpenRouter model (price shown next) (recommended)",
+                "Sign in with your plan (Workspace Standard/Enterprise; shows command)",
+            ],
             CliOutcome::ApiBilling => vec![
                 "Sign in with your plan (shows the command) (recommended)",
                 "Use this seat's OpenRouter model (price shown next)",
@@ -147,12 +151,12 @@ impl SeatProblem {
                 "Use this seat's OpenRouter model (price shown next) (recommended)",
                 "Enter the path to the binary",
             ],
-            CliOutcome::Unproven => vec![
+            CliOutcome::Unproven if self.kind == CliKind::Muse => vec![
                 "Use this seat's OpenRouter model (price shown next) (recommended)",
                 "Prove this version now (spends about 4 plan model turns)",
                 "Confirm another binary",
             ],
-            CliOutcome::BadFlags => vec![
+            CliOutcome::Unproven | CliOutcome::BadFlags => vec![
                 "Use this seat's OpenRouter model (price shown next) (recommended)",
                 "Confirm another binary",
             ],
@@ -160,6 +164,9 @@ impl SeatProblem {
                 "Check again (after you sign in) (recommended)",
                 "Use this seat's OpenRouter model (price shown next)",
             ],
+            CliOutcome::Timeout if self.kind == CliKind::Gemini => {
+                vec!["Use this seat's OpenRouter model (price shown next) (recommended)"]
+            }
             CliOutcome::Quota
             | CliOutcome::Timeout
             | CliOutcome::Protocol
@@ -211,6 +218,41 @@ impl SeatProblem {
     }
 }
 impl Shared {
+    /// Keep seat-related OpenRouter decisions visible in both local front ends.
+    pub(super) fn seat_price_approval(&self, stage: Kind) -> bool {
+        if self.mode() == Mode::Design {
+            return false;
+        }
+        let state = self.seats.read().unwrap();
+        let off = self.seat_off.lock().unwrap();
+        let paid_policy = matches!(
+            state.settings.on_failure,
+            cli_seats::FailurePolicy::OpenRouter | cli_seats::FailurePolicy::Fallbacks
+        );
+        let paid =
+            |seat: &str| state.router.route(seat).is_some() && (off.contains(seat) || paid_policy);
+        match stage {
+            Kind::Members => self
+                .cfg
+                .members
+                .iter()
+                .any(|m| !self.writer_skipped(m) && paid(&cli_seats::member_seat(&m.nick))),
+            Kind::Retry(i) => self
+                .cfg
+                .members
+                .get(i)
+                .is_some_and(|m| paid(&cli_seats::member_seat(&m.nick))),
+            Kind::Combine => paid("leader"),
+            Kind::Blow => {
+                paid("leader")
+                    || self
+                        .cfg
+                        .members
+                        .iter()
+                        .any(|m| !self.writer_skipped(m) && paid(&cli_seats::member_seat(&m.nick)))
+            }
+        }
+    }
     pub(super) fn seat_env(&self) -> std::collections::BTreeMap<String, String> {
         #[cfg(test)]
         {
@@ -231,6 +273,32 @@ impl Shared {
             return None;
         }
         self.seats.read().unwrap().router.route(seat)
+    }
+    pub(super) fn attack_seat_kind(&self, seat: &str) -> Option<CliKind> {
+        self.seat_kind(seat).filter(|k| *k != CliKind::Gemini)
+    }
+    pub(super) fn leader_seat_kind(&self) -> Option<CliKind> {
+        self.seat_kind("leader").filter(|k| *k != CliKind::Gemini)
+    }
+    /// A configured CLI stage that cannot run locally still requires the seat's paid policy.
+    pub(super) fn require_gemini_openrouter(
+        &self,
+        seat: &str,
+        model: &str,
+    ) -> Result<(), QuoteErr> {
+        if self.seat_kind(seat) != Some(CliKind::Gemini) {
+            return Ok(());
+        }
+        match self.seats.read().unwrap().settings.on_failure {
+            cli_seats::FailurePolicy::Fail => Err(QuoteErr::Msg(
+                "Gemini cannot run this stage locally and the seat policy is fail. No paid OpenRouter call was sent. Next: change the seat policy (recommended), choose OpenRouter explicitly, or Back.".into()
+            )),
+            cli_seats::FailurePolicy::Ask => Err(QuoteErr::Seat(vec![self.seat_problem(
+                seat, model, CliKind::Gemini, CliOutcome::NotAdmitted,
+                "Gemini is not offered for this stage. Choose this seat's priced OpenRouter model (recommended), change seats.env, or Back; nothing sent.",
+            )])),
+            _ => Ok(()),
+        }
     }
     pub(super) fn seat_problem(
         &self,
@@ -281,17 +349,38 @@ impl Shared {
             .contains(&cli_seats::member_seat(&member.nick))
     }
     pub(super) fn seat_size(&self, kind: CliKind, system: &str, user: &str, out: u64) -> SeatSize {
+        self.seat_size_for(kind, system, user, out, None)
+    }
+    pub(super) fn seat_size_for(
+        &self,
+        kind: CliKind,
+        system: &str,
+        user: &str,
+        out: u64,
+        attack: Option<&crate::prompts::CliAttack>,
+    ) -> SeatSize {
         let state = self.seats.read().unwrap();
         let ctx = self.ctx();
-        let bytes = cli_seats::run::body_bytes(ctx.as_ref().map(|c| c.text.as_str()), system, user);
+        let bytes = cli_seats::run::body_bytes_for(
+            ctx.as_ref().map(|c| c.text.as_str()),
+            system,
+            user,
+            attack,
+        );
         let pack = ctx.as_ref().map_or(0, |c| {
             money::pack_window_tokens(kind.bin_name(), c.tokens, c.est_tokens, c.chars)
+        });
+        let extra_chars = attack.map_or(0, |_| {
+            cli_seats::run::user_text_for(user, "0000000000000000", attack)
+                .chars()
+                .count()
+                .saturating_sub(user.chars().count())
         });
         SeatSize {
             bytes,
             cap_bytes: state.settings.max_prompt_bytes,
             est_tokens: pack
-                + money::input_tokens(system.chars().count() + user.chars().count())
+                + money::input_tokens(system.chars().count() + user.chars().count() + extra_chars)
                 // CLI argv has no OpenRouter max_tokens flag. Reserve the
                 // writer fit allowance, rather than the API's 64k hard ceiling.
                 + cli_seats::plan::answer_reserve(kind, out),
@@ -311,7 +400,23 @@ impl Shared {
         system: &str,
         user: &str,
     ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
+        self.plan_seat_for(seat, model, info, system, user, None)
+            .await
+    }
+    #[allow(clippy::too_many_arguments)]
+    pub(super) async fn plan_seat_for(
+        &self,
+        seat: &str,
+        model: &str,
+        info: Option<&ModelInfo>,
+        system: &str,
+        user: &str,
+        attack: Option<Arc<crate::prompts::CliAttack>>,
+    ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
         let chars = system.chars().count() + user.chars().count();
+        if self.run_cancel.lock().unwrap().is_cancelled() {
+            return Err(QuoteErr::Msg("Pricing cancelled; nothing sent".into()));
+        }
         let Some(kind) = self.seat_kind(seat) else {
             return Ok((
                 self.plan_member(
@@ -342,8 +447,20 @@ impl Shared {
         {
             self.cli_health.lock().unwrap().remove(&kind);
             return Err(problem(
-                CliOutcome::Unconfirmed,
-                "CLI pin changed; confirm again".into(),
+                if pin.bin.exists() {
+                    CliOutcome::Unconfirmed
+                } else {
+                    CliOutcome::Missing
+                },
+                if pin.bin.exists() {
+                    "CLI pin changed; confirm again".into()
+                } else {
+                    format!(
+                        "The {} binary is missing at {}. Keep OpenRouter (recommended), install it and enter its path, or Back.",
+                        kind.bin_name(),
+                        pin.bin.display()
+                    )
+                },
             ));
         }
         let proven = cli_seats::prove::version_is_proven(kind, pin, &settings);
@@ -356,7 +473,7 @@ impl Shared {
         #[cfg(not(test))]
         let check_health = true;
         #[cfg(test)]
-        let check_health = !settings.fake;
+        let check_health = !settings.fake || settings.fake_gemini_endpoints.is_some();
         let mut flags_ok = true;
         let mut auth = cli_seats::health::Auth::Plan;
         if check_health {
@@ -364,11 +481,21 @@ impl Shared {
             let h = match cached {
                 Some(h) => h,
                 None => {
-                    let h = cli_seats::health::check(kind, pin, &self.seat_env(), &settings).await;
-                    self.cli_health
-                        .lock()
-                        .unwrap()
-                        .insert(kind, pin.clone(), h.clone());
+                    let cancel = self.run_cancel.lock().unwrap().clone();
+                    let h = cli_seats::health::check_with(
+                        kind,
+                        pin,
+                        &self.seat_env(),
+                        &settings,
+                        &cancel,
+                    )
+                    .await;
+                    if h.outcome != Some(CliOutcome::Cancelled) {
+                        self.cli_health
+                            .lock()
+                            .unwrap()
+                            .insert(kind, pin.clone(), h.clone());
+                    }
                     h
                 }
             };
@@ -378,7 +505,13 @@ impl Shared {
                 return Err(problem(outcome, h.detail));
             }
         }
-        let size = self.seat_size(kind, system, user, openrouter::MAX_OUTPUT_TOKENS);
+        let size = self.seat_size_for(
+            kind,
+            system,
+            user,
+            openrouter::MAX_OUTPUT_TOKENS,
+            attack.as_deref(),
+        );
         let overflow = self
             .cli_overflowed
             .lock()
@@ -416,14 +549,13 @@ impl Shared {
             model: call.model.clone().unwrap_or_else(|| "CLI default".into()),
             version: pin.version.clone(),
         };
-        Ok((
-            cli_seats::plan::cli_plan(
-                call,
-                self.ctx().map(|c| c.text.clone()),
-                openrouter::MAX_OUTPUT_TOKENS,
-            ),
-            Some(line),
-        ))
+        let mut plan = cli_seats::plan::cli_plan(
+            call,
+            self.ctx().map(|c| c.text.clone()),
+            openrouter::MAX_OUTPUT_TOKENS,
+        );
+        plan.cli_attack = attack;
+        Ok((plan, Some(line)))
     }
     #[allow(clippy::too_many_arguments)]
     pub(super) async fn baseline_notes(
@@ -701,7 +833,7 @@ impl Shared {
         let catalog = self.catalog().await.ok()?;
         let pack = self.ctx().map_or(0, |c| c.tokens);
         let model = self.leader_model();
-        let leader_cli = self.seat_kind("leader").is_some();
+        let leader_cli = self.leader_seat_kind().is_some();
         let warm = self.warm.lock().unwrap().clone();
         let hot = |info: &ModelInfo| {
             warm.get(&info.id)
@@ -716,6 +848,8 @@ impl Shared {
                 (
                     self.swapped(&m.model),
                     self.seat_kind(&cli_seats::member_seat(&m.nick)).is_some(),
+                    self.attack_seat_kind(&cli_seats::member_seat(&m.nick))
+                        .is_some(),
                 )
             })
             .collect();
@@ -726,7 +860,7 @@ impl Shared {
             let info = catalog.priced(&model).ok()?;
             let writer_hot = members
                 .iter()
-                .any(|(m, cli)| m == &model && (counterfactual || !cli));
+                .any(|(m, cli, _)| m == &model && (counterfactual || !cli));
             usd += money::typical_call_usd(
                 info,
                 prompt + n * money::TYPICAL_PRD_TOKENS,
@@ -736,7 +870,7 @@ impl Shared {
             );
         }
         if blow {
-            for (model, cli) in &members {
+            for (model, _, cli) in &members {
                 if *cli == counterfactual {
                     let info = catalog.priced(model).ok()?;
                     usd += money::typical_call_usd(

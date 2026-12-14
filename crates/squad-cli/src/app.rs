@@ -394,7 +394,7 @@ struct Reader {
 }
 
 pub struct App {
-    inconclusive_retries: std::collections::BTreeSet<String>,
+    inconclusive_retries: std::collections::BTreeMap<String, Kind>,
     seat_issue: Option<(Kind, crate::engine::SeatProblem)>,
     seat_selected: usize,
     seat_detail_scroll: u16,
@@ -1383,6 +1383,22 @@ impl App {
                 });
             }
             Ev::Seats(seats) => self.pending_notes.extend(seats.notes()),
+            Ev::PricingCancelled(kind) => {
+                self.clear_yolo_run();
+                self.seat_proving = false;
+                self.pending_notes.clear();
+                self.quote = None;
+                match kind {
+                    Kind::Combine => self.combine = CombineState::Idle,
+                    Kind::Blow => self.blow = BlowState::Idle,
+                    _ => {}
+                }
+                self.screen = if kind == Kind::Members {
+                    self.input_screen()
+                } else {
+                    Screen::Results
+                };
+            }
             Ev::SeatIssue { kind, problems } => {
                 self.seat_proving = false;
                 self.yolo_run = false;
@@ -1424,8 +1440,10 @@ impl App {
                 kind,
                 quote,
                 skipped,
+                requires_price_approval,
             } => {
                 self.seat_proving = false;
+                self.inconclusive_retries.retain(|_, phase| *phase != kind);
                 self.seat_problems.retain(|(phase, _)| *phase != kind);
                 self.quote_notes = std::mem::take(&mut self.pending_notes);
                 if kind == Kind::Members {
@@ -1435,7 +1453,7 @@ impl App {
                         .map(|l| (l.label.clone(), l.micros))
                         .collect();
                 }
-                if self.auto_approves(kind) {
+                if self.auto_approves(kind) && !requires_price_approval {
                     // YOLO: no price screen. The engine still holds every call against the daily cap.
                     self.quote = Some((kind, quote, skipped));
                     self.approve(kind);
@@ -3786,7 +3804,7 @@ impl App {
                         && p.seat.starts_with("member:"),
                 );
                 if p.outcome == crate::cli_seats::health::CliOutcome::DoctorUnknown
-                    && self.inconclusive_retries.contains(&p.seat)
+                    && self.inconclusive_retries.contains_key(&p.seat)
                 {
                     crate::cli_seats::recovery::repeated_options(&mut options);
                 }
@@ -3920,7 +3938,7 @@ impl App {
                     || option.starts_with("Run it again on the CLI")
                 {
                     if p.outcome == crate::cli_seats::health::CliOutcome::DoctorUnknown {
-                        self.inconclusive_retries.insert(p.seat.clone());
+                        self.inconclusive_retries.insert(p.seat.clone(), kind);
                     }
                     Some(Cmd::Seat(crate::engine::SeatCommand::Recheck { kind }))
                 } else if option.starts_with("Prove this version")
@@ -4000,8 +4018,8 @@ impl App {
                         crate::cli_seats::recovery::GUIDE.to_owned()
                     } else {
                         format!(
-                            "Run this yourself: {}. Then go Back and price again. OpenRouter remains available.",
-                            p.kind.login_command()
+                            "{} Then go Back and price again. OpenRouter remains available.",
+                            p.kind.login_guidance()
                         )
                     });
                 } else {
@@ -4065,7 +4083,7 @@ impl App {
             ));
             if !(p.proof && p.outcome == crate::cli_seats::health::CliOutcome::Cancelled) {
                 let detail = if p.outcome == crate::cli_seats::health::CliOutcome::DoctorUnknown
-                    && self.inconclusive_retries.contains(&p.seat)
+                    && self.inconclusive_retries.contains_key(&p.seat)
                 {
                     p.detail
                         .replace("Try again (recommended)", "Try again")
@@ -4075,7 +4093,9 @@ impl App {
                 };
                 lines.push(Line::raw(detail));
             }
-            if p.outcome == crate::cli_seats::health::CliOutcome::Unproven {
+            if p.outcome == crate::cli_seats::health::CliOutcome::Unproven
+                && p.kind == crate::cli_seats::CliKind::Muse
+            {
                 lines.push(Line::raw(crate::cli_seats::prove::COMPLETE_NOTICE));
             }
             if matches!(
@@ -4083,10 +4103,7 @@ impl App {
                 crate::cli_seats::health::CliOutcome::LoggedOut
                     | crate::cli_seats::health::CliOutcome::AuthUnknown
             ) {
-                lines.push(Line::raw(format!(
-                    "Sign in yourself: {}",
-                    p.kind.login_command()
-                )));
+                lines.push(Line::raw(p.kind.login_guidance()));
             }
 
             lines.push(Line::raw(
@@ -4536,6 +4553,18 @@ impl App {
             Span::styled("Worst-case total, retries included  ", theme.chrome()),
             Span::styled(money_or_free(total), theme.chrome()),
         ])];
+        let gemini_attacks = self
+            .quote_notes
+            .iter()
+            .any(|n| n == crate::cli_seats::GEMINI_ATTACK_POLICY);
+        if gemini_attacks {
+            for row in wrap_words(
+                "Gemini stages use OpenRouter; included in this price.",
+                width,
+            ) {
+                footer.push(Line::styled(row, theme.chrome()));
+            }
+        }
         let after = match kind {
             Kind::Members => {
                 "After you approve: writers usually finish in 1-4 min; then you can combine them."
@@ -4556,6 +4585,8 @@ impl App {
             format!(
                 "▸ [Enter] {}",
                 match (kind, total == 0) {
+                    (Kind::Blow, _) if gemini_attacks =>
+                        "Approve priced attacks and ruling (recommended)",
                     (Kind::Retry(_), true) => "Call it again (free) (recommended)",
                     (Kind::Retry(_), false) => "Approve this price and call it again (recommended)",
                     (_, true) => "Start (free) (recommended)",
@@ -4566,7 +4597,11 @@ impl App {
         ));
         footer.push(Line::from(vec![
             Span::styled("  [Esc]   ", theme.chrome()),
-            Span::raw("Cancel; nothing is sent"),
+            Span::raw(if gemini_attacks {
+                "Back; nothing sent. Edit seats.env to change seats."
+            } else {
+                "Cancel; nothing is sent"
+            }),
         ]));
         let footer_h = (footer.len() as u16).min(body.height);
         let gap = u16::from(body.height > footer_h + 6);
@@ -7754,12 +7789,87 @@ mod seat_tests {
         }
     }
     #[test]
+    fn yolo_gemini_attack_requires_price_approval() {
+        for kind in [Kind::Members, Kind::Blow, Kind::Combine] {
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+            let mut app = App::new(Look::plain(), vec![], tx);
+            app.yolo = true;
+            app.yolo_run = true;
+            app.engine(Ev::Quote {
+                requires_price_approval: true,
+                kind,
+                quote: Default::default(),
+                skipped: vec![],
+            });
+            assert_eq!(app.screen, Screen::Consent(kind));
+            assert!(rx.try_recv().is_err());
+        }
+    }
+
+    #[test]
+    fn escape_during_planning_health_returns_back_without_paid_recovery() {
+        for kind in [Kind::Members, Kind::Combine, Kind::Blow] {
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+            let mut app = App::new(Look::plain(), vec![], tx);
+            app.screen = Screen::Pricing(kind);
+            app.key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
+            assert!(matches!(rx.try_recv().unwrap(), Cmd::Decline));
+            app.engine(Ev::PricingCancelled(kind));
+            assert_eq!(
+                app.screen,
+                if kind == Kind::Members {
+                    app.input_screen()
+                } else {
+                    Screen::Results
+                }
+            );
+            assert!(app.seat_problems.is_empty());
+        }
+    }
+
+    #[test]
+    fn gemini_attack_price_policy_and_choices_stay_visible_at_80x24() {
+        let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.engine(Ev::QuoteNote(vec![
+            crate::cli_seats::GEMINI_ATTACK_POLICY.into(),
+        ]));
+        app.engine(Ev::Quote {
+            requires_price_approval: false,
+            kind: Kind::Blow,
+            quote: crate::money::Quote {
+                title: "Attack".into(),
+                ..Default::default()
+            },
+            skipped: vec![],
+        });
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| app.render(f.area(), f.buffer_mut()))
+            .unwrap();
+        let text = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert!(
+            text.contains("Gemini stages use OpenRouter; included in this price."),
+            "{text}"
+        );
+        assert!(text.contains("[Enter] Approve priced attacks and ruling (recommended)"));
+        assert!(text.contains("[Esc]   Back; nothing sent."));
+    }
+    #[test]
     fn quote_note_batches_keep_seat_and_cap_disclosures_and_are_consumed_once() {
         let (tx, _) = tokio::sync::mpsc::unbounded_channel();
         let mut app = App::new(Look::plain(), vec![], tx);
         app.engine(Ev::QuoteNote(vec!["pack/typical".into()]));
         app.engine(Ev::QuoteNote(vec!["CLI cap: 2 left".into()]));
         app.engine(Ev::Quote {
+            requires_price_approval: false,
             kind: Kind::Members,
             quote: Default::default(),
             skipped: vec![],
@@ -7767,6 +7877,7 @@ mod seat_tests {
         assert_eq!(app.quote_notes, vec!["pack/typical", "CLI cap: 2 left"]);
         app.engine(Ev::QuoteNote(vec!["next quote".into()]));
         app.engine(Ev::Quote {
+            requires_price_approval: false,
             kind: Kind::Members,
             quote: Default::default(),
             skipped: vec![],
@@ -7869,6 +7980,25 @@ mod phase2_seat_choices {
             },
         ));
         assert_eq!(app.seat_options()[0], "Try again (recommended)");
+    }
+    #[test]
+    fn successful_quote_resets_inconclusive_retry_memory() {
+        let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.inconclusive_retries
+            .insert("member:claude".into(), Kind::Members);
+        app.inconclusive_retries
+            .insert("leader".into(), Kind::Combine);
+        // Selecting Recheck removes the issue before the successful quote arrives.
+        assert!(app.seat_problems.is_empty());
+        app.engine(Ev::Quote {
+            requires_price_approval: false,
+            kind: Kind::Members,
+            quote: crate::money::Quote::default(),
+            skipped: vec![],
+        });
+        assert!(!app.inconclusive_retries.contains_key("member:claude"));
+        assert!(app.inconclusive_retries.contains_key("leader"));
     }
     #[test]
     fn binary_path_tab_completion_keeps_confirmation_and_escape_explicit() {

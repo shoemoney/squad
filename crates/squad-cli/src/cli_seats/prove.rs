@@ -50,20 +50,44 @@ pub(crate) fn version_is_proven(kind: CliKind, pin: &Pin, settings: &CliSettings
     version_is_proven_on(kind, pin, settings, std::env::consts::OS)
 }
 fn version_is_proven_on(kind: CliKind, pin: &Pin, settings: &CliSettings, os: &str) -> bool {
-    let native_pin_matches = kind != CliKind::Claude || {
-        let Ok(record) = super::admission::claude() else {
-            return false;
-        };
-        record["admitted"] == true
-            && record["binary_sha256"].as_str() == Some(pin.sha256.as_str())
-            && pin.runtime_sha256.is_none()
-            && pin.interp.is_none()
-            && pin.interp_sha256.is_none()
+    let native_pin_matches = match kind {
+        CliKind::Claude => {
+            let Ok(record) = super::admission::claude() else {
+                return false;
+            };
+            record["admitted"] == true
+                && record["binary_sha256"].as_str() == Some(pin.sha256.as_str())
+                && pin.runtime_sha256.is_none()
+                && pin.interp.is_none()
+                && pin.interp_sha256.is_none()
+        }
+        // The Gemini launcher is a script: its hash alone says nothing about the
+        // bundle it imports, so the whole package inventory must match too.
+        CliKind::Gemini => {
+            let Ok(record) = super::admission::gemini() else {
+                return false;
+            };
+            record["admitted"] == true
+                && record["binary_sha256"].as_str() == Some(pin.sha256.as_str())
+                && pin.runtime_sha256.is_some()
+                && record["runtime_sha256"].as_str() == pin.runtime_sha256.as_deref()
+        }
+        CliKind::Qwen => {
+            let Ok(record) = super::admission::qwen() else {
+                return false;
+            };
+            record["admitted"] == true
+                && record["binary_sha256"].as_str() == Some(pin.sha256.as_str())
+                && pin.runtime_sha256.is_some()
+                && record["runtime_sha256"].as_str() == pin.runtime_sha256.as_deref()
+        }
+        _ => true,
     };
     (kind.admission_platforms().contains(&os)
         && kind.admitted_versions().contains(&pin.version.as_str())
         && native_pin_matches)
-        || (kind != CliKind::Claude && settings.proven.get(&kind) == Some(&binding(pin)))
+        || (!matches!(kind, CliKind::Claude | CliKind::Gemini | CliKind::Qwen)
+            && settings.proven.get(&kind) == Some(&binding(pin)))
 }
 pub const MUSE_CONSENT: &str = "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad forces --contributor-mode off on every model call and preserves your account settings. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts.";
 pub const COMPLETE_NOTICE: &str = "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad forces --contributor-mode off on every model call and preserves your account settings. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts. Complete Muse proof spends about 4 plan model turns and starts up to 16 processes. It copies your login under the credential lock, may atomically write back CLI login metadata, creates and removes private prompt/canary/hook/MCP/skill/memory/plugin files, and updates the daily CLI counter. Pass alone atomically saves the four-field PROVEN value to seats.env. No OpenRouter generation is used. Private proof homes are removed on pass, failure and cancellation.";
@@ -295,6 +319,14 @@ impl Command {
             return muse_model_args(&ws.dir.join("large-prompt.md"), None)
                 .map_err(|message| workspace::Error::new(CliOutcome::BadFlags, message));
         }
+        if matches!((kind, self), (CliKind::Gemini, Self::Benign)) {
+            return gemini_model_args(&ws.dir.join("deny-all.toml"), None)
+                .map_err(|message| workspace::Error::new(CliOutcome::BadFlags, message));
+        }
+        if matches!((kind, self), (CliKind::Qwen, Self::Benign)) {
+            return qwen_model_args(None, 60)
+                .map_err(|message| workspace::Error::new(CliOutcome::BadFlags, message));
+        }
         if matches!(
             (kind, self),
             (CliKind::Muse, Self::Benign | Self::MuseSafety)
@@ -362,6 +394,86 @@ pub(super) fn inspection_args(kind: CliKind, args: &[&str]) -> bool {
                     | ["mcp", "list", "--json"]
             )
     )
+}
+
+/// Fixed stub appended to stdin by `-p`/positional prompts. Never prompt-derived.
+const STDIN_STUB: &str = "Follow the prompt on stdin. Do not use tools.";
+/// Pinned Gemini headless command: prompt on stdin, tools refused by the owned
+/// deny-all policy file, no extensions, no MCP server name that could match.
+pub fn gemini_model_args(
+    policy: &std::path::Path,
+    model: Option<&str>,
+) -> Result<Vec<String>, String> {
+    let policy = policy
+        .to_str()
+        .filter(|p| !p.contains([',', '\n']))
+        .ok_or("The Gemini policy path must be plain text without commas")?;
+    let mut args: Vec<String> = [
+        "--approval-mode",
+        "plan",
+        "--policy",
+        policy,
+        "--extensions",
+        "none",
+        "--allowed-mcp-server-names",
+        "__squad_no_mcp__",
+        "-o",
+        "stream-json",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect();
+    if let Some(model) = model {
+        if !super::kinds::valid_model(model) {
+            return Err(
+                "Choose a nonempty Gemini model name without flags or control characters".into(),
+            );
+        }
+        args.extend(["-m".into(), model.into()]);
+    }
+    args.extend(["-p".into(), STDIN_STUB.into()]);
+    Ok(args)
+}
+/// QwenCloud Token Plan, OpenAI-compatible endpoint: the working recipe from the
+/// operator's `qwen-ultra` launcher. Fixed here, never taken from the environment,
+/// a settings file or a project `.env`.
+pub const QWEN_TOKENPLAN_BASE_URL: &str =
+    "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1";
+pub const QWEN_TOKENPLAN_MODEL: &str = "qwen3.8-max";
+/// Inherited token-plan key mode. The model is fixed to the one that was
+/// qualified; the key travels only in the private seat environment.
+pub fn qwen_model_args(model: Option<&str>, wall_secs: u64) -> Result<Vec<String>, String> {
+    let mut args: Vec<String> = [
+        "--approval-mode",
+        "plan",
+        "--max-tool-calls",
+        "0",
+        "--safe-mode",
+        "--chat-recording=false",
+        "-o",
+        "stream-json",
+        "--include-partial-messages",
+        "--max-wall-time",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect();
+    args.push(wall_secs.to_string());
+    if let Some(model) = model {
+        if !super::kinds::valid_model(model) {
+            return Err(
+                "Choose a nonempty Qwen model name without flags or control characters".into(),
+            );
+        }
+        if model != QWEN_TOKENPLAN_MODEL {
+            return Err(format!(
+                "Qwen seats serve only {QWEN_TOKENPLAN_MODEL} in token-plan key mode. Next: use {QWEN_TOKENPLAN_MODEL} (recommended), keep OpenRouter, or Back"
+            ));
+        }
+    }
+    args.extend(["-m".into(), QWEN_TOKENPLAN_MODEL.into()]);
+    args.push(STDIN_STUB.into());
+    Ok(args)
 }
 
 /// Pinned Claude print command: stdin only, no execution or session persistence.
@@ -855,6 +967,69 @@ mod tests {
     use super::*;
     use crate::cli_seats::calls::CallCounter;
     use std::{fs, os::unix::fs::PermissionsExt};
+    #[test]
+    fn gemini_admission_binds_version_launcher_and_whole_package_on_linux_only() {
+        let record = super::super::admission::gemini().unwrap();
+        let pin = |sha: &str, runtime: Option<&str>| Pin {
+            bin: "/x/gemini".into(),
+            sha256: sha.into(),
+            version: "0.73.0".into(),
+            runtime_sha256: runtime.map(str::to_owned),
+            interp: Some("/usr/bin/node".into()),
+            interp_sha256: Some("anything".into()),
+        };
+        let sha = record["binary_sha256"].as_str().unwrap();
+        let runtime = record["runtime_sha256"].as_str().unwrap();
+        let settings = CliSettings::default();
+        assert!(version_is_proven_on(
+            CliKind::Gemini,
+            &pin(sha, Some(runtime)),
+            &settings,
+            "linux"
+        ));
+        // macOS has no qualification; every changed field fails.
+        assert!(!version_is_proven_on(
+            CliKind::Gemini,
+            &pin(sha, Some(runtime)),
+            &settings,
+            "macos"
+        ));
+        assert!(!version_is_proven_on(
+            CliKind::Gemini,
+            &pin("0", Some(runtime)),
+            &settings,
+            "linux"
+        ));
+        assert!(!version_is_proven_on(
+            CliKind::Gemini,
+            &pin(sha, Some("0")),
+            &settings,
+            "linux"
+        ));
+        assert!(!version_is_proven_on(
+            CliKind::Gemini,
+            &pin(sha, None),
+            &settings,
+            "linux"
+        ));
+        let mut other = pin(sha, Some(runtime));
+        other.version = "0.73.1".into();
+        assert!(!version_is_proven_on(
+            CliKind::Gemini,
+            &other,
+            &settings,
+            "linux"
+        ));
+        // A hand-written PROVEN value never widens admission.
+        let mut settings = CliSettings::default();
+        settings.proven.insert(CliKind::Gemini, binding(&other));
+        assert!(!version_is_proven_on(
+            CliKind::Gemini,
+            &other,
+            &settings,
+            "linux"
+        ));
+    }
     fn fixture() -> (tempfile::TempDir, Pin, BTreeMap<String, String>) {
         let t = workspace::test_dir();
         let bin = t.path().join("fake");

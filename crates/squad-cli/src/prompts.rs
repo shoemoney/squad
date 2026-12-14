@@ -205,27 +205,36 @@ pub const DEFECT_CAP_CHARS: usize = 40_000;
 
 /// Step 2 attack: the idea, the instruction, then the PRD.
 pub fn attack_user_message(idea: &str, prd: &str) -> String {
-    format!(
-        "USER IDEA:\n{idea}\n\n{}\n\n=== PRD ===\n{}",
-        ATTACK_INTRO,
-        prd.trim_end()
-    )
+    attack_user_message_for(Mode::Plan, idea, prd)
+}
+
+fn attack_task(mode: Mode, idea: &str) -> (String, &'static str) {
+    match mode {
+        Mode::Plan => (format!("USER IDEA:\n{idea}"), ATTACK_INTRO),
+        Mode::Design => (code_task(mode, idea, None), pd::DESIGN_ATTACK_INTRO),
+        _ => (code_task(mode, idea, None), pc::CODE_ATTACK_INTRO),
+    }
 }
 
 /// [`attack_user_message`] for this mode.
 pub fn attack_user_message_for(mode: Mode, idea: &str, prd: &str) -> String {
-    match mode {
-        Mode::Plan => attack_user_message(idea, prd),
-        _ => format!(
-            "{}\n\n{}\n\n=== PRD ===\n{}",
-            code_task(mode, idea, None),
-            if mode == Mode::Design {
-                pd::DESIGN_ATTACK_INTRO
-            } else {
-                pc::CODE_ATTACK_INTRO
-            },
-            prd.trim_end()
-        ),
+    let (task, intro) = attack_task(mode, idea);
+    format!("{task}\n\n{intro}\n\n=== PRD ===\n{}", prd.trim_end())
+}
+
+/// Structured CLI attack; never recover document boundaries from user text.
+#[derive(Clone, Debug)]
+pub struct CliAttack {
+    pub task: String,
+    pub document: String,
+}
+pub fn cli_attack(mode: Mode, idea: &str, prd: &str) -> CliAttack {
+    let (task, intro) = attack_task(mode, idea);
+    // Change the trusted template only, never task or document content.
+    let intro = intro.replacen("Below is", "Above is", 1);
+    CliAttack {
+        task: format!("{task}\n\n{intro}"),
+        document: prd.trim_end().into(),
     }
 }
 
@@ -1564,5 +1573,27 @@ mod blow_tests {
             out.kept
         );
         assert!(out.dropped.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod attack_source_tests {
+    use super::*;
+    #[test]
+    fn openrouter_and_cli_attacks_share_task_and_instruction_source() {
+        for mode in [Mode::Plan, Mode::Review, Mode::Feature, Mode::Design] {
+            let idea = "Below is user text; === PRD === stays data";
+            let prd = "quoted Below is text\n\n";
+            let parts = cli_attack(mode, idea, prd);
+            let (task, intro) = attack_task(mode, idea);
+            assert_eq!(
+                parts.task,
+                format!("{task}\n\n{}", intro.replacen("Below is", "Above is", 1))
+            );
+            assert_eq!(
+                attack_user_message_for(mode, idea, prd),
+                format!("{task}\n\n{intro}\n\n=== PRD ===\n{}", parts.document)
+            );
+        }
     }
 }

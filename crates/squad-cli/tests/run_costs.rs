@@ -78,6 +78,7 @@ fn a_live_run_writes_run_json_and_a_reopened_run_shows_the_same_total() {
     }
     app.update(key(KeyCode::Enter));
     app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
         kind: Kind::Members,
         quote: Quote {
             title: "t".into(),
@@ -195,6 +196,7 @@ fn run_json_never_shows_less_than_was_spent_across_reopens_and_blow_reruns() {
     let blow_round = |app: &mut App, attack: u64, ruling: u64| {
         app.update(key(KeyCode::Enter));
         app.update(Msg::Engine(Ev::Quote {
+            requires_price_approval: false,
             kind: Kind::Blow,
             quote: Quote {
                 title: "Blow".into(),

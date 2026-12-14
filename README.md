@@ -120,7 +120,9 @@ The summary is written by the Squad Leader (`SQUAD_JUDGE_MODEL`, low effort) fro
 
 ## YOLO mode
 
-Press Shift+Y on the start menu (Tab on the idea box) to roll the whole chain by itself: writers, combine, Blow it up, then the "Your plan is ready" finale with the agent prompt. A debate with YOLO on also skips its price screens: Shift+Y toggles it on every debate screen (Ctrl+Y or Tab on the pickers and the question box, where a capital Y is text), the header shows "🎲 YOLO on", and turning it off means the next paid step, the summary, shows its price. There are no price screens; `SQUAD_DAILY_MAX_USD` is the safety net and still stops the run. `x` pauses it (Esc does not) and Shift+Y resumes. YOLO only auto-approves a run you started with it on: turning it off (Shift+Y, Tab on the idea box) ends the run's permission to spend at once, and a new plan or an opened folder starts clean. If a reader is open when the chain finishes, a banner says "Your plan is ready · F to open" and the finale opens on F or when you close the reader. The setting is remembered as `SET_YOLO=1` (on) or `SET_YOLO=0` (off) in `.env`; `SET_YOLO` in the environment overrides the file.
+The terminal and local web front end both show the price and require approval even in YOLO for seat-related OpenRouter choices: Gemini attacks, combine and ruling, and CLI failure fallback policies.
+
+Press Shift+Y on the start menu (Tab on the idea box) to roll the whole chain by itself: writers, combine, Blow it up, then the "Your plan is ready" finale with the agent prompt. A debate with YOLO on also skips its price screens: Shift+Y toggles it on every debate screen (Ctrl+Y or Tab on the pickers and the question box, where a capital Y is text), the header shows "🎲 YOLO on", and turning it off means the next paid step, the summary, shows its price. Seat-related OpenRouter choices still show prices. Otherwise there are no price screens; `SQUAD_DAILY_MAX_USD` is the safety net and still stops the run. `x` pauses it (Esc does not) and Shift+Y resumes. YOLO only auto-approves a run you started with it on: turning it off (Shift+Y, Tab on the idea box) ends the run's permission to spend at once, and a new plan or an opened folder starts clean. If a reader is open when the chain finishes, a banner says "Your plan is ready · F to open" and the finale opens on F or when you close the reader. The setting is remembered as `SET_YOLO=1` (on) or `SET_YOLO=0` (off) in `.env`; `SET_YOLO` in the environment overrides the file.
 
 ## Web front end (preview)
 
@@ -242,6 +244,40 @@ complete prover is available. Inherited-token forwarding is a deliberate plan
 deviation because stored-login refresh/write-back remains unproven; tokens enter
 only the private child environment. Keep OpenRouter (recommended), inspect the
 [setup guide](docs/cli-seats.md), or Back.
+**Which CLIs can be a seat** (Phase 5):
+
+| CLI | Version | Status | Login |
+| --- | --- | --- | --- |
+| Muse Code | 1.4.28 (1.4.28-R10562.1) | Admitted, Linux and macOS (macOS needs a local proof) | `muse login` |
+| Claude Code | 2.1.346 | Admitted, Linux, inherited plan token | `claude setup-token` |
+| Gemini CLI | 0.73.0 | Admitted, Linux; stored Gemini Code Assist Standard/Enterprise (Workspace) login, reported account preflight, terminal capacity/timeouts; writers only; attacks, combine and ruling use priced OpenRouter with seat policy | sign in with `gemini` once |
+| Qwen Code | 0.29.10 | **Not admitted yet**: inherited QwenCloud Token Plan key mode is built and proven on a mock provider; every-surface/process-group controls are enforced; the four live model steps await the key (plan-billed Credits, hard stop, no pay-as-you-go) | No key enables this build; live qualification pending |
+| Codex, Grok, Kimi, opencode | | Held | |
+
+CLI attacks use explicit task/document parts, with the document first and the nonce contract last. Claude and Muse retain the normal ten-finding review depth. Gemini is offered for writers only. Configured Gemini attacks, combine and ruling use OpenRouter with the seat failure policy: `ask` opens the seat choices, `fail` sends no paid call, and paid choices always show prices even in YOLO. Price-screen choices: **[Enter] Approve priced attacks and ruling (recommended)**; **[Esc] Back without sending** (edit `seats.env` to change seats). See the [current benchmark record](docs/benchmarks/cli-seats-p5/README.md).
+Gemini account checks have a separate 30-second budget, cancelled by the run’s Cancel command. Every Gemini timeout stops automatic retries, including the hard 240-second process cap. Doctor uses human account-status words; all record-backed kinds consult admission before probing. Hostile Gemini/Qwen smoke checks streamed text and reasoning as separate channels even when a subsequent tool event causes Safety. Gemini bare positive controls share production’s 240-second ceiling without retries. Qwen qualification is a developer step that changes the admission gate in an isolated checkout.
+The first-run key screen keeps main's wording and Esc Quit footer. Buffered cancellation stops planning health, and cancelled account checks return Back. Later estimates and plan savings count Gemini attacks as OpenRouter. Attack transports share one instruction source without changing no-seat messages. Complete local proof is offered only for Muse; Qwen advice states adding a key does not enable this build.
+Both native positive controls require every decoded canary and settle whole process groups. Runtime
+pins exempt only the exact native-addon python build-shim path; missing binaries recommend OpenRouter.
+
+Gemini seats require **Gemini Code Assist Standard/Enterprise (Workspace)** logins. Since June 18, 2026, personal AI Pro/Ultra and free individual accounts need **Antigravity CLI (`agy`)**, which is not a Squad seat kind yet. Google still supports paid API keys in Gemini CLI; Squad refuses API billing for these plan-billed seats. See [Google's transition notice](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/). Known personal tiers are refused with priced OpenRouter, Workspace sign-in and Back choices. The only tested Gemini account gets Code Assist through Google Developer Program Premium (`gdp-premium-tier`). A company-licensed Standard/Enterprise account has not been captured.
+
+Gemini CLI **0.73.0** seats run on Linux with the exact qualified package (launcher and package inventory
+are pinned), a copied Gemini Code Assist Standard/Enterprise (Workspace) login, a deny-all tool policy, no extensions or MCP servers, and every
+customization surface checked against live positive controls. Account checks mirror the pinned CLI: an object with absent/false admin applicability is inert; applicable
+controls must have audited types and cannot inject or rewrite MCP servers. Gemini processes are capped at
+240 seconds, before the CLI’s first five-minute admin-controls poll. Prompts go through stdin; a 2 MB
+prompt passed. Squad caps Gemini prompts at 400,000 estimated tokens. Gemini retries capacity errors by
+itself, so one call can spend more than one plan request. Accounts whose administrator injects MCP servers (Workspace or Cloud admin controls) are refused before any
+model process starts; controls that only restrict are allowed. Failed requests, malformed response types and unknown applicable MCP shapes refuse with retry/OpenRouter/Back choices. A hidden or missing pinned CLI shows “CLI not found” and offers its OpenRouter model (recommended; price shown
+next), entry of the binary path, and Back. See [CLI seats](docs/cli-seats.md#phase-5-gemini-and-qwen) and the
+[Phase 5 record](docs/benchmarks/cli-seats-p5/README.md).
+
+Qwen Code **0.29.10** has an inherited QwenCloud Token Plan key mode (`QWEN_TOKENPLAN_KEY`, pinned endpoint and
+`qwen3.8-max`, no stored login ever copied, the key only in the private seat environment). A Token Plan is a
+fixed-fee Credits subscription that stops when spent and never falls back to pay-as-you-go; its usage policy
+asks for interactive use, so enabling a headless seat is your call. This build refuses Qwen even with a valid key; live qualification is pending.
+
 See the [Phase 4 record](docs/benchmarks/cli-seats-p4/README.md). Ten matched default-roster pairs completed all stages: $16.390257 OpenRouter for A versus $0 for Muse writers + Claude leader B (100% reduction). A/B blind means were 8.2475/7.2875 for writers and 8.3625/7.3375 for Ultimates; order agreement and every repair are reported there. All twenty final documents pass section checks.
 
 Claude seat diagnostics identify missing tokens/binaries, pin updates and managed

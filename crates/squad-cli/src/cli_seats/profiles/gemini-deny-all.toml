@@ -1,0 +1,9 @@
+# Squad seats run without tools. The rule has an argument pattern, so every tool
+# stays declared (an empty tool list makes Gemini CLI 0.73.0 send an invalid
+# request) while every call is refused at once, with no approval wait.
+[[rule]]
+toolName = "*"
+argsPattern = "(?s).*"
+decision = "deny"
+priority = 999
+denyMessage = "Squad seats run without tools."
