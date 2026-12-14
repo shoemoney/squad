@@ -5,7 +5,6 @@ Runs three tiny model calls. AI credits stay disabled. Credentials live in tempo
 """
 import hashlib
 import ctypes
-import ast
 import json
 import os
 import re
@@ -16,6 +15,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+from cli_seat_agy_trace import observed_agy_execs
 
 # Adopt detached updater descendants so their exit can be observed independently.
 # Only the deliberately updater-enabled positive control uses harness cleanup.
@@ -100,20 +100,6 @@ def processes_under(home):
                 pids.add(int(proc.name))
         except (OSError, RuntimeError): pass
     return pids
-
-
-def observed_agy_execs(trace, binary):
-    paths, unexpected = [], 0
-    for line in trace.read_text(errors='replace').splitlines():
-        match = re.search(r'execve\("([^"]+)", (\[.*?\]),', line)
-        if not match or match.group(1) != str(binary): continue
-        args = ast.literal_eval(match.group(2))[1:]
-        if args in [['--version'], ['--help'], ['login', '--status'], ['usage', '--json'], ['models']]:
-            paths.append(' '.join(args))
-        elif args[:2] == ['--input-format', 'stream-json']:
-            paths.append('stream-json writer')
-        else: unexpected += 1
-    return paths, unexpected
 
 
 def stream_args():
