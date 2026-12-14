@@ -169,6 +169,15 @@ class QualityGate(unittest.TestCase):
         receipts[-1]['verdict'] = {'X': 9, 'Y': 7}
         self.assertFalse(judge.summarize(receipts)[0]['bothJudgesOrderAgreed'])
 
+    def test_decimal_mean_tie_cannot_invent_judge_agreement(self):
+        receipts = []
+        for model, scores in zip(judge.MODELS, [[(8.8, 8.6), (8.5, 8.7)], [(8, 7), (8, 7)]]):
+            for a, b in scores:
+                receipts.append({'stage':'writers', 'model':model, 'mapping':{'X':'A', 'Y':'B'}, 'verdict':{'X':a, 'Y':b}})
+        row = judge.summarize(receipts)[0]
+        self.assertEqual(row['perJudgeMeanScores'][judge.MODELS[0]], {'A':8.65, 'B':8.65})
+        self.assertFalse(row['judgeAgreement'])
+
     def test_writer_paths_exclude_intermediate_and_duplicate_combines(self):
         with tempfile.TemporaryDirectory() as temporary:
             folder = Path(temporary)

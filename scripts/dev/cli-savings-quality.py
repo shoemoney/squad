@@ -12,6 +12,7 @@ import datetime as dt
 import subprocess
 import signal
 from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 import importlib.util
 
 MODELS = ['gemini CLI 0.73.0 / gemini-3.8-flash', 'codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)']
@@ -75,11 +76,16 @@ def winner(receipt):
     return receipt['mapping'].get(label, 'tie')
 
 
+def mean_score(receipts, arm):
+    values = [Decimal(str(r['verdict'][label])) for r in receipts for label in ['X', 'Y'] if r['mapping'][label] == arm]
+    return float(sum(values) / len(values)) if values else None
+
+
 def summarize(receipts):
     rows = []
     for stage in STAGES:
         selected = [r for r in receipts if r['stage'] == stage and 'verdict' in r]
-        scores = {a: sum(r['verdict'][label] for r in selected for label in ['X', 'Y'] if r['mapping'][label] == a) / len(selected) if selected else None for a in ['A', 'B']}
+        scores = {a: mean_score(selected, a) for a in ['A', 'B']}
         agreements = {}
         for model in MODELS:
             rs = [r for r in selected if r['model'] == model]
@@ -90,7 +96,7 @@ def summarize(receipts):
         per_judge = {}
         for model in MODELS:
             rs = [r for r in selected if r['model'] == model]
-            per_judge[model] = {a: sum(r['verdict'][label] for r in rs for label in ['X', 'Y'] if r['mapping'][label] == a) / len(rs) if rs else None for a in ['A', 'B']}
+            per_judge[model] = {a: mean_score(rs, a) for a in ['A', 'B']}
         mean_winners = [ 'A' if v['A'] > v['B'] else 'B' if v['B'] > v['A'] else 'tie' for v in per_judge.values() if v['A'] is not None ]
         rows.append({'stage': stage, 'meanScores': scores, 'perJudgeMeanScores': per_judge, 'orderAgreement': agreements, 'bothJudgesOrderAgreed': agreed, 'judgeAgreement': len(mean_winners) == 2 and len(set(mean_winners)) == 1, 'agreedWinner': next(iter(judges.values())) if consensus else 'disagree' if agreed else None})
     return rows
