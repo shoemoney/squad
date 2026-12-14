@@ -1180,6 +1180,54 @@ async fn seat_pin_persists_full_pin_and_reprices_with_clamped_held_kind_cap() {
     assert!(!t.path().join("fixture/spawns").exists());
 }
 #[tokio::test]
+async fn hidden_gemini_binary_shows_the_missing_cli_options_and_never_spawns() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "success");
+    cfg.seats.insert("member:fake".into(), CliKind::Gemini);
+    // A real Gemini install that is hidden or removed: the pin points nowhere.
+    let mut pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+    pin.bin = t.path().join("hidden/gemini");
+    pin.version = "0.73.0".into();
+    cfg.cli.pins.insert(CliKind::Gemini, pin);
+    cfg.cli.fake = false;
+    let (cmd, mut rx) = spawn(
+        cfg,
+        t.path().to_path_buf(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    cmd.send(Cmd::Submit("idea".into())).unwrap();
+    loop {
+        match event(&mut rx).await {
+            Ev::SeatIssue { problems, .. } => {
+                let p = &problems[0];
+                assert_eq!(p.kind, CliKind::Gemini);
+                // A pinned binary that is no longer there is "not confirmed" at quote time.
+                assert_eq!(p.outcome, CliOutcome::Unconfirmed);
+                let options = p.stage_options(Kind::Members, true);
+                // A way forward (OpenRouter, priced next), a way to fix it, and a way out.
+                assert!(
+                    options[0].contains("hidden/gemini") && options[0].contains("(recommended)")
+                );
+                assert!(options.iter().any(|o| o == "Enter another path"));
+                assert!(
+                    options
+                        .iter()
+                        .any(|o| o.contains("OpenRouter") && o.contains("price shown next"))
+                );
+                assert!(options.last().unwrap().starts_with("Back"));
+                break;
+            }
+            Ev::Quote { .. } => panic!("a hidden CLI must not quote as routed"),
+            Ev::Failed { message, .. } => panic!("{message}"),
+            _ => {}
+        }
+    }
+    assert!(!t.path().join("fixture/spawns").exists());
+    assert!(server.chat_bodies().is_empty());
+}
+#[tokio::test]
 async fn seats_off_refuses_pin_recheck_and_prove_without_a_write() {
     let t = workspace::test_dir();
     let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;

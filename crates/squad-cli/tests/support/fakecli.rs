@@ -133,6 +133,7 @@ elif nonce: answer = '<<<SQUAD_ANSWER:'+nonce+'>>>\n'+answer+'\n<<<END_SQUAD_ANS
 if BEHAVIOR == 'late':
     payload=json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}) if MUSE else json.dumps({'type':'item.completed','item':{'type':'agent_message','text':answer}})
     subprocess.Popen([sys.executable,'-c','import time,sys; time.sleep(.35); print(sys.argv[1],flush=True)',payload]); sys.exit(0)
+if MODE == 'gemini-admin': print('Admin-required MCP servers injected: corp-tool',file=sys.stderr,flush=True)
 if GEMINI:
     ts = '2026-12-14T00:00:00.000Z'
     print(json.dumps({'type':'init','timestamp':ts,'session_id':'s','model':'gemini-test'}),flush=True)

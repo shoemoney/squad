@@ -313,15 +313,26 @@ where
         return h;
     }
     let Some(integrity) = detect::Integrity::check_cached(kind, pin, cache).await else {
-        h.outcome = Some(if kind == CliKind::Claude && !pin.bin.exists() {
-            CliOutcome::Missing
-        } else {
-            CliOutcome::Unconfirmed
-        });
+        h.outcome = Some(
+            if matches!(kind, CliKind::Claude | CliKind::Gemini | CliKind::Qwen)
+                && !pin.bin.exists()
+            {
+                CliOutcome::Missing
+            } else {
+                CliOutcome::Unconfirmed
+            },
+        );
         h.detail = "Unconfirmed: a binary, version, runtime or interpreter pin is missing, changed or unreadable. Next: repair the installation if needed and confirm again".into();
         if h.outcome == Some(CliOutcome::Missing) {
-            h.detail =
-                super::recovery::detail(&CliOutcome::Missing, cfg!(target_os = "linux")).into();
+            h.detail = if kind == CliKind::Claude {
+                super::recovery::detail(&CliOutcome::Missing, cfg!(target_os = "linux")).into()
+            } else {
+                format!(
+                    "The {} binary is missing at {}. Install it and enter its path (recommended), keep OpenRouter, or Back.",
+                    kind.bin_name(),
+                    pin.bin.display()
+                )
+            };
         }
         return h;
     };
@@ -639,6 +650,23 @@ mod tests {
         }
         assert!(retryable(&CliOutcome::Timeout));
         assert!(!retryable(&CliOutcome::Safety) && !retryable(&CliOutcome::Protocol));
+    }
+    #[tokio::test]
+    async fn a_missing_gemini_or_qwen_binary_is_reported_as_missing_with_its_path() {
+        for kind in [CliKind::Gemini, CliKind::Qwen] {
+            let pin = Pin {
+                bin: "/hidden/never-installed".into(),
+                sha256: "0".into(),
+                version: "1".into(),
+                runtime_sha256: None,
+                interp: None,
+                interp_sha256: None,
+            };
+            let h = check(kind, &pin, &BTreeMap::new(), &CliSettings::default()).await;
+            assert_eq!(h.outcome, Some(CliOutcome::Missing), "{kind:?}");
+            assert!(h.detail.contains("/hidden/never-installed"), "{}", h.detail);
+            assert!(h.detail.contains("keep OpenRouter"));
+        }
     }
     #[test]
     fn gemini_recorded_wording_classifies_auth_quota_and_plan() {

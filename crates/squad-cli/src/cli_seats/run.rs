@@ -574,6 +574,15 @@ pub(crate) async fn call_tracked(
             .await?;
             let stderr = ws.redact(&key.redact(&String::from_utf8_lossy(&output.stderr)));
             let raw = ws.redact(&key.redact(&String::from_utf8_lossy(&output.stdout)));
+            // Server-managed (Workspace/enterprise) admin controls can inject remote MCP
+            // servers. The allowed-name sentinel already blocks them before they connect;
+            // this refusal also discards the answer and tells the user why.
+            if call.kind == super::CliKind::Gemini && gemini_admin_controls(&stderr) {
+                return Err(workspace::Error::new(
+                    CliOutcome::ManagedSettings,
+                    "This Google account has admin-managed Gemini controls (Workspace or enterprise); seats are not qualified for it. Next: keep OpenRouter (recommended), show docs/cli-seats.md, or Back.",
+                ));
+            }
             if !output.status.success() {
                 let diagnostic = match call.kind {
                     super::CliKind::Claude => claude_diagnostic(&stderr, &raw),
@@ -659,6 +668,10 @@ pub(crate) async fn call_tracked(
             }
         }
     }
+}
+/// The CLI's own notice when an administrator's required MCP servers were injected.
+fn gemini_admin_controls(stderr: &str) -> bool {
+    stderr.contains("Admin-required MCP servers injected")
 }
 /// Failure text for kinds whose stdout carries the error: stderr plus each
 /// parsed error event, never assistant text.
@@ -2990,6 +3003,7 @@ pub(crate) mod writer_tests {
             ("gemini-no-result", CliOutcome::Protocol),
             ("gemini-eventcap", CliOutcome::Protocol),
             ("gemini-quota", CliOutcome::Quota),
+            ("gemini-admin", CliOutcome::ManagedSettings),
             ("gemini-error", CliOutcome::Failed(1)),
         ] {
             let t = workspace::test_dir();
