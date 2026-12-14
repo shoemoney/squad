@@ -47,7 +47,10 @@ if args in (['auth', 'status', '--json'], ['auth', 'status']):
 if AGY and args == ['login','--status']:
     print('Signed in as test@example.com (Antigravity Starter Quota).' if MODE == 'agy-starter' else 'Signed in as test@example.com (Google OAuth).'); sys.exit(0)
 if AGY and args == ['usage','--json']:
-    print(json.dumps({'status':'SUCCESS','command':{'data':{'groups':[{'name':'Gemini Models','buckets':[{'window':'weekly','remaining_fraction':1}]}]}}})); sys.exit(0)
+    if MODE == 'agy-usage-starter': print(json.dumps({'status':'ERROR','response':'Antigravity Starter Quota'})); sys.exit(0)
+    if MODE == 'agy-usage-overage': print(json.dumps({'status':'ERROR','error':'AI credits required for overage'})); sys.exit(0)
+    groups = [{'name': name, 'buckets':[{'window':'weekly','remaining_fraction':0 if MODE == exhausted else 1}]} for name, exhausted in [('Gemini Models','agy-gemini-empty'),('Claude and GPT models','agy-claude-empty')]]
+    print(json.dumps({'status':'SUCCESS','command':{'data':{'groups':groups}}})); sys.exit(0)
 if args == ['--help']:
     if AGY:
         print('--print --output-format --input-format --settings --model --disable-slash-commands --print-timeout --mode',file=sys.stderr); sys.exit(0)
@@ -75,7 +78,7 @@ if args == ['config', 'status', '--json']:
     print(json.dumps({'schema_version':1,'sources':[{'source_class':'system_file','plane':'policy','state':state}]})); sys.exit(0)
 text = open(args[args.index('--prompt-file')+1]).read() if '--prompt-file' in args else sys.stdin.read()
 if AGY: text=json.loads(text)['message']['content']
-record = {'argv': args, 'cwd': os.getcwd(), 'env': dict(os.environ), 'stdin_bytes': len(text.encode()), 'stdin': text, 'started': time.time(), 'files': os.listdir('.')}
+record = {'pid': os.getpid(), 'argv': args, 'cwd': os.getcwd(), 'env': dict(os.environ), 'stdin_bytes': len(text.encode()), 'stdin': text, 'started': time.time(), 'files': os.listdir('.')}
 if os.path.isfile(os.environ.get('CODEX_HOME','')+'/config.toml'):
     record['owned_config'] = open(os.environ['CODEX_HOME']+'/config.toml').read()
 with open(ROOT + '/assert.json', 'w') as f: json.dump(record, f)
@@ -146,16 +149,27 @@ if BEHAVIOR == 'late':
     subprocess.Popen([sys.executable,'-c','import time,sys; time.sleep(.35); print(sys.argv[1],flush=True)',payload]); sys.exit(0)
 if MODE == 'gemini-admin': print('Admin-required MCP servers injected: corp-tool',file=sys.stderr,flush=True)
 if AGY:
+    if MODE == 'agy-exit1': sys.exit(1)
+    if MODE == 'agy-capacity': print('CAPACITY_EXHAUSTED: try later',file=sys.stderr,flush=True); time.sleep(30)
+    if MODE == 'agy-benign-credits': print('Documentation describes credits, quota and rate limits.',file=sys.stderr,flush=True)
     if MODE in ['agy-quota','agy-overage','agy-auth']:
         print('AI credits required for overage' if MODE=='agy-overage' else 'token expired' if MODE=='agy-auth' else 'RESOURCE_EXHAUSTED: quota exhausted',file=sys.stderr); sys.exit(1)
     if MODE=='agy-update':
         with open(__file__,'a') as f: f.write('\n# drift\n')
     print(json.dumps({'event':'init','init':{'model':'gemini-4-hydrogen-medium','permission_mode':'strict'}}),flush=True)
-    if MODE=='agy-tool':
+    if MODE in ['agy-leak-tool','agy-leak-answer','agy-leak-stderr']:
+        token=json.load(open(os.environ['HOME']+'/.gemini/antigravity-cli/antigravity-oauth-token-unified'))['token']['access_token']
+        if MODE == 'agy-leak-stderr': sys.stderr.write(token[:12]); sys.stderr.flush(); time.sleep(.02); sys.stderr.write(token[12:]); sys.stderr.flush()
+        else: print(json.dumps({'event':'step_update','step_update':{'step_type':'agent_response','state':'ACTIVE','text_delta':token}}),flush=True)
+    if MODE in ['agy-tool','agy-leak-tool']:
         print(json.dumps({'event':'step_update','step_update':{'step_type':'tool','state':'ACTIVE','tool_name':'run_command'}}),flush=True);time.sleep(30)
     if MODE=='agy-unknown': print(json.dumps({'event':'unknown'}),flush=True);time.sleep(30)
     if MODE=='agy-timeout':time.sleep(30)
     print(json.dumps({'event':'step_update','step_update':{'step_type':'agent_response','state':'DONE','text_delta':answer}}),flush=True)
+    if MODE in ['agy-stream-overage','agy-result-overage']:
+        if MODE == 'agy-stream-overage': print('AI credits required for overage',file=sys.stderr,flush=True)
+        else: print(json.dumps({'event':'result','result':{'status':'ERROR','error':'AI credits required for overage'}}),flush=True)
+        time.sleep(30)
     print(json.dumps({'event':'result','result':{'status':'SUCCESS','num_turns':1,'usage':{'input_tokens':10,'output_tokens':10}}}),flush=True);sys.exit(0)
 if GEMINI:
     ts = '2026-12-14T00:00:00.000Z'

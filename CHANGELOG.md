@@ -6,7 +6,7 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
-- Add the separately pinned Antigravity CLI (`agy`) personal Google account seat adapter: private OAuth copies, CLI-only login/quota probes, API-key mode refusal, disabled AI-credit overages, bounded NDJSON transport, immediate tool-event refusal and writer-only routing with typed OpenRouter price approval. Qualify the exact Linux 1.5.30 binary with all five production smoke steps, seven bare/isolated customization controls and a real updater on/off control.
+- Add the separately pinned Antigravity CLI (`agy`) personal Google account seat adapter: private OAuth copies, CLI-only login/quota probes, API-key mode refusal, disabled AI-credit overages, bounded NDJSON transport, immediate tool-event refusal and writer-only routing with typed OpenRouter price approval. Qualify the exact Linux 1.5.30 binary with five production smoke steps, seeded source-home/ancestor controls through the real workspace, and an updater on/off cleanup control. Keep the prompt cap independent of the engine’s 64k answer allowance, select quota by model, distinguish capacity, narrow diagnostic matching and scan raw smoke output for individual token leakage. Workspace/starter and mid-stream overage refusal have synthetic coverage; no real account/billing capture is claimed.
 
 - The terminal and local web front end both show the price and require approval even in YOLO for seat-related OpenRouter choices: Gemini attacks, combine and ruling, and CLI failure fallback policies.
 

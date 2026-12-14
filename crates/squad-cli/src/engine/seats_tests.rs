@@ -4555,3 +4555,47 @@ async fn agy_unqualified_stages_obey_policy_and_emit_typed_price_approval() {
         assert!(server.chat_bodies().is_empty());
     }
 }
+
+#[tokio::test]
+async fn agy_writer_normal_engine_plan_spawns_with_real_64k_allowance() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "agy-ok");
+    let mut pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+    pin.version = "1.5.30".into();
+    cfg.cli.pins.insert(CliKind::Antigravity, pin);
+    cfg.seats.insert("member:fake".into(), CliKind::Antigravity);
+    let login = PathBuf::from(&cfg.cli.fake_env["HOME"]).join(".gemini/antigravity-cli");
+    std::fs::create_dir_all(&login).unwrap();
+    crate::config::write_private(
+        &login.join("antigravity-oauth-token-unified"),
+        r#"{"token":{"access_token":"synthetic-agy-engine-token"}}"#,
+    )
+    .unwrap();
+    let (s, _) = shared_fixture(cfg, t.path());
+    let (_, _, writers) = s.quote_members("tiny idea").await.unwrap();
+    assert_eq!(writers.runs.len(), 1);
+    let plan = &writers.runs[0].plan;
+    assert_eq!(plan.max_tokens, openrouter::MAX_OUTPUT_TOKENS);
+    assert_eq!(plan.max_tokens, 64_000);
+    let answer = s
+        .call_flagged(
+            plan,
+            Some(s.system_for()),
+            s.member_user("tiny idea"),
+            None,
+            None,
+            |_| {},
+        )
+        .await
+        .unwrap();
+    assert!(answer.text.contains("synthetic PRD"));
+    assert_eq!(
+        std::fs::read_to_string(t.path().join("fixture/spawns"))
+            .unwrap()
+            .lines()
+            .count(),
+        1
+    );
+    assert!(server.chat_bodies().is_empty());
+}

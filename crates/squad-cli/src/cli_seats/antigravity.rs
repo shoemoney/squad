@@ -1,4 +1,4 @@
-//! Antigravity personal-account seats. OAuth bytes only enter the agy runtime;
+//! Antigravity personal-account seats. OAuth network use stays inside the agy runtime;
 //! this module deliberately has no HTTP client or token parser.
 use super::{
     CliSettings, Pin,
@@ -11,7 +11,7 @@ use tokio_util::sync::CancellationToken;
 
 pub const DEFAULT_MODEL: &str = "gemini-4-hydrogen-medium";
 pub const PROFILE: &str = include_str!("profiles/agy.json");
-pub const STAGE_POLICY: &str = "Antigravity CLI is offered for writers only. Attacks, combine and ruling use the configured OpenRouter models, with explicit price approval even in YOLO. AI-credit overages stay disabled.";
+pub const STAGE_POLICY: &str = super::WRITER_ONLY_POLICY;
 
 pub fn model_args(model: Option<&str>, budget: Duration) -> Result<Vec<String>, String> {
     let model = model.unwrap_or(DEFAULT_MODEL);
@@ -96,66 +96,100 @@ pub(super) fn check_source_settings(env: &BTreeMap<String, String>) -> Result<()
             "Invalid agy settings.json; keep OpenRouter (recommended), repair it, or Back",
         )
     })?;
-    if v.get("modelProvider")
-        .is_some_and(|p| p.as_str() != Some(""))
+    let api_key = ["apiKey", "api_key", "modelApiKey"].iter().any(|key| {
+        v.get(key)
+            .is_some_and(|value| !value.is_null() && value.as_str() != Some(""))
+    });
+    if api_key
+        || v.get("modelProvider")
+            .is_some_and(|p| p.as_str() != Some(""))
     {
         return Err(Error::new(
             CliOutcome::ApiBilling,
-            "Antigravity modelProvider selects BYO API-key billing. Sign in with agy login (recommended), keep OpenRouter, or Back",
+            format!(
+                "Antigravity settings select BYO API-key billing. 1. Remove modelProvider and any API-key fields from {} and check again (recommended); 2. Keep OpenRouter; 3. Back",
+                path.display()
+            ),
         ));
     }
     Ok(())
 }
+/// Only structured error fields and anchored, known diagnostic phrases are actionable.
+/// Ordinary model prose or descriptive quota metadata must not stop a writer.
 pub(super) fn diagnostic(text: &str) -> Option<CliOutcome> {
-    let s = text.to_ascii_lowercase();
-    if [
-        "starter quota",
-        "workspace account",
-        "business account",
-        "enterprise account",
-    ]
-    .iter()
-    .any(|p| s.contains(p))
-    {
-        return Some(CliOutcome::UnsupportedAccount);
+    if let Ok(v) = serde_json::from_str::<serde_json::Value>(text) {
+        return ["error", "response", "message", "code"]
+            .iter()
+            .filter_map(|key| v.get(key))
+            .find_map(|v| match v {
+                serde_json::Value::String(s) => diagnostic(s),
+                serde_json::Value::Object(_) => diagnostic(&v.to_string()),
+                _ => None,
+            });
     }
-    if [
-        "overage",
-        "ai credits",
-        "ai-credit",
-        "credits",
-        "credits required",
-        "credits charged",
-        "useg1credits",
-        "resource_exhausted",
-        "capacity_exhausted",
-        "capacity exhausted",
-        "prefill_queue_overloaded",
-        "too many requests",
-        "quota",
-        "rate limit",
-        "usage limit",
-    ]
-    .iter()
-    .any(|p| s.contains(p))
-    {
-        return Some(CliOutcome::Quota);
-    }
-    if [
-        "not signed in",
-        "please sign in",
-        "auth expired",
-        "token expired",
-        "credentials expired",
-        "invalid_grant",
-        "unauthenticated",
-        "login required",
-        "authentication expired",
-    ]
-    .iter()
-    .any(|p| s.contains(p))
-    {
-        return Some(CliOutcome::LoggedOut);
+    for line in text.lines() {
+        let lower = line.trim().to_ascii_lowercase();
+        let s = lower.strip_prefix("error: ").unwrap_or(&lower);
+        if s.starts_with("signed in as ") && s.ends_with("(antigravity starter quota).") {
+            return Some(CliOutcome::UnsupportedAccount);
+        }
+        for (phrases, outcome) in [
+            (
+                &[
+                    "antigravity starter quota",
+                    "starter quota",
+                    "workspace account",
+                    "business account",
+                    "enterprise account",
+                ][..],
+                CliOutcome::UnsupportedAccount,
+            ),
+            (
+                &[
+                    "capacity_exhausted",
+                    "capacity exhausted",
+                    "prefill_queue_overloaded",
+                ][..],
+                CliOutcome::Capacity,
+            ),
+            (
+                &[
+                    "ai credits required",
+                    "ai credits charged",
+                    "credits required",
+                    "credits charged",
+                    "overage required",
+                    "overage disabled",
+                    "resource_exhausted",
+                    "quota exhausted",
+                    "rate limit exceeded",
+                    "usage limit exceeded",
+                    "too many requests",
+                ][..],
+                CliOutcome::Quota,
+            ),
+            (
+                &[
+                    "not signed in",
+                    "please sign in",
+                    "auth expired",
+                    "token expired",
+                    "credentials expired",
+                    "invalid_grant",
+                    "unauthenticated",
+                    "login required",
+                    "authentication expired",
+                ][..],
+                CliOutcome::LoggedOut,
+            ),
+        ] {
+            if phrases.iter().any(|p| {
+                s.strip_prefix(p)
+                    .is_some_and(|tail| tail.is_empty() || tail.starts_with([':', ' ', '.']))
+            }) {
+                return Some(outcome);
+            }
+        }
     }
     None
 }
@@ -183,8 +217,11 @@ pub(super) fn check_status(text: &str) -> Result<(), Error> {
     }
     Ok(())
 }
-pub(super) fn check_usage(text: &str) -> Result<(), Error> {
-    let v:serde_json::Value=serde_json::from_str(text).map_err(|_|Error::new(CliOutcome::AuthUnknown,"agy usage returned an unknown account shape; keep OpenRouter (recommended), check agy usage, or Back"))?;
+pub(super) fn check_usage(text: &str, model: Option<&str>) -> Result<(), Error> {
+    let v: serde_json::Value = serde_json::from_str(text).map_err(|_| {
+        Error::new(CliOutcome::AuthUnknown,
+            "agy usage returned an unknown account shape; keep OpenRouter (recommended), check agy usage, or Back")
+    })?;
     if v["status"] != "SUCCESS" {
         return Err(Error::new(
             diagnostic(text).unwrap_or(CliOutcome::AuthUnknown),
@@ -199,9 +236,22 @@ pub(super) fn check_usage(text: &str) -> Result<(), Error> {
             "Antigravity starter/Workspace quota is unsupported. Keep OpenRouter (recommended), use a personal Google account with agy login, or Back",
         ));
     }
+    if let Some(outcome) = diagnostic(v["error"].as_str().unwrap_or_default())
+        .or_else(|| diagnostic(v["response"].as_str().unwrap_or_default()))
+    {
+        return Err(Error::new(
+            outcome,
+            "agy usage refused this account or quota. 1. Keep OpenRouter (recommended); 2. Check agy usage and wait for reset; 3. Back",
+        ));
+    }
+    let group = if model.unwrap_or(DEFAULT_MODEL).starts_with("claude-") {
+        "Claude and GPT models"
+    } else {
+        "Gemini Models"
+    };
     let buckets = v["command"]["data"]["groups"]
         .as_array()
-        .and_then(|g| g.iter().find(|g| g["name"] == "Gemini Models"))
+        .and_then(|g| g.iter().find(|g| g["name"] == group))
         .and_then(|g| g["buckets"].as_array());
     if !buckets.is_some_and(|b| {
         b.iter().any(|b| {
@@ -234,6 +284,7 @@ pub(super) async fn check_account(
     settings: &CliSettings,
     cancel: &CancellationToken,
     deadline: tokio::time::Instant,
+    model: Option<&str>,
 ) -> Result<(), Error> {
     let status = run::probe(
         pin,
@@ -251,7 +302,7 @@ pub(super) async fn check_account(
         ));
     }
     check_status(&String::from_utf8_lossy(&status.stdout))?;
-    check_quota(pin, ws, settings, cancel, deadline).await
+    check_quota(pin, ws, settings, cancel, deadline, model).await
 }
 pub(super) async fn check_quota(
     pin: &Pin,
@@ -259,6 +310,7 @@ pub(super) async fn check_quota(
     settings: &CliSettings,
     cancel: &CancellationToken,
     deadline: tokio::time::Instant,
+    model: Option<&str>,
 ) -> Result<(), Error> {
     let usage = run::probe(
         pin,
@@ -275,7 +327,7 @@ pub(super) async fn check_quota(
             "agy usage failed. Keep OpenRouter (recommended), check agy usage, or Back",
         ));
     }
-    check_usage(&String::from_utf8_lossy(&usage.stdout))
+    check_usage(&String::from_utf8_lossy(&usage.stdout), model)
 }
 
 #[cfg(test)]
@@ -308,6 +360,17 @@ mod tests {
             check_source_settings(&e).unwrap_err().outcome,
             CliOutcome::ApiBilling
         );
+        for key in ["apiKey", "api_key", "modelApiKey"] {
+            std::fs::write(
+                p.join("settings.json"),
+                serde_json::json!({key:"synthetic-api-key"}).to_string(),
+            )
+            .unwrap();
+            assert_eq!(
+                check_source_settings(&e).unwrap_err().outcome,
+                CliOutcome::ApiBilling
+            );
+        }
     }
     #[test]
     fn agy_requires_cli_account_and_quota_evidence() {
@@ -318,8 +381,23 @@ mod tests {
                 .outcome,
             CliOutcome::UnsupportedAccount
         );
-        assert!(check_usage(r#"{"status":"SUCCESS","command":{"data":{"groups":[{"name":"Gemini Models","buckets":[{"window":"weekly","remaining_fraction":1}]}]}}}"#).is_ok());
-        assert!(check_usage(r#"{"status":"SUCCESS"}"#).is_err());
+        assert!(check_usage(r#"{"status":"SUCCESS","command":{"data":{"groups":[{"name":"Gemini Models","buckets":[{"window":"weekly","remaining_fraction":1}]}]}}}"#, None).is_ok());
+        assert!(check_usage(r#"{"status":"SUCCESS"}"#, None).is_err());
+    }
+    #[test]
+    fn agy_diagnostics_ignore_descriptions_and_classify_capacity() {
+        for text in [
+            "Documentation about credits and quota",
+            "Quota guide",
+            r#"{"status":"ERROR","description":"Quota usage","error":"unavailable"}"#,
+        ] {
+            assert_eq!(diagnostic(text), None);
+        }
+        assert_eq!(
+            diagnostic(r#"{"error":{"code":"CAPACITY_EXHAUSTED"}}"#),
+            Some(CliOutcome::Capacity)
+        );
+        assert!(super::super::health::retryable(&CliOutcome::Capacity));
     }
     #[test]
     fn agy_default_and_owned_policy_cannot_enable_credits_or_api_billing() {
@@ -333,5 +411,57 @@ mod tests {
         let text = "/command\nquoted \" prompt";
         let v: serde_json::Value = serde_json::from_str(input(text).trim()).unwrap();
         assert_eq!(v["message"]["content"], text);
+    }
+}
+
+/// In-memory qualification tripwire, fed before parsing and redaction on both pipes.
+/// Debug and receipts expose only the verdict, never raw output or credentials.
+#[derive(Default)]
+pub(crate) struct RawAudit {
+    secrets: Vec<Vec<u8>>,
+    tails: std::sync::Mutex<[Vec<u8>; 2]>,
+    leaked: std::sync::atomic::AtomicBool,
+}
+impl std::fmt::Debug for RawAudit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RawAudit")
+            .field("leaked", &self.leaked())
+            .finish()
+    }
+}
+impl RawAudit {
+    pub(crate) fn new(secrets: impl IntoIterator<Item = String>) -> Self {
+        Self {
+            secrets: secrets
+                .into_iter()
+                .filter(|s| !s.is_empty())
+                .map(String::into_bytes)
+                .collect(),
+            ..Self::default()
+        }
+    }
+    pub(crate) fn feed(&self, stderr: bool, bytes: &[u8]) {
+        let mut tails = self.tails.lock().unwrap();
+        let tail = &mut tails[usize::from(stderr)];
+        tail.extend_from_slice(bytes);
+        if self
+            .secrets
+            .iter()
+            .any(|s| tail.windows(s.len()).any(|w| w == s))
+        {
+            self.leaked.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+        let keep = self
+            .secrets
+            .iter()
+            .map(Vec::len)
+            .max()
+            .unwrap_or(1)
+            .saturating_sub(1);
+        let drain = tail.len().saturating_sub(keep);
+        tail.drain(..drain);
+    }
+    pub(crate) fn leaked(&self) -> bool {
+        self.leaked.load(std::sync::atomic::Ordering::SeqCst)
     }
 }

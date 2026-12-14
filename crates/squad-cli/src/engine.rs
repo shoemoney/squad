@@ -3336,22 +3336,7 @@ impl Shared {
             self.seat_kind("leader"),
             Some(cli_seats::CliKind::Gemini | cli_seats::CliKind::Antigravity)
         ) {
-            self.send_notes(vec![
-                if self
-                    .seats
-                    .read()
-                    .unwrap()
-                    .router
-                    .seats
-                    .values()
-                    .any(|k| *k == cli_seats::CliKind::Antigravity)
-                {
-                    cli_seats::WRITER_ONLY_POLICY
-                } else {
-                    cli_seats::GEMINI_ATTACK_POLICY
-                }
-                .into(),
-            ]);
+            self.send_notes(vec![self.writer_only_policy().into()]);
         }
         let catalog = self.catalog().await?;
         let leader_model = self.leader_model();
@@ -3632,22 +3617,7 @@ impl Shared {
                 Some(cli_seats::CliKind::Gemini | cli_seats::CliKind::Antigravity)
             )
         }) {
-            self.send_notes(vec![
-                if self
-                    .seats
-                    .read()
-                    .unwrap()
-                    .router
-                    .seats
-                    .values()
-                    .any(|k| *k == cli_seats::CliKind::Antigravity)
-                {
-                    cli_seats::WRITER_ONLY_POLICY
-                } else {
-                    cli_seats::GEMINI_ATTACK_POLICY
-                }
-                .into(),
-            ]);
+            self.send_notes(vec![self.writer_only_policy().into()]);
         }
         let chars = self.reviewer_system_for().chars().count() + user.chars().count();
         let mut quote = Quote {

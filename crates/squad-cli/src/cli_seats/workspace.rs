@@ -124,11 +124,15 @@ pub fn check_ancestors(root: &Path, real_home: &Path) -> Result<(), Error> {
     walk_ancestors(root, boundary.as_deref(), inspect_ancestor)
 }
 fn inspect_ancestor(ancestor: &Path) -> Result<(), Error> {
-    const MARKERS: [&str; 20] = [
+    const MARKERS: [&str; 24] = [
         ".env",
         ".git",
         ".mcp.json",
         ".agents",
+        ".agent",
+        "_agents",
+        "_agent",
+        ".jj",
         ".claude",
         ".codex",
         ".cursor",
@@ -283,7 +287,7 @@ struct Credential {
     before: Vec<u8>,
 }
 /// String values under keys that name a credential, anywhere in a JSON login file.
-fn collect_secrets(bytes: &[u8], out: &mut std::collections::BTreeSet<String>) {
+pub(super) fn collect_secrets(bytes: &[u8], out: &mut std::collections::BTreeSet<String>) {
     fn walk(value: &serde_json::Value, out: &mut std::collections::BTreeSet<String>) {
         match value {
             serde_json::Value::Object(map) => {
@@ -1169,6 +1173,10 @@ mod tests {
             ".git",
             ".mcp.json",
             ".agents",
+            ".agent",
+            "_agents",
+            "_agent",
+            ".jj",
             ".claude",
             ".codex",
             ".cursor",

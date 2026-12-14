@@ -22,6 +22,7 @@ pub enum CliOutcome {
     ApiBilling,
     UnsupportedAccount,
     Quota,
+    Capacity,
     Overflow,
     TooBig,
     CallCap,
@@ -49,6 +50,7 @@ impl CliOutcome {
             Self::AuthUnknown => "login type unknown",
             Self::ApiBilling => "API billing detected",
             Self::UnsupportedAccount => "account tier no longer served",
+            Self::Capacity => "provider capacity unavailable",
             Self::Quota => "plan quota unavailable",
             Self::Overflow => "prompt refused as too large",
             Self::TooBig => "prompt exceeds CLI limits",
@@ -102,7 +104,10 @@ impl Cache {
     }
 }
 pub fn retryable(o: &CliOutcome) -> bool {
-    matches!(o, CliOutcome::Timeout | CliOutcome::Failed(_))
+    matches!(
+        o,
+        CliOutcome::Timeout | CliOutcome::Capacity | CliOutcome::Failed(_)
+    )
 }
 pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
     let s = stderr.to_ascii_lowercase();
@@ -158,7 +163,7 @@ pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
     {
         return CliOutcome::Quota;
     }
-    if kind != CliKind::Qwen
+    if !matches!(kind, CliKind::Qwen | CliKind::Antigravity)
         && (s.contains("quota") || s.contains("rate limit") || s.contains("usage limit"))
     {
         CliOutcome::Quota
@@ -412,9 +417,15 @@ where
                     "CLI --help failed",
                 ));
             }
-            let help_text=if kind==CliKind::Antigravity {
-                format!("{}\n{}",String::from_utf8_lossy(&help.stdout),String::from_utf8_lossy(&help.stderr))
-            } else {String::from_utf8_lossy(&help.stdout).into_owned()};
+            let help_text = if kind == CliKind::Antigravity {
+                format!(
+                    "{}\n{}",
+                    String::from_utf8_lossy(&help.stdout),
+                    String::from_utf8_lossy(&help.stderr),
+                )
+            } else {
+                String::from_utf8_lossy(&help.stdout).into_owned()
+            };
             h.missing_flags = flag_contract(kind, &help_text);
             h.flags_ok = h.missing_flags.is_empty();
             if h.flags_ok && !kind.status_args().is_empty() {
@@ -453,7 +464,11 @@ where
                 }
                 if kind == CliKind::Antigravity {
                     super::antigravity::check_status(&String::from_utf8_lossy(&status.stdout))?;
-                    super::antigravity::check_quota(pin, &ws, settings, cancel, tokio::time::Instant::now() + Duration::from_secs(30)).await?;
+                    super::antigravity::check_quota(
+                        pin, &ws, settings, cancel,
+                        tokio::time::Instant::now() + Duration::from_secs(30),
+                        settings.models.get(&kind).map(String::as_str),
+                    ).await?;
                     h.detail = "Antigravity personal Google OAuth; AI-credit overages disabled; writers only".into();
                 }
                 h.auth = if kind == CliKind::Muse && ws.muse_api_key() {

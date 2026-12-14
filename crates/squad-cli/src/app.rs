@@ -4553,19 +4553,19 @@ impl App {
             Span::styled("Worst-case total, retries included  ", theme.chrome()),
             Span::styled(money_or_free(total), theme.chrome()),
         ])];
-        let gemini_attacks = self.quote_notes.iter().any(|n| {
+        let writer_only_paid_stages = self.quote_notes.iter().any(|n| {
             n == crate::cli_seats::GEMINI_ATTACK_POLICY || n == crate::cli_seats::WRITER_ONLY_POLICY
         });
-        if gemini_attacks {
+        if writer_only_paid_stages {
             for row in wrap_words(
                 if self
                     .quote_notes
                     .iter()
                     .any(|n| n == crate::cli_seats::WRITER_ONLY_POLICY)
                 {
-                    "Writer-only CLI stages use OpenRouter; included in this price."
+                    "Writers stay on the CLI; attacks, combine and ruling use priced OpenRouter, included in this price."
                 } else {
-                    "Gemini stages use OpenRouter; included in this price."
+                    "Gemini writers stay on the CLI; attacks, combine and ruling use OpenRouter, included in this price."
                 },
                 width,
             ) {
@@ -4592,7 +4592,7 @@ impl App {
             format!(
                 "▸ [Enter] {}",
                 match (kind, total == 0) {
-                    (Kind::Blow, _) if gemini_attacks =>
+                    (Kind::Blow, _) if writer_only_paid_stages =>
                         "Approve priced attacks and ruling (recommended)",
                     (Kind::Retry(_), true) => "Call it again (free) (recommended)",
                     (Kind::Retry(_), false) => "Approve this price and call it again (recommended)",
@@ -4604,7 +4604,7 @@ impl App {
         ));
         footer.push(Line::from(vec![
             Span::styled("  [Esc]   ", theme.chrome()),
-            Span::raw(if gemini_attacks {
+            Span::raw(if writer_only_paid_stages {
                 "Back; nothing sent. Edit seats.env to change seats."
             } else {
                 "Cancel; nothing is sent"
@@ -7835,39 +7835,51 @@ mod seat_tests {
     }
 
     #[test]
-    fn gemini_attack_price_policy_and_choices_stay_visible_at_80x24() {
-        let (tx, _) = tokio::sync::mpsc::unbounded_channel();
-        let mut app = App::new(Look::plain(), vec![], tx);
-        app.engine(Ev::QuoteNote(vec![
-            crate::cli_seats::GEMINI_ATTACK_POLICY.into(),
-        ]));
-        app.engine(Ev::Quote {
-            requires_price_approval: false,
-            kind: Kind::Blow,
-            quote: crate::money::Quote {
-                title: "Attack".into(),
-                ..Default::default()
-            },
-            skipped: vec![],
-        });
-        let mut terminal =
-            ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
-        terminal
-            .draw(|f| app.render(f.area(), f.buffer_mut()))
-            .unwrap();
-        let text = terminal
-            .backend()
-            .buffer()
-            .content
-            .iter()
-            .map(|c| c.symbol())
-            .collect::<String>();
-        assert!(
-            text.contains("Gemini stages use OpenRouter; included in this price."),
-            "{text}"
-        );
-        assert!(text.contains("[Enter] Approve priced attacks and ruling (recommended)"));
-        assert!(text.contains("[Esc]   Back; nothing sent."));
+    fn writer_only_attack_price_policy_and_choices_stay_visible_at_80x24() {
+        for (policy, expected) in [
+            (
+                crate::cli_seats::GEMINI_ATTACK_POLICY,
+                "Gemini writers stay on the CLI; attacks, combine and ruling use OpenRouter, included in this price.",
+            ),
+            (
+                crate::cli_seats::WRITER_ONLY_POLICY,
+                "Writers stay on the CLI; attacks, combine and ruling use priced OpenRouter, included in this price.",
+            ),
+        ] {
+            let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+            let mut app = App::new(Look::plain(), vec![], tx);
+            app.engine(Ev::QuoteNote(vec![policy.into()]));
+            app.engine(Ev::Quote {
+                requires_price_approval: false,
+                kind: Kind::Blow,
+                quote: crate::money::Quote {
+                    title: "Attack".into(),
+                    ..Default::default()
+                },
+                skipped: vec![],
+            });
+            let mut terminal =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+            terminal
+                .draw(|f| app.render(f.area(), f.buffer_mut()))
+                .unwrap();
+            let text = terminal
+                .backend()
+                .buffer()
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>();
+            assert!(
+                text.split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" ")
+                    .contains(expected),
+                "{text}"
+            );
+            assert!(text.contains("[Enter] Approve priced attacks and ruling (recommended)"));
+            assert!(text.contains("[Esc]   Back; nothing sent."));
+        }
     }
     #[test]
     fn quote_note_batches_keep_seat_and_cap_disclosures_and_are_consumed_once() {

@@ -215,6 +215,30 @@ fn seat_recovery(
             return recovery::cli_detail(outcome, true);
         }
     }
+    if *kind == CliKind::Antigravity
+        && let Some(h) = health
+        && let Some(outcome) = &h.outcome
+    {
+        let action = match outcome {
+            health::CliOutcome::ApiBilling => {
+                "Remove modelProvider and API-key fields from $SQUAD_AGY_HOME/.gemini/antigravity-cli/settings.json (or $HOME/.gemini/antigravity-cli/settings.json when unset), then run squad doctor --seats"
+            }
+            health::CliOutcome::Quota => {
+                "Wait for the selected model's quota reset, then run squad doctor --seats"
+            }
+            health::CliOutcome::UnsupportedAccount
+            | health::CliOutcome::LoggedOut
+            | health::CliOutcome::AuthUnknown => {
+                "Sign in with a personal Google account using agy login, then run squad doctor --seats"
+            }
+            _ => "Repair the reported cause, then run squad doctor --seats",
+        };
+        return format!(
+            "{}: {}\n1. Keep OpenRouter (recommended; remove the seat line, price shown before sending).\n2. {action}.\n3. Exit doctor.",
+            outcome.label(),
+            h.detail
+        );
+    }
     if *kind == CliKind::Gemini
         && let Some(h) = health
         && h.outcome == Some(health::CliOutcome::UnsupportedAccount)
@@ -315,11 +339,13 @@ fn seat_recovery(
         )
     } else if ready {
         "No action needed; keep this plan seat, or remove the seat line to use OpenRouter".into()
-    } else {
+    } else if *kind == CliKind::Muse {
         format!(
             "squad doctor --seats --prove {} (recommended; spends about 4 plan model turns); repair any pin/login failure first, or remove the seat line to use OpenRouter",
             kind.bin_name()
         )
+    } else {
+        "1. Keep OpenRouter (recommended; remove the seat line); 2. Repair the reported cause and run squad doctor --seats; 3. Exit doctor".into()
     }
 }
 
@@ -654,6 +680,51 @@ mod seat_tests {
             "3. Exit doctor",
         ] {
             assert!(text.contains(expected));
+        }
+    }
+    #[test]
+    fn agy_doctor_recovery_has_working_choices_for_every_failure() {
+        use crate::cli_seats::{
+            CliKind,
+            health::{Auth, CliOutcome, Health},
+        };
+        let t = tempfile::tempdir().unwrap();
+        let env = BTreeMap::from([
+            ("OPENROUTER_API_KEY".into(), "synthetic".into()),
+            ("HOME".into(), t.path().display().to_string()),
+        ]);
+        let cfg = config::from_entries(&[], &env, None).unwrap();
+        for outcome in [
+            CliOutcome::UnsupportedAccount,
+            CliOutcome::Quota,
+            CliOutcome::Capacity,
+            CliOutcome::Timeout,
+            CliOutcome::ApiBilling,
+            CliOutcome::Failed(1),
+        ] {
+            let h = Health {
+                version: "1.5.30".into(),
+                flags_ok: true,
+                missing_flags: vec![],
+                auth: Auth::Plan,
+                detail: String::new(),
+                outcome: Some(outcome.clone()),
+            };
+            let text = seat_recovery(
+                &cfg,
+                "member:fake",
+                &CliKind::Antigravity,
+                "confirmed",
+                false,
+                Some(&h),
+            );
+            assert!(!text.contains("--prove"));
+            for label in ["1. Keep OpenRouter (recommended", "2. ", "3. Exit doctor"] {
+                assert!(text.contains(label), "{text}");
+            }
+            if outcome == CliOutcome::ApiBilling {
+                assert!(text.contains("Remove modelProvider") && text.contains("settings.json"));
+            }
         }
     }
     #[test]

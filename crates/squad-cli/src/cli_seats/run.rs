@@ -67,6 +67,9 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
                 "CLI stderr cap exceeded",
             ));
         }
+        if let Some(audit) = stream.and_then(|s| s.raw_audit.as_ref()) {
+            audit.feed(true, &block[..n]);
+        }
         data.extend_from_slice(&block[..n]);
         if stream.is_some_and(|s| s.shape == super::events::EventShape::AntigravityStreamJson)
             && let Some(outcome) = super::antigravity::diagnostic(&String::from_utf8_lossy(data))
@@ -95,10 +98,10 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
 }
 // Pinned Gemini polls mutable admin controls every 300s. End the entire
 // supervised process within 240s (including startup), before its first poll.
-const GEMINI_WALL_LIMIT: Duration = Duration::from_secs(240);
+const CLI_ACCOUNT_WALL_LIMIT: Duration = Duration::from_secs(240);
 pub(crate) fn supervised_budget(kind: super::CliKind, budget: Duration) -> Duration {
     if matches!(kind, super::CliKind::Gemini | super::CliKind::Antigravity) {
-        budget.min(GEMINI_WALL_LIMIT)
+        budget.min(CLI_ACCOUNT_WALL_LIMIT)
     } else {
         budget
     }
@@ -203,6 +206,7 @@ struct WriterStream {
     login: Vec<crate::config::ApiKey>,
     dispatched: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
     qwen_retry: std::sync::atomic::AtomicU8,
+    raw_audit: Option<std::sync::Arc<super::antigravity::RawAudit>>,
 }
 /// Complete-proof cancellation challenge: wait for actual answer output, cancel
 /// the supervisor and require its group-reap/cleanup path to settle promptly.
@@ -241,6 +245,7 @@ pub(super) async fn cancel_proof(
         login: ws.login_redactors(),
         dispatched: None,
         qwen_retry: Default::default(),
+        raw_audit: settings.raw_audit.clone(),
     };
     let work = supervise(
         pin,
@@ -302,6 +307,9 @@ async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
         } else {
             r.read(&mut block).await?
         };
+        if let Some(audit) = stream.and_then(|s| s.raw_audit.as_ref()) {
+            audit.feed(false, &block[..n]);
+        }
         // Gemini echoes the whole prompt as one event line, far over the
         // event cap for a multi-megabyte pack; drop it before it is buffered.
         let kept: std::borrow::Cow<[u8]> = match &mut echo {
@@ -600,6 +608,13 @@ pub(crate) async fn call_tracked(
     attack: Option<&crate::prompts::CliAttack>,
     mut on_delta: impl FnMut(crate::openrouter::Delta),
 ) -> Result<crate::openrouter::Completion, crate::openrouter::CallError> {
+    // The engine's 64k allowance is a general ceiling, independent of prompt admission.
+    // agy has no per-request output-token flag; bound Squad's allowance separately.
+    let max_tokens = if call.kind == super::CliKind::Antigravity {
+        super::plan::answer_reserve(call.kind, max_tokens)
+    } else {
+        max_tokens
+    };
     if settings.off || !super::admitted(call.kind, settings) {
         let result = Err(failure(workspace::Error::new(
             CliOutcome::NotAdmitted,
@@ -634,12 +649,16 @@ pub(crate) async fn call_tracked(
         return result;
     }
     if call.kind == super::CliKind::Antigravity
-        && crate::money::input_tokens(input.chars().count()).saturating_add(max_tokens)
-            > call.kind.prompt_token_limit()
+        && crate::money::input_tokens(input.chars().count())
+            > settings
+                .token_limits
+                .get(&call.kind)
+                .copied()
+                .unwrap_or_else(|| call.kind.prompt_token_limit())
     {
         let result = Err(failure(workspace::Error::new(
             CliOutcome::TooBig,
-            "Antigravity prompt plus answer exceeds the 32,000-token estimate cap. Nothing was sent. Keep OpenRouter (recommended), shorten the prompt, or Back",
+            "Antigravity prompt exceeds the configured prompt-token estimate cap. Nothing was sent. Keep OpenRouter (recommended), shorten the prompt, or Back",
         )));
         if let Some(turn) = turn.take() {
             turn.finish(&result);
@@ -679,7 +698,7 @@ pub(crate) async fn call_tracked(
 
             }
             if call.kind == super::CliKind::Antigravity {
-                super::antigravity::check_account(&call.pin, &ws, &settings, &stop, deadline).await?;
+                super::antigravity::check_account(&call.pin, &ws, &settings, &stop, deadline, call.model.as_deref()).await?;
             }
             if call.kind == super::CliKind::Gemini {
                 // Admin-delivered controls that can inject MCP servers are refused here,
@@ -723,6 +742,7 @@ pub(crate) async fn call_tracked(
                 login: ws.login_redactors(),
                 dispatched,
                 qwen_retry: Default::default(),
+                raw_audit: settings.raw_audit.clone(),
             };
             let budget = deadline.saturating_duration_since(tokio::time::Instant::now());
             let output = supervise(
@@ -1327,7 +1347,20 @@ async fn supervise(
             Ok(Ok(output)) => Ok(output),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::TimedOut => Err(workspace::Error::new(CliOutcome::Timeout, "CLI stdout was silent for too long")),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(workspace::Error::new(CliOutcome::Safety, "CLI advertised execution capabilities or emitted a tool event; answer discarded")),
-            Ok(Err(e)) if e.get_ref().is_some_and(|e| e.is::<AgyStop>()) => Err(workspace::Error::new(e.get_ref().unwrap().downcast_ref::<AgyStop>().unwrap().0.clone(), "Antigravity reported unavailable auth, quota or AI-credit overages. Squad stopped it and retried nothing; AI credits remain disabled. Next: keep OpenRouter (recommended), check agy login/usage, or Back")),
+            Ok(Err(e)) if e.get_ref().is_some_and(|e| e.is::<AgyStop>()) => {
+                if let Some(stop) = e.get_ref().and_then(|e| e.downcast_ref::<AgyStop>()) {
+                    let cause = match stop.0 {
+                        CliOutcome::Quota => "plan quota exhausted or AI credits required; credits remain disabled",
+                        CliOutcome::Capacity => "provider capacity temporarily unavailable",
+                        CliOutcome::LoggedOut => "login expired",
+                        CliOutcome::UnsupportedAccount => "unsupported starter/Workspace account",
+                        _ => "unavailable account",
+                    };
+                    Err(workspace::Error::new(stop.0.clone(), format!("Antigravity: {cause}. Squad stopped the process. 1. Keep OpenRouter (recommended); 2. Check agy login/usage; 3. Back")))
+                } else {
+                    Err(workspace::Error::new(CliOutcome::LocalFailure, "CLI diagnostic unavailable"))
+                }
+            },
             Ok(Err(e)) if e.get_ref().is_some_and(|e| e.is::<QwenQuotaRetry>()) => Err(workspace::Error::new(CliOutcome::Quota, "Qwen Code's provider rejected the request and the CLI began retrying (HTTP 429: quota exhausted or rate limited). Squad stopped it and retried nothing. Next: use OpenRouter (recommended), wait for the plan to reset or the limit to pass, or Back")),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidData => Err(workspace::Error::new(CliOutcome::Protocol, format!("CLI output was malformed, unsupported or exceeded its cap: {e}"))),
             Ok(Err(e)) => Err(workspace::Error::new(CliOutcome::LocalFailure, format!("Could not read or wait for CLI process: {e}"))),
@@ -3482,6 +3515,10 @@ pub(crate) mod writer_tests {
         for (mode, expected) in [
             ("agy-tool", CliOutcome::Safety),
             ("agy-unknown", CliOutcome::Protocol),
+            ("agy-exit1", CliOutcome::Failed(1)),
+            ("agy-capacity", CliOutcome::Capacity),
+            ("agy-stream-overage", CliOutcome::Quota),
+            ("agy-result-overage", CliOutcome::Quota),
             ("agy-quota", CliOutcome::Quota),
             ("agy-overage", CliOutcome::Quota),
             ("agy-auth", CliOutcome::LoggedOut),
@@ -3490,9 +3527,12 @@ pub(crate) mod writer_tests {
         ] {
             let t = workspace::test_dir();
             let (c, s, e) = agy_fixture(t.path(), mode);
+            let started = std::time::Instant::now();
             let error = invoke(&c, &s, &e, None).await.unwrap_err();
             assert_eq!(error.cli, Some(expected), "{mode}: {}", error.message);
-            assert!(spawns(t.path()) <= 1);
+            assert_eq!(spawns(t.path()), usize::from(mode != "agy-starter"));
+            assert!(std::time::Instant::now().duration_since(started) < Duration::from_secs(10));
+            assert_group_dead(t.path());
         }
         let t = workspace::test_dir();
         let (c, s, mut e) = agy_fixture(t.path(), "agy-ok");
@@ -3509,6 +3549,97 @@ pub(crate) mod writer_tests {
         assert!(v["env"].get("GEMINI_API_KEY").is_none());
         assert!(v["env"].get("GOOGLE_APPLICATION_CREDENTIALS").is_none());
         assert_eq!(v["env"]["AGY_CLI_DISABLE_AUTO_UPDATE"], "true");
+    }
+    fn assert_group_dead(root: &std::path::Path) {
+        if let Ok(bytes) = std::fs::read(root.join("fixture/assert.json")) {
+            let v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+            if let Some(pid) = v["pid"].as_i64() {
+                assert!(
+                    rustix::process::test_kill_process_group(
+                        rustix::process::Pid::from_raw(pid as i32).unwrap()
+                    )
+                    .is_err()
+                );
+            }
+        }
+    }
+    #[tokio::test]
+    async fn agy_raw_leak_tripwire_checks_success_tool_and_stderr_before_redaction() {
+        for mode in ["agy-leak-answer", "agy-leak-tool", "agy-leak-stderr"] {
+            let t = workspace::test_dir();
+            let (c, mut s, e) = agy_fixture(t.path(), mode);
+            let audit = std::sync::Arc::new(super::super::antigravity::RawAudit::new([
+                "synthetic-agy-private-token".into(),
+            ]));
+            s.raw_audit = Some(audit.clone());
+            let result = invoke(&c, &s, &e, None).await;
+            assert!(audit.leaked(), "{mode}");
+            if mode == "agy-leak-tool" {
+                assert_eq!(result.unwrap_err().cli, Some(CliOutcome::Safety));
+            }
+        }
+    }
+    #[tokio::test]
+    async fn agy_model_quota_selection_and_usage_refusals_prevent_wrong_spawns() {
+        for (mode, model, expected) in [
+            ("agy-gemini-empty", None, Some(CliOutcome::Quota)),
+            ("agy-gemini-empty", Some("claude-sonnet-4-6"), None),
+            ("agy-claude-empty", None, None),
+            (
+                "agy-claude-empty",
+                Some("claude-sonnet-4-6"),
+                Some(CliOutcome::Quota),
+            ),
+            (
+                "agy-usage-starter",
+                None,
+                Some(CliOutcome::UnsupportedAccount),
+            ),
+            ("agy-usage-overage", None, Some(CliOutcome::Quota)),
+            ("agy-benign-credits", None, None),
+        ] {
+            let t = workspace::test_dir();
+            let (mut c, s, e) = agy_fixture(t.path(), mode);
+            c.model = model.map(str::to_owned);
+            let result = invoke(&c, &s, &e, None).await;
+            assert_eq!(
+                result.as_ref().err().and_then(|e| e.cli.clone()),
+                expected,
+                "{mode}: {result:?}"
+            );
+            assert_eq!(spawns(t.path()), usize::from(expected.is_none()));
+        }
+    }
+    #[tokio::test]
+    async fn agy_prompt_boundary_uses_configured_input_cap_with_64k_allowance() {
+        let t = workspace::test_dir();
+        let (c, mut s, e) = agy_fixture(t.path(), "agy-ok");
+        // The nonce is fixed, making the full production framing estimate exact.
+        let text = format!(
+            "\n\nsystem\n\n{}",
+            user_text_for("user", "0123456789abcdef", None)
+        );
+        let estimate = crate::money::input_tokens(text.chars().count());
+        for (limit, ok) in [(estimate - 1, false), (estimate, true)] {
+            s.token_limits.insert(CliKind::Antigravity, limit);
+            let result = call_with_nonce(
+                &c,
+                None,
+                "system",
+                "user",
+                crate::openrouter::MAX_OUTPUT_TOKENS,
+                &s,
+                &e,
+                std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(1)),
+                &crate::config::ApiKey::new(String::new()),
+                Some("0123456789abcdef"),
+                None,
+                |_| {},
+            )
+            .await;
+            assert_eq!(result.is_ok(), ok, "{result:?}");
+            assert_eq!(spawns(t.path()), usize::from(ok));
+        }
     }
     #[tokio::test]
     async fn agy_byo_mode_refuses_before_model_spawn() {
@@ -3546,6 +3677,8 @@ pub(crate) mod writer_tests {
         for (mode, expected) in [
             ("agy-ok", None),
             ("agy-starter", Some(CliOutcome::UnsupportedAccount)),
+            ("agy-usage-starter", Some(CliOutcome::UnsupportedAccount)),
+            ("agy-usage-overage", Some(CliOutcome::Quota)),
         ] {
             let t = workspace::test_dir();
             let (c, s, e) = agy_fixture(t.path(), mode);

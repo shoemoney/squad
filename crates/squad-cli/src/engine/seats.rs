@@ -138,6 +138,10 @@ impl SeatProblem {
                 "Use this seat's OpenRouter model (price shown next) (recommended)",
                 "Sign in with your plan (Workspace Standard/Enterprise; shows command)",
             ],
+            CliOutcome::ApiBilling if self.kind == CliKind::Antigravity => vec![
+                "Remove modelProvider and API-key fields from $SQUAD_AGY_HOME/.gemini/antigravity-cli/settings.json (or $HOME when unset), then Check again (recommended)",
+                "Use this seat's OpenRouter model (price shown next)",
+            ],
             CliOutcome::ApiBilling => vec![
                 "Sign in with your plan (shows the command) (recommended)",
                 "Use this seat's OpenRouter model (price shown next)",
@@ -171,7 +175,12 @@ impl SeatProblem {
             CliOutcome::Timeout if matches!(self.kind, CliKind::Gemini | CliKind::Antigravity) => {
                 vec!["Use this seat's OpenRouter model (price shown next) (recommended)"]
             }
-            CliOutcome::Quota
+            CliOutcome::Quota if self.kind == CliKind::Antigravity => vec![
+                "Use this seat's OpenRouter model (price shown next) (recommended)",
+                "Wait for the selected model's quota reset, then check again",
+            ],
+            CliOutcome::Capacity
+            | CliOutcome::Quota
             | CliOutcome::Timeout
             | CliOutcome::Protocol
             | CliOutcome::NoText
@@ -255,6 +264,21 @@ impl Shared {
                         .iter()
                         .any(|m| !self.writer_skipped(m) && paid(&cli_seats::member_seat(&m.nick)))
             }
+        }
+    }
+    pub(super) fn writer_only_policy(&self) -> &'static str {
+        if self
+            .seats
+            .read()
+            .unwrap()
+            .router
+            .seats
+            .values()
+            .any(|k| *k == CliKind::Antigravity)
+        {
+            cli_seats::WRITER_ONLY_POLICY
+        } else {
+            cli_seats::GEMINI_ATTACK_POLICY
         }
     }
     pub(super) fn seat_env(&self) -> std::collections::BTreeMap<String, String> {

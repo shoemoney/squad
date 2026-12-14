@@ -1,4 +1,4 @@
-//! Optional plan-backed CLI seats: Muse, Claude and Gemini are admitted on qualified OSes; Qwen awaits live proof.
+//! Optional plan-backed CLI seats: Muse, Claude, Gemini, Qwen and Antigravity on qualified OSes.
 mod admission;
 pub mod antigravity;
 pub mod calls;
@@ -65,6 +65,8 @@ pub struct CliSettings {
     // This non-configurable guard is injected by the opt-in benchmark runner.
     // It must live through production dispatch so retries claim the same budget
     // before counting/spawning; a runner-side stage counter cannot enforce it.
+    // Qualification-only raw stream inspection. Never serialized or configured from env.
+    pub(crate) raw_audit: Option<std::sync::Arc<antigravity::RawAudit>>,
     pub run_call_budget: Option<std::sync::Arc<calls::RunBudget>>,
     pub timeout: Duration,
     pub max_prompt_bytes: usize,
@@ -98,6 +100,7 @@ impl Default for CliSettings {
             token_limits: BTreeMap::new(),
             on_failure: FailurePolicy::Ask,
             daily_max_calls: 200,
+            raw_audit: None,
             run_call_budget: None,
             timeout: Duration::from_secs(1800),
             max_prompt_bytes: 16 * 1024 * 1024,

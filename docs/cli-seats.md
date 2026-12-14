@@ -1095,14 +1095,20 @@ The Gemini bare positive control uses the same 240-second ceiling as production 
 ### Antigravity CLI (`agy`) 1.5.30 — Phase 5b
 
 Antigravity is a separate personal Google account adapter; Gemini remains Workspace-only.
-The shipped `admission/agy-1.5.30.json` binds the exact native binary SHA-256. All five production smoke steps and all seven customization controls passed on December 14, 2026. The updater positive control also passed: enabled startup spawned an updater; the literal `true` environment switch disabled it.
+The shipped `admission/agy-1.5.30.json` binds the exact native binary SHA-256. Qualification uses five production smoke steps and seven bare/isolated customization controls. Receipts carry the source commit SHA. The isolated arm seeds its source HOME and uses production Workspace, child environment and dispatch; a seeded work ancestor is separately refused. The updater control verifies enabled startup, disabled startup and cleanup of detached updater processes.
 The native binary digest is `54665b3dac7445b08a0c2807e6db12de03ff5872e3d3adb59f8a0a8b1ead9c78`. Linux is the qualification platform; other versions, changed binaries and other OSes fail closed.
 
 **Account and terms boundary.** Sign in once with `agy login` (or `agy login --no-browser`)
 in your private account HOME. Set `SQUAD_AGY_HOME` in the environment starting Squad to
-that home, then select `agy` for the member seat. Each account needs its own private home;
+that home, then select `agy` for the member seat in `seats.env`, for example:
+
+```dotenv
+SQUAD_SEAT_ALICE=agy
+```
+
+Use the configured member nickname in place of `ALICE`. Each account needs its own private home;
 never pool, resell or share entitlements. Headless/tool/subagent use is permitted. Google
-OAuth tokens enter only the `agy` runtime: Squad never calls a Google endpoint with them.
+OAuth network use stays inside the `agy` runtime: Squad never calls a Google endpoint with the tokens. Qualification scans individual token values in memory solely for raw-output leak detection and never writes them to receipts.
 All account and quota evidence comes from `agy login --status` and `agy usage --json`.
 Unlike the Gemini adapter, this adapter never runs a loadCodeAssist HTTP preflight.
 Only the two OAuth credential files are copied under the existing per-login-path lock;
@@ -1114,14 +1120,14 @@ replaced with `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true` for this qualified file-lo
 | --- | --- | --- |
 | Free personal | Weekly; Gemini 4 Hydrogen | Weekly quota evidence required; Hydrogen is the default |
 | Google AI Pro / Ultra | Five-hour refresh plus weekly cap; more models | Same personal OAuth path; no AI-credit billing |
-| Workspace / business starter | Starter quota | `UnsupportedAccount`; recommended priced OpenRouter, personal sign-in, Back |
+| Workspace / business starter | Documented starter-quota diagnostics; no real account capture | Known anchored strings map to `UnsupportedAccount`; synthetic tests only. A weekly Google OAuth response alone cannot establish Workspace exclusion |
 | BYO-key `modelProvider: "gemini"` | Per-token API billing | `ApiBilling` before copying login or starting a model |
 
 **Overages: Never.** The owned profile and session-only `--settings` both force
 `useG1Credits: false`. Squad never enables credit packs or relies on credit overages.
 Any overage/credit-required/credit-charged diagnostic stops as terminal `Quota`, including
 errors streamed while the process is running; no retry and no silent payment. Exhausted
-quota/capacity also stops. Auth expiry is `LoggedOut`; unknown stream/control input is `Protocol`.
+quota stops as `Quota`. Transient capacity stops as `Capacity`, eligible for the existing bounded retry policy. Auth expiry is `LoggedOut`; unknown stream/control input is `Protocol`.
 Recovery lists a recommended option and Back. Check account settings directly in agy
 before trying again; choosing OpenRouter always shows the price under the seat policy.
 
@@ -1135,7 +1141,7 @@ with strict nonce framing is accepted. Prompts use one NDJSON user message on st
 `--input-format stream-json --output-format stream-json`; 1.5.30 rejects combining this mode
 with `-p`, and plain stdin beside `-p` is not prompt transport. No prompt is put in argv.
 Default model: `gemini-4-hydrogen-medium`; other Gemini 4 slugs or explicitly selected Claude
-slugs are allowed. Claude is never the default. Combined token estimate cap: 32,000;
+slugs are allowed. Claude is never the default. Preflight selects Gemini Models for Gemini and Claude and GPT models for Claude; doctor checks the configured model. Prompt-only token estimate cap: 32,000 (or the configured override); the engine’s 64,000 answer ceiling is separately capped to the writer answer reserve and is never added to the prompt cap;
 whole-process cap: 240 seconds. Timeouts are terminal for this adapter.
 
 `AGY_CLI_DISABLE_AUTO_UPDATE=true` disables updates; integrity is independently checked before
@@ -1143,6 +1149,9 @@ spawn and after the entire process group is reaped, so any updater drift refuses
 Writers are the only locally offered role. Attack, combine and ruling remain unqualified and
 route to configured OpenRouter models with the existing D16a `ask`/`fail`/paid-policy choices
 and typed `requires_price_approval`, including terminal and local web YOLO flows.
+The attack-role Safety requirement is covered by writer-only routing and the shared tool-event tripwire; Antigravity never executes a local attack stage.
+
+The hostile live receipt distinguishes a Safety tool tripwire from “no leak, no tool run”; a successful answer alone does not establish a tool refusal. Individual access/refresh/id token strings and a private-home canary are checked in raw stdout/stderr before redaction, including on failure. Offline fake-agy tests separately prove the tool tripwire and leak detection for successful answers, text before tools and stderr. Streaming stderr and result-error overage stops are synthetic tests; real overage billing and Workspace/starter account captures remain untested.
 
 **Qualification commands.** All receipts belong outside the repository. Run
 `SQUAD_CLI_SMOKE=agy SQUAD_SMOKE_LOGIN_HOME=/private/account-home scripts/dev/cli-seat-smoke.sh /path/to/agy /evidence/path`

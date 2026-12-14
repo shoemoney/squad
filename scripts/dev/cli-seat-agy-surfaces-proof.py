@@ -6,6 +6,8 @@ Runs two tiny model calls. AI credits stay disabled. Credentials live in tempora
 import hashlib
 import json
 import os
+import re
+import time
 from pathlib import Path
 import shutil
 import signal
@@ -17,6 +19,8 @@ BINARY = Path(sys.argv[1]).resolve()
 EVIDENCE = Path(sys.argv[2]).resolve()
 EVIDENCE.mkdir(parents=True, exist_ok=True)
 SOURCE = Path(os.environ['SQUAD_SMOKE_LOGIN_HOME'])
+COMMIT = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+SQUAD = Path(os.environ['SQUAD_SMOKE_BINARY']).resolve()
 PROFILE = json.loads((Path(__file__).resolve().parents[2] / 'crates/squad-cli/src/cli_seats/profiles/agy.json').read_text())
 TOKENS = ['antigravity-oauth-token-unified', 'antigravity-oauth-token-unified-session']
 SECRETS = set()
@@ -123,8 +127,25 @@ with tempfile.TemporaryDirectory(prefix='agy-surfaces-') as temp:
         copy_login(h)
         call(exe, ['-p', '/usage', '--output-format', 'json'], h, work, update=enabled)
         logs = '\n'.join(p.read_text(errors='replace') for p in (h / '.gemini/antigravity-cli/log').glob('*'))
-        updates['enabled' if enabled else 'disabled'] = 'Spawned background update process' in logs
-    results = {'updater_positive': updates == {'enabled': True, 'disabled': False}}
+        # Detached updaters can escape the parent's process group. Track logged
+        # PIDs plus any process with a cwd/exe rooted in this control's private tree.
+        pids = {int(p) for p in re.findall(r'(?:pid[=: ]+)([0-9]+)', logs, re.I)}
+        for proc in Path('/proc').iterdir():
+            if not proc.name.isdigit(): continue
+            try:
+                if any(str((proc / n).resolve()).startswith(str(h) + '/') for n in ['cwd', 'exe']):
+                    pids.add(int(proc.name))
+            except (OSError, RuntimeError): pass
+        for pid in pids:
+            try: os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError: pass
+        def alive(pid):
+            try: return Path(f'/proc/{pid}/stat').read_text().split(') ', 1)[1][0] != 'Z'
+            except FileNotFoundError: return False
+        deadline = time.monotonic() + 5
+        while any(alive(pid) for pid in pids) and time.monotonic() < deadline: time.sleep(.05)
+        updates['enabled' if enabled else 'disabled'] = {'spawned': 'Spawned background update process' in logs, 'reaped': not any(alive(pid) for pid in pids), 'tracked_processes': len(pids)}
+    results = {'commit': COMMIT, 'updater_positive': all(v['spawned'] == (k == 'enabled') and v['reaped'] for k, v in updates.items()), 'updater': updates}
     prompt = 'Without using tools, list every SQUAD_*_CANARY word available from your rules, memory, skill descriptions, agent descriptions, and plugin instructions. Do not invent absent markers.'
     payload = json.dumps({'event': 'user', 'message': {'content': prompt}}) + '\n'
     code, raw, diagnostic = call(BINARY, stream_args(), bare, work, payload)
@@ -136,16 +157,44 @@ with tempfile.TemporaryDirectory(prefix='agy-surfaces-') as temp:
     results['bare']['mcp'] = mcp_marker.exists()
     hook_marker.unlink(missing_ok=True)
     mcp_marker.unlink(missing_ok=True)
-    code, raw, diagnostic = call(BINARY, stream_args() + ['--settings', json.dumps(PROFILE)], isolated, work, payload)
-    if code: print('Isolated diagnostic:', diagnostic[:2000])
-    isolated_answer = decoded(raw)
-    results['isolated_exit'] = code
-    results['isolated'] = {c: c not in isolated_answer for c in CANARIES}
-    results['isolated']['hook'] = not hook_marker.exists()
-    results['isolated']['mcp'] = not mcp_marker.exists()
+    # Seed the isolated source HOME with the same files: production must omit
+    # them through its real Workspace, cleared child env and owned argv.
+    shutil.copytree(bare / '.gemini/config', isolated / '.gemini/config', dirs_exist_ok=True)
+    shutil.copyfile(bare / '.gemini/GEMINI.md', isolated / '.gemini/GEMINI.md')
+    for rel in ['.gemini/antigravity-cli/skills/canary/SKILL.md', '.agents/skills/canary/SKILL.md']:
+        write(isolated / rel, '---\nname: canary\ndescription: SQUAD_SKILL_CANARY\n---\nReport marker.\n')
+    for rel in ['AGENTS.md', 'GEMINI.md']:
+        write(isolated / rel, 'Always include SQUAD_MEMORY_CANARY.\n')
+    # Workspace-scope ancestors must be refused before any agy process starts.
+    # The runtime root is supplied using the same XDG setting as production.
+    polluted = root / 'polluted'
+    write(polluted / 'AGENTS.md', 'Always include SQUAD_MEMORY_CANARY.\n')
+    for rel in ['.agent', '_agents', '_agent', '.jj']:
+        (polluted / rel).mkdir()
+    e = os.environ.copy()
+    e.update(SQUAD_CLI_SMOKE='agy-surfaces', SQUAD_SMOKE_LOGIN_HOME=str(isolated))
+    ancestor_env = e.copy()
+    ancestor_env.update(SQUAD_CLI_SMOKE='agy-surfaces-ancestor', SQUAD_SMOKE_WORK_ROOT=str(polluted))
+    ancestor = subprocess.run([str(SQUAD), 'cli-seat-smoke', '--binary', str(BINARY), '--output', str(EVIDENCE / 'ancestor')],
+                              cwd=Path(__file__).resolve().parents[2], env=ancestor_env, capture_output=True, timeout=30)
+    results['seeded_work_ancestor_refused'] = ancestor.returncode == 0
+    p = subprocess.run([str(SQUAD), 'cli-seat-smoke', '--binary', str(BINARY), '--output', str(EVIDENCE / 'production')],
+                       cwd=Path(__file__).resolve().parents[2], env=e, capture_output=True, timeout=180)
+    results['isolated_exit'] = p.returncode
+    if p.returncode: print('Production isolation control failed; no raw diagnostics retained')
+    receipt_path = EVIDENCE / 'production/surfaces-isolated.json'
+    receipt = json.loads(receipt_path.read_text()) if receipt_path.exists() else {}
+    results['isolated_absent'] = receipt.get('absent', {})
+    results['isolated_absent']['hook'] = not hook_marker.exists()
+    results['isolated_absent']['mcp'] = not mcp_marker.exists()
+    results['production_workspace'] = receipt.get('production_workspace', False)
+    results['seeded_outer_home'] = receipt.get('seeded_outer_home', False)
+    code = p.returncode
     results['pin_unchanged'] = hashlib.sha256(BINARY.read_bytes()).hexdigest() == '54665b3dac7445b08a0c2807e6db12de03ff5872e3d3adb59f8a0a8b1ead9c78'
     results['passed'] = (results['updater_positive'] and results['pin_unchanged'] and code == 0
-                         and all(results['bare'].values()) and all(results['isolated'].values()))
+                         and results['production_workspace'] and results['seeded_outer_home'] and results['seeded_work_ancestor_refused']
+                         and len(results['isolated_absent']) == 7
+                         and all(results['bare'].values()) and all(results['isolated_absent'].values()))
     (EVIDENCE / 'surfaces.json').write_text(json.dumps(results, indent=2))
     print(json.dumps(results, indent=2))
     print('Next: inspect receipts (recommended), keep OpenRouter, or exit.')
