@@ -15,12 +15,23 @@ const TINY_FOLDER_FILES = 5;
 
 // ---------------------------------------------------------------- shared pieces
 
+export function seatRecovery(problem) {
+  const path = h('input', { type: 'text', placeholder: 'Absolute path to the CLI binary', 'aria-label': 'CLI binary path' });
+  const options = problem.options.map((o, i) => button({
+    label: (i + 1) + '. ' + o.label,
+    onclick: () => act({ type: 'seat_recover', seat: problem.seat, action: o.action, path: path.value || null }),
+  }));
+  return h('section', { class: 'notice', 'aria-label': 'CLI seat recovery' },
+    h('h2', null, problem.who), h('p', null, problem.detail), path, ...options);
+}
+
 function noticeBox() {
-  const box = h('p', { class: 'notice', role: 'status', hidden: true });
+  const box = h('div', { class: 'notice', role: 'status', hidden: true });
   const paint = (s) => {
     const text = s && s.notice;
-    box.textContent = text || '';
-    box.hidden = !text;
+    const recoveries = (s && s.seat_recovery) || [];
+    box.replaceChildren(h('p', null, text || ''), ...recoveries.map(seatRecovery));
+    box.hidden = !text && !recoveries.length;
     box.dataset.kind = text && /stopped|cannot|could not|failed/i.test(text) ? 'warn' : 'info';
   };
   return { box, paint };

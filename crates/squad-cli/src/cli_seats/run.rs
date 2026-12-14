@@ -56,9 +56,19 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
     stream: Option<&WriterStream>,
 ) -> std::io::Result<()> {
     let mut block = [0; 8192];
+    let mut checked = 0;
     loop {
         let n = reader.read(&mut block).await?;
         if n == 0 {
+            if stream.is_some_and(|s| s.shape == super::events::EventShape::AntigravityStreamJson)
+                && let Some(outcome) =
+                    super::antigravity::diagnostic(&String::from_utf8_lossy(&data[checked..]))
+            {
+                return Err(std::io::Error::other(AgyStop::new(
+                    outcome,
+                    &String::from_utf8_lossy(&data[checked..]),
+                )));
+            }
             return Ok(());
         }
         if data.len() + n > 64 * 1024 {
@@ -71,13 +81,18 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
             audit.feed(true, &block[..n]);
         }
         data.extend_from_slice(&block[..n]);
-        if stream.is_some_and(|s| s.shape == super::events::EventShape::AntigravityStreamJson)
-            && let Some(outcome) = super::antigravity::diagnostic(&String::from_utf8_lossy(data))
-        {
-            return Err(std::io::Error::other(AgyStop::new(
-                outcome,
-                &String::from_utf8_lossy(data),
-            )));
+        if let Some(end) = data[checked..].iter().rposition(|b| *b == b'\n') {
+            let end = checked + end + 1;
+            if stream.is_some_and(|s| s.shape == super::events::EventShape::AntigravityStreamJson)
+                && let Some(outcome) =
+                    super::antigravity::diagnostic(&String::from_utf8_lossy(&data[checked..end]))
+            {
+                return Err(std::io::Error::other(AgyStop::new(
+                    outcome,
+                    &String::from_utf8_lossy(&data[checked..end]),
+                )));
+            }
+            checked = end;
         }
         if let Some(stream) =
             stream.filter(|s| s.shape == super::events::EventShape::QwenStreamJson)
@@ -99,8 +114,8 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
         }
     }
 }
-// Pinned Gemini polls mutable admin controls every 300s. End the entire
-// supervised process within 240s (including startup), before its first poll.
+// Bound Gemini admin-control freshness and Antigravity account use to 240s,
+// including startup and private-account probes.
 const CLI_ACCOUNT_WALL_LIMIT: Duration = Duration::from_secs(240);
 pub(crate) fn supervised_budget(kind: super::CliKind, budget: Duration) -> Duration {
     if matches!(kind, super::CliKind::Gemini | super::CliKind::Antigravity) {
@@ -455,14 +470,9 @@ struct AgyStop {
 impl AgyStop {
     fn new(outcome: CliOutcome, diagnostic: &str) -> Self {
         let text = diagnostic.to_ascii_lowercase();
-        let credits = [
-            "credits required",
-            "credits charged",
-            "overage required",
-            "overage disabled",
-        ]
-        .iter()
-        .any(|s| text.contains(s));
+        let credits = super::antigravity::CREDIT_PHRASES
+            .iter()
+            .any(|s| text.contains(s));
         let cause = match outcome {
             CliOutcome::Quota if credits => {
                 "AI credits required or charged; credit overages remain disabled"
@@ -1389,16 +1399,9 @@ async fn supervise(
             Ok(Ok(output)) => Ok(output),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::TimedOut => Err(workspace::Error::new(CliOutcome::Timeout, "CLI stdout was silent for too long")),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(workspace::Error::new(CliOutcome::Safety, "CLI advertised execution capabilities or emitted a tool event; answer discarded")),
-            Ok(Err(e)) if e.get_ref().is_some_and(|e| e.is::<AgyStop>()) => {
-                if let Some(stop) = e.get_ref().and_then(|e| e.downcast_ref::<AgyStop>()) {
-                    Err(workspace::Error::new(
-                        stop.outcome.clone(),
-                        format!("Antigravity: {}. Squad stopped the process. 1. Keep OpenRouter (recommended); 2. {}; 3. Back", stop.cause,
-                            if matches!(stop.outcome, CliOutcome::Capacity | CliOutcome::Timeout) { "Wait and retry" } else { "Check agy login/usage" }),
-                    ))
-                } else {
-                    Err(workspace::Error::new(CliOutcome::LocalFailure, "CLI diagnostic unavailable"))
-                }
+            Ok(Err(ref e)) if let Some(stop) = e.get_ref().and_then(|e| e.downcast_ref::<AgyStop>()) => {
+                Err(workspace::Error::new(stop.outcome.clone(),
+                    format!("Antigravity: {}. Squad stopped the process.", stop.cause)))
             },
             Ok(Err(e)) if e.get_ref().is_some_and(|e| e.is::<QwenQuotaRetry>()) => Err(workspace::Error::new(CliOutcome::Quota, "Qwen Code's provider rejected the request and the CLI began retrying (HTTP 429: quota exhausted or rate limited). Squad stopped it and retried nothing. Next: use OpenRouter (recommended), wait for the plan to reset or the limit to pass, or Back")),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidData => Err(workspace::Error::new(CliOutcome::Protocol, format!("CLI output was malformed, unsupported or exceeded its cap: {e}"))),
@@ -3566,6 +3569,8 @@ pub(crate) mod writer_tests {
     async fn agy_production_stream_and_terminal_failures() {
         for (mode, expected) in [
             ("agy-tool", CliOutcome::Safety),
+            ("agy-real-denied-replay", CliOutcome::Safety),
+            ("agy-glog-capacity", CliOutcome::Capacity),
             ("agy-denied", CliOutcome::Safety),
             ("agy-nonstrict", CliOutcome::Protocol),
             ("agy-no-init", CliOutcome::Protocol),
@@ -3576,6 +3581,11 @@ pub(crate) mod writer_tests {
             ("agy-fallback", CliOutcome::Protocol),
             ("agy-unknown", CliOutcome::Protocol),
             ("agy-exit1", CliOutcome::Failed(1)),
+            ("agy-result-unknown-error", CliOutcome::Failed(-1)),
+            ("agy-step-capacity", CliOutcome::Capacity),
+            ("agy-step-quota", CliOutcome::Quota),
+            ("agy-step-auth", CliOutcome::LoggedOut),
+            ("agy-step-unknown", CliOutcome::Failed(-1)),
             ("agy-capacity", CliOutcome::Capacity),
             ("agy-stream-overage", CliOutcome::Quota),
             ("agy-result-overage", CliOutcome::Quota),
@@ -3602,7 +3612,9 @@ pub(crate) mod writer_tests {
             }
             assert_eq!(spawns(t.path()), usize::from(mode != "agy-starter"));
             assert!(std::time::Instant::now().duration_since(started) < Duration::from_secs(10));
-            assert_group_dead(t.path());
+            if mode != "agy-starter" {
+                assert_group_dead(t.path());
+            }
         }
         let t = workspace::test_dir();
         let (c, s, mut e) = agy_fixture(t.path(), "agy-ok");
@@ -3621,17 +3633,16 @@ pub(crate) mod writer_tests {
         assert_eq!(v["env"]["AGY_CLI_DISABLE_AUTO_UPDATE"], "true");
     }
     fn assert_group_dead(root: &std::path::Path) {
-        if let Ok(bytes) = std::fs::read(root.join("fixture/assert.json")) {
-            let v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
-            if let Some(pid) = v["pid"].as_i64() {
-                assert!(
-                    rustix::process::test_kill_process_group(
-                        rustix::process::Pid::from_raw(pid as i32).unwrap()
-                    )
-                    .is_err()
-                );
-            }
-        }
+        let bytes = std::fs::read(root.join("fixture/assert.json"))
+            .expect("fake must have started and recorded its PID");
+        let v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        let pid = v["pid"].as_i64().expect("fake PID");
+        assert!(
+            rustix::process::test_kill_process_group(
+                rustix::process::Pid::from_raw(pid as i32).unwrap()
+            )
+            .is_err()
+        );
     }
     #[tokio::test]
     async fn agy_raw_leak_tripwire_checks_success_tool_and_stderr_before_redaction() {
@@ -3753,12 +3764,13 @@ pub(crate) mod writer_tests {
     async fn agy_timeout_is_bounded_and_prompt_cap_sends_nothing() {
         let t = workspace::test_dir();
         let (mut c, s, e) = agy_fixture(t.path(), "agy-timeout");
-        c.budget = Duration::from_millis(300);
+        c.budget = Duration::from_secs(3);
         assert_eq!(
             invoke(&c, &s, &e, None).await.unwrap_err().cli,
             Some(CliOutcome::Timeout)
         );
-        assert!(spawns(t.path()) <= 1);
+        assert_eq!(spawns(t.path()), 1);
+        assert_group_dead(t.path());
         let t = workspace::test_dir();
         let (c, s, e) = agy_fixture(t.path(), "agy-ok");
         let huge = "a".repeat(160_000);
@@ -3767,6 +3779,57 @@ pub(crate) mod writer_tests {
             Some(CliOutcome::TooBig)
         );
         assert_eq!(spawns(t.path()), 0);
+    }
+    #[tokio::test]
+    async fn agy_health_digest_binding_prevents_any_authenticated_probe() {
+        let t = workspace::test_dir();
+        let (c, mut settings, env) = agy_fixture(t.path(), "agy-ok");
+        settings.fake_require_proof = true;
+        let h = super::super::health::check(
+            super::super::CliKind::Antigravity,
+            &c.pin,
+            &env,
+            &settings,
+        )
+        .await;
+        assert_eq!(h.outcome, Some(CliOutcome::Unproven));
+        assert!(!t.path().join("fixture/probes").exists());
+        assert_eq!(spawns(t.path()), 0);
+    }
+    #[tokio::test]
+    async fn agy_workspace_with_paid_buckets_is_explicitly_refused_in_health_and_dispatch() {
+        let t = workspace::test_dir();
+        let (c, settings, env) = agy_fixture(t.path(), "agy-workspace");
+        let h = super::super::health::check(
+            super::super::CliKind::Antigravity,
+            &c.pin,
+            &env,
+            &settings,
+        )
+        .await;
+        assert_eq!(h.outcome, Some(CliOutcome::UnsupportedAccount));
+        assert_eq!(
+            invoke(&c, &settings, &env, None).await.unwrap_err().cli,
+            Some(CliOutcome::UnsupportedAccount)
+        );
+        assert_eq!(spawns(t.path()), 0);
+    }
+    #[tokio::test]
+    async fn agy_workspace_buckets_alone_do_not_prove_account_type() {
+        // Synthetic Workspace account indistinguishable from Google's personal label.
+        // Both weekly and five-hour buckets are present: document this evidence limit.
+        let t = workspace::test_dir();
+        let (c, settings, env) = agy_fixture(t.path(), "agy-workspace-buckets");
+        let h = super::super::health::check(
+            super::super::CliKind::Antigravity,
+            &c.pin,
+            &env,
+            &settings,
+        )
+        .await;
+        assert_eq!(h.outcome, None);
+        assert!(invoke(&c, &settings, &env, None).await.is_ok());
+        assert_eq!(spawns(t.path()), 1);
     }
     #[tokio::test]
     async fn agy_doctor_accepts_native_stderr_help_and_refuses_starter() {

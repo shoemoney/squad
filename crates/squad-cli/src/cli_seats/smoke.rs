@@ -16,7 +16,7 @@ pub async fn run(
     inherited: &BTreeMap<String, String>,
 ) -> Result<(), String> {
     match inherited.get("SQUAD_CLI_SMOKE").map(String::as_str) {
-        Some("agy" | "agy-surfaces" | "agy-surfaces-ancestor") => agy::run(binary, output, confirm_only, inherited).await,
+        Some("agy" | "agy-surfaces" | "agy-surfaces-ancestor" | "agy-updater") => agy::run(binary, output, confirm_only, inherited).await,
         Some("claude") => run_claude(binary, output, confirm_only, inherited).await,
         Some("gemini") => gemini::run(binary, output, confirm_only, inherited).await,
         Some("qwen") => qwen::run(binary, output, confirm_only, inherited).await,

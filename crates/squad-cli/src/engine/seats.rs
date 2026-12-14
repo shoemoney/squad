@@ -5,6 +5,47 @@ use crate::cli_seats::{
     health::CliOutcome,
     plan::{CliLine, Savings, SeatQuote},
 };
+/// Labels are presentation only; both front ends execute the attached action.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RecoveryAction {
+    OpenRouter,
+    ConfirmBinary,
+    EnterPath,
+    FewerWriters,
+    Skip,
+    Recheck,
+    Prove,
+    NoTests,
+    LimitPaths,
+    Back,
+    LeaveFailed,
+    Cancel,
+    IsolationGuide,
+    LoginGuide,
+    Reinstall,
+    RemoveMarker,
+}
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct RecoveryOption {
+    pub label: String,
+    pub action: RecoveryAction,
+}
+impl RecoveryOption {
+    pub fn new(label: impl Into<String>, action: RecoveryAction) -> Self {
+        Self {
+            label: label.into(),
+            action,
+        }
+    }
+}
+pub enum RecoveryResolution {
+    Command(Cmd),
+    Notice(String),
+    EnterPath,
+    LimitPaths,
+    Back,
+}
 #[derive(Clone, Debug)]
 pub struct SeatSize {
     pub bytes: usize,
@@ -27,36 +68,119 @@ pub struct SeatProblem {
 }
 impl SeatProblem {
     pub fn capacity_options(writers: usize) -> Vec<String> {
+        Self::capacity_choices(writers)
+            .into_iter()
+            .map(|o| o.label)
+            .collect()
+    }
+    pub fn options(&self, can_skip: bool) -> Vec<String> {
+        self.choices(can_skip)
+            .into_iter()
+            .map(|o| o.label)
+            .collect()
+    }
+    pub fn stage_options(&self, stage: Kind, can_skip: bool) -> Vec<String> {
+        self.stage_choices(stage, can_skip)
+            .into_iter()
+            .map(|o| o.label)
+            .collect()
+    }
+    pub fn resolve(&self, kind: Kind, action: RecoveryAction) -> RecoveryResolution {
+        use RecoveryAction::*;
+        use RecoveryResolution as R;
+        let cmd = match action {
+            OpenRouter => Cmd::Seat(SeatCommand::UseOpenRouter {
+                kind,
+                seat: self.seat.clone(),
+            }),
+            ConfirmBinary => {
+                return match &self.candidate {
+                    Some(path) => R::Command(Cmd::Seat(SeatCommand::Pin {
+                        kind,
+                        cli: self.kind,
+                        path: path.clone(),
+                    })),
+                    None => R::EnterPath,
+                };
+            }
+            EnterPath => return R::EnterPath,
+            FewerWriters => Cmd::Seat(SeatCommand::FewerWriters),
+            Skip => Cmd::Seat(SeatCommand::Skip {
+                kind,
+                seat: self.seat.clone(),
+            }),
+            Recheck => Cmd::Seat(SeatCommand::Recheck { kind }),
+            Prove => Cmd::Seat(SeatCommand::Prove {
+                kind,
+                cli: self.kind,
+                seat: self.seat.clone(),
+            }),
+            NoTests => Cmd::FitNoTests,
+            LimitPaths => return R::LimitPaths,
+            Back | LeaveFailed => return R::Back,
+            Cancel => Cmd::Cancel,
+            IsolationGuide => return R::Notice(cli_seats::recovery::GUIDE.into()),
+            LoginGuide => {
+                return R::Notice(if self.kind == CliKind::Claude {
+                    cli_seats::recovery::GUIDE.into()
+                } else {
+                    format!(
+                        "{} Then check again or choose OpenRouter, or Back.",
+                        self.kind.login_guidance()
+                    )
+                });
+            }
+            Reinstall => return R::Notice(cli_seats::antigravity::reinstall_guidance()),
+            RemoveMarker => {
+                return R::Notice(format!(
+                    "{} Remove the named file yourself, then check again; OpenRouter and Back remain available.",
+                    self.detail
+                ));
+            }
+        };
+        R::Command(cmd)
+    }
+    pub fn capacity_choices(writers: usize) -> Vec<RecoveryOption> {
         vec![
-            "Squad Leader and ruling on OpenRouter (recommended; upper bound shown above)".into(),
-            if writers <= 2 {
-                "Back to the request (two writers is the minimum)".into()
-            } else {
-                "Use fewer writers and price again".into()
-            },
-            "Cancel".into(),
+            RecoveryOption::new(
+                "Squad Leader and ruling on OpenRouter (recommended; upper bound shown above)",
+                RecoveryAction::OpenRouter,
+            ),
+            RecoveryOption::new(
+                if writers <= 2 {
+                    "Back to the request (two writers is the minimum)"
+                } else {
+                    "Use fewer writers and price again"
+                },
+                if writers <= 2 {
+                    RecoveryAction::Back
+                } else {
+                    RecoveryAction::FewerWriters
+                },
+            ),
+            RecoveryOption::new("Cancel", RecoveryAction::Cancel),
         ]
     }
 
-    pub fn stage_options(&self, stage: Kind, can_skip: bool) -> Vec<String> {
+    pub fn stage_choices(&self, stage: Kind, can_skip: bool) -> Vec<RecoveryOption> {
         if stage == Kind::Members
             && let Some(writers) = self.leader_capacity_writers
         {
-            return Self::capacity_options(writers);
+            return Self::capacity_choices(writers);
         }
-        let mut options = self.options(can_skip);
+        let mut options = self.choices(can_skip);
         if self.seat == "leader" && !self.proof {
-            options.retain(|s| s != "Leave it failed");
+            options.retain(|s| s.action != RecoveryAction::LeaveFailed);
             if let Some(option) = options
                 .iter_mut()
-                .find(|s| s.starts_with("Use this seat's OpenRouter model"))
+                .find(|s| s.action == RecoveryAction::OpenRouter)
             {
-                let recommended = if option.contains("(recommended)") {
+                let recommended = if option.label.contains("(recommended)") {
                     " (recommended)"
                 } else {
                     ""
                 };
-                *option = match stage {
+                option.label = match stage {
                     Kind::Blow if self.during_run => format!(
                         "Run Blow it up again with the Squad Leader on OpenRouter (the attacks run again; price shown next){recommended}"
                     ),
@@ -69,19 +193,19 @@ impl SeatProblem {
             if stage == Kind::Blow
                 && let Some(retry) = options
                     .iter_mut()
-                    .find(|s| s.starts_with("Try the CLI again"))
+                    .find(|s| s.action == RecoveryAction::Recheck)
             {
-                *retry = "Run it again on the CLI".into();
+                retry.label = "Run it again on the CLI".into();
             }
         }
         options
     }
-    pub fn options(&self, can_skip: bool) -> Vec<String> {
+    pub fn choices(&self, can_skip: bool) -> Vec<RecoveryOption> {
         if self.kind == CliKind::Claude
             && (self.proof
                 || cli_seats::recovery::specialized(&self.outcome, cfg!(target_os = "linux")))
         {
-            return cli_seats::recovery::options(
+            return cli_seats::recovery::choices(
                 &self.outcome,
                 cfg!(target_os = "linux"),
                 can_skip,
@@ -89,9 +213,15 @@ impl SeatProblem {
         }
         if self.proof && self.outcome == CliOutcome::Cancelled {
             return vec![
-                "Back (recommended)".into(),
-                "Prove again (spends about 4 plan model turns)".into(),
-                "Use this seat's OpenRouter model (price shown next)".into(),
+                RecoveryOption::new("Back (recommended)", RecoveryAction::Back),
+                RecoveryOption::new(
+                    "Prove again (spends about 4 plan model turns)",
+                    RecoveryAction::Prove,
+                ),
+                RecoveryOption::new(
+                    "Use this seat's OpenRouter model (price shown next)",
+                    RecoveryAction::OpenRouter,
+                ),
             ];
         }
         if self.proof
@@ -101,16 +231,28 @@ impl SeatProblem {
             )
         {
             return vec![
-                "Sign in with your plan (shows the command) (recommended)".into(),
-                "Keep this seat on OpenRouter (price shown next)".into(),
-                "Back".into(),
+                RecoveryOption::new(
+                    "Sign in with your plan (shows the command) (recommended)",
+                    RecoveryAction::LoginGuide,
+                ),
+                RecoveryOption::new(
+                    "Keep this seat on OpenRouter (price shown next)",
+                    RecoveryAction::OpenRouter,
+                ),
+                RecoveryOption::new("Back", RecoveryAction::Back),
             ];
         }
         if self.proof && matches!(self.outcome, CliOutcome::Missing | CliOutcome::Unconfirmed) {
             return vec![
-                "Confirm the CLI path (recommended)".into(),
-                "Keep this seat on OpenRouter (price shown next)".into(),
-                "Back".into(),
+                RecoveryOption::new(
+                    "Confirm the CLI path (recommended)",
+                    RecoveryAction::ConfirmBinary,
+                ),
+                RecoveryOption::new(
+                    "Keep this seat on OpenRouter (price shown next)",
+                    RecoveryAction::OpenRouter,
+                ),
+                RecoveryOption::new("Back", RecoveryAction::Back),
             ];
         }
         if self.proof
@@ -124,64 +266,71 @@ impl SeatProblem {
             )
         {
             return vec![
-                "Retry the proof (spends about 4 plan model turns) (recommended)".into(),
-                "Keep this seat on OpenRouter (price shown next)".into(),
-                "Back".into(),
+                RecoveryOption::new(
+                    "Retry the proof (spends about 4 plan model turns) (recommended)",
+                    RecoveryAction::Prove,
+                ),
+                RecoveryOption::new(
+                    "Keep this seat on OpenRouter (price shown next)",
+                    RecoveryAction::OpenRouter,
+                ),
+                RecoveryOption::new("Back", RecoveryAction::Back),
             ];
         }
-        let mut options: Vec<String> = match self.outcome {
+        let mut options: Vec<RecoveryOption> = match self.outcome {
             CliOutcome::UnsupportedAccount if self.kind == CliKind::Antigravity => vec![
-                "Use this seat's OpenRouter model (price shown next) (recommended)",
-                "Sign in with your plan (personal Google account; shows agy login)",
+                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
+                RecoveryOption::new("Sign in with your plan (personal Google account; shows agy login)", RecoveryAction::LoginGuide),
             ],
             CliOutcome::UnsupportedAccount => vec![
-                "Use this seat's OpenRouter model (price shown next) (recommended)",
-                "Sign in with your plan (Workspace Standard/Enterprise; shows command)",
+                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
+                RecoveryOption::new("Sign in with your plan (Workspace Standard/Enterprise; shows command)", RecoveryAction::LoginGuide),
             ],
             CliOutcome::ApiBilling if self.kind == CliKind::Antigravity => vec![
-                "Check again after removing modelProvider and API-key fields from $SQUAD_AGY_HOME/.gemini/antigravity-cli/settings.json (or $HOME when unset) (recommended)",
-                "Use this seat's OpenRouter model (price shown next)",
+                RecoveryOption::new("Check again after removing modelProvider and API-key fields from $SQUAD_AGY_HOME/.gemini/antigravity-cli/settings.json (or $HOME when unset) (recommended)", RecoveryAction::Recheck),
+                RecoveryOption::new("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
             ],
             CliOutcome::ApiBilling => vec![
-                "Sign in with your plan (shows the command) (recommended)",
-                "Use this seat's OpenRouter model (price shown next)",
+                RecoveryOption::new("Sign in with your plan (shows the command) (recommended)", RecoveryAction::LoginGuide),
+                RecoveryOption::new("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
             ],
             CliOutcome::UnsafeRoot => vec![
-                "Show the file to remove (recommended)",
-                "Use this seat's OpenRouter model (price shown next)",
+                RecoveryOption::new("Show the file to remove (recommended)", RecoveryAction::RemoveMarker),
+                RecoveryOption::new("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
             ],
             CliOutcome::Unconfirmed => vec![
-                "Confirm the CLI path (recommended)",
-                "Enter another path",
-                "Use this seat's OpenRouter model (price shown next)",
+                RecoveryOption::new("Confirm the CLI path (recommended)", RecoveryAction::ConfirmBinary),
+                RecoveryOption::new("Enter another path", RecoveryAction::EnterPath),
+                RecoveryOption::new("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
             ],
             CliOutcome::Missing => vec![
-                "Use this seat's OpenRouter model (price shown next) (recommended)",
-                "Enter the path to the binary",
+                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
+                RecoveryOption::new("Enter the path to the binary", RecoveryAction::EnterPath),
             ],
             CliOutcome::Unproven if self.kind == CliKind::Muse => vec![
-                "Use this seat's OpenRouter model (price shown next) (recommended)",
-                "Prove this version now (spends about 4 plan model turns)",
-                "Confirm another binary",
+                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
+                RecoveryOption::new("Prove this version now (spends about 4 plan model turns)", RecoveryAction::Prove),
+                RecoveryOption::new("Confirm another binary", RecoveryAction::EnterPath),
             ],
             CliOutcome::Unproven if self.kind == CliKind::Antigravity => vec![
-                "Use this seat's OpenRouter model (price shown next) (recommended)",
-                "Reinstall the exact agy 1.5.30 Linux pin from docs/cli-seats.md; no local prove path exists",
+                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
+                RecoveryOption::new("Reinstall the exact agy 1.5.30 Linux pin from docs/cli-seats.md; no local prove path exists", RecoveryAction::Reinstall),
+                RecoveryOption::new("Confirm another binary", RecoveryAction::EnterPath),
             ],
             CliOutcome::Unproven | CliOutcome::BadFlags => vec![
-                "Use this seat's OpenRouter model (price shown next) (recommended)",
-                "Confirm another binary",
+                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
+                RecoveryOption::new("Confirm another binary", RecoveryAction::EnterPath),
             ],
             CliOutcome::LoggedOut | CliOutcome::AuthUnknown => vec![
-                "Check again (after you sign in) (recommended)",
-                "Use this seat's OpenRouter model (price shown next)",
+                RecoveryOption::new("Check again (after you sign in) (recommended)", RecoveryAction::Recheck),
+                RecoveryOption::new("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
             ],
             CliOutcome::Timeout if matches!(self.kind, CliKind::Gemini | CliKind::Antigravity) => {
-                vec!["Use this seat's OpenRouter model (price shown next) (recommended)"]
+                vec![RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter)]
             }
             CliOutcome::Quota if self.kind == CliKind::Antigravity => vec![
-                "Use this seat's OpenRouter model (price shown next) (recommended)",
-                "Check again after the selected model's quota resets",
+                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
+                RecoveryOption::new("Check again after the selected model's quota resets", RecoveryAction::Recheck),
             ],
             CliOutcome::Capacity
             | CliOutcome::Quota
@@ -189,13 +338,12 @@ impl SeatProblem {
             | CliOutcome::Protocol
             | CliOutcome::NoText
             | CliOutcome::Failed(_) => vec![
-                "Use this seat's OpenRouter model (price shown next) (recommended)",
-                "Wait, then try the CLI again",
+                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
+                RecoveryOption::new("Wait, then try the CLI again", RecoveryAction::Recheck),
             ],
-            _ => vec!["Use this seat's OpenRouter model (price shown next) (recommended)"],
+            _ => vec![RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter)],
         }
         .into_iter()
-        .map(str::to_owned)
         .collect();
         if can_skip
             && !matches!(
@@ -208,7 +356,10 @@ impl SeatProblem {
                     | CliOutcome::ApiBilling
             )
         {
-            options.push("Leave this seat out".into());
+            options.push(RecoveryOption::new(
+                "Leave this seat out",
+                RecoveryAction::Skip,
+            ));
         }
         if !can_skip
             && matches!(
@@ -220,17 +371,20 @@ impl SeatProblem {
                     | CliOutcome::Failed(_)
             )
         {
-            options.push("Leave it failed".into());
+            options.push(RecoveryOption::new(
+                "Leave it failed",
+                RecoveryAction::LeaveFailed,
+            ));
         }
         if self.outcome == CliOutcome::Unconfirmed
             && let Some(path) = &self.candidate
         {
-            options[0] = format!(
+            options[0].label = format!(
                 "Use {} (its version is checked next) and remember it (recommended)",
                 path.display()
             );
         }
-        options.push("Back".into());
+        options.push(RecoveryOption::new("Back", RecoveryAction::Back));
         options
     }
 }
@@ -571,8 +725,16 @@ impl Shared {
                 kind,
                 CliOutcome::TooBig,
                 format!(
-                    "CLI prompt: {} bytes (cap {}), about {} tokens including answer (limit {})",
-                    size.bytes, size.cap_bytes, size.est_tokens, size.limit_tokens
+                    "CLI prompt: {} bytes (cap {}), about {} {} (limit {})",
+                    size.bytes,
+                    size.cap_bytes,
+                    size.est_tokens,
+                    if kind == CliKind::Antigravity {
+                        "prompt tokens; answer not counted"
+                    } else {
+                        "tokens including answer"
+                    },
+                    size.limit_tokens
                 ),
             );
             return Err(QuoteErr::Seat(vec![p]));

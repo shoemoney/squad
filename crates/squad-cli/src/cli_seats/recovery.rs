@@ -1,4 +1,5 @@
-//! Cause-specific Claude recovery shared by the TUI and diagnostics.
+use crate::engine::{RecoveryAction, RecoveryOption};
+// Cause-specific Claude recovery shared by the TUI and diagnostics.
 use super::health::CliOutcome;
 pub const GUIDE: &str = "Claude seats require Linux, the exact qualified native 2.1.346 binary, an inherited plan token and a doctor preflight reporting no server-managed settings. Keep OpenRouter (recommended), return Back, or exit. For qualified token mode: 1. Run claude setup-token yourself. 2. Set CLAUDE_CODE_OAUTH_TOKEN in the environment that starts Squad. 3. Restart Squad. A token cannot fix an unqualified binary, macOS admission or admin-managed settings.";
 pub fn detail(outcome: &CliOutcome, linux: bool) -> &'static str {
@@ -42,33 +43,74 @@ pub fn specialized(outcome: &CliOutcome, linux: bool) -> bool {
         )
 }
 pub fn options(outcome: &CliOutcome, linux: bool, skip: bool) -> Vec<String> {
-    let router = "Use this seat's OpenRouter model (price shown next) (recommended)";
+    choices(outcome, linux, skip)
+        .into_iter()
+        .map(|o| o.label)
+        .collect()
+}
+pub fn choices(outcome: &CliOutcome, linux: bool, skip: bool) -> Vec<RecoveryOption> {
+    let router = RecoveryOption::new(
+        "Use this seat's OpenRouter model (price shown next) (recommended)",
+        RecoveryAction::OpenRouter,
+    );
     let mut options = if !linux {
-        vec![router, "Claude isolation requirements (show guide)"]
+        vec![
+            router,
+            RecoveryOption::new(
+                "Claude isolation requirements (show guide)",
+                RecoveryAction::IsolationGuide,
+            ),
+        ]
     } else {
         match outcome {
             CliOutcome::DoctorUnknown => vec![
-                "Try again (recommended)",
-                "Use this seat's OpenRouter model (price shown next)",
+                RecoveryOption::new("Try again (recommended)", RecoveryAction::Recheck),
+                RecoveryOption::new(
+                    "Use this seat's OpenRouter model (price shown next)",
+                    RecoveryAction::OpenRouter,
+                ),
             ],
-            CliOutcome::Missing => vec![router, "Install Claude Code, then confirm the CLI path"],
+            CliOutcome::Missing => vec![
+                router,
+                RecoveryOption::new(
+                    "Install Claude Code, then confirm the CLI path",
+                    RecoveryAction::EnterPath,
+                ),
+            ],
             CliOutcome::Unconfirmed | CliOutcome::Unproven => {
-                vec![router, "Confirm another binary path"]
+                vec![
+                    router,
+                    RecoveryOption::new("Confirm another binary path", RecoveryAction::EnterPath),
+                ]
             }
             CliOutcome::LoggedOut | CliOutcome::AuthUnknown | CliOutcome::ApiBilling => vec![
-                "Sign in with your plan (show setup-token guide; recommended)",
-                "Use this seat's OpenRouter model (price shown next)",
+                RecoveryOption::new(
+                    "Sign in with your plan (show setup-token guide; recommended)",
+                    RecoveryAction::LoginGuide,
+                ),
+                RecoveryOption::new(
+                    "Use this seat's OpenRouter model (price shown next)",
+                    RecoveryAction::OpenRouter,
+                ),
             ],
-            _ => vec![router, "Claude isolation requirements (show guide)"],
+            _ => vec![
+                router,
+                RecoveryOption::new(
+                    "Claude isolation requirements (show guide)",
+                    RecoveryAction::IsolationGuide,
+                ),
+            ],
         }
     }
     .into_iter()
-    .map(str::to_owned)
     .collect::<Vec<_>>();
     if skip {
-        options.push("Leave this seat out".into());
+        options.push(RecoveryOption::new(
+            "Leave this seat out",
+            RecoveryAction::Skip,
+        ));
     }
-    options.push("Back".into());
+    options.push(RecoveryOption::new("Back", RecoveryAction::Back));
     options
 }
 /// Actionable diagnostics for a command-line user (there is no Back screen).
@@ -91,14 +133,14 @@ pub fn cli_text(text: &str) -> String {
 }
 
 /// Keep retry available, but recommend the priced fallback after an inconclusive retry.
-pub fn repeated_options(options: &mut [String]) {
+pub fn repeated_choices(options: &mut [RecoveryOption]) {
     for option in options.iter_mut() {
-        *option = option.replace(" (recommended)", "");
-        if option.contains("OpenRouter") {
-            option.push_str(" (recommended)");
+        option.label = option.label.replace(" (recommended)", "");
+        if option.action == RecoveryAction::OpenRouter {
+            option.label.push_str(" (recommended)");
         }
     }
-    options.sort_by_key(|o| !o.contains("(recommended)"));
+    options.sort_by_key(|o| !o.label.contains("(recommended)"));
 }
 #[cfg(test)]
 mod tests {
@@ -131,9 +173,11 @@ mod tests {
     fn inconclusive_retries_recommend_router_but_preserve_retry() {
         let text = detail(&CliOutcome::DoctorUnknown, true);
         assert!(text.contains("temporary check failure") && text.contains("Team/Enterprise"));
-        let mut choices = options(&CliOutcome::DoctorUnknown, true, true);
+        let choices = options(&CliOutcome::DoctorUnknown, true, true);
         assert_eq!(choices[0], "Try again (recommended)");
-        repeated_options(&mut choices);
+        let mut choices = super::choices(&CliOutcome::DoctorUnknown, true, true);
+        repeated_choices(&mut choices);
+        let choices: Vec<_> = choices.into_iter().map(|o| o.label).collect();
         assert!(choices[0].contains("OpenRouter") && choices[0].contains("recommended"));
         assert!(choices.iter().any(|c| c == "Try again"));
         assert_eq!(choices.last().unwrap(), "Back");

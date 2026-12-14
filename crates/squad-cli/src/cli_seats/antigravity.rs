@@ -9,10 +9,26 @@ use super::{
 use std::{collections::BTreeMap, path::PathBuf, sync::Arc, time::Duration};
 use tokio_util::sync::CancellationToken;
 
+pub(super) const CREDIT_PHRASES: &[&str] = &[
+    "ai credits required",
+    "ai credits charged",
+    "credits required",
+    "credits charged",
+    "overage required",
+    "overage disabled",
+];
 pub const DEFAULT_MODEL: &str = "gemini-4-hydrogen-medium";
 pub const PROFILE: &str = include_str!("profiles/agy.json");
 pub const STAGE_POLICY: &str = super::WRITER_ONLY_POLICY;
 
+pub fn reinstall_guidance() -> String {
+    let record: serde_json::Value =
+        serde_json::from_str(include_str!("admission/agy-1.5.30.json")).expect("bundled admission");
+    format!(
+        "Install the Linux agy 1.5.30 binary from https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.30 in a private directory. Verify SHA-256 {} with sha256sum, then choose Confirm another binary and enter its absolute path. See docs/cli-seats.md. Keep OpenRouter (recommended), confirm the binary, or Back. No local prove path exists.",
+        record["binary_sha256"].as_str().expect("bundled digest")
+    )
+}
 pub fn model_args(model: Option<&str>, budget: Duration) -> Result<Vec<String>, String> {
     let model = model.unwrap_or(DEFAULT_MODEL);
     if !super::kinds::valid_model(model)
@@ -129,9 +145,24 @@ pub(super) fn diagnostic(text: &str) -> Option<CliOutcome> {
             });
     }
     for line in text.lines() {
-        let lower = line.trim().to_ascii_lowercase();
+        let line = line.trim();
+        let line = if line.as_bytes().first().is_some_and(|b| b"IEWF".contains(b))
+            && line
+                .get(1..5)
+                .is_some_and(|s| s.bytes().all(|b| b.is_ascii_digit()))
+            && line.contains("] ")
+        {
+            line.split_once("] ").map_or(line, |(_, message)| message)
+        } else {
+            line
+        };
+        let lower = line.to_ascii_lowercase();
         let s = lower.strip_prefix("error: ").unwrap_or(&lower);
-        if s.starts_with("signed in as ") && s.ends_with("(antigravity starter quota).") {
+        if s.starts_with("signed in as ")
+            && (s.ends_with("(antigravity starter quota).")
+                || s.contains("(workspace account;")
+                || s.contains("(business account;"))
+        {
             return Some(CliOutcome::UnsupportedAccount);
         }
         for (phrases, outcome) in [
@@ -155,18 +186,16 @@ pub(super) fn diagnostic(text: &str) -> Option<CliOutcome> {
             ),
             (
                 &[
-                    "ai credits required",
-                    "ai credits charged",
-                    "credits required",
-                    "credits charged",
-                    "overage required",
-                    "overage disabled",
-                    "resource_exhausted",
-                    "quota exhausted",
-                    "rate limit exceeded",
-                    "usage limit exceeded",
-                    "too many requests",
-                ][..],
+                    CREDIT_PHRASES,
+                    &[
+                        "resource_exhausted",
+                        "quota exhausted",
+                        "rate limit exceeded",
+                        "usage limit exceeded",
+                        "too many requests",
+                    ],
+                ]
+                .concat()[..],
                 CliOutcome::Quota,
             ),
             (
@@ -208,13 +237,19 @@ pub(super) fn check_status(text: &str) -> Result<(), Error> {
     if let Some(o) = diagnostic(text) {
         return Err(Error::new(
             o,
-            "Antigravity login is unavailable for this seat. Keep OpenRouter (recommended), sign in with a personal Google account using HOME=\"${SQUAD_AGY_HOME:-$HOME}\" AGY_CLI_DISABLE_AUTO_UPDATE=true AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true AGY_UNIFIED_LOGINS=true agy login, or Back",
+            format!(
+                "Antigravity login is unavailable for this seat. Keep OpenRouter (recommended), sign in with a personal Google account using {}, or Back",
+                super::CliKind::Antigravity.login_command()
+            ),
         ));
     }
     if auth(text) != Auth::Plan {
         return Err(Error::new(
             CliOutcome::AuthUnknown,
-            "agy did not confirm personal Google OAuth. Keep OpenRouter (recommended), sign in once with HOME=\"${SQUAD_AGY_HOME:-$HOME}\" AGY_CLI_DISABLE_AUTO_UPDATE=true AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true AGY_UNIFIED_LOGINS=true agy login, or Back",
+            format!(
+                "agy did not confirm personal Google OAuth. Keep OpenRouter (recommended), sign in once with {}, or Back",
+                super::CliKind::Antigravity.login_command()
+            ),
         ));
     }
     Ok(())
@@ -235,7 +270,10 @@ pub(super) fn check_usage(text: &str, model: Option<&str>) -> Result<(), Error> 
     {
         return Err(Error::new(
             CliOutcome::UnsupportedAccount,
-            "Antigravity starter/Workspace quota is unsupported. Keep OpenRouter (recommended), use a personal Google account with HOME=\"${SQUAD_AGY_HOME:-$HOME}\" AGY_CLI_DISABLE_AUTO_UPDATE=true AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true AGY_UNIFIED_LOGINS=true agy login, or Back",
+            format!(
+                "Antigravity starter/Workspace quota is unsupported. Keep OpenRouter (recommended), use a personal Google account with {}, or Back",
+                super::CliKind::Antigravity.login_command()
+            ),
         ));
     }
     if let Some(outcome) = diagnostic(v["error"].as_str().unwrap_or_default())
@@ -306,7 +344,10 @@ pub(super) async fn check_account(
     if !status.status.success() {
         return Err(Error::new(
             diagnostic(&String::from_utf8_lossy(&status.stderr)).unwrap_or(CliOutcome::LoggedOut),
-            "agy login status failed. Keep OpenRouter (recommended), sign in once with HOME=\"${SQUAD_AGY_HOME:-$HOME}\" AGY_CLI_DISABLE_AUTO_UPDATE=true AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true AGY_UNIFIED_LOGINS=true agy login, or Back",
+            format!(
+                "agy login status failed. Keep OpenRouter (recommended), sign in once with {}, or Back",
+                super::CliKind::Antigravity.login_command()
+            ),
         ));
     }
     check_status(&String::from_utf8_lossy(&status.stdout))?;

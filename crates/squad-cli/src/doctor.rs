@@ -384,12 +384,7 @@ async fn seat_checks(
             None,
             crate::cli_seats::antigravity::STAGE_POLICY.into(),
         );
-        line(
-            "Antigravity login",
-            None,
-            crate::cli_seats::CliKind::Antigravity.login_guidance(),
-        );
-        line("Antigravity quota", None, "Requires weekly + five-hour buckets; real Ultra capture. No real Workspace capture. AI-credit overages: Never.".into());
+        line("Antigravity quota", None, "Needs weekly and five-hour paid quota. Tested with a personal Ultra account; other account types have not been tested. AI credits off.".into());
     }
     if cfg
         .seats

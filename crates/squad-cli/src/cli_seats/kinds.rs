@@ -619,7 +619,7 @@ impl CliKind {
     pub fn login_guidance(self) -> String {
         match self {
             Self::Gemini => "Run gemini yourself and sign in with Google using a Gemini Code Assist Standard/Enterprise Workspace login. Personal accounts need Antigravity CLI (agy), whose Squad admission is qualified separately.".into(),
-            Self::Antigravity => "Run HOME=\"${SQUAD_AGY_HOME:-$HOME}\" AGY_CLI_DISABLE_AUTO_UPDATE=true AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true AGY_UNIFIED_LOGINS=true agy login with your personal paid Google account, then Check again. One SQUAD_AGY_HOME per account; one account per Squad environment. Keep a private pinned 1.5.30 binary from https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.30; see docs/cli-seats.md.".into(),
+            Self::Antigravity => format!("Run {} with your personal paid Google account, then Check again. One SQUAD_AGY_HOME per account; one account per Squad environment. Keep a private pinned 1.5.30 binary from https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.30; see docs/cli-seats.md.", self.login_command()),
             Self::Qwen => "Qwen is not admitted in this build; adding QWEN_TOKENPLAN_KEY does not enable it. See docs/cli-seats.md for developer qualification.".into(),
             _ => format!("Run {} yourself.", self.login_command()),
         }

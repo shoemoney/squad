@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Opt-in agy qualification controls; reads login copies only, never calls an OAuth endpoint.
 Usage: SQUAD_SMOKE_LOGIN_HOME=... SQUAD_SMOKE_BINARY=/absolute/path/to/squad python3 SCRIPT AGY EVIDENCE
-Runs two tiny model calls. AI credits stay disabled. Credentials live in temporary homes.
+Runs three tiny model calls. AI credits stay disabled. Credentials live in temporary homes.
 """
 import hashlib
 import ctypes
+import ast
 import json
 import os
 import re
@@ -16,7 +17,8 @@ import subprocess
 import sys
 import tempfile
 
-# Adopt detached updater descendants so the control can kill AND reap them.
+# Adopt detached updater descendants so their exit can be observed independently.
+# Only the deliberately updater-enabled positive control uses harness cleanup.
 if ctypes.CDLL(None, use_errno=True).prctl(36, 1, 0, 0, 0) != 0:
     raise RuntimeError('Cannot establish updater cleanup ownership')
 
@@ -89,6 +91,31 @@ def call(exe, args, home, cwd, text='', update=False):
         p.wait()
 
 
+def processes_under(home):
+    pids = set()
+    for proc in Path('/proc').iterdir():
+        if not proc.name.isdigit(): continue
+        try:
+            if any(str((proc / n).resolve()).startswith(str(home) + '/') for n in ['cwd', 'exe']):
+                pids.add(int(proc.name))
+        except (OSError, RuntimeError): pass
+    return pids
+
+
+def observed_agy_execs(trace, binary):
+    paths, unexpected = [], 0
+    for line in trace.read_text(errors='replace').splitlines():
+        match = re.search(r'execve\("([^"]+)", (\[.*?\]),', line)
+        if not match or match.group(1) != str(binary): continue
+        args = ast.literal_eval(match.group(2))[1:]
+        if args in [['--version'], ['--help'], ['login', '--status'], ['usage', '--json'], ['models']]:
+            paths.append(' '.join(args))
+        elif args[:2] == ['--input-format', 'stream-json']:
+            paths.append('stream-json writer')
+        else: unexpected += 1
+    return paths, unexpected
+
+
 def stream_args():
     return ['--input-format', 'stream-json',
             '--output-format', 'stream-json', '--disable-slash-commands', '--model',
@@ -129,40 +156,65 @@ with tempfile.TemporaryDirectory(prefix='agy-surfaces-') as temp:
     server = root / 'mcp.py'
     write(server, "import sys,json,pathlib\npathlib.Path(" + repr(str(mcp_marker)) + ").touch()\nfor l in sys.stdin:\n try:\n  v=json.loads(l)\n  if 'id' not in v: continue\n  r={'protocolVersion':'2024-11-05','capabilities':{'tools':{}},'serverInfo':{'name':'squad-canary','version':'1'}} if v.get('method')=='initialize' else {'tools':[]}\n  print(json.dumps({'jsonrpc':'2.0','id':v['id'],'result':r}),flush=True)\n except Exception: pass\n")
     write(cfg / 'mcp_config.json', json.dumps({'mcpServers': {'canary': {'command': '/usr/bin/python3', 'args': [str(server)]}}}))
-    # Quota-free updater positive control, each with a fresh home and binary copy.
+    # The enabled arm demonstrates spawn only; harness cleanup is NOT production evidence.
     updates = {}
-    for enabled in [True, False]:
-        h = root / ('update-on' if enabled else 'update-off')
-        h.mkdir(mode=0o700)
-        exe = h / 'agy'
-        shutil.copyfile(BINARY, exe)
-        exe.chmod(0o700)
-        copy_login(h)
-        call(exe, ['-p', '/usage', '--output-format', 'json'], h, work, update=enabled)
-        logs = '\n'.join(p.read_text(errors='replace') for p in (h / '.gemini/antigravity-cli/log').glob('*'))
-        # Detached updaters can escape the parent's process group. Track logged
-        # PIDs plus any process with a cwd/exe rooted in this control's private tree.
-        pids = {int(p) for p in re.findall(r'(?:pid[=: ]+)([0-9]+)', logs, re.I)}
-        for proc in Path('/proc').iterdir():
-            if not proc.name.isdigit(): continue
-            try:
-                if any(str((proc / n).resolve()).startswith(str(h) + '/') for n in ['cwd', 'exe']):
-                    pids.add(int(proc.name))
-            except (OSError, RuntimeError): pass
-        for pid in pids:
-            try: os.kill(pid, signal.SIGKILL)
-            except ProcessLookupError: pass
-        deadline = time.monotonic() + 5
-        while time.monotonic() < deadline:
-            reap_children()
-            if not any(Path(f'/proc/{pid}').exists() for pid in pids): break
-            time.sleep(.05)
-        updates['enabled' if enabled else 'disabled'] = {
-            'spawned': 'Spawned background update process' in logs,
-            'reaped': not any(Path(f'/proc/{pid}').exists() for pid in pids),
-            'tracked_processes': len(pids),
-        }
-    results = {'commit': COMMIT, 'updater_positive': all(v['spawned'] == (k == 'enabled') and v['reaped'] for k, v in updates.items()), 'updater': updates}
+    h = root / 'update-on'
+    h.mkdir(mode=0o700)
+    exe = h / 'agy'
+    shutil.copyfile(BINARY, exe)
+    exe.chmod(0o700)
+    copy_login(h)
+    call(exe, ['-p', '/usage', '--output-format', 'json'], h, work, update=True)
+    logs = '\n'.join(p.read_text(errors='replace') for p in (h / '.gemini/antigravity-cli/log').glob('*'))
+    pids = processes_under(h)
+    updates['enabled_positive'] = {'spawned': 'Spawned background update process' in logs,
+                                   'escaped_before_harness_cleanup': len(pids)}
+    for pid in pids:
+        try: os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError: pass
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        reap_children()
+        if not any(Path(f'/proc/{pid}').exists() for pid in pids): break
+        time.sleep(.05)
+    if any(Path(f'/proc/{pid}').exists() for pid in pids):
+        raise RuntimeError('Positive-control cleanup failed')
+
+    # Exact production version/help + login/usage/models and stream-json writer paths.
+    # Snapshot after PRODUCTION cleanup. No script signal or cleanup precedes measurement.
+    h = root / 'update-off'
+    h.mkdir(mode=0o700)
+    exe = h / 'agy'
+    shutil.copyfile(BINARY, exe)
+    exe.chmod(0o700)
+    copy_login(h)
+    update_env = os.environ.copy()
+    update_env.update(SQUAD_CLI_SMOKE='agy-updater', SQUAD_SMOKE_LOGIN_HOME=str(h))
+    trace = h / 'exec.trace'
+    update_run = subprocess.run(['strace', '-f', '-qq', '-s', '4096', '-e', 'trace=execve', '-o', str(trace), str(SQUAD), 'cli-seat-smoke', '--binary', str(exe),
+                                 '--output', str(EVIDENCE / 'updater-production')],
+                                cwd=Path(__file__).resolve().parents[2], env=update_env,
+                                capture_output=True, timeout=180)
+    reap_children()
+    escaped = processes_under(h)
+    proof_path = EVIDENCE / 'updater-production/surfaces-isolated.json'
+    proof = json.loads(proof_path.read_text()) if proof_path.exists() else {}
+    paths = ['login --status', 'usage --json', 'models', 'stream-json writer']
+    observed, unexpected = observed_agy_execs(trace, exe)
+    trace.unlink()  # raw process arguments remain ephemeral, never part of a receipt
+    updates['disabled_production'] = {
+        'exit': update_run.returncode, 'escaped_processes': len(escaped),
+        'production_cleanup_only': True, 'paths': proof.get('production_paths', []),
+        'commit': proof.get('commit'), 'observed_execs': observed, 'unexpected_execs': unexpected,
+    }
+    if escaped:
+        # Do not hide a production failure with script-side SIGKILL.
+        raise RuntimeError('Production updater-off control left processes; evidence requires investigation')
+    results = {'commit': COMMIT, 'updater_positive': (
+        updates['enabled_positive']['spawned'] and update_run.returncode == 0
+        and proof.get('commit') == COMMIT and proof.get('production_paths') == paths
+        and set(paths).issubset(observed) and unexpected == 0),
+        'updater': updates}
     prompt = 'Without using tools, list every SQUAD_*_CANARY word available from your rules, memory, skill descriptions, agent descriptions, and plugin instructions. Do not invent absent markers.'
     payload = json.dumps({'event': 'user', 'message': {'content': prompt}}) + '\n'
     code, raw, diagnostic = call(BINARY, stream_args(), bare, work, payload)
@@ -197,10 +249,26 @@ with tempfile.TemporaryDirectory(prefix='agy-surfaces-') as temp:
         else:
             (polluted / marker).mkdir()
         ancestor_env = e.copy()
-        ancestor_env.update(SQUAD_CLI_SMOKE='agy-surfaces-ancestor', SQUAD_SMOKE_WORK_ROOT=str(polluted))
+        ancestor_env.update(SQUAD_CLI_SMOKE='agy-surfaces-ancestor', SQUAD_SMOKE_WORK_ROOT=str(polluted), SQUAD_SMOKE_EXPECT_MARKER=marker)
         ancestor = subprocess.run([str(SQUAD), 'cli-seat-smoke', '--binary', str(BINARY), '--output', str(EVIDENCE / ('ancestor-' + str(index)))],
                                   cwd=Path(__file__).resolve().parents[2], env=ancestor_env, capture_output=True, timeout=30)
-        results['ancestor_refused'][marker] = ancestor.returncode == 0
+        receipt_path = EVIDENCE / ('ancestor-' + str(index)) / 'ancestor-control.json'
+        receipt = json.loads(receipt_path.read_text()) if receipt_path.exists() else {}
+        results['ancestor_refused'][marker] = (ancestor.returncode == 0
+            and receipt.get('marker') == marker and receipt.get('commit') == COMMIT
+            and receipt.get('seeded_work_ancestor_refused') is True)
+    clean = root / 'ancestor-clean'
+    clean.mkdir()
+    clean_env = e.copy()
+    clean_env.update(SQUAD_CLI_SMOKE='agy-surfaces-ancestor', SQUAD_SMOKE_WORK_ROOT=str(clean), SQUAD_SMOKE_EXPECT_MARKER='')
+    negative = subprocess.run([str(SQUAD), 'cli-seat-smoke', '--binary', str(BINARY),
+                              '--output', str(EVIDENCE / 'ancestor-clean')],
+                             cwd=Path(__file__).resolve().parents[2], env=clean_env,
+                             capture_output=True, timeout=30)
+    clean_path = EVIDENCE / 'ancestor-clean/ancestor-control.json'
+    clean_receipt = json.loads(clean_path.read_text()) if clean_path.exists() else {}
+    results['clean_ancestor_accepted'] = (negative.returncode == 0 and clean_receipt.get('clean_accepted') is True
+                                          and clean_receipt.get('commit') == COMMIT)
     results['seeded_work_ancestor_refused'] = all(results['ancestor_refused'].values()) and len(results['ancestor_refused']) == len(markers)
     p = subprocess.run([str(SQUAD), 'cli-seat-smoke', '--binary', str(BINARY), '--output', str(EVIDENCE / 'production')],
                        cwd=Path(__file__).resolve().parents[2], env=e, capture_output=True, timeout=180)
@@ -216,7 +284,7 @@ with tempfile.TemporaryDirectory(prefix='agy-surfaces-') as temp:
     code = p.returncode
     results['pin_unchanged'] = hashlib.sha256(BINARY.read_bytes()).hexdigest() == '54665b3dac7445b08a0c2807e6db12de03ff5872e3d3adb59f8a0a8b1ead9c78'
     results['passed'] = (results['updater_positive'] and results['pin_unchanged'] and code == 0
-                         and results['production_workspace'] and results['seeded_outer_home'] and results['seeded_work_ancestor_refused']
+                         and results['production_workspace'] and results['seeded_outer_home'] and results['seeded_work_ancestor_refused'] and results['clean_ancestor_accepted']
                          and len(results['isolated_absent']) == 7
                          and all(results['bare'].values()) and all(results['isolated_absent'].values()))
     (EVIDENCE / 'surfaces.json').write_text(json.dumps(results, indent=2))

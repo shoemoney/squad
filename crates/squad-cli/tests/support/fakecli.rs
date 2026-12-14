@@ -44,10 +44,12 @@ if GEMINI and args == ['--list-models']:
     print(__GEMINI_LIST__); sys.exit(0)
 if args in (['auth', 'status', '--json'], ['auth', 'status']):
     print(json.dumps({'loggedIn':True,'authMethod':'oauth_token','apiProvider':'firstParty','forcedLoginMethod':'claudeai'})); sys.exit(0)
+if AGY and args in (['models'], ['login','--status'], ['usage','--json']):
+    with open(ROOT+'/probes','a') as f: f.write(' '.join(args)+'\n')
 if AGY and args == ['models']:
     print(__AGY_MODELS__); sys.exit(0)
 if AGY and args == ['login','--status']:
-    print('Signed in as test@example.com (Antigravity Starter Quota).' if MODE == 'agy-starter' else 'Signed in as test@example.com (Google OAuth).'); sys.exit(0)
+    print('Signed in as test@example.com (Antigravity Starter Quota).' if MODE == 'agy-starter' else 'Signed in as test@example.com (Workspace account; Google OAuth).' if MODE == 'agy-workspace' else 'Signed in as test@example.com (Google OAuth).'); sys.exit(0)
 if AGY and args == ['usage','--json']:
     if MODE == 'agy-usage-starter': print(json.dumps({'status':'ERROR','response':'Antigravity Starter Quota'})); sys.exit(0)
     if MODE == 'agy-usage-overage': print(json.dumps({'status':'ERROR','error':'AI credits required for overage'})); sys.exit(0)
@@ -151,6 +153,9 @@ if BEHAVIOR == 'late':
     subprocess.Popen([sys.executable,'-c','import time,sys; time.sleep(.35); print(sys.argv[1],flush=True)',payload]); sys.exit(0)
 if MODE == 'gemini-admin': print('Admin-required MCP servers injected: corp-tool',file=sys.stderr,flush=True)
 if AGY:
+    if MODE == 'agy-real-denied-replay':
+        print(__AGY_DENIED__,flush=True); time.sleep(30)
+    if MODE == 'agy-glog-capacity': print('E1214 12:00:00.123 1 caller.go:2] CAPACITY_EXHAUSTED: later',file=sys.stderr,flush=True); time.sleep(30)
     if MODE == 'agy-startup-auth': print(json.dumps({'event':'result','result':{'status':'ERROR','error':'not signed in; run agy login'}}),flush=True); sys.exit(0)
     if MODE == 'agy-exit1': sys.exit(1)
     if MODE == 'agy-capacity': print('CAPACITY_EXHAUSTED: try later',file=sys.stderr,flush=True); time.sleep(30)
@@ -161,6 +166,11 @@ if AGY:
         with open(__file__,'a') as f: f.write('\n# drift\n')
     init = {'event':'init','init':{'model':'wrong-model' if MODE == 'agy-fallback' else args[args.index('--model')+1] if '--model' in args else 'gemini-4-hydrogen-medium','permission_mode':'auto' if MODE == 'agy-nonstrict' else 'strict'}}
     if MODE != 'agy-no-init': print(json.dumps(init),flush=True)
+    if MODE == 'agy-result-unknown-error':
+        print(json.dumps({'event':'result','result':{'status':'ERROR','error':'Unclassified provider refusal'}}),flush=True); sys.exit(0)
+    if MODE.startswith('agy-step-'):
+        message={'agy-step-capacity':'CAPACITY_EXHAUSTED: try later','agy-step-quota':'RESOURCE_EXHAUSTED: quota exhausted','agy-step-auth':'token expired'}.get(MODE, 'Unclassified step failure')
+        print(json.dumps({'event':'step_update','step_update':{'step_type':'agent_response','state':'ERROR','error':{'message':message}}}),flush=True); sys.exit(0)
     if MODE == 'agy-repeat-init': print(json.dumps(init),flush=True)
     if MODE == 'agy-denied': print(json.dumps({'event':'result','result':{'status':'SUCCESS','denied_actions':[{'action':'command'}]}}),flush=True); time.sleep(30)
     if MODE == 'agy-early-result': print(json.dumps({'event':'result','result':{'status':'SUCCESS','num_turns':1}}),flush=True)
@@ -314,6 +324,11 @@ with open(ROOT+'/assert.json','w') as f: json.dump(record,f)
         .replace(
             "__GEMINI_FLAGS__",
             &serde_json::to_string(include_str!("../fixtures/cli/gemini/0.73.0/help.txt")).unwrap(),
+        )
+        .replace(
+            "__AGY_DENIED__",
+            &serde_json::to_string(include_str!("../fixtures/cli/agy/1.5.30/tiny-stream.jsonl"))
+                .unwrap(),
         )
         .replace(
             "__AGY_MODELS__",

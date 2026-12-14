@@ -37,6 +37,39 @@ pub enum CliOutcome {
     LocalFailure,
     Failed(i32),
 }
+#[cfg(test)]
+pub(crate) fn all_test_outcomes() -> Vec<CliOutcome> {
+    use CliOutcome::*;
+    vec![
+        Missing,
+        NotAdmitted,
+        Unconfirmed,
+        Unproven,
+        BadFlags,
+        LoggedOut,
+        UnsafeRoot,
+        AuthUnknown,
+        ApiBilling,
+        UnsupportedAccount,
+        Quota,
+        Capacity,
+        Overflow,
+        TooBig,
+        CallCap,
+        CallsOff,
+        Timeout,
+        Cancelled,
+        Protocol,
+        Safety,
+        ManagedSettings,
+        DoctorUnknown,
+        NoText,
+        LocalFailure,
+        Failed(1),
+        Failed(0),
+        Failed(-1),
+    ]
+}
 impl CliOutcome {
     pub fn label(&self) -> &'static str {
         match self {
@@ -105,6 +138,10 @@ impl Cache {
 }
 pub fn retryable(o: &CliOutcome) -> bool {
     matches!(o, CliOutcome::Timeout | CliOutcome::Failed(_))
+}
+pub fn retryable_for(kind: CliKind, outcome: &CliOutcome) -> bool {
+    // No captured transient agy failure is qualified for an automatic retry.
+    kind != CliKind::Antigravity && retryable(outcome)
 }
 pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
     let s = stderr.to_ascii_lowercase();
@@ -370,6 +407,11 @@ where
         h.detail = format!("not admitted: {}", kind.missing_proof());
         return h;
     }
+    if kind == CliKind::Antigravity && !super::prove::version_is_proven(kind, pin, settings) {
+        h.outcome = Some(CliOutcome::Unproven);
+        h.detail = super::antigravity::reinstall_guidance();
+        return h;
+    }
     let result = async {
         let mut ws = make_workspace().await?;
         ws.reuse_doctor = true;
@@ -468,7 +510,7 @@ where
                     ).await?;
                     super::antigravity::check_model(pin, &ws, settings, cancel,
                         settings.models.get(&kind).map(String::as_str)).await?;
-                    h.detail = "Google OAuth with paid-plan weekly + five-hour quota; real Ultra capture; Workspace exclusion unproven; credits disabled; writers only".into();
+                    h.detail = "Signed in with Google; weekly and five-hour paid quota available; AI credits off; writers only. Tested with a personal Ultra account; other account types have not been tested.".into();
                 }
                 h.auth = if kind == CliKind::Muse && ws.muse_api_key() {
                     Auth::ApiKey

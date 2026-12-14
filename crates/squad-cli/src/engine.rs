@@ -15,7 +15,7 @@ use crate::{
 mod seats;
 use crate::cli_seats;
 use rand::seq::SliceRandom;
-pub use seats::{SeatProblem, SeatSize};
+pub use seats::{RecoveryAction, RecoveryOption, RecoveryResolution, SeatProblem, SeatSize};
 use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
@@ -2780,10 +2780,12 @@ impl Shared {
                             )
                         }))
                     || retry_cannot_help(error.status)
-                    || error
-                        .cli
-                        .as_ref()
-                        .is_some_and(|o| !cli_seats::health::retryable(o))
+                    || error.cli.as_ref().is_some_and(|o| {
+                        step.plan
+                            .cli
+                            .as_ref()
+                            .is_some_and(|c| !cli_seats::health::retryable_for(c.kind, o))
+                    })
                 {
                     if let Some(next) = steps.get(si + 1) {
                         let detail = crate::plain::ellipsize(&message, 140);

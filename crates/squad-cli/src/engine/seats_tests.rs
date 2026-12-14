@@ -4583,6 +4583,19 @@ async fn agy_writer_normal_engine_plan_spawns_with_real_64k_allowance() {
         assert_eq!(size.est_tokens, expected);
         assert_eq!(size.est_tokens <= size.limit_tokens, expected == 32_000);
     }
+    let error = s
+        .plan_seat("member:fake", "vendor/own", None, "", &"x".repeat(96_000))
+        .await
+        .unwrap_err();
+    let QuoteErr::Seat(problems) = error else {
+        panic!("prompt cap menu")
+    };
+    assert!(
+        problems[0]
+            .detail
+            .contains("prompt tokens; answer not counted")
+    );
+    assert!(!problems[0].detail.contains("including answer"));
     let (_, _, writers) = s.quote_members("tiny idea").await.unwrap();
     assert_eq!(writers.runs.len(), 1);
     let plan = &writers.runs[0].plan;
@@ -4608,4 +4621,63 @@ async fn agy_writer_normal_engine_plan_spawns_with_real_64k_allowance() {
         1
     );
     assert!(server.chat_bodies().is_empty());
+}
+
+#[tokio::test]
+async fn agy_unknown_failures_stop_once_and_typed_retry_really_runs_again() {
+    for mode in ["agy-exit1", "agy-result-unknown-error", "agy-step-unknown"] {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+        let mut cfg = config(t.path(), &server.base_url, mode);
+        let mut pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+        pin.version = "1.5.30".into();
+        cfg.cli.pins.insert(CliKind::Antigravity, pin);
+        cfg.seats.insert("member:fake".into(), CliKind::Antigravity);
+        let login = PathBuf::from(&cfg.cli.fake_env["HOME"]).join(".gemini/antigravity-cli");
+        std::fs::create_dir_all(&login).unwrap();
+        crate::config::write_private(
+            &login.join("antigravity-oauth-token-unified"),
+            r#"{"token":{"access_token":"synthetic-agy-engine-token"}}"#,
+        )
+        .unwrap();
+        let (cmd, mut rx) = spawn_tuned(
+            cfg,
+            t.path().into(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+            Tuning {
+                retry_wait: Duration::ZERO,
+            },
+        )
+        .unwrap();
+        cmd.send(Cmd::Submit("tiny idea".into())).unwrap();
+        while !matches!(event(&mut rx).await, Ev::Quote { .. }) {}
+        cmd.send(Cmd::Approve).unwrap();
+        let problem = loop {
+            if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
+                break problems[0].clone();
+            }
+        };
+        let count = || {
+            std::fs::read_to_string(t.path().join("fixture/spawns"))
+                .unwrap()
+                .lines()
+                .count()
+        };
+        assert_eq!(count(), 1, "{mode} must never blind retry");
+        let choice = problem
+            .stage_choices(Kind::Retry(0), false)
+            .into_iter()
+            .find(|o| o.action == RecoveryAction::Recheck)
+            .unwrap();
+        let RecoveryResolution::Command(recheck) = problem.resolve(Kind::Retry(0), choice.action)
+        else {
+            panic!("retry command")
+        };
+        cmd.send(recheck).unwrap();
+        while !matches!(event(&mut rx).await, Ev::Quote { .. }) {}
+        cmd.send(Cmd::Approve).unwrap();
+        while !matches!(event(&mut rx).await, Ev::SeatIssue { .. }) {}
+        assert_eq!(count(), 2, "{mode} explicit retry must rerun exactly once");
+        assert!(server.chat_bodies().is_empty());
+    }
 }

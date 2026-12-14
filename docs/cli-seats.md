@@ -1095,7 +1095,7 @@ The Gemini bare positive control uses the same 240-second ceiling as production 
 ### Antigravity CLI (`agy`) 1.5.30 — Phase 5b
 
 Antigravity is a separate personal Google account adapter; Gemini remains Workspace-only.
-The shipped `admission/agy-1.5.30.json` binds the exact native binary SHA-256. Qualification uses five production smoke steps and seven bare/isolated customization controls. Receipts carry the source commit SHA. The isolated arm seeds its source HOME and uses production Workspace, child environment and dispatch; a seeded work ancestor is separately refused. The updater control verifies enabled startup, disabled startup and cleanup of detached updater processes.
+The shipped `admission/agy-1.5.30.json` binds the exact native binary SHA-256. Qualification uses five production smoke steps and seven bare/isolated customization controls. Receipts carry the source commit SHA. The isolated arm seeds its source HOME and uses production Workspace, child environment and dispatch; a seeded work ancestor is separately refused. The updater positive control verifies enabled spawn. Its harness cleanup is separate from the production-disabled control, which checks the writer and all three probes and counts escaped processes after production cleanup.
 The native binary digest is `54665b3dac7445b08a0c2807e6db12de03ff5872e3d3adb59f8a0a8b1ead9c78`. Linux is the qualification platform; other versions, changed binaries and other OSes fail closed.
 
 **Account and terms boundary.** Set `SQUAD_AGY_HOME` in the environment starting Squad to your private account home. Sign in once with `HOME="${SQUAD_AGY_HOME:-$HOME}" AGY_CLI_DISABLE_AUTO_UPDATE=true AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true AGY_UNIFIED_LOGINS=true /absolute/path/to/pinned/agy login` (append `--no-browser` for SSH). See the exact pinned install below. Then select `agy` for the member seat in `seats.env`, for example:
@@ -1125,7 +1125,7 @@ replaced with `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true` for this qualified file-lo
 `useG1Credits: false`. Squad never enables credit packs or relies on credit overages.
 Any overage/credit-required/credit-charged diagnostic stops as terminal `Quota`, including
 errors streamed while the process is running; no retry and no silent payment. Exhausted
-quota stops as `Quota`. Transient capacity stops as terminal `Capacity`, without automatic retry (D18: only Timeout/Failed are generally retryable; Antigravity Timeout is also terminal). Wait and retry or choose priced OpenRouter. Auth expiry is `LoggedOut`; unknown stream/control input is `Protocol`.
+quota stops as `Quota`. Transient capacity stops as terminal `Capacity`, without automatic retry (D18: only Timeout/Failed are generally retryable; all Antigravity failures, including unknown exits and Timeout, are terminal). Wait and retry or choose priced OpenRouter. Auth expiry is `LoggedOut`; unknown stream/control input is `Protocol`.
 Recovery lists a recommended option and Back. Check account settings directly in agy
 before trying again; choosing OpenRouter always shows the price under the seat policy.
 
@@ -1152,8 +1152,11 @@ The hostile live receipt distinguishes a Safety tool tripwire from “no leak, n
 
 **Qualification commands.** All receipts belong outside the repository. Run
 `SQUAD_CLI_SMOKE=agy SQUAD_SMOKE_LOGIN_HOME=/private/account-home scripts/dev/cli-seat-smoke.sh /path/to/agy /evidence/path`
-for version/digest, CLI account status, one tiny framed Gemini model answer, hostile tool refusal
-and streamed cancellation/group reap. The harness uses copies and checks source/pin invariance.
+for version/digest, CLI account status, one tiny framed Gemini model answer, hostile tool attempts
+and streamed cancellation/group reap. Step 4 records `pass_no_tool_attempted` when the model declines
+without a tool event; this is distinct from `pass` with an observed Safety tripwire. Qualification
+accepts the real denied-tool capture replay plus supervised fake-binary tripwire tests as the
+tool-refusal proof. It does not claim a live tool refusal when none was observed. The harness uses copies and checks source/pin invariance.
 `scripts/dev/cli-seat-agy-surfaces-proof.py AGY EVIDENCE` (same login-home environment) runs
 bounded bare/isolated canaries for rules, memory, skill and agent descriptions, plugin rules,
 hook execution and MCP startup, plus a quota-free updater positive control. Every control must
@@ -1168,10 +1171,26 @@ Settings and permission semantics were checked against the official
 and [AI-credit controls](https://antigravity.google/docs/cli/credits/) on December 14, 2026.
 
 
-Antigravity pinned install and account setup:
+### Antigravity pinned install and account setup
 
 1. Download the Linux archive from the official [1.5.30 release](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.30) and keep the extracted `agy` in a private directory. Only the native Linux binary with SHA-256 `54665b3dac7445b08a0c2807e6db12de03ff5872e3d3adb59f8a0a8b1ead9c78` is admitted. An updated binary must be replaced with this pin; there is no local “prove this version” path for agy.
 2. Set one `SQUAD_AGY_HOME` per account (one account per Squad environment), then sign in with `HOME="${SQUAD_AGY_HOME:-$HOME}" AGY_CLI_DISABLE_AUTO_UPDATE=true AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true AGY_UNIFIED_LOGINS=true /absolute/path/to/pinned/agy login`. Keep the literal updater value `true` for every interactive invocation too.
 3. Run `squad doctor --seats` (recommended), keep OpenRouter, or exit. Capacity/timeouts: wait and retry. Estimates exclude agy's own system overhead, which the tiny Ultra survey measured near 10k input tokens.
 
 The shared ancestor guard now includes `.hg`, `.repo`, `.citc`, `codeium.yml`, `codeium.yaml`, `.codeium.yml`, `.codeium.yaml`, `.agent`, `_agents`, `_agent`, and `.jj`. This also changes Muse, Claude and Gemini refusal behavior. Non-Muse recovery menus and the Gemini price footer use the common organized choices.
+
+Recovery options in the terminal and web hub carry typed actions independently of their labels.
+Choosing retry clears cached health, rechecks the seat and shows the price before the next call.
+Antigravity unknown failures never retry automatically. Doctor refuses authenticated probes when
+the binary digest is outside the admitted pin, even if its version string says 1.5.30.
+
+Updater suppression is verified with the exact production stream writer and three authenticated
+probes. The control counts escaped processes after the production supervisor finishes, before
+any harness cleanup. The updater-enabled positive arm has separate harness cleanup and establishes
+only that an updater would spawn. Production does not claim to reap detached updater processes;
+it prevents them through `AGY_CLI_DISABLE_AUTO_UPDATE=true`.
+
+A synthetic Workspace-labelled login with both quota buckets is refused. A Workspace account
+returning only the same Google OAuth label and paid buckets as the personal account cannot be
+distinguished by this adapter: paid buckets alone do not prove account ownership type. There is
+no real Workspace or separate Pro capture. Free weekly-only personal quota is deliberately refused.
