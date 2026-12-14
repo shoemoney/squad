@@ -1,6 +1,20 @@
 # Phase 5: Gemini and Qwen
 
-## Current result — Fix 2 (2026-12-14)
+## Current behavior — Fix 3 (2026-12-14)
+
+Gemini CLI remains admitted on Linux for **writers, combine and ruling**. Gemini-configured attacks **always use that member's OpenRouter model**, with the attack price included before approval. Setup and doctor explain the stage policy. The price screen pins the paid-attack disclosure above [Enter] Approve priced attacks and ruling (recommended), then [Esc] Back; edit seats.env to change seats. No timeout-retry loop is used; every Gemini Timeout is terminal.
+
+CLI attacks carry explicit task/document fields from the engine. Quoted attack templates and embedded `=== PRD ===` separators cannot change stage or document boundaries. The task says “Above is a PRD”; Claude and Muse retain the normal ten-finding instructions. Writer/ruling transport, OpenRouter prompts and eight no-seat goldens remain unchanged. Planning health checks receive run cancellation. Hostile Gemini/Qwen smoke checks delivered text and reasoning even before Safety. Admission records gate Claude/Gemini health as well as Qwen; argv admission applies to every implemented kind. Quota advice is recommended-first, account statuses use human words, Qwen smoke explains the developer-only gate change, and its fixture README lists every Token Plan capture.
+
+### Default-model diagnostic and stage choice (4b)
+
+A fresh real `gemini-3.8-flash` attack used the exact prior Code Review pack, task, saved Ultimate and two-finding bound, with production private-workspace creation and fixed argv. It completed in **176.958 seconds** with valid first/last nonce markers, **193 words / 450 output tokens**, **17,128 input / 43,234 total tokens**, zero tool calls. Raw native stream and stderr are retained at `/data/cache/cli-seats/evidence-p5/fix3/diagnostic/`. The stream contains one init, the user echo, 20 assistant messages and a success result; stderr has only terminal/system-file warnings, no retry or capacity wording. The pinned bundle's `chat-base-3` config sets HIGH thinking, and 3.8 Flash inherits it; its stream stats omit a separate thoughts count. The 25,656-token difference is consistent with substantial hidden thinking, but is not a directly measured thinking count. The first assistant output arrived 172.630 seconds after init; the assistant-output span through the success event was only 2.313 seconds. A short answer did not imply a short generation.
+
+This one pass, following two 240-second failures in Fix 2, does not prove reliable completion inside the cap. **Choice 4b:** remove Gemini attack-stage offers, route configured Gemini attacks to priced OpenRouter, keep Gemini on its offered stages. No speculative flag or changed thinking configuration is admitted.
+
+Final-code mixed-run, smoke and gate results are recorded below after execution. Evidence is outside git in `/data/cache/cli-seats/evidence-p5/fix3/`.
+
+## Historical result — Fix 2 (2026-12-14)
 
 **All admitted Linux kinds — Muse, Claude Code and Gemini CLI — completed the real
 Code Review stages. All five replay attackers returned valid nonce frames, and the
@@ -32,7 +46,7 @@ Its retained stderr did not match capacity/quota wording, so it remained Timeout
 The third started attempt was stopped and counted. No completed-run summary was
 fabricated for that interruption.
 
-The final CLI attacker prompt limits output to **two findings and 300 words**.
+The Fix 2 CLI attacker prompt limited output to **two findings and 300 words**.
 The same saved Ultimate and code pack were copied byte-for-byte to `mixed3/`;
 only attacks/ruling were replayed. Gemini's configured model for this proof was
 `gemini-3.1-flash-lite`, listed by the pinned CLI. This is the verified Gemini

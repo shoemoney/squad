@@ -4537,6 +4537,19 @@ impl App {
             Span::styled("Worst-case total, retries included  ", theme.chrome()),
             Span::styled(money_or_free(total), theme.chrome()),
         ])];
+        let gemini_attacks = kind == Kind::Blow
+            && self
+                .quote_notes
+                .iter()
+                .any(|n| n == crate::cli_seats::GEMINI_ATTACK_POLICY);
+        if gemini_attacks {
+            for row in wrap_words(
+                "Gemini attacks use OpenRouter; included in this price.",
+                width,
+            ) {
+                footer.push(Line::styled(row, theme.chrome()));
+            }
+        }
         let after = match kind {
             Kind::Members => {
                 "After you approve: writers usually finish in 1-4 min; then you can combine them."
@@ -4557,6 +4570,8 @@ impl App {
             format!(
                 "▸ [Enter] {}",
                 match (kind, total == 0) {
+                    (Kind::Blow, _) if gemini_attacks =>
+                        "Approve priced attacks and ruling (recommended)",
                     (Kind::Retry(_), true) => "Call it again (free) (recommended)",
                     (Kind::Retry(_), false) => "Approve this price and call it again (recommended)",
                     (_, true) => "Start (free) (recommended)",
@@ -4567,7 +4582,11 @@ impl App {
         ));
         footer.push(Line::from(vec![
             Span::styled("  [Esc]   ", theme.chrome()),
-            Span::raw("Cancel; nothing is sent"),
+            Span::raw(if gemini_attacks {
+                "Back; nothing sent. Edit seats.env to change seats."
+            } else {
+                "Cancel; nothing is sent"
+            }),
         ]));
         let footer_h = (footer.len() as u16).min(body.height);
         let gap = u16::from(body.height > footer_h + 6);
@@ -7753,6 +7772,40 @@ mod seat_tests {
                 }
             }
         }
+    }
+    #[test]
+    fn gemini_attack_price_policy_and_choices_stay_visible_at_80x24() {
+        let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.engine(Ev::QuoteNote(vec![
+            crate::cli_seats::GEMINI_ATTACK_POLICY.into(),
+        ]));
+        app.engine(Ev::Quote {
+            kind: Kind::Blow,
+            quote: crate::money::Quote {
+                title: "Attack".into(),
+                ..Default::default()
+            },
+            skipped: vec![],
+        });
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| app.render(f.area(), f.buffer_mut()))
+            .unwrap();
+        let text = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert!(
+            text.contains("Gemini attacks use OpenRouter; included in this price."),
+            "{text}"
+        );
+        assert!(text.contains("[Enter] Approve priced attacks and ruling (recommended)"));
+        assert!(text.contains("[Esc]   Back; nothing sent."));
     }
     #[test]
     fn quote_note_batches_keep_seat_and_cap_disclosures_and_are_consumed_once() {

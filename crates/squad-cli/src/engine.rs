@@ -527,6 +527,7 @@ impl Default for Tuning {
 }
 
 pub(crate) struct Shared {
+    run_cancel: Mutex<tokio_util::sync::CancellationToken>,
     seats: std::sync::RwLock<cli_seats::SeatState>,
     cli_health: Mutex<cli_seats::health::Cache>,
     run_folder: Mutex<Option<PathBuf>>,
@@ -584,6 +585,19 @@ pub fn spawn_tuned(
     let (cmd_tx, mut cmd_rx) = unbounded_channel::<Cmd>();
     let (tx, rx) = unbounded_channel::<Ev>();
     let shared = make_shared(cfg, cwd, ledger, tuning, tx)?;
+    let (ingress_tx, mut ingress_rx) = unbounded_channel::<Cmd>();
+    let ingress_shared = shared.clone();
+    tokio::spawn(async move {
+        while let Some(cmd) = ingress_rx.recv().await {
+            if matches!(cmd, Cmd::Cancel | Cmd::Decline) {
+                ingress_shared.run_cancel.lock().unwrap().cancel();
+            }
+            if cmd_tx.send(cmd).is_err() {
+                break;
+            }
+        }
+        ingress_shared.run_cancel.lock().unwrap().cancel();
+    });
     let debate_tx = crate::debate::runner::spawn(shared.clone());
     tokio::spawn(async move {
         let mut idea = String::new();
@@ -613,6 +627,10 @@ pub fn spawn_tuned(
                 }
                 cmd = async { match queued.pop_front() { Some(cmd) => Some(cmd), None => cmd_rx.recv().await } } => {
                     let Some(cmd) = cmd else { break };
+                    if !matches!(cmd, Cmd::Cancel | Cmd::Decline) {
+                        let mut cancel = shared.run_cancel.lock().unwrap();
+                        if cancel.is_cancelled() { *cancel = tokio_util::sync::CancellationToken::new(); }
+                    }
                     let cmd = match cmd {
                         Cmd::Seat(cmd) => {
                             shared.handle_seat_command(cmd, &idea, writers_started, &mut pending, &mut retry, &mut fit, &mut cmd_rx, &mut queued).await;
@@ -870,7 +888,7 @@ pub fn spawn_tuned(
             }
         }
     });
-    Ok((cmd_tx, rx))
+    Ok((ingress_tx, rx))
 }
 
 fn make_shared(
@@ -881,6 +899,7 @@ fn make_shared(
     tx: UnboundedSender<Ev>,
 ) -> Result<Arc<Shared>, String> {
     Ok(Arc::new(Shared {
+        run_cancel: Mutex::new(tokio_util::sync::CancellationToken::new()),
         cli_health: Mutex::new(cli_seats::health::Cache::default()),
         run_folder: Mutex::new(None),
         seat_baseline: Mutex::new(Default::default()),
@@ -2413,11 +2432,12 @@ impl Shared {
             framing.clone(),
         );
         if let Some(call) = &plan.cli {
-            let size = self.seat_size(
+            let size = self.seat_size_for(
                 call.kind,
                 system.as_deref().unwrap_or_default(),
                 &user,
                 plan.max_tokens,
+                plan.cli_attack.as_deref(),
             );
             let overflow = self
                 .cli_overflowed
@@ -2463,6 +2483,7 @@ impl Shared {
                 Some(flag),
                 Some(framing),
                 Some(turn),
+                plan.cli_attack.as_deref(),
                 on_delta,
             )
             .await;
@@ -2628,9 +2649,9 @@ impl Shared {
                     .as_ref()
                     .map(|_| format!("{:016x}", rand::random::<u64>()));
                 on_attempt(AttemptInfo {
-                    cli_user: nonce
-                        .as_deref()
-                        .map(|n| cli_seats::run::user_text(&user, n)),
+                    cli_user: nonce.as_deref().map(|n| {
+                        cli_seats::run::user_text_for(&user, n, step.plan.cli_attack.as_deref())
+                    }),
                     step: si,
                     attempt,
                     model: step.model.clone(),
@@ -2704,10 +2725,11 @@ impl Shared {
                 {
                     self.cli_overflowed.lock().unwrap().insert(
                         call.seat.clone(),
-                        cli_seats::run::body_bytes(
+                        cli_seats::run::body_bytes_for(
                             step.plan.prefix.as_deref().map(String::as_str),
                             system.as_deref().unwrap_or_default(),
                             &user,
+                            step.plan.cli_attack.as_deref(),
                         ),
                     );
                 }
@@ -2735,6 +2757,12 @@ impl Shared {
                     None => message.clone(),
                 };
                 if too_big
+                    || (error.cli == Some(cli_seats::health::CliOutcome::Timeout)
+                        && step
+                            .plan
+                            .cli
+                            .as_ref()
+                            .is_some_and(|c| c.kind == cli_seats::CliKind::Gemini))
                     || retry_cannot_help(error.status)
                     || error
                         .cli
@@ -3556,6 +3584,11 @@ impl Shared {
         let catalog = self.catalog().await?;
         let system = self.system_for();
         let user = prompts::attack_user_message_for(self.mode(), idea, ultimate);
+        if self.cfg.members.iter().any(|m| {
+            self.seat_kind(&cli_seats::member_seat(&m.nick)) == Some(cli_seats::CliKind::Gemini)
+        }) {
+            self.send_notes(vec![cli_seats::GEMINI_ATTACK_POLICY.into()]);
+        }
         let chars = self.reviewer_system_for().chars().count() + user.chars().count();
         let mut quote = Quote {
             title: "Blow it up: the members attack the Ultimate PRD, then the leader rules and rewrites"
@@ -3576,14 +3609,15 @@ impl Shared {
                 member.model = self.swapped(&model);
             }
             let seat = cli_seats::member_seat(&member.nick);
-            if self.seat_kind(&seat).is_some() {
+            if self.attack_seat_kind(&seat).is_some() {
                 let (plan, _) = self
-                    .plan_seat(
+                    .plan_seat_for(
                         &seat,
                         &member.model,
                         catalog.priced(&member.model).ok(),
                         &self.reviewer_system_for(),
                         &user,
+                        Some(Arc::new(prompts::cli_attack(self.mode(), idea, ultimate))),
                     )
                     .await?;
                 attackers.push(AttackRun {

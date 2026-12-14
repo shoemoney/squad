@@ -7,7 +7,9 @@ All notable changes to Squad will be documented in this file, following
 ## [Unreleased]
 
 - Preserve Gemini capacity/quota stderr at timeout and stop without retry; give doctor account checks a separate cancellable 30-second budget and report account details. Refuse present non-string tier ids while retaining the missing-id STANDARD default.
-- Put CLI attacker documents before the task and an explicit final nonce-frame contract; bound findings to two and 300 words without loosening extraction.
+- Build CLI attacks from explicit task/document parts, preserving quoted attack templates and separators; use consistent document-first wording and retain full Claude/Muse review depth. Writer, ruling, OpenRouter prompts and eight no-seat goldens stay unchanged.
+- Offer Gemini for writers/combine/ruling, with Gemini-configured attacks priced on OpenRouter before approval. Show stage choices in setup, doctor and the price screen; never retry Gemini process timeouts. Pass run cancellation through planning health checks.
+- Reject hostile Gemini/Qwen smoke leaks in streamed text or reasoning even before Safety; consult Gemini/Claude admission records before health probes, apply argv admission to every implemented kind, use human doctor account words and recommended-first quota advice, and clarify developer-only Qwen qualification.
 - Supervise bare Gemini/Qwen positive controls as process groups through every exit path. Require every Qwen surface, including independently named extension MCP and the agent answer, in decoded/joined assistant text with partial messages enabled; exercise both real smoke control call sites with per-surface omission fakes.
 - Align Gemini/Qwen missing-binary advice with the recommended OpenRouter option; exercise Qwen argv under explicit test admission and account cancellation through its stop token. Use typed EPERM detection, narrow build-shim inventory exclusions, and document the benchmark-only budget guard and startup account-check race.
 - Refresh CLI support, fixture and benchmark records with current admission and exact-head smoke evidence.

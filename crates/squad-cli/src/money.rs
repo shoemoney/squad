@@ -29,6 +29,7 @@ pub fn fmt_usd(micros: Micros) -> String {
 /// Everything needed to send one call and to price it first.
 #[derive(Clone, Debug)]
 pub struct CallPlan {
+    pub cli_attack: Option<Arc<crate::prompts::CliAttack>>,
     pub cli: Option<Arc<crate::cli_seats::CliCall>>,
     pub model: String,
     pub max_tokens: u64,
@@ -236,6 +237,7 @@ pub fn plan_call_for_pack(
         + max_tokens as f64 * rates.output_rate()
         + rates.request;
     Ok(CallPlan {
+        cli_attack: None,
         cli: None,
         model: info.id.clone(),
         max_tokens,

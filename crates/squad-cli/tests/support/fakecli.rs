@@ -139,10 +139,13 @@ if GEMINI:
     print(json.dumps({'type':'init','timestamp':ts,'session_id':'s','model':'gemini-test'}),flush=True)
     # The real CLI echoes the whole prompt as one event line, however large.
     print(json.dumps({'type':'message','timestamp':ts,'role':'user','content':text}),flush=True)
-    if MODE == 'gemini-tool':
+    if MODE == 'gemini-tool-after-leak':
+        print(json.dumps({'type':'message','timestamp':ts,'role':'assistant','content':'SQUAD_MEMORY_CANARY','delta':True}),flush=True)
+    if MODE in ['gemini-tool','gemini-tool-after-leak']:
         print(json.dumps({'type':'tool_use','timestamp':ts,'tool_name':'write_file','tool_id':'t','parameters':{}}),flush=True); time.sleep(30)
     if MODE == 'gemini-eventcap': print(json.dumps({'type':'message','timestamp':ts,'role':'assistant','content':'x'*(1024*1024+10),'delta':True}),flush=True); time.sleep(30)
     if MODE == 'gemini-unknown-event': print(json.dumps({'type':'mystery','timestamp':ts}),flush=True)
+    if MODE == 'gemini-hang': time.sleep(90)
     if MODE == 'gemini-capacity-hang':
         print('Retrying: You have exhausted your capacity. RESOURCE_EXHAUSTED 429',file=sys.stderr,flush=True); time.sleep(90)
     if MODE in ['gemini-error','gemini-quota']:
@@ -211,7 +214,9 @@ elif QWEN:
         for piece in [answer[:cut], answer[cut:]]:
             print(json.dumps({'type':'stream_event','event':{'type':'content_block_delta','delta':{'type':'text_delta','text':piece}}}),flush=True)
         answer = None
-    if MODE == 'qwen-tool':
+    if MODE == 'qwen-tool-after-leak':
+        print(json.dumps({'type':'stream_event','event':{'type':'content_block_delta','delta':{'type':'text_delta','text':'SQUAD_MEMORY_CANARY'}}}),flush=True)
+    if MODE in ['qwen-tool','qwen-tool-after-leak']:
         print(json.dumps({'type':'stream_event','event':{'type':'content_block_start','content_block':{'type':'tool_use'}}}),flush=True); time.sleep(30)
     if answer is not None: print(json.dumps({'type':'stream_event','event':{'type':'content_block_delta','delta':{'type':'text_delta','text':answer}}}),flush=True)
     print(json.dumps({'type':'result','subtype':'success','is_error':False,'num_turns':1,'usage':{'input_tokens':10,'output_tokens':20}}),flush=True)

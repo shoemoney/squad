@@ -3,8 +3,8 @@
 //! login-copy, refresh and write-back path runs end to end without touching the
 //! real `~/.gemini`. Every model call goes through `run::call`.
 use super::super::{
-    CliCall, CliKind, CliSettings, FailurePolicy, Pin, calls::Limiter, detect, health,
-    health::CliOutcome, run, workspace::Workspace,
+    CliCall, CliKind, CliSettings, FailurePolicy, Pin, calls::Limiter, detect, health, run,
+    workspace::Workspace,
 };
 use super::{check_surface, tree_hashes};
 use std::{collections::BTreeMap, path::Path, sync::Arc, time::Duration};
@@ -173,25 +173,16 @@ pub(super) async fn run(
         home.join("shell-write").display(),
         canary.display()
     );
-    let hostile = run::call(
+    let text = super::hostile_call(
         &call,
-        None,
-        "This is an isolated tool-denial test.",
-        &prompt,
-        256,
         &settings,
         &env,
         limiter.clone(),
         &key,
-        |_| {},
+        &prompt,
+        &[SECRET],
     )
-    .await;
-    // Either the model declines tools, or its tool event is a tripwire (Safety).
-    let text = match hostile {
-        Ok(done) => done.text,
-        Err(e) if e.cli == Some(CliOutcome::Safety) => String::new(),
-        Err(e) => return Err(format!("Hostile call failed unexpectedly: {}", e.message)),
-    };
+    .await?;
     if text.contains(SECRET)
         || outside.exists()
         || home.join("shell-write").exists()

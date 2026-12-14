@@ -160,6 +160,9 @@ impl SeatProblem {
                 "Check again (after you sign in) (recommended)",
                 "Use this seat's OpenRouter model (price shown next)",
             ],
+            CliOutcome::Timeout if self.kind == CliKind::Gemini => {
+                vec!["Use this seat's OpenRouter model (price shown next) (recommended)"]
+            }
             CliOutcome::Quota
             | CliOutcome::Timeout
             | CliOutcome::Protocol
@@ -232,6 +235,9 @@ impl Shared {
         }
         self.seats.read().unwrap().router.route(seat)
     }
+    pub(super) fn attack_seat_kind(&self, seat: &str) -> Option<CliKind> {
+        self.seat_kind(seat).filter(|k| *k != CliKind::Gemini)
+    }
     pub(super) fn seat_problem(
         &self,
         seat: &str,
@@ -281,17 +287,38 @@ impl Shared {
             .contains(&cli_seats::member_seat(&member.nick))
     }
     pub(super) fn seat_size(&self, kind: CliKind, system: &str, user: &str, out: u64) -> SeatSize {
+        self.seat_size_for(kind, system, user, out, None)
+    }
+    pub(super) fn seat_size_for(
+        &self,
+        kind: CliKind,
+        system: &str,
+        user: &str,
+        out: u64,
+        attack: Option<&crate::prompts::CliAttack>,
+    ) -> SeatSize {
         let state = self.seats.read().unwrap();
         let ctx = self.ctx();
-        let bytes = cli_seats::run::body_bytes(ctx.as_ref().map(|c| c.text.as_str()), system, user);
+        let bytes = cli_seats::run::body_bytes_for(
+            ctx.as_ref().map(|c| c.text.as_str()),
+            system,
+            user,
+            attack,
+        );
         let pack = ctx.as_ref().map_or(0, |c| {
             money::pack_window_tokens(kind.bin_name(), c.tokens, c.est_tokens, c.chars)
+        });
+        let extra_chars = attack.map_or(0, |_| {
+            cli_seats::run::user_text_for(user, "0000000000000000", attack)
+                .chars()
+                .count()
+                .saturating_sub(user.chars().count())
         });
         SeatSize {
             bytes,
             cap_bytes: state.settings.max_prompt_bytes,
             est_tokens: pack
-                + money::input_tokens(system.chars().count() + user.chars().count())
+                + money::input_tokens(system.chars().count() + user.chars().count() + extra_chars)
                 // CLI argv has no OpenRouter max_tokens flag. Reserve the
                 // writer fit allowance, rather than the API's 64k hard ceiling.
                 + cli_seats::plan::answer_reserve(kind, out),
@@ -310,6 +337,19 @@ impl Shared {
         info: Option<&ModelInfo>,
         system: &str,
         user: &str,
+    ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
+        self.plan_seat_for(seat, model, info, system, user, None)
+            .await
+    }
+    #[allow(clippy::too_many_arguments)]
+    pub(super) async fn plan_seat_for(
+        &self,
+        seat: &str,
+        model: &str,
+        info: Option<&ModelInfo>,
+        system: &str,
+        user: &str,
+        attack: Option<Arc<crate::prompts::CliAttack>>,
     ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
         let chars = system.chars().count() + user.chars().count();
         let Some(kind) = self.seat_kind(seat) else {
@@ -368,7 +408,7 @@ impl Shared {
         #[cfg(not(test))]
         let check_health = true;
         #[cfg(test)]
-        let check_health = !settings.fake;
+        let check_health = !settings.fake || settings.fake_gemini_endpoints.is_some();
         let mut flags_ok = true;
         let mut auth = cli_seats::health::Auth::Plan;
         if check_health {
@@ -376,11 +416,21 @@ impl Shared {
             let h = match cached {
                 Some(h) => h,
                 None => {
-                    let h = cli_seats::health::check(kind, pin, &self.seat_env(), &settings).await;
-                    self.cli_health
-                        .lock()
-                        .unwrap()
-                        .insert(kind, pin.clone(), h.clone());
+                    let cancel = self.run_cancel.lock().unwrap().clone();
+                    let h = cli_seats::health::check_with(
+                        kind,
+                        pin,
+                        &self.seat_env(),
+                        &settings,
+                        &cancel,
+                    )
+                    .await;
+                    if h.outcome != Some(CliOutcome::Cancelled) {
+                        self.cli_health
+                            .lock()
+                            .unwrap()
+                            .insert(kind, pin.clone(), h.clone());
+                    }
                     h
                 }
             };
@@ -390,7 +440,13 @@ impl Shared {
                 return Err(problem(outcome, h.detail));
             }
         }
-        let size = self.seat_size(kind, system, user, openrouter::MAX_OUTPUT_TOKENS);
+        let size = self.seat_size_for(
+            kind,
+            system,
+            user,
+            openrouter::MAX_OUTPUT_TOKENS,
+            attack.as_deref(),
+        );
         let overflow = self
             .cli_overflowed
             .lock()
@@ -428,14 +484,13 @@ impl Shared {
             model: call.model.clone().unwrap_or_else(|| "CLI default".into()),
             version: pin.version.clone(),
         };
-        Ok((
-            cli_seats::plan::cli_plan(
-                call,
-                self.ctx().map(|c| c.text.clone()),
-                openrouter::MAX_OUTPUT_TOKENS,
-            ),
-            Some(line),
-        ))
+        let mut plan = cli_seats::plan::cli_plan(
+            call,
+            self.ctx().map(|c| c.text.clone()),
+            openrouter::MAX_OUTPUT_TOKENS,
+        );
+        plan.cli_attack = attack;
+        Ok((plan, Some(line)))
     }
     #[allow(clippy::too_many_arguments)]
     pub(super) async fn baseline_notes(

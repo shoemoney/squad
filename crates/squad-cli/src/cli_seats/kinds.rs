@@ -71,16 +71,20 @@ impl CliKind {
     pub fn plan_label(self) -> &'static str {
         self.bin_name()
     }
-    /// Qwen is record-gated pending live qualification. Other admitted kinds
-    /// use OS gates here and require their qualified version/digests at dispatch.
+    /// Record-gated kinds also require their qualified OS and exact pin at dispatch.
     pub fn admitted(self) -> bool {
-        (self == Self::Muse && cfg!(any(target_os = "linux", target_os = "macos")))
-            || (matches!(self, Self::Claude | Self::Gemini) && cfg!(target_os = "linux"))
-            // Qwen's admission is its shipped record: it stays false until the live
-            // token-plan proofs (smoke steps 1-5) have passed and the record is flipped.
-            || (self == Self::Qwen
-                && cfg!(target_os = "linux")
-                && super::admission::qwen().is_ok_and(|r| r["admitted"] == true))
+        match self {
+            Self::Muse => cfg!(any(target_os = "linux", target_os = "macos")),
+            Self::Claude => self.record_admitted(super::admission::claude()),
+            Self::Gemini => self.record_admitted(super::admission::gemini()),
+            Self::Qwen => self.record_admitted(super::admission::qwen()),
+            _ => false,
+        }
+    }
+    fn record_admitted(self, record: Result<&serde_json::Value, &str>) -> bool {
+        matches!(self, Self::Claude | Self::Gemini | Self::Qwen)
+            && cfg!(target_os = "linux")
+            && record.is_ok_and(|r| r["admitted"] == true)
     }
     pub fn admitted_versions(self) -> &'static [&'static str] {
         match self {
@@ -440,7 +444,7 @@ impl CliKind {
         ws: &Path,
         admitted: bool,
     ) -> Result<(Vec<OsString>, PromptPath), String> {
-        if self == Self::Claude && self.admitted() {
+        if self == Self::Claude && admitted {
             if call.kind != Self::Claude {
                 return Err("Claude argv requires a Claude call".into());
             }
@@ -450,7 +454,7 @@ impl CliKind {
                 PromptPath::Stdin,
             ));
         }
-        if self == Self::Gemini && self.admitted() {
+        if self == Self::Gemini && admitted {
             if call.kind != Self::Gemini {
                 return Err("Gemini argv requires a Gemini call".into());
             }
@@ -472,7 +476,7 @@ impl CliKind {
                 PromptPath::Stdin,
             ));
         }
-        if self == Self::Muse && self.admitted() {
+        if self == Self::Muse && admitted {
             if call.kind != Self::Muse {
                 return Err("Muse argv requires a Muse call".into());
             }
@@ -1455,5 +1459,64 @@ mod qwen_refusal_tests {
             text.find("keep OpenRouter (recommended)").unwrap() < text.find("show docs").unwrap()
         );
         assert!(text.ends_with("or Back"));
+    }
+}
+
+#[cfg(test)]
+mod record_gate_tests {
+    use super::*;
+    #[test]
+    fn all_record_gated_kinds_refuse_false_or_invalid_admission() {
+        for kind in [CliKind::Claude, CliKind::Gemini, CliKind::Qwen] {
+            for record in [
+                serde_json::json!({"admitted":false}),
+                serde_json::json!({}),
+                serde_json::json!({"admitted":"true"}),
+            ] {
+                assert!(!kind.record_admitted(Ok(&record)), "{kind:?}");
+            }
+            assert!(!kind.record_admitted(Err("invalid record")));
+            assert_eq!(
+                kind.record_admitted(Ok(&serde_json::json!({"admitted":true}))),
+                cfg!(target_os = "linux")
+            );
+        }
+    }
+    #[test]
+    fn argv_admission_argument_gates_every_implemented_kind() {
+        for kind in [
+            CliKind::Claude,
+            CliKind::Gemini,
+            CliKind::Muse,
+            CliKind::Qwen,
+        ] {
+            let call = CliCall {
+                kind,
+                flags_ok: true,
+                auth: super::super::health::Auth::Plan,
+                on_failure: super::super::FailurePolicy::Fail,
+                openrouter_model: String::new(),
+                seat: "leader".into(),
+                bin: "/x/cli".into(),
+                pin: super::super::Pin {
+                    bin: "/x/cli".into(),
+                    sha256: String::new(),
+                    version: String::new(),
+                    runtime_sha256: None,
+                    interp: None,
+                    interp_sha256: None,
+                },
+                model: None,
+                budget: std::time::Duration::from_secs(60),
+            };
+            assert!(
+                kind.argv_admitted(&call, Path::new("/ws"), false).is_err(),
+                "{kind:?}"
+            );
+            assert!(
+                kind.argv_admitted(&call, Path::new("/ws"), true).is_ok(),
+                "{kind:?}"
+            );
+        }
     }
 }

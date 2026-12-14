@@ -8,6 +8,12 @@ logs in `/data/cache/cli-seats/evidence-p5/qwen/captures/`). Production construc
 | File | What it is |
 | --- | --- |
 | `token-plan-real-401-stream.jsonl` | Real Token Plan endpoint HTTP 401 with an invalid key; quota-free capture, not a model call |
+| `token-plan-502-stream.jsonl` | Mock provider outage; ordinary failure |
+| `token-plan-invalid-key-stream.jsonl` | Mock invalid-key refusal |
+| `token-plan-quota-exit55-stderr.txt` | Mock exhausted Credits: HTTP 429 retry diagnostic and wall-time abort |
+| `token-plan-quota-retry-stream.jsonl` | Native status-free system/retry envelope from mock HTTP 429 |
+| `token-plan-ratelimit-exit55-stderr.txt` | Mock rate-limit HTTP 429 retry diagnostic and wall-time abort |
+| `token-plan-unpurchased-stream.jsonl` | Mock model-not-purchased refusal |
 | `help.txt` | `qwen --help`; the flag contract test scans it |
 | `logged-out-stream.jsonl` | No auth selected: `result` with `is_error` and "No auth type is selected" |
 | `mock-text-stream.jsonl` | Real event envelope for a framed text answer |

@@ -336,6 +336,17 @@ async fn seat_checks(
         None,
         "optional member and leader seats; OpenRouter stays the default".into(),
     );
+    if cfg
+        .seats
+        .values()
+        .any(|k| *k == crate::cli_seats::CliKind::Gemini)
+    {
+        line(
+            "Gemini stages",
+            None,
+            crate::cli_seats::GEMINI_ATTACK_POLICY.into(),
+        );
+    }
     if cfg.cli.off {
         line("Seat gate", None, "off because SQUAD_SEATS_OFF is effective; no probe or write allowed; next: unset the switch to inspect seats, or keep OpenRouter".into());
     }

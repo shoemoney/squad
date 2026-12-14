@@ -4067,3 +4067,150 @@ fn claude_doctor_recovery_preserves_inconclusive_reason_and_retry() {
         }
     }
 }
+
+#[tokio::test]
+async fn gemini_attacks_are_priced_on_openrouter_while_other_cli_attacks_keep_full_depth() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+    cfg.seats.insert("member:fake".into(), CliKind::Gemini);
+    let (s, mut rx) = shared_fixture(cfg, t.path());
+    let document = support::full_prd("Ultimate", 100) + "\n\n=== PRD ===\nquoted ### D{n}.";
+    let (quote, _, blow) = s.quote_blow("real task", &document, false).await.unwrap();
+    assert!(blow.attackers[0].plan.cli.is_none());
+    assert_eq!(blow.attackers[0].plan.model, "vendor/own");
+    assert!(
+        quote
+            .lines
+            .iter()
+            .any(|l| l.label == "fake attack" && l.micros > 0)
+    );
+    let other = blow.attackers[1].plan.cli_attack.as_ref().unwrap();
+    assert_eq!(other.document, document);
+    assert!(other.task.contains("List at most 10"));
+    assert!(!other.task.contains("300 words"));
+    assert!(blow.leader.cli_attack.is_none());
+    let mut policy = false;
+    while let Ok(ev) = rx.try_recv() {
+        if let Ev::QuoteNote(notes) = ev {
+            policy |= notes
+                .iter()
+                .any(|n| n.contains("Gemini-configured attacks always use"));
+        }
+    }
+    assert!(policy);
+    assert!(!t.path().join("fixture/spawns").exists());
+}
+
+fn fake_gemini_config(t: &std::path::Path, base: &str, mode: &str) -> Config {
+    let mut cfg = config(t, base, mode);
+    let mut pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+    pin.version = "0.73.0".into();
+    cfg.cli.pins.insert(CliKind::Gemini, pin);
+    cfg.cli.token_limits.insert(CliKind::Gemini, 1_000_000);
+    cfg.seats.insert("member:fake".into(), CliKind::Gemini);
+    let home = PathBuf::from(&cfg.cli.fake_env["HOME"]);
+    std::fs::create_dir_all(home.join(".gemini")).unwrap();
+    crate::config::write_private(&home.join(".gemini/oauth_creds.json"), r#"{"access_token":"synthetic-access","refresh_token":"synthetic-refresh","expiry_date":9999999999999}"#).unwrap();
+    crate::config::write_private(&home.join(".gemini/google_accounts.json"), "{}").unwrap();
+    cfg
+}
+
+#[tokio::test]
+async fn gemini_whole_process_timeout_is_never_retried() {
+    let t = workspace::test_dir();
+    let mut cfg = fake_gemini_config(t.path(), "http://localhost/", "gemini-hang");
+    cfg.cli.timeout = Duration::from_secs(2);
+    let (s, _) = shared_fixture(cfg, t.path());
+    let (plan, _) = s
+        .plan_seat("member:fake", "vendor/own", None, "system", "user")
+        .await
+        .unwrap();
+    let chain = s
+        .run_chain(
+            &[Step {
+                model: plan.model.clone(),
+                plan,
+            }],
+            Some("system".into()),
+            "user".into(),
+            false,
+            "test",
+            |_| {},
+            |_| {},
+            |_| {},
+        )
+        .await;
+    assert!(chain.result.is_err());
+    assert_eq!(chain.cli, Some(CliOutcome::Timeout));
+    assert_eq!(
+        std::fs::read_to_string(t.path().join("fixture/spawns"))
+            .unwrap()
+            .lines()
+            .count(),
+        1
+    );
+}
+
+#[tokio::test]
+async fn cancelling_pending_gemini_planning_cancels_account_health_request() {
+    use tokio::io::AsyncReadExt;
+    let t = workspace::test_dir();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let (ready, received) = tokio::sync::oneshot::channel();
+    let server = tokio::spawn(async move {
+        let (mut socket, _) = listener.accept().await.unwrap();
+        let mut buf = [0; 4096];
+        let _ = socket.read(&mut buf).await;
+        let _ = ready.send(());
+        std::future::pending::<()>().await;
+    });
+    let catalog = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = fake_gemini_config(t.path(), &catalog.base_url, "gemini-ok");
+    cfg.cli.fake_gemini_endpoints = Some(base);
+    let (cmd, mut rx) = spawn(
+        cfg,
+        t.path().into(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    cmd.send(Cmd::Submit("idea".into())).unwrap();
+    tokio::time::timeout(Duration::from_secs(5), received)
+        .await
+        .unwrap()
+        .unwrap();
+    cmd.send(Cmd::Cancel).unwrap();
+    tokio::time::timeout(Duration::from_secs(2), async {
+        loop {
+            if let Ev::SeatIssue { problems, .. } = rx.recv().await.unwrap() {
+                assert_eq!(problems[0].outcome, CliOutcome::Cancelled);
+                break;
+            }
+        }
+    })
+    .await
+    .expect("planning cancellation must reach the account HTTP request");
+    server.abort();
+    assert!(!t.path().join("fixture/spawns").exists());
+    assert!(catalog.chat_bodies().is_empty());
+}
+
+#[test]
+fn gemini_timeout_recovery_recommends_openrouter_and_has_no_retry_loop() {
+    let t = workspace::test_dir();
+    let cfg = config(t.path(), "http://localhost/", "success");
+    let (s, _) = shared_fixture(cfg, t.path());
+    let problem = s.seat_problem(
+        "member:fake",
+        "vendor/own",
+        CliKind::Gemini,
+        CliOutcome::Timeout,
+        "hard process cap",
+    );
+    let options = problem.options(false);
+    assert!(options[0].contains("OpenRouter") && options[0].contains("(recommended)"));
+    assert!(!options.iter().any(|o| o.contains("CLI again")));
+    assert_eq!(options.last().unwrap(), "Back");
+}

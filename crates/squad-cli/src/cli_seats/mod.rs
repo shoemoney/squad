@@ -198,3 +198,6 @@ pub(crate) mod fakecli;
 pub mod record;
 
 pub mod smoke;
+
+/// Stage policy shown wherever Gemini seats are configured or priced.
+pub const GEMINI_ATTACK_POLICY: &str = "Gemini CLI is offered for writers, combine and ruling. Gemini-configured attacks always use that member's OpenRouter model; its price is included before approval. Gemini attacks exceeded the 240-second process cap.";

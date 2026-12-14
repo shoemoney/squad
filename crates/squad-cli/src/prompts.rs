@@ -229,6 +229,26 @@ pub fn attack_user_message_for(mode: Mode, idea: &str, prd: &str) -> String {
     }
 }
 
+/// Structured CLI attack; never recover document boundaries from user text.
+#[derive(Clone, Debug)]
+pub struct CliAttack {
+    pub task: String,
+    pub document: String,
+}
+pub fn cli_attack(mode: Mode, idea: &str, prd: &str) -> CliAttack {
+    let (task, intro) = match mode {
+        Mode::Plan => (format!("USER IDEA:\n{idea}"), ATTACK_INTRO),
+        Mode::Design => (code_task(mode, idea, None), pd::DESIGN_ATTACK_INTRO),
+        _ => (code_task(mode, idea, None), pc::CODE_ATTACK_INTRO),
+    };
+    // Change the trusted template only, never task or document content.
+    let intro = intro.replacen("Below is", "Above is", 1);
+    CliAttack {
+        task: format!("{task}\n\n{intro}"),
+        document: prd.trim_end().into(),
+    }
+}
+
 /// [`ruling_user_message`] for this mode.
 pub fn ruling_user_message_for(mode: Mode, idea: &str, prd: &str, defects: &[&str]) -> String {
     if mode == Mode::Plan {

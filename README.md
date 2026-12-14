@@ -248,12 +248,12 @@ only the private child environment. Keep OpenRouter (recommended), inspect the
 | --- | --- | --- | --- |
 | Muse Code | 1.4.28 (1.4.28-R10562.1) | Admitted, Linux and macOS (macOS needs a local proof) | `muse login` |
 | Claude Code | 2.1.346 | Admitted, Linux, inherited plan token | `claude setup-token` |
-| Gemini CLI | 0.73.0 | Admitted, Linux; stored Google plan login, reported account preflight, terminal capacity handling and strict framed attacks | sign in with `gemini` once |
+| Gemini CLI | 0.73.0 | Admitted, Linux; stored Google plan login, reported account preflight, terminal capacity/timeouts; writers, combine and ruling; attacks priced on OpenRouter | sign in with `gemini` once |
 | Qwen Code | 0.29.10 | **Not admitted yet**: inherited QwenCloud Token Plan key mode is built and proven on a mock provider; every-surface/process-group controls are enforced; the four live model steps await the key (plan-billed Credits, hard stop, no pay-as-you-go) | No key enables this build; live qualification pending |
 | Codex, Grok, Kimi, opencode | | Held | |
 
-CLI attackers put reviewed documents before the final framing contract and bound output to two findings and 300 words. The Phase 5 live attack proof uses `gemini-3.1-flash-lite` (Gemini), `opus` (Claude) and Muse; see the [current benchmark record](docs/benchmarks/cli-seats-p5/README.md).
-Gemini account checks have a separate cancellable budget; quota diagnostics at timeout stop retries.
+CLI attacks use explicit task/document parts, with the document first and the nonce contract last. Claude and Muse retain the normal ten-finding review depth. Gemini-configured attacks always use the member’s OpenRouter model, priced before approval; Gemini remains offered for writers, combine and ruling. Price-screen choices: **[Enter] Approve priced attacks and ruling (recommended)**; **[Esc] Back without sending** (edit `seats.env` to change seats). See the [current benchmark record](docs/benchmarks/cli-seats-p5/README.md).
+Gemini account checks have a separate 30-second budget, cancelled by the run’s Cancel command. Every Gemini timeout stops automatic retries, including the hard 240-second process cap. Doctor uses human account-status words; all record-backed kinds consult admission before probing. Hostile Gemini/Qwen smoke checks streamed text and reasoning even when a subsequent tool event causes Safety. Qwen qualification is a developer step that changes the admission gate in an isolated checkout.
 Both native positive controls require every decoded canary and settle whole process groups. Runtime
 pins exempt only the exact native-addon python build-shim path; missing binaries recommend OpenRouter.
 

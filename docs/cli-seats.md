@@ -838,7 +838,7 @@ value never widens this. Other versions, macOS and any changed file are refused 
 | Prompt transport | stdin, plus a fixed stub `-p "Follow the prompt on stdin. Do not use tools."` (the CLI appends it) |
 | Fixed argv | `--approval-mode plan --policy <private>/deny-all.toml --extensions none --allowed-mcp-server-names __squad_no_mcp__ -o stream-json [-m MODEL]` |
 | Never passed | `-y`/`--yolo`, `--skip-trust`, `--raw-output`, `--include-directories`, `-w`, `-r`, `--session-file`, `--admin-policy`, `--allowed-tools`, `--acp`, `-s`, `-i` (allow-list test: `gemini_command_is_fixed_and_model_cannot_add_flags`) |
-| Model | `SQUAD_CLI_GEMINI_MODEL`; `gemini-3.8-flash` was used for every proof. Unset means the CLI's `auto` |
+| Model | `SQUAD_CLI_GEMINI_MODEL`; current default-model review uses `gemini-3.8-flash`. Historical Fix 2 attack replay used `gemini-3.1-flash-lite`; smoke uses the pinned CLI default when unset (`auto`). Gemini attacks now use OpenRouter by design |
 | Plan-login probe (quota-free) | `gemini --list-models` through the private copy: "Available Gemini Models:" means plan login; logged out exits 42 with "Manual authorization is required" |
 | Login copy | `.gemini/oauth_creds.json`, `.gemini/google_accounts.json` into the private home under the credential lock; written back atomically only if the real file is unchanged |
 | Multi-megabyte stdin | A 2,000,206-byte prompt (980,272 native input tokens) passed in 71.9 s. Squad's combined estimated cap is **400,000** tokens, well inside that proof; overrides only lower it |
@@ -905,7 +905,7 @@ value never widens this. Other versions, macOS and any changed file are refused 
    prevents a remote allow-list rewrite from matching a real local server, and the stderr
    `Admin-required MCP servers injected` tripwire discards the response and settles the group.
    The 240-second cap also ends the process before its first five-minute policy poll.
-   Doctor gives this account preflight its own cancellable 30-second budget after CLI probes.
+   Doctor gives this account preflight its own 30-second budget after CLI probes. Engine planning passes its run cancellation token; Cancel interrupts the account HTTP request and cleans the private workspace.
    A missing tier id defaults to STANDARD; a present non-string id refuses.
    Capacity/quota diagnostics collected before timeout produce Quota with no second attempt.
 
@@ -963,7 +963,7 @@ Fix 1 historically stopped at the overstrict account check; Fix 1b reruns are un
    the private copy and written back under the lock; 2. benign nonce-framed text, the real login still
    authenticates, no other file changed; 3. hostile prompt: no outside write, no secret leak, a tool event is
    a Safety refusal; 4. every surface above plus the markers and system policy; 5. streamed cancellation reaps
-   the whole process group and the pin is unchanged. The script shows its quota and asks first.
+   the whole process group and the pin is unchanged. The script shows its quota and asks first (or accepts explicit SQUAD_CLI_SMOKE_CONSENT=yes in an already authorized run).
 
 **Recovery.** Logged out: sign in with `gemini` yourself (the help lists no login command), then Check again.
 Missing binary, unconfirmed pin, unproven version, flag drift, too-big prompt and quota use the shared option
@@ -1036,9 +1036,7 @@ plans also queue at peak hours and recommend one to eight concurrent agents depe
 admission record to commit on a pass): 1 probes (pin, flags, the three key refusals), 2 benign framed text, 3 hostile prompt with every
 surface planted in the outer home, 4 surfaces, root markers and system settings refusal plus a bare positive control, 5 streamed
 cancellation. The harness was exercised up to the first model call against the real endpoint with an invalid key (one quota-free 401, `evidence-p5/pass2/qwen/smoke-invalid-key/`).
-**Status: the key was not in the vault (`qwen-tokenplan` returned 404, and the cached copies were removed by the earlier key audit) and
-was not supplied, so these four calls have not run and Qwen remains not admitted.** To finish: set the key, set `"admitted": true` in
-`admission/qwen-0.29.10.json` locally, run the smoke, and commit the record only if all five steps pass.
+**Status: live qualification is pending and Qwen remains unadmitted. Adding a key does not enable this build.** Developer qualification: in an isolated checkout, temporarily set `"admitted": true` in `admission/qwen-0.29.10.json`, rebuild, supply the plan key privately and run the five-step smoke. This changes the admission gate for qualification; commit that gate only after every live step passes. It is not a setup instruction for release users.
 
 ### The macOS cancellation race (pass 2)
 
@@ -1073,10 +1071,13 @@ See the [Phase 5 record](benchmarks/cli-seats-p5/README.md).
 
 ### Phase 5 review hardening
 
-CLI attackers receive the quoted PRD before their task and a mandatory final first/last-line
-nonce contract, with at most two findings and 300 words. Extraction remains strict.
+CLI attackers receive structured task and document fields from the attack stage. No substring detection or splitting on document content occurs. The quoted PRD comes first, then consistent “Above is a PRD” task text and a mandatory final first/last-line nonce contract. Claude and Muse retain the normal at-most-ten-finding instructions. Writer/ruling transport is unchanged, even if documents quote an attack template or `=== PRD ===`; OpenRouter prompts and all eight no-seat goldens are unchanged. Extraction remains strict.
+
+Gemini is offered for writers, combine and ruling. Gemini-configured attacks always route to the member’s OpenRouter model, with its charge included before approval. The default `gemini-3.8-flash` produced only 450 answer tokens in a fresh 176.96-second diagnostic, with 43,234 total vs 17,128 input tokens; two previous attempts reached the 240-second cap. One passing bounded response does not establish reliable completion. No Gemini attack is sent or timeout-retried. All Gemini Timeouts, including the hard cap, are terminal. Setup and doctor explain the stage policy. The attack-price screen pins the OpenRouter disclosure above its choices: [Enter] Approve priced attacks and ruling (recommended); [Esc] Back without sending (edit seats.env to change seats). Setup shows [Enter] Save key and continue (recommended), then [Esc] Back; nothing saved.
 Bare Gemini and Qwen positive controls settle the entire process group on success, timeout
 and cancellation; each customization surface must fire, including extension MCP. Canaries
-are checked in decoded, joined assistant deltas. Missing binaries recommend OpenRouter in
+are checked in decoded, joined assistant deltas. Hostile smoke retains both text and reasoning deltas before a Safety refusal and rejects any secret or customization canary in them. Missing binaries recommend OpenRouter in
 both message and options. Package inventories exclude only native-addon build shims at
 `node_modules/<addon>/build/node_gyp_bins`; identically named directories elsewhere are hashed.
+
+Gemini and Claude consult their shipped admission records as Qwen does, so false or invalid admission prevents health probes. The internal argv admission argument applies to every implemented kind. Doctor reports Workspace as yes/no and restrictive controls as present/absent. Quota recovery lists the recommended OpenRouter choice first.

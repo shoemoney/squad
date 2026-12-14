@@ -431,7 +431,7 @@ where
                     let account = super::gemini_account::check(&ws.home, pin, settings, cancel,
                         tokio::time::Instant::now() + Duration::from_secs(30)).await?;
                     h.detail = format!("Google tier: {}; paid tier: {}; workspace: {}; restrictive admin controls: {}",
-                        account.tier, account.paid_tier.as_deref().unwrap_or("none"), account.workspace, account.restrict_only_controls);
+                        account.tier, account.paid_tier.as_deref().unwrap_or("none"), yes_no(account.workspace), present_absent(account.restrict_only_controls));
                 }
             } else if h.flags_ok && kind == CliKind::Qwen {
                 // Qwen has no login-status command. Its one admitted route is the
@@ -1154,5 +1154,22 @@ mod synthetic_tests {
             ),
             CliOutcome::Overflow
         );
+    }
+}
+
+fn yes_no(value: bool) -> &'static str {
+    if value { "yes" } else { "no" }
+}
+fn present_absent(value: bool) -> &'static str {
+    if value { "present" } else { "absent" }
+}
+#[cfg(test)]
+mod human_account_tests {
+    #[test]
+    fn account_status_uses_human_words() {
+        assert_eq!(super::yes_no(true), "yes");
+        assert_eq!(super::yes_no(false), "no");
+        assert_eq!(super::present_absent(true), "present");
+        assert_eq!(super::present_absent(false), "absent");
     }
 }

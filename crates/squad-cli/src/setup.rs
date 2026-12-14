@@ -230,7 +230,7 @@ pub fn run(
                     area,
                     buf,
                     "Squad setup · your OpenRouter key",
-                    &[("Enter", "Save"), ("Esc", "Quit")],
+                    &[("Enter", "Save"), ("Esc", "Back")],
                 );
                 let mut lines = vec![
                     Line::styled(
@@ -241,6 +241,9 @@ pub fn run(
                         format!("Create one (free) at {KEY_URL}, then paste it here."),
                         theme.quiet_chrome(),
                     ),
+                    Line::raw(crate::cli_seats::GEMINI_ATTACK_POLICY),
+                    Line::raw("[Enter] Save key and continue (recommended)"),
+                    Line::raw("[Esc] Back; nothing saved"),
                     Line::raw(""),
                     Line::raw(format!("Key: {}", "•".repeat(key.chars().count().min(60)))),
                     Line::styled(
