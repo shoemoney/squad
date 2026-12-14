@@ -3582,6 +3582,7 @@ pub(crate) mod writer_tests {
             ("agy-quota", CliOutcome::Quota),
             ("agy-overage", CliOutcome::Quota),
             ("agy-auth", CliOutcome::LoggedOut),
+            ("agy-startup-auth", CliOutcome::LoggedOut),
             ("agy-update", CliOutcome::Unconfirmed),
             ("agy-starter", CliOutcome::UnsupportedAccount),
         ] {

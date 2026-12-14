@@ -112,7 +112,7 @@ impl CliKind {
     }
     pub fn missing_proof(self) -> &'static str {
         if self == Self::Antigravity {
-            "Antigravity CLI (agy) 1.5.30 requires a qualified Linux binary and a private personal Google login. This platform or pin is not admitted; keep OpenRouter (recommended), read docs/cli-seats.md, or Back"
+            "Antigravity CLI (agy) 1.5.30 requires a qualified Linux binary and a private personal Google login. This platform or pin is not admitted. No local prove path exists. Keep OpenRouter (recommended), reinstall the exact Linux 1.5.30 pin from docs/cli-seats.md, or Back"
         } else if self == Self::Gemini {
             "Gemini seats are admitted only for the exact qualified Gemini CLI 0.73.0 package on Linux, with a stored Gemini Code Assist Standard/Enterprise (Workspace) login and no system policy directory. Next: keep OpenRouter (recommended), show docs/cli-seats.md, or Back"
         } else if self == Self::Qwen {
@@ -598,7 +598,9 @@ impl CliKind {
     }
     pub fn login_command(self) -> &'static str {
         match self {
-            Self::Antigravity => "agy login",
+            Self::Antigravity => {
+                "HOME=\"${SQUAD_AGY_HOME:-$HOME}\" AGY_CLI_DISABLE_AUTO_UPDATE=true AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true AGY_UNIFIED_LOGINS=true agy login"
+            }
             Self::Codex => "codex login",
             Self::Claude => "claude setup-token",
             Self::Grok => "grok login",

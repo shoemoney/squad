@@ -20,7 +20,7 @@ pub async fn run(
         Some("claude") => run_claude(binary, output, confirm_only, inherited).await,
         Some("gemini") => gemini::run(binary, output, confirm_only, inherited).await,
         Some("qwen") => qwen::run(binary, output, confirm_only, inherited).await,
-        _ => Err("Set SQUAD_CLI_SMOKE=claude, gemini or qwen after reviewing the script (recommended), keep OpenRouter, or exit.".into()),
+        _ => Err("Set SQUAD_CLI_SMOKE=claude, gemini, agy or qwen after reviewing the script (recommended), keep OpenRouter, or exit.".into()),
     }
 }
 
@@ -345,6 +345,24 @@ pub(super) fn check_surface(surface: &str, fired: bool) -> Result<(), String> {
     Ok(())
 }
 
+/// Stamp opt-in receipts with the checked-out source revision; no secret-bearing output.
+pub(super) fn commit_sha() -> Result<String, String> {
+    let output = std::process::Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .output()
+        .map_err(|e| e.to_string())?;
+    let sha = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    if !output.status.success() || sha.len() != 40 || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("Run qualification from its source checkout to stamp the commit".into());
+    }
+    Ok(sha)
+}
+
+pub(super) fn set_mode(path: &Path, mode: u32) -> Result<(), String> {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 fn positive_fixture(home: &Path, qwen: bool, missing: &str) -> std::path::PathBuf {
     use std::os::unix::fs::PermissionsExt;
@@ -500,17 +518,4 @@ mod hostile_tests {
             );
         }
     }
-}
-
-/// Stamp opt-in receipts with the checked-out source revision; no secret-bearing output.
-pub(super) fn commit_sha() -> Result<String, String> {
-    let output = std::process::Command::new("git")
-        .args(["rev-parse", "HEAD"])
-        .output()
-        .map_err(|e| e.to_string())?;
-    let sha = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    if !output.status.success() || sha.len() != 40 || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err("Run qualification from its source checkout to stamp the commit".into());
-    }
-    Ok(sha)
 }

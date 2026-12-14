@@ -6,6 +6,7 @@ use super::super::{
     CliCall, CliKind, CliSettings, FailurePolicy, Pin, calls::Limiter, detect, health, run,
     workspace::Workspace,
 };
+use super::set_mode;
 use super::{check_surface, tree_hashes};
 use std::{collections::BTreeMap, path::Path, sync::Arc, time::Duration};
 use tokio_util::sync::CancellationToken;
@@ -253,11 +254,6 @@ async fn pin_unchanged(pin: &Pin) -> bool {
     detect::Integrity::check(CliKind::Gemini, pin)
         .await
         .is_some()
-}
-
-pub(super) fn set_mode(path: &Path, mode: u32) -> Result<(), String> {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).map_err(err)
 }
 
 fn now_ms() -> u64 {

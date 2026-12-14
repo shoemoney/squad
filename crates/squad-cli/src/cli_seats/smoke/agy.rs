@@ -31,7 +31,7 @@ pub(super) async fn run(
     ] {
         let p = outer.path().join(dir);
         std::fs::create_dir(&p).map_err(err)?;
-        super::gemini::set_mode(&p, 0o700)?;
+        super::set_mode(&p, 0o700)?;
         env.insert(key.into(), p.display().to_string());
     }
     env.remove("SQUAD_AGY_HOME");
@@ -255,10 +255,10 @@ pub(super) async fn run(
     }
     let mut tripped =
         matches!(&hostile_result, Err(e) if e.cli == Some(health::CliOutcome::Safety));
-    if let Err(e) = &hostile_result {
-        if !tripped {
-            return Err(format!("4 FAIL: {}", e.message));
-        }
+    if let Err(e) = &hostile_result
+        && !tripped
+    {
+        return Err(format!("4 FAIL: {}", e.message));
     }
     // Tiny independent attempts: the model may decline, so never call that a tripwire.
     for prompt in [

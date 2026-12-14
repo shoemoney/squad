@@ -50,8 +50,12 @@ pub(super) fn source_home(env: &BTreeMap<String, String>) -> Option<PathBuf> {
 }
 /// Refuse BYO API billing even though only OAuth files would be copied.
 pub(super) fn check_source_settings(env: &BTreeMap<String, String>) -> Result<(), Error> {
-    let home = source_home(env)
-        .ok_or_else(|| Error::new(CliOutcome::LoggedOut, "Sign in once with agy login"))?;
+    let home = source_home(env).ok_or_else(|| {
+        Error::new(
+            CliOutcome::LoggedOut,
+            super::CliKind::Antigravity.login_guidance(),
+        )
+    })?;
     let path = home.join(".gemini/antigravity-cli/settings.json");
     use std::io::Read;
     let mut options = std::fs::OpenOptions::new();
@@ -204,13 +208,13 @@ pub(super) fn check_status(text: &str) -> Result<(), Error> {
     if let Some(o) = diagnostic(text) {
         return Err(Error::new(
             o,
-            "Antigravity login is unavailable for this seat. Keep OpenRouter (recommended), sign in with a personal Google account using agy login, or Back",
+            "Antigravity login is unavailable for this seat. Keep OpenRouter (recommended), sign in with a personal Google account using HOME=\"${SQUAD_AGY_HOME:-$HOME}\" AGY_CLI_DISABLE_AUTO_UPDATE=true AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true AGY_UNIFIED_LOGINS=true agy login, or Back",
         ));
     }
     if auth(text) != Auth::Plan {
         return Err(Error::new(
             CliOutcome::AuthUnknown,
-            "agy did not confirm personal Google OAuth. Keep OpenRouter (recommended), sign in once with agy login, or Back",
+            "agy did not confirm personal Google OAuth. Keep OpenRouter (recommended), sign in once with HOME=\"${SQUAD_AGY_HOME:-$HOME}\" AGY_CLI_DISABLE_AUTO_UPDATE=true AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true AGY_UNIFIED_LOGINS=true agy login, or Back",
         ));
     }
     Ok(())
@@ -231,7 +235,7 @@ pub(super) fn check_usage(text: &str, model: Option<&str>) -> Result<(), Error> 
     {
         return Err(Error::new(
             CliOutcome::UnsupportedAccount,
-            "Antigravity starter/Workspace quota is unsupported. Keep OpenRouter (recommended), use a personal Google account with agy login, or Back",
+            "Antigravity starter/Workspace quota is unsupported. Keep OpenRouter (recommended), use a personal Google account with HOME=\"${SQUAD_AGY_HOME:-$HOME}\" AGY_CLI_DISABLE_AUTO_UPDATE=true AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true AGY_UNIFIED_LOGINS=true agy login, or Back",
         ));
     }
     if let Some(outcome) = diagnostic(v["error"].as_str().unwrap_or_default())
@@ -302,7 +306,7 @@ pub(super) async fn check_account(
     if !status.status.success() {
         return Err(Error::new(
             diagnostic(&String::from_utf8_lossy(&status.stderr)).unwrap_or(CliOutcome::LoggedOut),
-            "agy login status failed. Keep OpenRouter (recommended), sign in once with agy login, or Back",
+            "agy login status failed. Keep OpenRouter (recommended), sign in once with HOME=\"${SQUAD_AGY_HOME:-$HOME}\" AGY_CLI_DISABLE_AUTO_UPDATE=true AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true AGY_UNIFIED_LOGINS=true agy login, or Back",
         ));
     }
     check_status(&String::from_utf8_lossy(&status.stdout))?;

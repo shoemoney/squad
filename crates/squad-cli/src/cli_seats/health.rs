@@ -641,6 +641,7 @@ mod tests {
             CliOutcome::AuthUnknown,
             CliOutcome::ApiBilling,
             CliOutcome::Quota,
+            CliOutcome::Capacity,
             CliOutcome::Overflow,
             CliOutcome::TooBig,
             CliOutcome::CallCap,

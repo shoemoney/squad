@@ -151,6 +151,7 @@ if BEHAVIOR == 'late':
     subprocess.Popen([sys.executable,'-c','import time,sys; time.sleep(.35); print(sys.argv[1],flush=True)',payload]); sys.exit(0)
 if MODE == 'gemini-admin': print('Admin-required MCP servers injected: corp-tool',file=sys.stderr,flush=True)
 if AGY:
+    if MODE == 'agy-startup-auth': print(json.dumps({'event':'result','result':{'status':'ERROR','error':'not signed in; run agy login'}}),flush=True); sys.exit(0)
     if MODE == 'agy-exit1': sys.exit(1)
     if MODE == 'agy-capacity': print('CAPACITY_EXHAUSTED: try later',file=sys.stderr,flush=True); time.sleep(30)
     if MODE == 'agy-benign-credits': print('Documentation describes credits, quota and rate limits.',file=sys.stderr,flush=True)
