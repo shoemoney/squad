@@ -38,6 +38,10 @@ def updater_detectors(trace, binary, squad=None, initial_args=None):
             continue
         args, _ = json.JSONDecoder().raw_decode(line[match.end():])
         args = args[1:]
+        # smoke::commit_sha stamps receipts before agy starts; this is a harness
+        # exec, not an updater. Other git commands remain unexpected.
+        if image == '/usr/bin/git' and args == ['rev-parse', 'HEAD']:
+            continue
         known = args in [['--version'], ['--help'], ['login', '--status'],
                          ['usage', '--json'], ['models']]
         known |= args[:2] == ['--input-format', 'stream-json']

@@ -226,6 +226,8 @@ with tempfile.TemporaryDirectory(prefix='agy-surfaces-') as temp:
     # global memory paths. Put the bare cwd below HOME to exercise discovery.
     bare_work = bare / 'workspace'
     bare_work.mkdir()
+    # Native discovery walks to the repository root; without one cwd is the root.
+    subprocess.run(['/usr/bin/git', 'init', '-q', str(bare)], check=True, capture_output=True)
     code, raw, diagnostic = call(BINARY, stream_args(), bare, bare_work, payload)
     if code: print('Bare diagnostic:', diagnostic[:2000])
     answer = decoded(raw)

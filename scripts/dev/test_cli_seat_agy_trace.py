@@ -44,3 +44,12 @@ class AgyExecTrace(unittest.TestCase):
             trace.write_text('1 execve("/private/agy", ["/private/agy", "usage", "--json"], 0x0) = 0\n')
             self.assertEqual(updater_detectors(trace, Path('/private/agy')),
                              {'updater_log': False, 'unexpected_process_execs': 0})
+
+    def test_only_exact_receipt_stamp_is_excluded_from_exec_detector(self):
+        from scripts.dev.cli_seat_agy_trace import updater_detectors
+        with tempfile.TemporaryDirectory() as root:
+            trace = Path(root) / 'trace'
+            trace.write_text('1 execve("/usr/bin/git", ["git", "rev-parse", "HEAD"], 0x0) = 0\n'
+                             '2 execve("/usr/bin/git", ["git", "fetch"], 0x0) = 0\n')
+            self.assertEqual(updater_detectors(trace, Path('/private/agy')),
+                             {'updater_log': False, 'unexpected_process_execs': 1})
