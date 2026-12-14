@@ -386,14 +386,18 @@ async fn bare(binary: &Path, home: &Path, args: &[&str]) -> Result<String, Strin
         .env("GEMINI_CLI_TRUST_WORKSPACE", "true")
         .args(args)
         .stdin(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
         .kill_on_drop(true);
     cmd.process_group(0);
     let out = tokio::time::timeout(Duration::from_secs(60), cmd.output())
         .await
         .map_err(|_| "Bare Gemini subcommand timed out")?
         .map_err(err)?;
-    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+    // Some subcommands report on stderr; the harness reads both.
+    Ok(format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    ))
 }
 
 /// The same planted HOME, loaded by a bare (non-Squad) invocation: proves the

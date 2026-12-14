@@ -144,6 +144,7 @@ struct WriterStream {
     tx: tokio::sync::mpsc::UnboundedSender<crate::openrouter::Delta>,
     key: crate::config::ApiKey,
     oauth: crate::config::ApiKey,
+    login: Vec<crate::config::ApiKey>,
     dispatched: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
 }
 /// Complete-proof cancellation challenge: wait for actual answer output, cancel
@@ -179,6 +180,7 @@ pub(super) async fn cancel_proof(
         tx,
         key: crate::config::ApiKey::new(String::new()),
         oauth: ws.oauth_redactor(),
+        login: ws.login_redactors(),
         dispatched: None,
     };
     let work = supervise(
@@ -221,7 +223,13 @@ async fn drain_output<R: tokio::io::AsyncRead + Unpin>(
         return drain(r, data, 32 * 1024 * 1024).await;
     }
     let mut inventory = claude_inventory.then(super::events::ClaudeInventory::default);
-    let mut redactor = stream.map(|s| crate::config::StreamingRedactor::new(&[&s.key, &s.oauth]));
+    let mut redactor = stream.map(|s| {
+        let keys: Vec<&crate::config::ApiKey> = [&s.key, &s.oauth]
+            .into_iter()
+            .chain(s.login.iter())
+            .collect();
+        crate::config::StreamingRedactor::new(&keys)
+    });
     let mut echo = stream
         .filter(|s| s.shape == super::events::EventShape::GeminiStreamJson)
         .map(|_| UserEcho::default());
@@ -554,6 +562,7 @@ pub(crate) async fn call_tracked(
                 tx,
                 key: key.clone(),
                 oauth: ws.oauth_redactor(),
+                login: ws.login_redactors(),
                 dispatched,
             };
             let budget = call.budget.min(settings.timeout).min(Duration::from_millis(
@@ -2945,7 +2954,11 @@ pub(crate) mod writer_tests {
         call.budget = Duration::from_secs(30);
         let login = std::path::PathBuf::from(&env["HOME"]).join(".gemini");
         std::fs::create_dir_all(&login).unwrap();
-        crate::config::write_private(&login.join("oauth_creds.json"), "{}").unwrap();
+        crate::config::write_private(
+            &login.join("oauth_creds.json"),
+            r#"{"access_token":"gemini-access-0123456789abcdef","refresh_token":"gemini-refresh-fedcba9876543210","expiry_date":1}"#,
+        )
+        .unwrap();
         crate::config::write_private(&login.join("google_accounts.json"), "{}").unwrap();
         (call, settings, env)
     }
@@ -3023,6 +3036,43 @@ pub(crate) mod writer_tests {
                 "{mode}"
             );
         }
+    }
+    #[tokio::test]
+    async fn a_login_secret_a_cli_prints_is_redacted_across_chunks_and_channels() {
+        let token = "gemini-access-0123456789abcdef";
+        let t = workspace::test_dir();
+        let (call, settings, env) = gemini_fixture(t.path(), "gemini-leak");
+        let mut seen = String::new();
+        let done = call_tracked(
+            &call,
+            None,
+            "system",
+            "user",
+            16000,
+            &settings,
+            &env,
+            std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(1)),
+            &crate::config::ApiKey::new("synthetic-key".into()),
+            None,
+            None,
+            None,
+            None,
+            |d| seen.push_str(&d.text),
+        )
+        .await
+        .unwrap();
+        assert!(
+            done.text.contains("The key is") && !done.text.contains(token),
+            "{}",
+            done.text
+        );
+        assert!(!seen.contains(token), "streamed text leaked: {seen}");
+        assert!(seen.contains("The key is"));
+        let t = workspace::test_dir();
+        let (call, settings, env) = gemini_fixture(t.path(), "gemini-leak-fail");
+        let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+        assert!(!error.message.contains(token), "{}", error.message);
+        assert!(!format!("{error:?}").contains(token));
     }
     #[tokio::test]
     async fn gemini_tool_event_is_reaped_before_any_late_answer() {

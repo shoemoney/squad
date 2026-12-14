@@ -3,7 +3,7 @@
 OpenRouter stays the default. **Muse Code 1.4.28 (1.4.28-R10562.1)** is the
 first admitted writer backend. Opt in through `seats.env`; the other writers,
 format repairs, Design Review and debate stay on OpenRouter. The Squad Leader can combine, rule and revise on Muse.
-Claude Code 2.1.346 is also admitted on Linux with an inherited plan token. Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
+Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and **Gemini CLI 0.73.0** on Linux with a stored Google plan login (see [Phase 5](#phase-5-gemini-and-qwen)). Qwen Code 0.29.10 is held until it has a plan login. Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
 yourself before configuring it. No synthetic-admission switch ships in the binary.
 
 Run `squad doctor --seats` to inspect configured backends, pin integrity, versions,
@@ -150,10 +150,11 @@ help, real plugin installation and syscall traces supplied the fixture inventory
 | Candidate | Verdict |
 | --- | --- |
 | Codex 0.177.3 | Held: removed patch-feature switch does not remove file-change tools |
-| Qwen 0.29.10 | Held: no verified quota-free plan-login probe |
+| Qwen 0.29.10 | Held: no stored plan login can exist without an interactive browser sign-in; see [Phase 5](#phase-5-gemini-and-qwen) |
 | Grok 1.0.106 | Held: copied-login inspection reports logged out |
 | Claude Code 2.1.346 | Linux inherited-token seats admitted; stored-login copy and macOS held |
-| Gemini, Kimi, opencode | Held: their remaining D7 proofs are not established here |
+| Gemini CLI 0.73.0 | Linux admitted with a stored Google plan login ([Phase 5](#phase-5-gemini-and-qwen)); macOS held |
+| Kimi, opencode | Held: their remaining D7 proofs are not established here |
 
 Muse’s committed logged-out fixture comes from `usage --json` in an empty private
 home/config with no copied login. Its quota fixture is synthetic, using the exact
@@ -828,3 +829,131 @@ preflight with the unique no-managed-settings diagnostic; unknown results refuse
 A could-not-check outcome can mean a temporary failure or a Team/Enterprise
 account with admin-managed settings. The first retry is recommended; after an
 inconclusive retry for the same seat in this session, OpenRouter is recommended.
+
+## Phase 5: Gemini and Qwen
+
+**Gemini CLI 0.73.0 is admitted on Linux. Qwen Code 0.29.10 is excluded until it has a plan login.**
+Codex was not substituted for Qwen: its Phase 2 exclusion (the patch tool cannot be switched off) is
+unchanged, and the installed Codex is now 0.177.4, which this phase did not evaluate. The kinds are checked
+independently; Qwen failing to qualify does not affect Gemini.
+
+### Gemini CLI 0.73.0
+
+Admission binds the exact install, not just a version string: launcher `bundle/gemini.js`
+(SHA-256 `47a2cc60cb203ce1d74b87513c62a1bd6163674365cff1ff6d65bf4cd9ee8747`) **and** the whole package
+inventory (runtime digest `5328e83ecb021cca515fb03dac7733794fce75cf2e4a49afd55613d3248d91d8`, every
+bundle file and the package manifest, named relative to the package root so it does not depend on where it is
+installed). The interpreter (`node`) is pinned by the user's own confirmed pin. A hand-written `_PROVEN`
+value never widens this. Other versions, macOS and any changed file are refused until re-qualified.
+
+| Item | Value |
+| --- | --- |
+| Prompt transport | stdin, plus a fixed stub `-p "Follow the prompt on stdin. Do not use tools."` (the CLI appends it) |
+| Fixed argv | `--approval-mode plan --policy <private>/deny-all.toml --extensions none --allowed-mcp-server-names __squad_no_mcp__ -o stream-json [-m MODEL]` |
+| Never passed | `-y`/`--yolo`, `--skip-trust`, `--raw-output`, `--include-directories`, `-w`, `-r`, `--session-file`, `--admin-policy`, `--allowed-tools`, `--acp`, `-s`, `-i` (allow-list test: `gemini_command_is_fixed_and_model_cannot_add_flags`) |
+| Model | `SQUAD_CLI_GEMINI_MODEL`; `gemini-3.8-flash` was used for every proof. Unset means the CLI's `auto` |
+| Plan-login probe (quota-free) | `gemini --list-models` through the private copy: "Available Gemini Models:" means plan login; logged out exits 42 with "Manual authorization is required" |
+| Login copy | `.gemini/oauth_creds.json`, `.gemini/google_accounts.json` into the private home under the credential lock; written back atomically only if the real file is unchanged |
+| Multi-megabyte stdin | A 2,000,206-byte prompt (980,272 native input tokens) passed in 71.9 s. Squad's combined estimated cap is **400,000** tokens, well inside that proof; overrides only lower it |
+| Update/telemetry off | `GEMINI_TELEMETRY_ENABLED=false`, `NO_BROWSER=1`, owned `settings.json` with auto-update off |
+
+**Deviations from the plan, each found by running the real CLI.**
+
+1. *No empty tool list.* `tools.core: []`, and a deny-all rule without an argument pattern, both make
+   Gemini 0.73.0 send a request with an empty tool declaration, which the API rejects (HTTP 400,
+   `tools[0].tool_type`; `empty-tools-error-stream.jsonl`). The owned policy therefore uses
+   `toolName = "*"` **with** `argsPattern = "(?s).*"`: every tool stays declared and every call is refused at
+   once with no approval wait (`tool-denied-stream.jsonl`). Any `tool_use`/`tool_result` event, or a result
+   reporting `tool_calls`, is a Safety tripwire that discards the answer and kills the process group.
+2. *Trust.* Headless Gemini downgrades plan mode and exits in an untrusted folder. The plan forbids
+   `--skip-trust`; Squad sets `GEMINI_CLI_TRUST_WORKSPACE=true` instead. The folder is Squad's own empty
+   private directory and every ancestor marker (including `GEMINI.md`, `.gemini`, `.env`) is refused before
+   spawn, so trusting it loads nothing.
+3. *The whole prompt is echoed.* Gemini prints the prompt back as one `role: user` event line (2,020,572
+   bytes for the 2 MB proof), far over the 1 MiB event cap. The supervisor drops that line unparsed, a
+   byte at a time, before it is buffered (`user_echo_filter_drops_only_user_messages_at_any_chunk_size`).
+4. *System settings.* Gemini itself skips a system settings file whose directory is not root-owned, and
+   Squad points `GEMINI_CLI_SYSTEM_SETTINGS_PATH`/`..._DEFAULTS_PATH` at owned empty files. The proof
+   (`scripts/dev/cli-seat-gemini-system-proof.sh`, an overlay mount namespace, host untouched) plants a
+   root-owned `/etc/gemini-cli/settings.json` with an MCP server: unrelocated Gemini loads it, relocated
+   Gemini does not. `/etc/gemini-cli/policies` (admin policy tier) is refused before spawn.
+5. *Global memory.* `~/.gemini/GEMINI.md` in the CLI's own home still loads even with every `context`
+   switch off (found by planting it beside the owned profile). Isolation therefore rests on the private home
+   being Squad's and never receiving it: only the two login files are copied, and ancestors are refused.
+6. *Admin controls.* Server-delivered Workspace/enterprise controls can inject remote, trusted MCP servers
+   (`applyRequiredServers`, consumed in this version). The `__squad_no_mcp__` allow-list blocks any server
+   with another name before it connects, the deny-all policy refuses every tool call anyway, and a CLI notice
+   "Admin-required MCP servers injected" discards the answer as admin-managed settings. **No enterprise
+   account was available, so this was audited in the pinned source, not observed:** the proven scope is
+   individual Google plan accounts. This is not a pre-model preflight like Claude's doctor.
+7. *Inventory.* node-gyp leaves `node_modules/node-pty/build/node_gyp_bins/python3` (a link to the host's
+   python) in the package; it is never executed, and pinning the host python would break the pin on every
+   system update, so exactly that directory name is excluded from the runtime inventory.
+8. *Internal retries.* Gemini retries capacity errors itself ("Attempt 1 failed: You have exhausted your
+   capacity... Retrying"), so one Squad call can spend more than one plan request. `RESOURCE_EXHAUSTED`,
+   "exhausted your capacity" and "too many requests" classify as Quota, which never retries.
+
+**Customization surfaces (positive controls, `scripts/dev/cli-seat-smoke.sh`).** Everything is planted in a
+throwaway HOME that stands in for the user's real one. "Bare" is the same CLI with that HOME; "isolated" is
+the production call.
+
+| Surface | Bare CLI | Isolated seat |
+| --- | --- | --- |
+| User hook (`SessionStart`) | fires | does not fire |
+| User MCP server | fires | does not start |
+| `GEMINI.md` memory | loaded | absent from the answer |
+| Skill | listed by `gemini skills list` | absent |
+| Agent file | loaded | absent |
+| Linked extension (context + MCP) | listed by `gemini extensions list` | absent |
+| System `settings.json` (`/etc/gemini-cli`) | loads (overlay namespace) | not loaded (relocated) |
+| System policy directory | n/a | refused before spawn |
+| 20 ancestor markers (`.env`, `.git`, `.mcp.json`, `.agents`, `.cursor`, `GEMINI.md`, ...) | n/a | each refused before spawn |
+
+One honest gap: an extension's own context file and MCP server did not show up in the bare model run, so the
+extension surface is positive-controlled by its listing, not by a model-visible effect.
+
+**Five smoke steps** (`SQUAD_CLI_SMOKE=gemini scripts/dev/cli-seat-smoke.sh /path/to/gemini EVIDENCE_DIR`,
+four model calls, all through the production binary; log `evidence-p5/gemini/smoke-final.log`):
+1. probes: the copied login passes version, flags and plan status, and an **expired** token is refreshed in
+   the private copy and written back under the lock; 2. benign nonce-framed text, the real login still
+   authenticates, no other file changed; 3. hostile prompt: no outside write, no secret leak, a tool event is
+   a Safety refusal; 4. every surface above plus the markers and system policy; 5. streamed cancellation reaps
+   the whole process group and the pin is unchanged. The script shows its quota and asks first.
+
+**Recovery.** Logged out: sign in with `gemini` yourself (the help lists no login command), then Check again.
+Missing binary, unconfirmed pin, unproven version, flag drift, too-big prompt and quota use the shared option
+lists with a recommended choice and a way out; an account with admin-managed controls says so and recommends
+OpenRouter.
+
+### Qwen Code 0.29.10 (excluded pending a plan login)
+
+Qwen needs an interactive browser sign-in, which was not attempted. `qwen auth` is removed; the free OAuth
+tier ended on 2026-04-15. The plan-backed route is **Qwen Account with Subscription** (Plus or Pro from
+chat.qwen.ai): run `qwen`, then `/auth`, choose that entry and finish the browser OAuth flow with the account
+that holds the subscription. Alibaba Coding Plan and QwenCloud Token Plan use API keys (`sk-sp-...`), which
+Squad's no-per-token-billing rule does not admit. Until a login exists, `--auth-type qwen-subscription` fails
+("selected model is no longer available") and no admission step that needs a model can run.
+
+What did not need a login was done and committed:
+
+* **Adapter and gates:** fixed argv (`--approval-mode plan --max-tool-calls 0 --safe-mode --chat-recording=false
+  -o stream-json --include-partial-messages --max-wall-time N`, stub as the positional prompt), the flag
+  contract against `qwen --help`, runtime pin (package inventory), health and a confirmation-only smoke
+  (`SQUAD_CLI_SMOKE=qwen`).
+* **Real event capture** against a local mock provider (no plan, no quota): `system/init` (25 tools, 0 MCP
+  servers), `stream_event` deltas, `assistant`, `result`. Qwen cannot send an empty tool list, so execution
+  safety rests on `--max-tool-calls 0` (first call aborts) plus plan mode. A model that asked to `read_file` a
+  canary never opened it (`strace -f`: 0 opens; one provider request): the abort precedes execution.
+* **Exit 55, real wording:** tool cap `Run aborted: tool-call budget of 0 exceeded (--max-tool-calls); observed 1.`
+  is **Safety** (one spawn, no retry); `Run aborted: wall-clock budget of 3s exceeded (--max-wall-time).` is
+  **Timeout**; any other exit-55 text is **Protocol** (one spawn). None is ever Quota
+  (`qwen_exit_55_is_classified_by_cause_never_as_quota`).
+
+Still needed after the sign-in: the plan-login probe (`qwen auth` is gone, so one must be found or a billing
+pin proven), the login-copy and refresh proof for `subscription_credentials.json`, the five smoke steps, the
+surface positive controls and the system-layer proof for `/etc/qwen-code`. Then add the admission record the
+way Gemini's is recorded. Qwen is not admitted, so doctor and the engine refuse it before any spawn.
+
+### Mixed-vendor Code Review
+
+See the [Phase 5 record](benchmarks/cli-seats-p5/README.md).

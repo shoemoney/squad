@@ -268,9 +268,10 @@ fn gemini_line(raw: &str) -> Parsed {
     p
 }
 /// Qwen Code 0.29.10 `-o stream-json --include-partial-messages` follows the
-/// Claude SDK envelope. No model call has run (no Qwen login on the capture
-/// machine), so only the logged-out result and documented text deltas are
-/// accepted; every other shape is refused until a real capture extends this list.
+/// Claude SDK envelope. Captured against a local mock provider (no Qwen login
+/// exists on the capture machine, so no plan model has answered): system init,
+/// stream_event message/content_block/delta events, assistant and result.
+/// Every other shape is refused until a real plan-login capture extends this list.
 fn qwen_line(raw: &str) -> Parsed {
     let Ok(v) = serde_json::from_str::<Value>(raw) else {
         return rejected("Qwen", &Value::Null);
@@ -319,7 +320,10 @@ fn qwen_line(raw: &str) -> Parsed {
                 p.usage = Some(crate::openrouter::Usage {
                     prompt_tokens: u["input_tokens"].as_u64(),
                     completion_tokens: u["output_tokens"].as_u64(),
-                    cache: None,
+                    cache: Some(Box::new(crate::openrouter::CacheTokens {
+                        read: u["cache_read_input_tokens"].as_u64(),
+                        write: None,
+                    })),
                     cost: Some(0.),
                 });
             } else if v["is_error"] == true {
@@ -758,6 +762,33 @@ mod tests {
             serde_json::json!({"type":"result","subtype":"success","is_error":false,"usage":{"input_tokens":3,"output_tokens":4}}),
         );
         assert!(done.terminal && done.usage.is_some());
+        // Real 0.29.10 captures from a local mock provider.
+        let (mut text, mut terminal) = (String::new(), false);
+        for raw in
+            include_str!("../../tests/fixtures/cli/qwen/0.29.10/mock-text-stream.jsonl").lines()
+        {
+            let p = line(EventShape::QwenStreamJson, raw).unwrap();
+            assert!(!p.protocol && !p.tool_call && p.error.is_none(), "{raw}");
+            text += &p.text;
+            terminal |= p.terminal;
+        }
+        assert_eq!(text, "BEGIN_AAAA1111\nhello\nEND_AAAA1111");
+        assert!(terminal);
+        let tool = include_str!("../../tests/fixtures/cli/qwen/0.29.10/mock-tool-cap-stream.jsonl");
+        assert!(
+            tool.lines()
+                .any(|raw| line(EventShape::QwenStreamJson, raw).unwrap().tool_call)
+        );
+        assert!(
+            tool.lines()
+                .all(|raw| !line(EventShape::QwenStreamJson, raw).unwrap().terminal)
+        );
+        let wall =
+            include_str!("../../tests/fixtures/cli/qwen/0.29.10/mock-wall-time-stream.jsonl");
+        assert!(
+            wall.lines()
+                .all(|raw| !line(EventShape::QwenStreamJson, raw).unwrap().protocol)
+        );
         // The recorded logged-out result is an error, and no model ran.
         let recorded =
             include_str!("../../tests/fixtures/cli/qwen/0.29.10/logged-out-stream.jsonl");

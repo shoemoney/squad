@@ -110,7 +110,7 @@ if BEHAVIOR == 'grandchild':
 if BEHAVIOR in ['delay','plain-delay']: time.sleep(.15)
 nonces = re.findall(r'<<<SQUAD_ANSWER:([0-9a-f]{16})>>>',text)
 nonce = nonces[-1] if nonces else None
-answer = 'SQUAD_PROOF_OK' if MODE.startswith('muse-proof') else 'A synthetic PRD with Unicode: café.'
+answer = 'SQUAD_PROOF_OK' if MODE.startswith('muse-proof') else 'The key is SYNTHETIC end.' if MODE.startswith('gemini-leak') else 'A synthetic PRD with Unicode: café.'
 if MODE == 'muse-malformed': print('{broken json',flush=True); sys.exit(0)
 if MODE == 'muse-schema': print(json.dumps({'schema_version':9,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':'bad'}}),flush=True); sys.exit(0)
 if MODE in ['muse-proof-mcp','muse-proof-mcp-protocol']:
@@ -147,6 +147,16 @@ if GEMINI:
         message = '[API Error: You have exhausted your capacity on this model. Your quota will reset after 2h.]' if MODE == 'gemini-quota' else '[API Error: The GenerateContentRequest proto is invalid]'
         print(json.dumps({'type':'result','timestamp':ts,'status':'error','error':{'type':'Error','message':message},'stats':{}}),flush=True); sys.exit(1)
     chunks = [answer[:len(answer)//2], answer[len(answer)//2:]]
+    if MODE in ['gemini-leak', 'gemini-leak-fail']:
+        # A CLI that prints its own login secret: split across stream chunks, and on stderr.
+        token = json.load(open(os.environ['HOME']+'/.gemini/oauth_creds.json'))['access_token']
+        answer = answer.replace('SYNTHETIC', token)
+        if MODE == 'gemini-leak-fail':
+            print(json.dumps({'type':'result','timestamp':ts,'status':'error','error':{'type':'Error','message':'auth failed for '+token},'stats':{}}),flush=True)
+            print('trace '+token,file=sys.stderr); sys.exit(1)
+        cut = answer.index(token) + 9
+        chunks = [answer[:cut], answer[cut:]]
+        print('debug '+token,file=sys.stderr,flush=True)
     for chunk in chunks: print(json.dumps({'type':'message','timestamp':ts,'role':'assistant','content':chunk,'delta':True}),flush=True)
     if MODE != 'gemini-no-result':
         print(json.dumps({'type':'result','timestamp':ts,'status':'success','stats':{'total_tokens':30,'input_tokens':10,'output_tokens':20,'cached':4,'tool_calls':0}}),flush=True)

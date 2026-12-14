@@ -242,6 +242,25 @@ complete prover is available. Inherited-token forwarding is a deliberate plan
 deviation because stored-login refresh/write-back remains unproven; tokens enter
 only the private child environment. Keep OpenRouter (recommended), inspect the
 [setup guide](docs/cli-seats.md), or Back.
+**Which CLIs can be a seat** (Phase 5):
+
+| CLI | Version | Status | Login |
+| --- | --- | --- | --- |
+| Muse Code | 1.4.28 (1.4.28-R10562.1) | Admitted, Linux and macOS (macOS needs a local proof) | `muse login` |
+| Claude Code | 2.1.346 | Admitted, Linux, inherited plan token | `claude setup-token` |
+| Gemini CLI | 0.73.0 | Admitted, Linux, stored Google plan login (individual accounts) | sign in with `gemini` once |
+| Qwen Code | 0.29.10 | **Excluded until a plan login exists** (adapter and exit-55 handling are ready) | `qwen`, then `/auth` and Qwen Account with Subscription |
+| Codex, Grok, Kimi, opencode | | Held | |
+
+Gemini CLI **0.73.0** seats run on Linux with the exact qualified package (launcher and package inventory
+are pinned), a copied Google plan login, a deny-all tool policy, no extensions or MCP servers, and every
+customization surface proven absent against a live positive control. Prompts go through stdin; a 2 MB
+prompt passed. Squad caps Gemini prompts at 400,000 estimated tokens. Gemini retries capacity errors by
+itself, so one call can spend more than one plan request. Accounts with admin-managed Gemini controls are
+refused. If a CLI is hidden or missing, the seat offers its recommended OpenRouter model (price shown
+first), a path to confirm, and Back. See [CLI seats](docs/cli-seats.md#phase-5-gemini-and-qwen) and the
+[Phase 5 record](docs/benchmarks/cli-seats-p5/README.md).
+
 See the [Phase 4 record](docs/benchmarks/cli-seats-p4/README.md). Ten matched default-roster pairs completed all stages: $16.390257 OpenRouter for A versus $0 for Muse writers + Claude leader B (100% reduction). A/B blind means were 8.2475/7.2875 for writers and 8.3625/7.3375 for Ultimates; order agreement and every repair are reported there. All twenty final documents pass section checks.
 
 Claude seat diagnostics identify missing tokens/binaries, pin updates and managed

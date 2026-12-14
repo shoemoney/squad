@@ -99,8 +99,35 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             CliKind::Muse
         };
         cfg.seats.insert("leader".into(), leader_kind);
+    } else if args[3] == "mixed" {
+        // Mixed vendors: SQUAD_BENCH_MIXED="gemini=gemini,haiku=claude,leader=claude" names the
+        // seat (a member nick or `leader`) and its CLI; every other seat stays on OpenRouter.
+        let spec = process.get("SQUAD_BENCH_MIXED").ok_or(
+            "Set SQUAD_BENCH_MIXED=nick=kind,...,leader=kind; Next: name the seats, or exit",
+        )?;
+        for entry in spec.split(',') {
+            let (seat, name) = entry
+                .split_once('=')
+                .ok_or("SQUAD_BENCH_MIXED entries look like nick=kind")?;
+            let kind = CliKind::parse(name).ok_or("Unknown CLI kind in SQUAD_BENCH_MIXED")?;
+            if !cfg.cli.pins.contains_key(&kind) {
+                let var = format!("SQUAD_BENCH_{}_BIN", kind.env_name());
+                let binary = process
+                    .get(&var)
+                    .ok_or_else(|| format!("Set {var} to the CLI binary; Next: set it, or exit"))?;
+                let pin =
+                    detect::confirm(kind, &PathBuf::from(binary), &root, &cfg.cli, &env).await?;
+                cfg.cli.pins.insert(kind, pin);
+            }
+            let key = if seat == "leader" {
+                "leader".to_owned()
+            } else {
+                format!("member:{seat}")
+            };
+            cfg.seats.insert(key, kind);
+        }
     } else if args[3] != "baseline" {
-        return Err("Arm must be baseline or routed; Next: choose one, or exit".into());
+        return Err("Arm must be baseline, routed or mixed; Next: choose one, or exit".into());
     }
     let mut mixed = false;
     let roster: Vec<_> = cfg

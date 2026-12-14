@@ -272,6 +272,32 @@ struct Credential {
     private: PathBuf,
     before: Vec<u8>,
 }
+/// String values under keys that name a credential, anywhere in a JSON login file.
+fn collect_secrets(bytes: &[u8], out: &mut std::collections::BTreeSet<String>) {
+    fn walk(value: &serde_json::Value, out: &mut std::collections::BTreeSet<String>) {
+        match value {
+            serde_json::Value::Object(map) => {
+                for (key, value) in map {
+                    let key = key.to_ascii_lowercase();
+                    let named = ["token", "secret", "key", "password"]
+                        .iter()
+                        .any(|word| key.contains(word));
+                    match value {
+                        serde_json::Value::String(text) if named && text.len() >= 16 => {
+                            out.insert(text.clone());
+                        }
+                        _ => walk(value, out),
+                    }
+                }
+            }
+            serde_json::Value::Array(items) => items.iter().for_each(|item| walk(item, out)),
+            _ => {}
+        }
+    }
+    if let Ok(value) = serde_json::from_slice(bytes) {
+        walk(&value, out);
+    }
+}
 fn inert_claude_limits(value: &serde_json::Value) -> bool {
     // Restrictions remove abilities. Defaults require their own narrow contract.
     value.as_object().is_some_and(|object| {
@@ -750,9 +776,30 @@ impl Workspace {
             .collect()
     }
     pub(super) fn redact(&self, text: &str) -> String {
-        self.claude_oauth
+        let mut text = self
+            .claude_oauth
             .as_ref()
-            .map_or_else(|| text.to_owned(), |token| token.redact(text))
+            .map_or_else(|| text.to_owned(), |token| token.redact(text));
+        for secret in self.login_redactors() {
+            text = secret.redact(&text);
+        }
+        text
+    }
+    /// Token-like values in the copied login files, as they were copied and as the
+    /// CLI may have refreshed them. A CLI never prints these, but if one did, they
+    /// must not reach events, files or the tab.
+    pub(super) fn login_redactors(&self) -> Vec<crate::config::ApiKey> {
+        let mut secrets = std::collections::BTreeSet::new();
+        for c in &self.credentials {
+            collect_secrets(&c.before, &mut secrets);
+            if let Ok(now) = fs::read(&c.private) {
+                collect_secrets(&now, &mut secrets);
+            }
+        }
+        secrets
+            .into_iter()
+            .map(crate::config::ApiKey::new)
+            .collect()
     }
     pub(super) fn oauth_redactor(&self) -> crate::config::ApiKey {
         self.claude_oauth

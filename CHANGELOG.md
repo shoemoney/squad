@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Admit Gemini CLI 0.73.0 on Linux as a seat (exact launcher and package-inventory pin, stdin prompts up to a 400,000-token estimated cap, copied Google plan login with refresh write-back, `--list-models` plan probe) and add a strict stream-json parser with a surveyed event allow-list. Tools stay declared but every call is denied by an owned `argsPattern` deny-all policy (an empty tool list is an API error), and any tool event is a Safety refusal. Supervisor drops Gemini's whole-prompt echo line before it is buffered so multi-megabyte prompts pass. Surfaces (hook, MCP, memory, skill, agent, extension, system settings, 20 ancestor markers) are proven against live positive controls; admin-controls analysis and the global-memory finding are recorded in docs/cli-seats.md.
+- Hold Qwen Code 0.29.10 until a plan login exists (interactive browser sign-in; not attempted). Ship its adapter pieces: fixed argv, flag contract, event parser from real mock-provider captures, confirmation-only smoke, and exit-55 handling by cause (tool cap is Safety, wall time is Timeout, anything else is Protocol, never quota) with the real wording captured.
+- Make runtime-package digests independent of the install location, skip node-gyp build shims in package inventories, and report a missing Gemini or Qwen binary with its path. Add `scripts/dev/cli-seat-gemini-system-proof.sh`, a Gemini mode for `scripts/dev/cli-seat-smoke.sh`, and a `mixed` arm for the full-pipeline runner. README gains a supported-CLI table.
+
 - Settle CLI safety evidence after process cleanup even when a protocol or pipe error arrives first; make Muse contention tests wait for actual lock contention. Clear spark pixels on layout changes, refresh text masks each frame, and wait for a ready hand-off prompt in the browser flow.
 
 - Repeat streaming secret redaction until a pass changes nothing, so removing one secret can never join and release another.

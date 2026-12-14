@@ -623,17 +623,13 @@ mod tests {
             classify(CliKind::Codex, Some(1), "quota exceeded"),
             CliOutcome::Quota
         );
-        // Exact wording from the pinned Qwen 0.29.10 bundle, plus lookalikes that
-        // must not be trusted: a budget abort is never quota.
+        // Exact stderr captured from Qwen 0.29.10 exit 55 runs, plus lookalikes
+        // that must not be trusted: a budget abort is never quota.
+        let tool = include_str!("../../tests/fixtures/cli/qwen/0.29.10/exit55-tool-cap.txt");
+        let wall = include_str!("../../tests/fixtures/cli/qwen/0.29.10/exit55-wall-time.txt");
         for (stderr, outcome) in [
-            (
-                "Run aborted: tool-call budget of 0 exceeded (--max-tool-calls); observed 1.",
-                CliOutcome::Safety,
-            ),
-            (
-                "Run aborted: wall-clock budget of 90s exceeded (--max-wall-time).",
-                CliOutcome::Timeout,
-            ),
+            (tool, CliOutcome::Safety),
+            (wall, CliOutcome::Timeout),
             ("quota", CliOutcome::Protocol),
             ("tool cap", CliOutcome::Protocol),
             ("wall-time", CliOutcome::Protocol),
