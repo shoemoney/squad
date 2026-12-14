@@ -3789,8 +3789,10 @@ pub(crate) mod writer_tests {
                 let t = workspace::test_dir();
                 let (mut call, mut settings, env) = claude_fixture(t.path(), mode);
                 settings.fake_claude_preflight = true;
+                // The budget now also covers workspace setup, so the hanging doctor (60 s
+                // in the fake) needs room to start on a slow runner before the deadline.
                 let timeout = if mode.ends_with("timeout") {
-                    Duration::from_millis(300)
+                    Duration::from_secs(3)
                 } else {
                     Duration::from_secs(5)
                 };
