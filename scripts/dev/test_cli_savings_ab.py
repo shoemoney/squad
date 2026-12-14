@@ -19,9 +19,20 @@ def load(name, file):
 ab = load('ab', 'cli-savings-ab.py')
 exporter = load('exporter', 'cli-savings-export.py')
 judge = load('judge', 'cli-savings-quality.py')
+initializer = load('initializer', 'cli-savings-init-p4.py')
 
 
 class MeasurementGate(unittest.TestCase):
+    def test_initializer_cannot_overwrite_evidence_or_write_into_repository(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            sentinel = root / 'benchmark-state.json'
+            sentinel.write_text('valuable evidence')
+            with self.assertRaises(ValueError): initializer.initialize(root)
+            self.assertEqual(sentinel.read_text(), 'valuable evidence')
+        with self.assertRaises(ValueError): initializer.initialize(Path(__file__).parent / 'never-created-evidence')
+        self.assertFalse((Path(__file__).parent / 'never-created-evidence').exists())
+
     def test_phase4_preflight_failure_exports_without_inventing_a_run_folder(self):
         summary={'folder':None,'success':False,'actualMicros':0,'startedAt':'2026-12-13T12:00:00Z','endedAt':'2026-12-13T12:00:01Z','reason':'capacity refused'}
         result=exporter.arm_record(2,'B','plan',{'summary':summary,'startedAt':summary['startedAt']})
