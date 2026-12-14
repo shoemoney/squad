@@ -42,6 +42,9 @@ export type Stack = {
   /** The text of every message of every request, joined (for "was the text sent as typed"). */
   sentText(): string[];
   stderr(): string;
+  /** Hold mock streams after their first content chunk until the page observes it. */
+  holdStreams(): void;
+  releaseStreams(): void;
   /** Stops the two processes this stack started (by PID), waits for them to be gone, and deletes its folder. */
   stop(): Promise<void>;
 };
@@ -90,6 +93,7 @@ export async function startStack(opts: StackOptions = {}): Promise<Stack> {
   for (const d of [work, home, dataDir]) mkdirSync(d, { recursive: true });
   makeRepo(work);
   const logFile = path.join(root, 'mock-requests.jsonl');
+  const streamHold = path.join(root, 'stream-hold');
   const children: ChildProcess[] = [];
   let stderrText = '';
   const stop = async () => {
@@ -104,7 +108,7 @@ export async function startStack(opts: StackOptions = {}): Promise<Stack> {
   };
   try {
     const mock = spawn('python3', [mockScript, '--port', '0'], {
-      env: { ...process.env, MOCK_DELAY: '0.004', MOCK_LOG: logFile, ...opts.mock },
+      env: { ...process.env, MOCK_DELAY: '0.004', MOCK_LOG: logFile, MOCK_STREAM_HOLD: streamHold, ...opts.mock },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     children.push(mock);
@@ -161,6 +165,8 @@ export async function startStack(opts: StackOptions = {}): Promise<Stack> {
     if (!opts.all) token = u.hash.replace(/^#token=/, '');
     const requests = () => (existsSync(logFile) ? readFileSync(logFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
     return {
+      holdStreams: () => writeFileSync(streamHold, ''),
+      releaseStreams: () => rmSync(streamHold, { force: true }),
       url, origin: u.origin, token, certFile, work, dataDir, requests,
       sentText: () => requests().flatMap((r) => r.messages.map((m: { content: unknown }) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content)))),
       stderr: () => stderrText,

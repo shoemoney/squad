@@ -32,13 +32,20 @@ test.describe('Plan My Idea', () => {
     expect(stack.requests().length, 'no model call before approval').toBe(0);
     await expect(app.locator('#consent-title')).toBeVisible();
 
+    // Hold the first content chunk until the page renders it: a loaded browser
+    // may otherwise observe only the final draft after the short mock finishes.
+    stack.holdStreams();
     // Enter on the focused approve button now approves.
     await expect(approveButton(app)).toBeEnabled();
     await expect(approveButton(app)).toBeFocused();
     await app.keyboard.press('Enter');
 
     // Writers stream: a live panel holds words while its writer is still running.
-    await expect(app.locator('pre.stream[aria-label$="streaming"]').first()).not.toBeEmpty({ timeout: 30_000 });
+    try {
+      await expect(app.locator('pre.stream[aria-label$="streaming"]').first()).not.toBeEmpty({ timeout: 30_000 });
+    } finally {
+      stack.releaseStreams();
+    }
     await expect(app.locator('.tabs [role=tab]')).toHaveCount(8); // six writers, Ultimate, Blow it up
     await waitState(app, 'writers finished', (s) => s.members.every((m: { writer: { status: string } }) => m.writer.status === 'done'));
     expect(await app.locator('h1.idea').textContent()).toContain('A pocket "garden" planner & <b>reminder</b> app');
