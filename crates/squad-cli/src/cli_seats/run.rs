@@ -68,6 +68,11 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
             ));
         }
         data.extend_from_slice(&block[..n]);
+        if stream.is_some_and(|s| s.shape == super::events::EventShape::AntigravityStreamJson)
+            && let Some(outcome) = super::antigravity::diagnostic(&String::from_utf8_lossy(data))
+        {
+            return Err(std::io::Error::other(AgyStop(outcome)));
+        }
         if let Some(stream) =
             stream.filter(|s| s.shape == super::events::EventShape::QwenStreamJson)
         {
@@ -92,7 +97,7 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
 // supervised process within 240s (including startup), before its first poll.
 const GEMINI_WALL_LIMIT: Duration = Duration::from_secs(240);
 pub(crate) fn supervised_budget(kind: super::CliKind, budget: Duration) -> Duration {
-    if kind == super::CliKind::Gemini {
+    if matches!(kind, super::CliKind::Gemini | super::CliKind::Antigravity) {
         budget.min(GEMINI_WALL_LIMIT)
     } else {
         budget
@@ -225,6 +230,7 @@ pub(super) async fn cancel_proof(
         idle: Duration::from_secs(30),
         shape: match ws.kind {
             super::CliKind::Claude => super::events::EventShape::ClaudeStreamJson,
+            super::CliKind::Antigravity => super::events::EventShape::AntigravityStreamJson,
             super::CliKind::Gemini => super::events::EventShape::GeminiStreamJson,
             super::CliKind::Qwen => super::events::EventShape::QwenStreamJson,
             _ => super::events::EventShape::MuseJson,
@@ -426,6 +432,14 @@ impl UserEcho {
 }
 #[derive(Debug)]
 struct QwenQuotaRetry;
+#[derive(Debug)]
+struct AgyStop(CliOutcome);
+impl std::fmt::Display for AgyStop {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Antigravity account/quota stop")
+    }
+}
+impl std::error::Error for AgyStop {}
 impl std::fmt::Display for QwenQuotaRetry {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("Qwen HTTP 429 retry")
@@ -450,6 +464,12 @@ fn emit_event(
                 std::io::ErrorKind::PermissionDenied,
                 "tool event",
             ));
+        }
+        if stream.shape == super::events::EventShape::AntigravityStreamJson
+            && let Some(error) = &p.error
+            && let Some(outcome) = super::antigravity::diagnostic(error)
+        {
+            return Err(std::io::Error::other(AgyStop(outcome)));
         }
         if p.quota_retry
             || (p.retry
@@ -613,6 +633,19 @@ pub(crate) async fn call_tracked(
         }
         return result;
     }
+    if call.kind == super::CliKind::Antigravity
+        && crate::money::input_tokens(input.chars().count()).saturating_add(max_tokens)
+            > call.kind.prompt_token_limit()
+    {
+        let result = Err(failure(workspace::Error::new(
+            CliOutcome::TooBig,
+            "Antigravity prompt plus answer exceeds the 32,000-token estimate cap. Nothing was sent. Keep OpenRouter (recommended), shorten the prompt, or Back",
+        )));
+        if let Some(turn) = turn.take() {
+            turn.finish(&result);
+        }
+        return result;
+    }
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
     let mut task = tokio::spawn(async move {
         let mut reported_usage = None;
@@ -645,6 +678,9 @@ pub(crate) async fn call_tracked(
                 }
 
             }
+            if call.kind == super::CliKind::Antigravity {
+                super::antigravity::check_account(&call.pin, &ws, &settings, &stop, deadline).await?;
+            }
             if call.kind == super::CliKind::Gemini {
                 // Admin-delivered controls that can inject MCP servers are refused here,
                 // before the CLI (and so any model call) starts.
@@ -664,6 +700,8 @@ pub(crate) async fn call_tracked(
                 super::events::EventShape::MuseJson
             } else if call.kind == super::CliKind::Claude {
                 super::events::EventShape::ClaudeStreamJson
+            } else if call.kind == super::CliKind::Antigravity {
+                super::events::EventShape::AntigravityStreamJson
             } else if call.kind == super::CliKind::Gemini {
                 super::events::EventShape::GeminiStreamJson
             } else if call.kind == super::CliKind::Qwen {
@@ -714,7 +752,7 @@ pub(crate) async fn call_tracked(
             if !output.status.success() {
                 let diagnostic = match call.kind {
                     super::CliKind::Claude => claude_diagnostic(&stderr, &raw),
-                    super::CliKind::Gemini | super::CliKind::Qwen => stream_diagnostic(stream.shape, &stderr, &raw),
+                    super::CliKind::Gemini | super::CliKind::Antigravity | super::CliKind::Qwen => stream_diagnostic(stream.shape, &stderr, &raw),
                     _ => stderr.clone(),
                 };
                 let outcome = super::health::classify(call.kind, output.status.code(), &diagnostic);
@@ -750,7 +788,7 @@ pub(crate) async fn call_tracked(
             }
             reported_usage = usage.clone();
             // A zero exit without the terminal success event may be a truncated stream.
-            if matches!(stream.shape, super::events::EventShape::GeminiStreamJson | super::events::EventShape::QwenStreamJson) && !terminal {
+            if matches!(stream.shape, super::events::EventShape::GeminiStreamJson | super::events::EventShape::AntigravityStreamJson | super::events::EventShape::QwenStreamJson) && !terminal {
                 return Err(workspace::Error::new(CliOutcome::Protocol, "The CLI stream ended without a final result"));
             }
             let extracted = super::extract::answer(&text, &nonce);
@@ -842,6 +880,11 @@ fn writer_args(
     ws: &Workspace,
     settings: &CliSettings,
 ) -> Result<Vec<String>, workspace::Error> {
+    #[cfg(test)]
+    if settings.fake && call.kind == super::CliKind::Antigravity {
+        return super::antigravity::model_args(call.model.as_deref(), call.budget)
+            .map_err(|e| workspace::Error::new(CliOutcome::BadFlags, e));
+    }
     #[cfg(test)]
     if settings.fake && call.kind != super::CliKind::Muse {
         let mut args: Vec<String> = [
@@ -1239,7 +1282,14 @@ async fn supervise(
                     async {
                         if let Some(mut stdin) = stdin {
                             stdin
-                                .write_all(input.unwrap_or_default().as_bytes())
+                                .write_all(
+                                    if ws.kind == super::CliKind::Antigravity {
+                                        super::antigravity::input(input.unwrap_or_default())
+                                    } else {
+                                        input.unwrap_or_default().to_owned()
+                                    }
+                                    .as_bytes(),
+                                )
                                 .await?;
                             stdin.shutdown().await?;
                         }
@@ -1277,6 +1327,7 @@ async fn supervise(
             Ok(Ok(output)) => Ok(output),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::TimedOut => Err(workspace::Error::new(CliOutcome::Timeout, "CLI stdout was silent for too long")),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(workspace::Error::new(CliOutcome::Safety, "CLI advertised execution capabilities or emitted a tool event; answer discarded")),
+            Ok(Err(e)) if e.get_ref().is_some_and(|e| e.is::<AgyStop>()) => Err(workspace::Error::new(e.get_ref().unwrap().downcast_ref::<AgyStop>().unwrap().0.clone(), "Antigravity reported unavailable auth, quota or AI-credit overages. Squad stopped it and retried nothing; AI credits remain disabled. Next: keep OpenRouter (recommended), check agy login/usage, or Back")),
             Ok(Err(e)) if e.get_ref().is_some_and(|e| e.is::<QwenQuotaRetry>()) => Err(workspace::Error::new(CliOutcome::Quota, "Qwen Code's provider rejected the request and the CLI began retrying (HTTP 429: quota exhausted or rate limited). Squad stopped it and retried nothing. Next: use OpenRouter (recommended), wait for the plan to reset or the limit to pass, or Back")),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidData => Err(workspace::Error::new(CliOutcome::Protocol, format!("CLI output was malformed, unsupported or exceeded its cap: {e}"))),
             Ok(Err(e)) => Err(workspace::Error::new(CliOutcome::LocalFailure, format!("Could not read or wait for CLI process: {e}"))),
@@ -3403,6 +3454,106 @@ pub(crate) mod writer_tests {
         .unwrap();
         crate::config::write_private(&login.join("google_accounts.json"), "{}").unwrap();
         (call, settings, env)
+    }
+    fn agy_fixture(
+        t: &std::path::Path,
+        mode: &str,
+    ) -> (
+        CliCall,
+        CliSettings,
+        std::collections::BTreeMap<String, String>,
+    ) {
+        let (mut call, settings, env) = fixture(t, mode);
+        call.kind = CliKind::Antigravity;
+        call.pin.version = "1.5.30".into();
+        call.model = None;
+        call.budget = Duration::from_secs(30);
+        let login = std::path::PathBuf::from(&env["HOME"]).join(".gemini/antigravity-cli");
+        std::fs::create_dir_all(&login).unwrap();
+        crate::config::write_private(
+            &login.join("antigravity-oauth-token-unified"),
+            r#"{"token":{"access_token":"synthetic-agy-private-token"}}"#,
+        )
+        .unwrap();
+        (call, settings, env)
+    }
+    #[tokio::test]
+    async fn agy_production_stream_and_terminal_failures() {
+        for (mode, expected) in [
+            ("agy-tool", CliOutcome::Safety),
+            ("agy-unknown", CliOutcome::Protocol),
+            ("agy-quota", CliOutcome::Quota),
+            ("agy-overage", CliOutcome::Quota),
+            ("agy-auth", CliOutcome::LoggedOut),
+            ("agy-update", CliOutcome::Unconfirmed),
+            ("agy-starter", CliOutcome::UnsupportedAccount),
+        ] {
+            let t = workspace::test_dir();
+            let (c, s, e) = agy_fixture(t.path(), mode);
+            let error = invoke(&c, &s, &e, None).await.unwrap_err();
+            assert_eq!(error.cli, Some(expected), "{mode}: {}", error.message);
+            assert!(spawns(t.path()) <= 1);
+        }
+        let t = workspace::test_dir();
+        let (c, s, mut e) = agy_fixture(t.path(), "agy-ok");
+        e.insert("GEMINI_API_KEY".into(), "synthetic-api-key".into());
+        e.insert(
+            "GOOGLE_APPLICATION_CREDENTIALS".into(),
+            "/outside/adc.json".into(),
+        );
+        let result = invoke(&c, &s, &e, None).await.unwrap();
+        assert!(result.text.contains("synthetic PRD"));
+        let v: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(t.path().join("fixture/assert.json")).unwrap())
+                .unwrap();
+        assert!(v["env"].get("GEMINI_API_KEY").is_none());
+        assert!(v["env"].get("GOOGLE_APPLICATION_CREDENTIALS").is_none());
+        assert_eq!(v["env"]["AGY_CLI_DISABLE_AUTO_UPDATE"], "true");
+    }
+    #[tokio::test]
+    async fn agy_byo_mode_refuses_before_model_spawn() {
+        let t = workspace::test_dir();
+        let (c, s, e) = agy_fixture(t.path(), "agy-ok");
+        let p = std::path::PathBuf::from(&e["HOME"]).join(".gemini/antigravity-cli/settings.json");
+        std::fs::write(p, r#"{"modelProvider":"gemini"}"#).unwrap();
+        assert_eq!(
+            invoke(&c, &s, &e, None).await.unwrap_err().cli,
+            Some(CliOutcome::ApiBilling)
+        );
+        assert_eq!(spawns(t.path()), 0);
+    }
+    #[tokio::test]
+    async fn agy_timeout_is_bounded_and_prompt_cap_sends_nothing() {
+        let t = workspace::test_dir();
+        let (mut c, s, e) = agy_fixture(t.path(), "agy-timeout");
+        c.budget = Duration::from_millis(300);
+        assert_eq!(
+            invoke(&c, &s, &e, None).await.unwrap_err().cli,
+            Some(CliOutcome::Timeout)
+        );
+        assert!(spawns(t.path()) <= 1);
+        let t = workspace::test_dir();
+        let (c, s, e) = agy_fixture(t.path(), "agy-ok");
+        let huge = "a".repeat(160_000);
+        assert_eq!(
+            invoke(&c, &s, &e, Some(&huge)).await.unwrap_err().cli,
+            Some(CliOutcome::TooBig)
+        );
+        assert_eq!(spawns(t.path()), 0);
+    }
+    #[tokio::test]
+    async fn agy_doctor_accepts_native_stderr_help_and_refuses_starter() {
+        for (mode, expected) in [
+            ("agy-ok", None),
+            ("agy-starter", Some(CliOutcome::UnsupportedAccount)),
+        ] {
+            let t = workspace::test_dir();
+            let (c, s, e) = agy_fixture(t.path(), mode);
+            let h = super::super::health::check(CliKind::Antigravity, &c.pin, &e, &s).await;
+            assert_eq!(h.outcome, expected, "{mode}: {}", h.detail);
+            assert!(h.flags_ok);
+            assert_eq!(spawns(t.path()), 0);
+        }
     }
     fn qwen_fixture(
         t: &std::path::Path,

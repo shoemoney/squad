@@ -106,6 +106,14 @@ pub fn retryable(o: &CliOutcome) -> bool {
 }
 pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
     let s = stderr.to_ascii_lowercase();
+    if kind == CliKind::Antigravity {
+        if code == Some(2) {
+            return CliOutcome::Protocol;
+        }
+        if let Some(outcome) = super::antigravity::diagnostic(stderr) {
+            return outcome;
+        }
+    }
     if kind == CliKind::Claude
         && (s.contains("rate_limit_error")
             || s.contains("you've hit your limit")
@@ -168,6 +176,9 @@ pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
     }
 }
 pub fn auth_from_status(kind: CliKind, text: &str) -> Auth {
+    if kind == CliKind::Antigravity {
+        return super::antigravity::auth(text);
+    }
     if kind == CliKind::Claude {
         let Ok(v) = serde_json::from_str::<serde_json::Value>(text) else {
             return Auth::Unknown;
@@ -328,8 +339,10 @@ where
     }
     let Some(integrity) = detect::Integrity::check_cached(kind, pin, cache).await else {
         h.outcome = Some(
-            if matches!(kind, CliKind::Claude | CliKind::Gemini | CliKind::Qwen)
-                && !pin.bin.exists()
+            if matches!(
+                kind,
+                CliKind::Claude | CliKind::Gemini | CliKind::Antigravity | CliKind::Qwen
+            ) && !pin.bin.exists()
             {
                 CliOutcome::Missing
             } else {
@@ -361,7 +374,7 @@ where
         let ws = std::sync::Arc::new(ws);
         let probes = async {
             let deadline = tokio::time::Instant::now()
-                + Duration::from_secs(if kind == CliKind::Claude { 45 } else { 10 });
+                + Duration::from_secs(if kind == CliKind::Claude { 45 } else if kind == CliKind::Antigravity { 30 } else { 10 });
             let version = run::probe_checked(
                 pin,
                 &["--version"],
@@ -399,7 +412,10 @@ where
                     "CLI --help failed",
                 ));
             }
-            h.missing_flags = flag_contract(kind, &String::from_utf8_lossy(&help.stdout));
+            let help_text=if kind==CliKind::Antigravity {
+                format!("{}\n{}",String::from_utf8_lossy(&help.stdout),String::from_utf8_lossy(&help.stderr))
+            } else {String::from_utf8_lossy(&help.stdout).into_owned()};
+            h.missing_flags = flag_contract(kind, &help_text);
             h.flags_ok = h.missing_flags.is_empty();
             if h.flags_ok && !kind.status_args().is_empty() {
                 // --list-models loads account-controlled MCP configuration too. Check
@@ -434,6 +450,11 @@ where
                         ),
                         "CLI login-status probe failed",
                     ));
+                }
+                if kind == CliKind::Antigravity {
+                    super::antigravity::check_status(&String::from_utf8_lossy(&status.stdout))?;
+                    super::antigravity::check_quota(pin, &ws, settings, cancel, tokio::time::Instant::now() + Duration::from_secs(30)).await?;
+                    h.detail = "Antigravity personal Google OAuth; AI-credit overages disabled; writers only".into();
                 }
                 h.auth = if kind == CliKind::Muse && ws.muse_api_key() {
                     Auth::ApiKey

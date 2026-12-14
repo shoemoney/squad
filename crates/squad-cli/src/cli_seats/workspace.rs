@@ -657,6 +657,9 @@ impl Workspace {
                 )),
             };
         }
+        if self.kind == CliKind::Antigravity {
+            super::antigravity::check_source_settings(env)?;
+        }
         let paths = self
             .kind
             .login_paths(env, &child_env(self, None, &BTreeMap::new()));
@@ -898,6 +901,10 @@ impl Workspace {
         let (path, text) = match self.kind {
             CliKind::Codex => (self.home.join(".codex/config.toml"), CODEX_PROFILE),
             CliKind::Claude => (self.home.join(".claude/settings.json"), CLAUDE_PROFILE),
+            CliKind::Antigravity => (
+                self.home.join(".gemini/antigravity-cli/settings.json"),
+                super::antigravity::PROFILE,
+            ),
             CliKind::Gemini => (self.home.join(".gemini/settings.json"), GEMINI_PROFILE),
             CliKind::Qwen => (self.home.join(".qwen/settings.json"), QWEN_PROFILE),
             CliKind::Grok => (self.home.join(".grok/config.toml"), GROK_PROFILE),
@@ -945,7 +952,11 @@ pub fn child_env(
     pin: Option<&super::Pin>,
     admitted: &BTreeMap<String, String>,
 ) -> BTreeMap<String, String> {
-    let mut env = admitted.clone();
+    let mut env = if ws.kind == CliKind::Antigravity {
+        BTreeMap::new()
+    } else {
+        admitted.clone()
+    };
     for (k, p) in [
         ("HOME", ws.home.clone()),
         ("XDG_CONFIG_HOME", ws.dir.join("config")),
@@ -1111,7 +1122,11 @@ mod tests {
             for (key, value) in fixed {
                 assert_eq!(actual[&key], value, "{kind:?}: {key}");
             }
-            assert_eq!(actual["SQUAD_REVIEWED_TEST_VALUE"], "allowed");
+            if kind == CliKind::Antigravity {
+                assert!(!actual.contains_key("SQUAD_REVIEWED_TEST_VALUE"));
+            } else {
+                assert_eq!(actual["SQUAD_REVIEWED_TEST_VALUE"], "allowed");
+            }
         }
     }
     #[test]

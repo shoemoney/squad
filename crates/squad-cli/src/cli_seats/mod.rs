@@ -1,5 +1,6 @@
 //! Optional plan-backed CLI seats: Muse, Claude and Gemini are admitted on qualified OSes; Qwen awaits live proof.
 mod admission;
+pub mod antigravity;
 pub mod calls;
 pub mod configure;
 pub mod detect;
@@ -203,5 +204,7 @@ pub mod smoke;
 pub const GEMINI_ATTACK_POLICY: &str = "Gemini CLI is offered for writers only. Gemini-configured attacks, combine and ruling use OpenRouter with the seat's failure policy and prices shown even in YOLO. Gemini long stages did not qualify reliably inside the 240-second cap.";
 
 /// Google stopped serving consumer Gemini CLI accounts on June 18, 2026.
-pub const GEMINI_ACCOUNT_SCOPE: &str = "Gemini seats support Gemini Code Assist Standard/Enterprise (Workspace) logins. Personal Google AI Pro/Ultra and free individual accounts need Antigravity CLI (agy), which is not a Squad seat kind yet. Paid Gemini API keys are not admitted as plan-billed seats.";
-pub const GEMINI_PERSONAL_ACCOUNT_RECOVERY: &str = "Google no longer serves this personal tier in Gemini CLI (since June 18, 2026). Personal Google AI Pro/Ultra and free individual accounts need Antigravity CLI (agy), which is not a Squad seat kind yet. No model was started. Gemini seats require a Gemini Code Assist Standard/Enterprise (Workspace) login.";
+pub const GEMINI_ACCOUNT_SCOPE: &str = "Gemini seats support Gemini Code Assist Standard/Enterprise (Workspace) logins. Personal Google AI Pro/Ultra and free individual accounts need Antigravity CLI (agy), whose Squad admission is qualified separately. Paid Gemini API keys are not admitted as plan-billed seats.";
+pub const GEMINI_PERSONAL_ACCOUNT_RECOVERY: &str = "Google no longer serves this personal tier in Gemini CLI (since June 18, 2026). Personal Google AI Pro/Ultra and free individual accounts need Antigravity CLI (agy), whose Squad admission is qualified separately. No model was started. Gemini seats require a Gemini Code Assist Standard/Enterprise (Workspace) login.";
+
+pub const WRITER_ONLY_POLICY: &str = "Gemini and Antigravity CLI seats are offered for writers only. Attacks, combine and ruling use the configured OpenRouter models under the seat failure policy, with price approval even in YOLO.";

@@ -4553,13 +4553,20 @@ impl App {
             Span::styled("Worst-case total, retries included  ", theme.chrome()),
             Span::styled(money_or_free(total), theme.chrome()),
         ])];
-        let gemini_attacks = self
-            .quote_notes
-            .iter()
-            .any(|n| n == crate::cli_seats::GEMINI_ATTACK_POLICY);
+        let gemini_attacks = self.quote_notes.iter().any(|n| {
+            n == crate::cli_seats::GEMINI_ATTACK_POLICY || n == crate::cli_seats::WRITER_ONLY_POLICY
+        });
         if gemini_attacks {
             for row in wrap_words(
-                "Gemini stages use OpenRouter; included in this price.",
+                if self
+                    .quote_notes
+                    .iter()
+                    .any(|n| n == crate::cli_seats::WRITER_ONLY_POLICY)
+                {
+                    "Writer-only CLI stages use OpenRouter; included in this price."
+                } else {
+                    "Gemini stages use OpenRouter; included in this price."
+                },
                 width,
             ) {
                 footer.push(Line::styled(row, theme.chrome()));

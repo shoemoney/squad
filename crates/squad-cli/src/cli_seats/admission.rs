@@ -68,6 +68,24 @@ pub(super) fn gemini() -> Result<&'static Value, &'static str> {
 pub(super) fn claude() -> Result<&'static Value, &'static str> {
     CLAUDE.as_ref().map_err(|e| *e)
 }
+static AGY: std::sync::LazyLock<Result<Value, &'static str>> = std::sync::LazyLock::new(|| {
+    let v: Value = serde_json::from_str(include_str!("admission/agy-1.5.30.json"))
+        .map_err(|_| "Invalid agy admission record")?;
+    if v.as_object().is_none_or(|o| o.len() != 3)
+        || v["version"] != "1.5.30"
+        || v["admitted"].as_bool().is_none()
+        || v["binary_sha256"]
+            .as_str()
+            .is_none_or(|h| h.len() != 64 || !h.bytes().all(|b| b.is_ascii_hexdigit()))
+    {
+        return Err("Invalid agy admission record");
+    }
+    Ok(v)
+});
+pub(super) fn agy() -> Result<&'static Value, &'static str> {
+    AGY.as_ref().map_err(|e| *e)
+}
+
 #[cfg(test)]
 mod tests {
     #[test]

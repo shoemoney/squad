@@ -5,6 +5,7 @@ use super::{
 };
 use std::{collections::BTreeMap, path::Path, sync::Arc, time::Duration};
 use tokio_util::sync::CancellationToken;
+mod agy;
 mod gemini;
 mod qwen;
 
@@ -15,6 +16,7 @@ pub async fn run(
     inherited: &BTreeMap<String, String>,
 ) -> Result<(), String> {
     match inherited.get("SQUAD_CLI_SMOKE").map(String::as_str) {
+        Some("agy") => agy::run(binary, output, confirm_only, inherited).await,
         Some("claude") => run_claude(binary, output, confirm_only, inherited).await,
         Some("gemini") => gemini::run(binary, output, confirm_only, inherited).await,
         Some("qwen") => qwen::run(binary, output, confirm_only, inherited).await,

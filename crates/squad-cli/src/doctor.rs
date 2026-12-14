@@ -348,6 +348,18 @@ async fn seat_checks(
     if cfg
         .seats
         .values()
+        .any(|k| *k == crate::cli_seats::CliKind::Antigravity)
+    {
+        line(
+            "Antigravity stages",
+            None,
+            crate::cli_seats::antigravity::STAGE_POLICY.into(),
+        );
+        line("Antigravity login",None,"Sign in once with agy login (personal Google account). One private SQUAD_AGY_HOME per account; OAuth stays inside agy. Pro/Ultra refresh five-hour and weekly quota; Free supports Hydrogen with weekly quota; Workspace starter quota is refused. AI-credit overages: Never.".into());
+    }
+    if cfg
+        .seats
+        .values()
         .any(|k| *k == crate::cli_seats::CliKind::Gemini)
     {
         line(

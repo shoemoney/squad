@@ -4505,3 +4505,53 @@ async fn cancelled_unrouted_pricing_has_no_cli_vendor_label() {
         Ev::PricingCancelled(Kind::Retry(0))
     ));
 }
+
+#[tokio::test]
+async fn agy_unqualified_stages_obey_policy_and_emit_typed_price_approval() {
+    for policy in [
+        FailurePolicy::Ask,
+        FailurePolicy::Fail,
+        FailurePolicy::OpenRouter,
+    ] {
+        let t = workspace::test_dir();
+        let server =
+            support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+        let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+        cfg.seats.insert("leader".into(), CliKind::Antigravity);
+        cfg.seats.insert("member:fake".into(), CliKind::Antigravity);
+        cfg.cli.on_failure = policy;
+        let (s, mut rx) = shared_fixture(cfg, t.path());
+        assert_eq!(s.attack_seat_kind("member:fake"), None);
+        assert_eq!(s.leader_seat_kind(), None);
+        match policy {
+            FailurePolicy::Ask => assert!(matches!(
+                s.quote_combine("idea", s.stand_ins(), false).await,
+                Err(QuoteErr::Seat(_))
+            )),
+            FailurePolicy::Fail => assert!(matches!(
+                s.quote_combine("idea", s.stand_ins(), false).await,
+                Err(QuoteErr::Msg(_))
+            )),
+            FailurePolicy::OpenRouter => {
+                s.announce_combine("idea", s.stand_ins(), &mut None, &mut None)
+                    .await;
+                let mut found = false;
+                while let Ok(ev) = rx.try_recv() {
+                    if let Ev::Quote {
+                        requires_price_approval,
+                        quote,
+                        ..
+                    } = ev
+                    {
+                        assert!(requires_price_approval);
+                        assert!(quote.total() > 0);
+                        found = true;
+                    }
+                }
+                assert!(found);
+            }
+            _ => unreachable!(),
+        }
+        assert!(server.chat_bodies().is_empty());
+    }
+}

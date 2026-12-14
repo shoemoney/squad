@@ -255,7 +255,7 @@ async fn pin_unchanged(pin: &Pin) -> bool {
         .is_some()
 }
 
-fn set_mode(path: &Path, mode: u32) -> Result<(), String> {
+pub(super) fn set_mode(path: &Path, mode: u32) -> Result<(), String> {
     use std::os::unix::fs::PermissionsExt;
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).map_err(err)
 }

@@ -137,6 +137,7 @@ pub enum EventShape {
     CodexJson,
     ClaudeStreamJson,
     GeminiStreamJson,
+    AntigravityStreamJson,
     QwenStreamJson,
     MuseJson,
 }
@@ -173,6 +174,9 @@ pub fn line(shape: EventShape, raw: &str) -> Option<Parsed> {
     }
     if shape == EventShape::MuseJson {
         return Some(muse_line(raw));
+    }
+    if shape == EventShape::AntigravityStreamJson {
+        return Some(agy_line(raw));
     }
     if shape == EventShape::GeminiStreamJson {
         return Some(gemini_line(raw));
@@ -1167,5 +1171,115 @@ mod qwen_retry_tests {
             let p = super::line(super::EventShape::QwenStreamJson, &raw).unwrap();
             assert!(!p.protocol && !p.quota_retry);
         }
+    }
+}
+
+/// agy 1.5.30 native stream envelopes. Unknown step/event kinds fail closed.
+fn agy_line(raw: &str) -> Parsed {
+    let Ok(v) = serde_json::from_str::<Value>(raw) else {
+        return rejected("Antigravity", &Value::Null);
+    };
+    let mut p = Parsed::default();
+    match v["event"].as_str() {
+        Some("init") => {
+            p.served_model = v["init"]["model"].as_str().map(str::to_owned);
+            if p.served_model.is_none() || v["init"]["permission_mode"] != "strict" {
+                return rejected("Antigravity", &v);
+            }
+        }
+        Some("step_update") => {
+            let step = &v["step_update"];
+            if step["step_type"] == "tool" {
+                p.tool_call = true;
+                return p;
+            }
+            if !matches!(step["state"].as_str(), Some("ACTIVE" | "DONE")) {
+                return rejected("Antigravity", &v);
+            }
+            match step["step_type"].as_str() {
+                Some("agent_response") => {
+                    if let Some(text) = step.get("text_delta") {
+                        let Some(text) = text.as_str() else {
+                            return rejected("Antigravity", &v);
+                        };
+                        p.text = text.into();
+                    }
+                }
+                Some("user_input" | "checkpoint") => {}
+                _ => return rejected("Antigravity", &v),
+            }
+        }
+        Some("result") => {
+            let r = &v["result"];
+            if r["denied_actions"]
+                .as_array()
+                .is_some_and(|a| !a.is_empty())
+            {
+                p.tool_call = true;
+                return p;
+            }
+            if r["status"] == "SUCCESS" && r["num_turns"] == 1 {
+                p.terminal = true;
+                let u = &r["usage"];
+                p.usage = Some(crate::openrouter::Usage {
+                    prompt_tokens: u["input_tokens"].as_u64(),
+                    completion_tokens: u["output_tokens"].as_u64(),
+                    cost: Some(0.),
+                    ..Default::default()
+                });
+            } else if r["status"] != "SUCCESS" {
+                p.error = Some(
+                    r["error"]
+                        .as_str()
+                        .or_else(|| r["error"]["message"].as_str())
+                        .unwrap_or("Antigravity turn failed")
+                        .into(),
+                );
+            } else {
+                return rejected("Antigravity", &v);
+            }
+        }
+        _ => return rejected("Antigravity", &v),
+    }
+    p
+}
+#[cfg(test)]
+mod agy_tests {
+    use super::*;
+    #[test]
+    fn agy_stream_is_allow_listed_and_tools_are_tripwires() {
+        let shape = EventShape::AntigravityStreamJson;
+        assert_eq!(line(shape,r#"{"event":"step_update","step_update":{"step_type":"agent_response","state":"ACTIVE","text_delta":"hello"}}"#).unwrap().text,"hello");
+        assert!(
+            line(
+                shape,
+                r#"{"event":"step_update","step_update":{"step_type":"tool","state":"ACTIVE"}}"#
+            )
+            .unwrap()
+            .tool_call
+        );
+        for raw in [
+            "{",
+            r#"{"event":"new"}"#,
+            r#"{"event":"step_update","step_update":{"step_type":"unknown","state":"DONE"}}"#,
+        ] {
+            assert!(line(shape, raw).unwrap().protocol);
+        }
+        assert!(
+            line(
+                shape,
+                r#"{"event":"result","result":{"status":"SUCCESS","num_turns":1}}"#
+            )
+            .unwrap()
+            .terminal
+        );
+        assert!(
+            line(
+                shape,
+                r#"{"event":"result","result":{"status":"SUCCESS","num_turns":2}}"#
+            )
+            .unwrap()
+            .protocol
+        );
     }
 }

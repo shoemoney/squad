@@ -130,6 +130,10 @@ impl SeatProblem {
             ];
         }
         let mut options: Vec<String> = match self.outcome {
+            CliOutcome::UnsupportedAccount if self.kind == CliKind::Antigravity => vec![
+                "Use this seat's OpenRouter model (price shown next) (recommended)",
+                "Sign in with a personal Google account using agy login",
+            ],
             CliOutcome::UnsupportedAccount => vec![
                 "Use this seat's OpenRouter model (price shown next) (recommended)",
                 "Sign in with your plan (Workspace Standard/Enterprise; shows command)",
@@ -164,7 +168,7 @@ impl SeatProblem {
                 "Check again (after you sign in) (recommended)",
                 "Use this seat's OpenRouter model (price shown next)",
             ],
-            CliOutcome::Timeout if self.kind == CliKind::Gemini => {
+            CliOutcome::Timeout if matches!(self.kind, CliKind::Gemini | CliKind::Antigravity) => {
                 vec!["Use this seat's OpenRouter model (price shown next) (recommended)"]
             }
             CliOutcome::Quota
@@ -275,27 +279,29 @@ impl Shared {
         self.seats.read().unwrap().router.route(seat)
     }
     pub(super) fn attack_seat_kind(&self, seat: &str) -> Option<CliKind> {
-        self.seat_kind(seat).filter(|k| *k != CliKind::Gemini)
+        self.seat_kind(seat)
+            .filter(|k| !matches!(k, CliKind::Gemini | CliKind::Antigravity))
     }
     pub(super) fn leader_seat_kind(&self) -> Option<CliKind> {
-        self.seat_kind("leader").filter(|k| *k != CliKind::Gemini)
+        self.seat_kind("leader")
+            .filter(|k| !matches!(k, CliKind::Gemini | CliKind::Antigravity))
     }
     /// A configured CLI stage that cannot run locally still requires the seat's paid policy.
-    pub(super) fn require_gemini_openrouter(
+    pub(super) fn require_writer_only_openrouter(
         &self,
         seat: &str,
         model: &str,
     ) -> Result<(), QuoteErr> {
-        if self.seat_kind(seat) != Some(CliKind::Gemini) {
+        let Some(kind @ (CliKind::Gemini | CliKind::Antigravity)) = self.seat_kind(seat) else {
             return Ok(());
-        }
+        };
         match self.seats.read().unwrap().settings.on_failure {
             cli_seats::FailurePolicy::Fail => Err(QuoteErr::Msg(
-                "Gemini cannot run this stage locally and the seat policy is fail. No paid OpenRouter call was sent. Next: change the seat policy (recommended), choose OpenRouter explicitly, or Back.".into()
+                format!("{} cannot run this stage locally and the seat policy is fail. No paid OpenRouter call was sent. Next: change the seat policy (recommended), choose OpenRouter explicitly, or Back.", kind.bin_name())
             )),
             cli_seats::FailurePolicy::Ask => Err(QuoteErr::Seat(vec![self.seat_problem(
-                seat, model, CliKind::Gemini, CliOutcome::NotAdmitted,
-                "Gemini is not offered for this stage. Choose this seat's priced OpenRouter model (recommended), change seats.env, or Back; nothing sent.",
+                seat, model, kind, CliOutcome::NotAdmitted,
+                format!("{} is not offered for this stage. Choose this seat's priced OpenRouter model (recommended), change seats.env, or Back; nothing sent.", kind.bin_name()),
             )])),
             _ => Ok(()),
         }

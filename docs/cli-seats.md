@@ -3,7 +3,7 @@
 OpenRouter stays the default. **Muse Code 1.4.28 (1.4.28-R10562.1)** is the
 first admitted writer backend. Opt in through `seats.env`; the other writers,
 format repairs, Design Review and debate stay on OpenRouter. The Squad Leader can combine, rule and revise on Muse.
-Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and **Gemini CLI 0.73.0** on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login (see [Phase 5](#phase-5-gemini-and-qwen)). Qwen Code 0.29.10 has an inherited Token Plan key mode that is implemented and proven without the plan; it stays **not admitted** until its live smoke passes. Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
+Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and **Gemini CLI 0.73.0** on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login (see [Phase 5](#phase-5-gemini-and-qwen)). Qwen Code 0.29.10 has an inherited Token Plan key mode that is implemented and proven without the plan; it stays **not admitted** until its live smoke passes. Antigravity CLI 1.5.30 adds Linux writer-only admission for personal Google accounts (see Phase 5b below). Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
 yourself before configuring it. No synthetic-admission switch ships in the binary.
 
 Run `squad doctor --seats` to inspect configured backends, pin integrity, versions,
@@ -20,7 +20,7 @@ Next choices:
 ## Admission inspection
 
 **Muse is the first admitted kind**, qualified on 2026-12-13 under D7. The
-verified release is `Muse Code 1.4.28 (1.4.28-R10562.1)`. Claude Code 2.1.346 adds Linux token-only admission. Gemini CLI 0.73.0 is also admitted on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login. Other kinds remain
+verified release is `Muse Code 1.4.28 (1.4.28-R10562.1)`. Claude Code 2.1.346 adds Linux token-only admission. Gemini CLI 0.73.0 is also admitted on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login. Antigravity CLI 1.5.30 adds the qualified Linux personal-account writer seat. Other kinds remain
 unadmitted. Writer dispatch and live seat choices now use this admission.
 
 The shared prover uses an empty child environment, private HOME/XDG roots,
@@ -826,7 +826,7 @@ independently; Qwen failing to qualify does not affect Gemini.
 
 ### Gemini CLI 0.73.0
 
-**Supported login scope:** Gemini Code Assist **Standard/Enterprise (Workspace)** logins. Our recorded qualification uses a Workspace account with `currentTier.id: standard-tier`, `paidTier.id: gdp-premium-tier` and `isWorkspaceUser: true`. A premium paid-tier id alone does not identify a personal account. Google stopped serving personal AI Pro/Ultra and free Code Assist for individuals in Gemini CLI on June 18, 2026; those users need Antigravity CLI (`agy`), which is not a Squad seat kind yet. Google's [May 19 transition notice](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/) preserves Standard/Enterprise and paid API-key access; Squad still refuses API billing for plan-billed seats.
+**Supported login scope:** Gemini Code Assist **Standard/Enterprise (Workspace)** logins. Our recorded qualification uses a Workspace account with `currentTier.id: standard-tier`, `paidTier.id: gdp-premium-tier` and `isWorkspaceUser: true`. A premium paid-tier id alone does not identify a personal account. Google stopped serving personal AI Pro/Ultra and free Code Assist for individuals in Gemini CLI on June 18, 2026; those users need Antigravity CLI (`agy`), whose Squad qualification is tracked separately below. Google's [May 19 transition notice](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/) preserves Standard/Enterprise and paid API-key access; Squad still refuses API billing for plan-billed seats.
 
 The account preflight requires affirmative Workspace evidence (`isWorkspaceUser: true`) and a supported tier (`standard-tier` or the pinned CLI’s `legacy-tier` onboarding fallback). Missing, false or malformed Workspace metadata, unknown tiers and consumer `free-tier` responses refuse immediately after `loadCodeAssist`, before admin or authenticated CLI probes. Recovery offers **OpenRouter (recommended; price shown before sending)**, **sign in with a Standard/Enterprise Workspace login**, and **Back**. Missing tier metadata retains the pinned CLI's STANDARD default only with affirmative Workspace evidence. Recorded Workspace and synthetic consumer variants test both paths. `legacy-tier` is also the pinned CLI’s onboarding fallback and is not treated as proof of a personal account; opaque paid-tier ids alone do not establish subscription eligibility.
 
@@ -1090,3 +1090,73 @@ both message and options. Package inventories exclude only native-addon build sh
 Gemini and Claude consult their shipped admission records as Qwen does, so false or invalid admission prevents health probes. The internal argv admission argument applies to every implemented kind. Doctor reports Workspace as yes/no and restrictive controls as present/absent. Quota recovery lists the recommended OpenRouter choice first.
 
 The Gemini bare positive control uses the same 240-second ceiling as production (the earlier 180-second control timed out in Fix 3); it remains below the first 300-second admin poll and has no automatic retry. Hostile smoke joins text and reasoning in separate channels, so interleaved reasoning cannot hide a text canary split across chunks.
+
+
+### Antigravity CLI (`agy`) 1.5.30 — Phase 5b
+
+Antigravity is a separate personal Google account adapter; Gemini remains Workspace-only.
+The shipped `admission/agy-1.5.30.json` binds the exact native binary SHA-256. All five production smoke steps and all seven customization controls passed on December 14, 2026. The updater positive control also passed: enabled startup spawned an updater; the literal `true` environment switch disabled it.
+The native binary digest is `54665b3dac7445b08a0c2807e6db12de03ff5872e3d3adb59f8a0a8b1ead9c78`. Linux is the qualification platform; other versions, changed binaries and other OSes fail closed.
+
+**Account and terms boundary.** Sign in once with `agy login` (or `agy login --no-browser`)
+in your private account HOME. Set `SQUAD_AGY_HOME` in the environment starting Squad to
+that home, then select `agy` for the member seat. Each account needs its own private home;
+never pool, resell or share entitlements. Headless/tool/subagent use is permitted. Google
+OAuth tokens enter only the `agy` runtime: Squad never calls a Google endpoint with them.
+All account and quota evidence comes from `agy login --status` and `agy usage --json`.
+Unlike the Gemini adapter, this adapter never runs a loadCodeAssist HTTP preflight.
+Only the two OAuth credential files are copied under the existing per-login-path lock;
+refreshed copies are atomically written back after checking for concurrent changes.
+The original home is never the process HOME or working directory. Keyring access is
+replaced with `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true` for this qualified file-login route.
+
+| Account | Quota / models | Squad behavior |
+| --- | --- | --- |
+| Free personal | Weekly; Gemini 4 Hydrogen | Weekly quota evidence required; Hydrogen is the default |
+| Google AI Pro / Ultra | Five-hour refresh plus weekly cap; more models | Same personal OAuth path; no AI-credit billing |
+| Workspace / business starter | Starter quota | `UnsupportedAccount`; recommended priced OpenRouter, personal sign-in, Back |
+| BYO-key `modelProvider: "gemini"` | Per-token API billing | `ApiBilling` before copying login or starting a model |
+
+**Overages: Never.** The owned profile and session-only `--settings` both force
+`useG1Credits: false`. Squad never enables credit packs or relies on credit overages.
+Any overage/credit-required/credit-charged diagnostic stops as terminal `Quota`, including
+errors streamed while the process is running; no retry and no silent payment. Exhausted
+quota/capacity also stops. Auth expiry is `LoggedOut`; unknown stream/control input is `Protocol`.
+Recovery lists a recommended option and Back. Check account settings directly in agy
+before trying again; choosing OpenRouter always shows the price under the seat policy.
+
+**Isolation and transport.** Each call has a fresh mode-700 HOME, empty work directory,
+owned settings, cleared environment and the existing process-group supervisor. No API key,
+ADC, inherited endpoint, remote-control configuration or source customization file is passed.
+The profile denies every documented file, URL, command and MCP permission and sets strict
+permissions. A tool step immediately becomes `Safety`, kills/reaps the process group and
+discards the answer. Unknown event/step kinds fail closed. Only a successful single-turn result
+with strict nonce framing is accepted. Prompts use one NDJSON user message on stdin, with
+`--input-format stream-json --output-format stream-json`; 1.5.30 rejects combining this mode
+with `-p`, and plain stdin beside `-p` is not prompt transport. No prompt is put in argv.
+Default model: `gemini-4-hydrogen-medium`; other Gemini 4 slugs or explicitly selected Claude
+slugs are allowed. Claude is never the default. Combined token estimate cap: 32,000;
+whole-process cap: 240 seconds. Timeouts are terminal for this adapter.
+
+`AGY_CLI_DISABLE_AUTO_UPDATE=true` disables updates; integrity is independently checked before
+spawn and after the entire process group is reaped, so any updater drift refuses the answer.
+Writers are the only locally offered role. Attack, combine and ruling remain unqualified and
+route to configured OpenRouter models with the existing D16a `ask`/`fail`/paid-policy choices
+and typed `requires_price_approval`, including terminal and local web YOLO flows.
+
+**Qualification commands.** All receipts belong outside the repository. Run
+`SQUAD_CLI_SMOKE=agy SQUAD_SMOKE_LOGIN_HOME=/private/account-home scripts/dev/cli-seat-smoke.sh /path/to/agy /evidence/path`
+for version/digest, CLI account status, one tiny framed Gemini model answer, hostile tool refusal
+and streamed cancellation/group reap. The harness uses copies and checks source/pin invariance.
+`scripts/dev/cli-seat-agy-surfaces-proof.py AGY EVIDENCE` (same login-home environment) runs
+bounded bare/isolated canaries for rules, memory, skill and agent descriptions, plugin rules,
+hook execution and MCP startup, plus a quota-free updater positive control. Every control must
+fire bare and be absent isolated; a failure keeps admission held. Developer qualification may
+temporarily enable the record in an isolated checkout; release admission is committed only
+with all receipts passing.
+
+Settings and permission semantics were checked against the official
+[settings schema](https://antigravity.google/schemas/v1/settings.json),
+[headless reference](https://antigravity.google/docs/cli/headless/),
+[customization discovery](https://antigravity.google/docs/customization-discovery/)
+and [AI-credit controls](https://antigravity.google/docs/cli/credits/) on December 14, 2026.

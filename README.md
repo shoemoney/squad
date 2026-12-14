@@ -251,6 +251,7 @@ only the private child environment. Keep OpenRouter (recommended), inspect the
 | Muse Code | 1.4.28 (1.4.28-R10562.1) | Admitted, Linux and macOS (macOS needs a local proof) | `muse login` |
 | Claude Code | 2.1.346 | Admitted, Linux, inherited plan token | `claude setup-token` |
 | Gemini CLI | 0.73.0 | Admitted, Linux; stored Gemini Code Assist Standard/Enterprise (Workspace) login, reported account preflight, terminal capacity/timeouts; writers only; attacks, combine and ruling use priced OpenRouter with seat policy | sign in with `gemini` once |
+| Antigravity CLI (`agy`) | 1.5.30 | Admitted, Linux; exact native pin, private personal Google OAuth home, writers only, AI-credit overages disabled; other stages require priced OpenRouter approval | Sign in once with `agy login`; one private home per account |
 | Qwen Code | 0.29.10 | **Not admitted yet**: inherited QwenCloud Token Plan key mode is built and proven on a mock provider; every-surface/process-group controls are enforced; the four live model steps await the key (plan-billed Credits, hard stop, no pay-as-you-go) | No key enables this build; live qualification pending |
 | Codex, Grok, Kimi, opencode | | Held | |
 
@@ -260,7 +261,7 @@ The first-run key screen keeps main's wording and Esc Quit footer. Buffered canc
 Both native positive controls require every decoded canary and settle whole process groups. Runtime
 pins exempt only the exact native-addon python build-shim path; missing binaries recommend OpenRouter.
 
-Gemini seats require **Gemini Code Assist Standard/Enterprise (Workspace)** logins. Since June 18, 2026, personal AI Pro/Ultra and free individual accounts need **Antigravity CLI (`agy`)**, which is not a Squad seat kind yet. Google still supports paid API keys in Gemini CLI; Squad refuses API billing for these plan-billed seats. See [Google's transition notice](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/). Known personal tiers are refused with priced OpenRouter, Workspace sign-in and Back choices. The only tested Gemini account gets Code Assist through Google Developer Program Premium (`gdp-premium-tier`). A company-licensed Standard/Enterprise account has not been captured.
+Gemini seats require **Gemini Code Assist Standard/Enterprise (Workspace)** logins. Since June 18, 2026, personal AI Pro/Ultra and free individual accounts need **Antigravity CLI (`agy`)**, whose Squad qualification is tracked separately below. Google still supports paid API keys in Gemini CLI; Squad refuses API billing for these plan-billed seats. See [Google's transition notice](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/). Known personal tiers are refused with priced OpenRouter, Workspace sign-in and Back choices. The only tested Gemini account gets Code Assist through Google Developer Program Premium (`gdp-premium-tier`). A company-licensed Standard/Enterprise account has not been captured.
 
 Gemini CLI **0.73.0** seats run on Linux with the exact qualified package (launcher and package inventory
 are pinned), a copied Gemini Code Assist Standard/Enterprise (Workspace) login, a deny-all tool policy, no extensions or MCP servers, and every
