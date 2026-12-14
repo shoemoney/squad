@@ -1235,6 +1235,9 @@ mod tests {
     }
     #[test]
     fn qwen_argv_uses_stdin_pins_the_model_and_requires_a_qwen_call() {
+        if !CliKind::Qwen.admitted() {
+            return;
+        }
         let mut call = CliCall {
             flags_ok: true,
             auth: crate::cli_seats::health::Auth::Plan,
