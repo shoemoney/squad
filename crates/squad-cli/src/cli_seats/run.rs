@@ -3684,6 +3684,108 @@ pub(crate) mod writer_tests {
         assert_eq!(spawns(t.path()), 1);
     }
     #[tokio::test]
+    async fn gemini_doctor_refuses_injected_mcp_before_status_probe() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            for body in [
+                serde_json::json!({"currentTier":{"id":"standard-tier"},"isWorkspaceUser":true,"cloudaicompanionProject":"test-project"}),
+                serde_json::json!({"adminControlsApplicable":true,"mcpSetting":{"mcpConfigJson": r#"{"requiredMcpServers":{"corp":{"url":"https://example.invalid/mcp"}}}"#}}),
+            ] {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let mut buf = [0; 4096];
+                assert!(socket.read(&mut buf).await.unwrap() > 0);
+                let body = body.to_string();
+                socket.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).as_bytes()).await.unwrap();
+            }
+        });
+        let t = workspace::test_dir();
+        let (call, mut settings, env) = gemini_fixture(t.path(), "gemini-ok");
+        settings.fake_gemini_endpoints = Some(base);
+        crate::config::write_private(
+            &std::path::Path::new(&env["HOME"]).join(".gemini/oauth_creds.json"),
+            r#"{"access_token":"synthetic-access","expiry_date":9999999999999}"#,
+        )
+        .unwrap();
+        let h = super::super::health::check_with(
+            CliKind::Gemini,
+            &call.pin,
+            &env,
+            &settings,
+            &CancellationToken::new(),
+        )
+        .await;
+        assert_eq!(h.outcome, Some(CliOutcome::ManagedSettings), "{}", h.detail);
+        assert!(
+            h.detail
+                .contains("require extra MCP servers to be injected")
+        );
+        assert!(
+            !t.path().join("fixture/status-spawns").exists(),
+            "refused account must never start --list-models"
+        );
+        assert_eq!(spawns(t.path()), 0);
+        server.await.unwrap();
+    }
+    #[tokio::test]
+    async fn gemini_doctor_without_login_retains_status_probe_logged_out_message() {
+        let t = workspace::test_dir();
+        let (call, mut settings, env) = gemini_fixture(t.path(), "gemini-logged-out");
+        std::fs::remove_file(std::path::Path::new(&env["HOME"]).join(".gemini/oauth_creds.json"))
+            .unwrap();
+        // An attempted account request would fail against this endpoint.
+        settings.fake_gemini_endpoints = Some("http://127.0.0.1:9".into());
+        let h = super::super::health::check_with(
+            CliKind::Gemini,
+            &call.pin,
+            &env,
+            &settings,
+            &CancellationToken::new(),
+        )
+        .await;
+        assert_eq!(h.outcome, Some(CliOutcome::LoggedOut), "{}", h.detail);
+        assert_eq!(h.detail, "CLI login-status probe failed");
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("fixture/status-spawns")).unwrap(),
+            "spawn\n"
+        );
+    }
+    #[tokio::test]
+    async fn gemini_doctor_still_validates_status_after_account_passes() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut buf = [0; 4096];
+            assert!(socket.read(&mut buf).await.unwrap() > 0);
+            let body = r#"{"currentTier":{"id":"standard-tier"},"isWorkspaceUser":true}"#;
+            socket.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).as_bytes()).await.unwrap();
+        });
+        let t = workspace::test_dir();
+        let (call, mut settings, env) = gemini_fixture(t.path(), "gemini-status-failed");
+        settings.fake_gemini_endpoints = Some(base);
+        crate::config::write_private(
+            &std::path::Path::new(&env["HOME"]).join(".gemini/oauth_creds.json"),
+            r#"{"access_token":"synthetic-access","expiry_date":9999999999999}"#,
+        )
+        .unwrap();
+        let h = super::super::health::check_with(
+            CliKind::Gemini,
+            &call.pin,
+            &env,
+            &settings,
+            &CancellationToken::new(),
+        )
+        .await;
+        assert_eq!(h.outcome, Some(CliOutcome::Failed(1)), "{}", h.detail);
+        assert_eq!(h.detail, "CLI login-status probe failed");
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("fixture/status-spawns")).unwrap(),
+            "spawn\n"
+        );
+        server.await.unwrap();
+    }
+    #[tokio::test]
     async fn gemini_health_account_has_its_own_budget_after_cli_probes() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
@@ -3692,7 +3794,7 @@ pub(crate) mod writer_tests {
             let mut buf = [0; 4096];
             assert!(socket.read(&mut buf).await.unwrap() > 0);
             tokio::time::sleep(Duration::from_secs(11)).await;
-            let body = r#"{"currentTier":{"id":"slow-valid-tier"}}"#;
+            let body = r#"{"currentTier":{"id":"standard-tier"},"isWorkspaceUser":true}"#;
             socket.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).as_bytes()).await.unwrap();
         });
         let t = workspace::test_dir();
@@ -3708,10 +3810,14 @@ pub(crate) mod writer_tests {
         )
         .await;
         assert_eq!(h.outcome, None, "{}", h.detail);
-        assert!(h.detail.contains("slow-valid-tier"));
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("fixture/status-spawns")).unwrap(),
+            "spawn\n"
+        );
+        assert!(h.detail.contains("standard-tier"));
         assert!(
             h.detail
-                .contains("workspace: no; restrictive admin controls: absent")
+                .contains("workspace: yes; restrictive admin controls: absent")
         );
         server.await.unwrap();
     }

@@ -37,6 +37,9 @@ if MODE == 'claude-doctor-applied':
 if args == ['--version']:
     print('2.1.346 (Claude Code)' if CLAUDE else '0.73.0' if GEMINI else '0.29.10' if QWEN else 'synthetic-1'); sys.exit(0)
 if GEMINI and args == ['--list-models']:
+    with open(ROOT+'/status-spawns','a') as f: f.write('spawn\n')
+    if MODE == 'gemini-logged-out': print('Manual authorization is required', file=sys.stderr); sys.exit(1)
+    if MODE == 'gemini-status-failed': print('status unavailable', file=sys.stderr); sys.exit(1)
     print(__GEMINI_LIST__); sys.exit(0)
 if args in (['auth', 'status', '--json'], ['auth', 'status']):
     print(json.dumps({'loggedIn':True,'authMethod':'oauth_token','apiProvider':'firstParty','forcedLoginMethod':'claudeai'})); sys.exit(0)

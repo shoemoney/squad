@@ -402,13 +402,26 @@ where
             h.missing_flags = flag_contract(kind, &String::from_utf8_lossy(&help.stdout));
             h.flags_ok = h.missing_flags.is_empty();
             if h.flags_ok && !kind.status_args().is_empty() {
+                // --list-models loads account-controlled MCP configuration too. Check
+                // the private login before starting that authenticated process.
+                // With no copied login, retain the probe's logged-out classification.
+                if kind == CliKind::Gemini && ws.home.join(".gemini/oauth_creds.json").is_file() {
+                    let account = super::gemini_account::check(&ws.home, pin, settings, cancel,
+                        tokio::time::Instant::now() + Duration::from_secs(30)).await?;
+                    h.detail = format!("Google tier: {}; paid tier: {}; workspace: {}; restrictive admin controls: {}",
+                        account.tier, account.paid_tier.as_deref().unwrap_or("none"), yes_no(account.workspace), present_absent(account.restrict_only_controls));
+                }
                 let status = run::probe_checked(
                     pin,
                     kind.status_args(),
                     &ws,
                     settings,
                     cancel,
-                    deadline.saturating_duration_since(tokio::time::Instant::now()),
+                    if kind == CliKind::Gemini {
+                        Duration::from_secs(10)
+                    } else {
+                        deadline.saturating_duration_since(tokio::time::Instant::now())
+                    },
                     integrity.clone(),
                 )
                 .await?;
@@ -429,12 +442,6 @@ where
                 } else {
                     classify_auth(kind, &String::from_utf8_lossy(&status.stdout))
                 };
-                if kind == CliKind::Gemini && h.auth == Auth::Plan {
-                    let account = super::gemini_account::check(&ws.home, pin, settings, cancel,
-                        tokio::time::Instant::now() + Duration::from_secs(30)).await?;
-                    h.detail = format!("Google tier: {}; paid tier: {}; workspace: {}; restrictive admin controls: {}",
-                        account.tier, account.paid_tier.as_deref().unwrap_or("none"), yes_no(account.workspace), present_absent(account.restrict_only_controls));
-                }
             } else if h.flags_ok && kind == CliKind::Qwen {
                 // Qwen has no login-status command. Its one admitted route is the
                 // inherited Token Plan key (a stored login is never copied), which the

@@ -178,7 +178,7 @@ async fn preflight_requests(
         return Err(unknown("loadCodeAssist must be an object"));
     }
     // setupUser in pinned chunk-BSKXBZLK.js:335813-335836 defaults missing
-    // tier ids to STANDARD; tier metadata cannot inject capabilities.
+    // tier ids to STANDARD. That fallback still requires affirmative Workspace evidence.
     let tier = match loaded.get("currentTier").and_then(|tier| tier.get("id")) {
         None => "standard-tier",
         Some(Value::String(id)) => id,
@@ -188,7 +188,9 @@ async fn preflight_requests(
     // FREE identifies the individual service. LEGACY is also the CLI's
     // onboarding fallback, and paidTier alone cannot identify a consumer:
     // the recorded Workspace account has a premium paid tier.
-    if tier == "free-tier" {
+    if loaded["isWorkspaceUser"] != true
+        || !matches!(tier.as_str(), "standard-tier" | "legacy-tier")
+    {
         return Err(Error::new(
             CliOutcome::UnsupportedAccount,
             super::GEMINI_PERSONAL_ACCOUNT_RECOVERY,
@@ -610,6 +612,47 @@ mod tests {
         assert!(account.workspace);
         assert_eq!(account.tier, "legacy-tier");
     }
+    async fn assert_unsupported(load: Value) {
+        let m = mock(vec![(":loadCodeAssist", 200, load)]).await;
+        let t = home(3_600_000);
+        let error = preflight(t.path(), &bundle(), &endpoints(&m))
+            .await
+            .unwrap_err();
+        assert_eq!(error.outcome, CliOutcome::UnsupportedAccount);
+        assert_eq!(
+            error.message,
+            super::super::GEMINI_PERSONAL_ACCOUNT_RECOVERY
+        );
+        assert_eq!(m.seen.lock().unwrap().len(), 1);
+    }
+    #[tokio::test]
+    async fn missing_workspace_evidence_refuses_before_admin_requests() {
+        let mut load = workspace_premium();
+        load.as_object_mut().unwrap().remove("isWorkspaceUser");
+        assert_unsupported(load).await;
+        assert_unsupported(serde_json::json!({})).await;
+    }
+    #[tokio::test]
+    async fn false_workspace_evidence_refuses_before_admin_requests() {
+        let mut load = workspace_premium();
+        load["isWorkspaceUser"] = false.into();
+        assert_unsupported(load).await;
+    }
+    #[tokio::test]
+    async fn malformed_workspace_evidence_and_unknown_tiers_refuse() {
+        for workspace in [
+            Value::Null,
+            Value::String("true".into()),
+            Value::Number(1.into()),
+        ] {
+            let mut load = workspace_premium();
+            load["isWorkspaceUser"] = workspace;
+            assert_unsupported(load).await;
+        }
+        let mut load = workspace_premium();
+        load["currentTier"]["id"] = "unknown-tier".into();
+        assert_unsupported(load).await;
+    }
     #[tokio::test]
     async fn personal_tiers_refuse_before_admin_or_model_requests_with_recovery() {
         let mut cases = vec![individual_free()];
@@ -878,8 +921,8 @@ mod tests {
             json!({"currentTier":{"id":false}}),
             json!({"currentTier":{"id":[]}}),
             json!({"currentTier":{"id":{}}}),
-            json!({"currentTier":{"id":"free"},"cloudaicompanionProject":null}),
-            json!({"currentTier":{"id":"free"},"cloudaicompanionProject":{"id":false}}),
+            json!({"currentTier":{"id":"standard-tier"},"isWorkspaceUser":true,"cloudaicompanionProject":null}),
+            json!({"currentTier":{"id":"standard-tier"},"isWorkspaceUser":true,"cloudaicompanionProject":{"id":false}}),
         ] {
             let m = mock(vec![(":loadCodeAssist", 200, load)]).await;
             let t = home(3_600_000);
@@ -926,7 +969,7 @@ mod tests {
                 (
                     ":loadCodeAssist",
                     200,
-                    json!({"cloudaicompanionProject":"project"}),
+                    json!({"cloudaicompanionProject":"project", "isWorkspaceUser":true}),
                 ),
                 (":fetchAdminControls", 200, controls),
             ])
@@ -938,7 +981,10 @@ mod tests {
             assert!(!account.restrict_only_controls);
             assert_eq!(account.tier, "standard-tier");
         }
-        for load in [json!({}), json!({"currentTier":{}})] {
+        for load in [
+            json!({"isWorkspaceUser":true}),
+            json!({"currentTier":{},"isWorkspaceUser":true}),
+        ] {
             let m = mock(vec![(":loadCodeAssist", 200, load)]).await;
             let t = home(3_600_000);
             assert!(preflight(t.path(), &bundle(), &endpoints(&m)).await.is_ok());
