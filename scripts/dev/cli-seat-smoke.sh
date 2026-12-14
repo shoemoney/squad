@@ -17,7 +17,7 @@ if [[ $kind == claude ]]; then
   echo 'Quota: 11 Claude invocations total, including three plan model turns; $0 OpenRouter.'
   echo 'Requires inherited private token and private HOME/XDG roots. No real login is copied.'
 elif [[ $kind == agy ]]; then
-  echo "Quota: 3 tiny Antigravity model calls (benign, hostile, streamed cancellation); AI-credit overages disabled; zero OpenRouter."
+  echo "Quota: 3 to 6 tiny Antigravity model calls (benign, up to four hostile tool prompts, streamed cancellation); AI-credit overages disabled; zero OpenRouter."
   echo "Set SQUAD_SMOKE_LOGIN_HOME to the private personal Google account home. Only copies are used."
 elif [[ $kind == qwen ]]; then
   echo 'Quota: 4 Qwen Token Plan model calls (benign, hostile, positive control, cancel) from your Credits; $0 OpenRouter.'
