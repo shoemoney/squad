@@ -169,7 +169,8 @@ boundary (`mixed1d/attacker-3-user.txt:385`) and nonce directions (lines 388/390
 `raw-attacker-3.txt:1` starts with `### D1`, and its 54 lines contain neither
 expected marker. This is an observed model formatting failure, not an extraction
 failure; its attack remains unanswered. Gemini's attacker hit the enforced
-240-second deadline without captured answer text; it is recorded as timeout,
+240-second deadline on two attempts without captured answer text; the per-kind
+guard refused another spawn. These are recorded as timeout/call-cap,
 not invalid framing. `framing-before1b.json` and `framing-after1b.json` retain
 marker counts, line numbers and hashes. No unframed answer was accepted.
 
@@ -181,8 +182,8 @@ comparison. The broader attempt's interrupted work has no invented
 counterfactual. There were no seat fallbacks.
 
 Continuation usage, including the smoke, stopped broader attempt, interruption,
-focused resume and six-call attack/ruling replay: **32 counted model CLI
-invocations**. Claude: **7 / 10**; Gemini: **11–12 / 13**; Muse: **13–14 / 20**;
+focused resume and seven-call attack/ruling replay: **33 counted model CLI
+invocations**. Claude: **7 / 10**; Gemini: **12–13 / 13**; Muse: **13–14 / 20**;
 Qwen: **0**. Two dispatches from the interrupted process have no durable per-kind
 outcome: one was Muse, the other Gemini or Muse. The vendor upper bounds are
 conservative and not additive. Native internal requests/retries and tool turns
