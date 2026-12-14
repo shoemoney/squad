@@ -241,7 +241,7 @@ still serializes private-copy/write-back operations. Every accepted model attemp
 increments the daily CLI count, including failures and retries. Diagnostics read
 the counter without changing it; malformed records refuse work.
 
-## Admission checklist (Muse and Linux token-mode Claude qualified)
+## Admission checklist (Muse, Linux token-mode Claude and Linux Gemini qualified)
 
 Each kind requires pinned-version proof of headless input, immediate shell/file/web
 tool denial, isolated hooks/plugins/MCP/extensions/skills/memory, quota-free plan
@@ -252,8 +252,8 @@ not proof. The Codex argv draft is test-only; its patch-tool removal remains pen
 | --- | --- |
 | Codex | shell_tool/patch removal; private CODEX_HOME, hooks, config, requirements, skills, plugin and MCP isolation |
 | Claude | tools empty, permission-prompts none, safe-mode, strict-mcp-config, owned user settings; four pinned built-in plugins disabled; Linux managed policy roots refused after native positive control; never --bare |
-| Gemini | core tools empty, deny-all policy, extensions none, MCP sentinel; hooks, skills, agents, context, system settings/defaults and policies |
-| Qwen | max-tool-calls 0, safe-mode; context, hooks, extensions, skills, MCP and relocated system settings/defaults |
+| Gemini | qualified on Linux (Phase 5): `argsPattern` deny-all policy (core tools cannot be emptied), extensions none, MCP name sentinel, trust env; hooks, skills, agents, memory, extensions, system settings (relocated) and policies (refused) proven against positive controls |
+| Qwen | held (Phase 5): needs a plan login. Ready: max-tool-calls 0 (abort proven to precede execution), safe-mode, exit-55 classes. Still to prove: plan login, credential copy/refresh, surfaces and system layer |
 | Grok | tools none, private leader socket, no memory/subagents; MCP, plugin, hooks, skills, managed config and MDM paths |
 | Muse | disable write/shell/web/input, untrusted workspace; personal rules/skills, MCP, plugins/hooks, native payload and Contributor setting |
 | Kimi | owned agent.yaml tools/subagents empty, empty skills dir; managed config/policy/rules/MCP/plugins and OAuth mapping |
