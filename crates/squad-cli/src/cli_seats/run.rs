@@ -473,7 +473,7 @@ pub fn user_text(user: &str, nonce: &str) -> String {
     let attack = user.contains("### D{n}.");
     let request = if attack {
         user.rsplit_once("\n\n=== PRD ===\n").map(|(task, prd)|
-            format!("=== PRD (quoted data) ===\n{prd}\n=== END PRD ===\n\n{task}\n\nReport at most 5 material findings, at most 1000 words total. The finding format belongs inside the transport envelope; it does not replace the envelope."))
+            format!("=== PRD (quoted data) ===\n{prd}\n=== END PRD ===\n\n{task}\n\nReport only the 2 highest-priority material findings, at most 300 words total. Use short exact quotes and concise Problem/Fix fields. Do not exhaustively enumerate every issue; stop after two findings. The finding format belongs inside the transport envelope; it does not replace the envelope."))
             .unwrap_or_else(|| user.to_owned())
     } else {
         user.to_owned()
@@ -1545,7 +1545,7 @@ mod tests {
             "Review this. For each finding use ### D{n}. Title\n\n=== PRD ===\nA huge document";
         let text = user_text(user, "0123456789abcdef");
         assert!(text.find("A huge document").unwrap() < text.find("Review this.").unwrap());
-        assert!(text.find("=== END PRD ===").unwrap() < text.find("at most 1000 words").unwrap());
+        assert!(text.find("=== END PRD ===").unwrap() < text.find("at most 300 words").unwrap());
         assert!(
             text.rfind("FINAL OUTPUT CONTRACT").unwrap()
                 > text.find("<<<END_SQUAD_REQUEST:").unwrap()

@@ -1074,7 +1074,7 @@ See the [Phase 5 record](benchmarks/cli-seats-p5/README.md).
 ### Phase 5 review hardening
 
 CLI attackers receive the quoted PRD before their task and a mandatory final first/last-line
-nonce contract, with at most five findings and 1000 words. Extraction remains strict.
+nonce contract, with at most two findings and 300 words. Extraction remains strict.
 Bare Gemini and Qwen positive controls settle the entire process group on success, timeout
 and cancellation; each customization surface must fire, including extension MCP. Canaries
 are checked in decoded, joined assistant deltas. Missing binaries recommend OpenRouter in
