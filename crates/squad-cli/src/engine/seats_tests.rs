@@ -1181,6 +1181,10 @@ async fn seat_pin_persists_full_pin_and_reprices_with_clamped_held_kind_cap() {
 }
 #[tokio::test]
 async fn hidden_gemini_binary_shows_the_missing_cli_options_and_never_spawns() {
+    // Gemini is admitted on Linux only; elsewhere it is refused before the pin is read.
+    if !CliKind::Gemini.admitted() {
+        return;
+    }
     let t = workspace::test_dir();
     let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
     let mut cfg = config(t.path(), &server.base_url, "success");
