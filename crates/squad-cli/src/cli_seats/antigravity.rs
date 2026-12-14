@@ -18,7 +18,7 @@ pub fn model_args(model: Option<&str>, budget: Duration) -> Result<Vec<String>, 
     if !super::kinds::valid_model(model)
         || !(model.starts_with("gemini-4-") || model.starts_with("claude-"))
     {
-        return Err("Choose an agy Gemini 4 model (recommended), an explicitly selected Claude model, or Back".into());
+        return Err("Invalid SQUAD_CLI_AGY_MODEL. Choose a listed agy Gemini 4 model (recommended), an explicitly selected Claude model, or Back".into());
     }
     Ok(vec![
         "--input-format".into(),
@@ -96,13 +96,10 @@ pub(super) fn check_source_settings(env: &BTreeMap<String, String>) -> Result<()
             "Invalid agy settings.json; keep OpenRouter (recommended), repair it, or Back",
         )
     })?;
-    let api_key = ["apiKey", "api_key", "modelApiKey"].iter().any(|key| {
-        v.get(key)
-            .is_some_and(|value| !value.is_null() && value.as_str() != Some(""))
-    });
-    if api_key
-        || v.get("modelProvider")
-            .is_some_and(|p| p.as_str() != Some(""))
+    // The captured 1.5.30 settings schema exposes modelProvider, not API-key fields.
+    // GEMINI_API_KEY is an environment input and is never inherited by the child.
+    if v.get("modelProvider")
+        .is_some_and(|p| !p.is_null() && p.as_str() != Some(""))
     {
         return Err(Error::new(
             CliOutcome::ApiBilling,
@@ -184,8 +181,9 @@ pub(super) fn diagnostic(text: &str) -> Option<CliOutcome> {
             ),
         ] {
             if phrases.iter().any(|p| {
-                s.strip_prefix(p)
-                    .is_some_and(|tail| tail.is_empty() || tail.starts_with([':', ' ', '.']))
+                s.strip_prefix(p).is_some_and(|tail| {
+                    tail.is_empty() || tail.starts_with([':', ' ', '.', ';', ','])
+                })
             }) {
                 return Some(outcome);
             }
@@ -253,27 +251,33 @@ pub(super) fn check_usage(text: &str, model: Option<&str>) -> Result<(), Error> 
         .as_array()
         .and_then(|g| g.iter().find(|g| g["name"] == group))
         .and_then(|g| g["buckets"].as_array());
-    if !buckets.is_some_and(|b| {
-        b.iter().any(|b| {
-            b["window"] == "weekly"
-                && b["remaining_fraction"]
-                    .as_f64()
-                    .is_some_and(|f| (0.0..=1.0).contains(&f))
-        })
-    }) {
+    let Some(buckets) = buckets else {
         return Err(Error::new(
             CliOutcome::UnsupportedAccount,
-            "agy did not confirm personal weekly plan quota. Keep OpenRouter (recommended), use a personal Google account with agy login, or Back",
+            format!(
+                "agy did not confirm {group} quota for this plan. Keep OpenRouter (recommended), check agy usage, or Back"
+            ),
         ));
-    }
-    if buckets.is_some_and(|b| {
-        b.iter()
-            .any(|b| b["remaining_fraction"].as_f64().is_some_and(|f| f <= 0.0))
-    }) {
-        return Err(Error::new(
-            CliOutcome::Quota,
-            "Antigravity plan quota is exhausted; AI credits remain disabled. Keep OpenRouter (recommended), wait for reset, or Back",
-        ));
+    };
+    // Real Ultra usage has BOTH windows. Weekly-only starter and unknown shapes refuse.
+    for window in ["weekly", "5h"] {
+        let matching: Vec<_> = buckets.iter().filter(|b| b["window"] == window).collect();
+        if matching.len() != 1
+            || matching[0]["remaining_fraction"]
+                .as_f64()
+                .is_none_or(|f| !(0.0..=1.0).contains(&f))
+        {
+            return Err(Error::new(
+                CliOutcome::UnsupportedAccount,
+                "agy did not confirm paid-plan weekly and five-hour quota. Keep OpenRouter (recommended), use a personal paid account, or Back",
+            ));
+        }
+        if matching[0]["remaining_fraction"].as_f64() == Some(0.0) {
+            return Err(Error::new(
+                CliOutcome::Quota,
+                "Antigravity plan quota is exhausted; AI credits remain disabled. Keep OpenRouter (recommended), wait for reset, or Back",
+            ));
+        }
     }
     Ok(())
 }
@@ -304,6 +308,37 @@ pub(super) async fn check_account(
     check_status(&String::from_utf8_lossy(&status.stdout))?;
     check_quota(pin, ws, settings, cancel, deadline, model).await
 }
+pub(super) async fn check_model(
+    pin: &Pin,
+    ws: &Arc<Workspace>,
+    settings: &CliSettings,
+    cancel: &CancellationToken,
+    model: Option<&str>,
+) -> Result<(), Error> {
+    model_args(model, Duration::from_secs(30)).map_err(|e| Error::new(CliOutcome::BadFlags, e))?;
+    let output = run::probe(
+        pin,
+        &["models"],
+        ws,
+        settings,
+        cancel,
+        Duration::from_secs(30),
+    )
+    .await?;
+    let model = model.unwrap_or(DEFAULT_MODEL);
+    let text = String::from_utf8_lossy(&output.stdout);
+    if !output.status.success()
+        || !text
+            .split(|c: char| !c.is_ascii_alphanumeric() && c != '-' && c != '.')
+            .any(|s| s == model)
+    {
+        return Err(Error::new(
+            CliOutcome::BadFlags,
+            "SQUAD_CLI_AGY_MODEL is not listed by agy models. Choose a listed model (recommended), keep OpenRouter, or Back",
+        ));
+    }
+    Ok(())
+}
 pub(super) async fn check_quota(
     pin: &Pin,
     ws: &Arc<Workspace>,
@@ -328,90 +363,6 @@ pub(super) async fn check_quota(
         ));
     }
     check_usage(&String::from_utf8_lossy(&usage.stdout), model)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn agy_terminal_diagnostics_never_retry_billing_or_auth() {
-        for (s, o) in [
-            ("AI credits required", CliOutcome::Quota),
-            ("AI credits charged", CliOutcome::Quota),
-            ("overage required", CliOutcome::Quota),
-            ("resource_exhausted", CliOutcome::Quota),
-            ("token expired", CliOutcome::LoggedOut),
-            ("credentials expired", CliOutcome::LoggedOut),
-            ("Antigravity Starter Quota", CliOutcome::UnsupportedAccount),
-            ("Workspace account", CliOutcome::UnsupportedAccount),
-        ] {
-            assert_eq!(diagnostic(s), Some(o.clone()));
-            assert!(!super::super::health::retryable(&o));
-        }
-    }
-    #[test]
-    fn agy_byo_key_refused_without_copying_settings() {
-        let t = tempfile::tempdir().unwrap();
-        let p = t.path().join(".gemini/antigravity-cli");
-        std::fs::create_dir_all(&p).unwrap();
-        std::fs::write(p.join("settings.json"), r#"{"modelProvider":"gemini"}"#).unwrap();
-        let e = BTreeMap::from([("SQUAD_AGY_HOME".into(), t.path().display().to_string())]);
-        assert_eq!(
-            check_source_settings(&e).unwrap_err().outcome,
-            CliOutcome::ApiBilling
-        );
-        for key in ["apiKey", "api_key", "modelApiKey"] {
-            std::fs::write(
-                p.join("settings.json"),
-                serde_json::json!({key:"synthetic-api-key"}).to_string(),
-            )
-            .unwrap();
-            assert_eq!(
-                check_source_settings(&e).unwrap_err().outcome,
-                CliOutcome::ApiBilling
-            );
-        }
-    }
-    #[test]
-    fn agy_requires_cli_account_and_quota_evidence() {
-        assert!(check_status("Signed in as test@example.com (Google OAuth).").is_ok());
-        assert_eq!(
-            check_status("Signed in as test@example.com (Antigravity Starter Quota).")
-                .unwrap_err()
-                .outcome,
-            CliOutcome::UnsupportedAccount
-        );
-        assert!(check_usage(r#"{"status":"SUCCESS","command":{"data":{"groups":[{"name":"Gemini Models","buckets":[{"window":"weekly","remaining_fraction":1}]}]}}}"#, None).is_ok());
-        assert!(check_usage(r#"{"status":"SUCCESS"}"#, None).is_err());
-    }
-    #[test]
-    fn agy_diagnostics_ignore_descriptions_and_classify_capacity() {
-        for text in [
-            "Documentation about credits and quota",
-            "Quota guide",
-            r#"{"status":"ERROR","description":"Quota usage","error":"unavailable"}"#,
-        ] {
-            assert_eq!(diagnostic(text), None);
-        }
-        assert_eq!(
-            diagnostic(r#"{"error":{"code":"CAPACITY_EXHAUSTED"}}"#),
-            Some(CliOutcome::Capacity)
-        );
-        assert!(super::super::health::retryable(&CliOutcome::Capacity));
-    }
-    #[test]
-    fn agy_default_and_owned_policy_cannot_enable_credits_or_api_billing() {
-        let a = model_args(None, Duration::from_secs(999)).unwrap();
-        assert!(a.windows(2).any(|p| p == ["--model", DEFAULT_MODEL]));
-        assert!(a.windows(2).any(|p| p == ["--print-timeout", "240s"]));
-        let p: serde_json::Value = serde_json::from_str(PROFILE).unwrap();
-        assert_eq!(p["useG1Credits"], false);
-        assert_eq!(p["modelProvider"], "");
-        assert_eq!(p["permissions"]["allow"], serde_json::json!([]));
-        let text = "/command\nquoted \" prompt";
-        let v: serde_json::Value = serde_json::from_str(input(text).trim()).unwrap();
-        assert_eq!(v["message"]["content"], text);
-    }
 }
 
 /// In-memory qualification tripwire, fed before parsing and redaction on both pipes.
@@ -463,5 +414,132 @@ impl RawAudit {
     }
     pub(crate) fn leaked(&self) -> bool {
         self.leaked.load(std::sync::atomic::Ordering::SeqCst)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn agy_real_account_captures_and_bucket_windows() {
+        let paid = include_str!("../../tests/fixtures/cli/agy/1.5.30/login-status.txt");
+        let starter = include_str!("../../tests/fixtures/cli/agy/1.5.30/login-starter.txt");
+        let logged_out = include_str!("../../tests/fixtures/cli/agy/1.5.30/login-logged-out.txt");
+        assert!(check_status(paid).is_ok());
+        assert_eq!(
+            check_status(starter).unwrap_err().outcome,
+            CliOutcome::UnsupportedAccount
+        );
+        assert_eq!(
+            super::super::health::classify(super::super::CliKind::Antigravity, Some(1), logged_out),
+            CliOutcome::LoggedOut
+        );
+        let real: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/cli/agy/1.5.30/usage.json"
+        ))
+        .unwrap();
+        assert!(check_usage(&real.to_string(), None).is_ok());
+        let mut weekly = real.clone();
+        weekly["command"]["data"]["groups"][0]["buckets"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|b| b["window"] == "weekly");
+        assert_eq!(
+            check_usage(&weekly.to_string(), None).unwrap_err().outcome,
+            CliOutcome::UnsupportedAccount
+        );
+        let mut unrelated = real.clone();
+        unrelated["command"]["data"]["groups"][0]["buckets"]
+            .as_array_mut()
+            .unwrap()
+            .push(serde_json::json!({"window":"unknown", "remaining_fraction":0}));
+        assert!(check_usage(&unrelated.to_string(), None).is_ok());
+        for i in [0, 1] {
+            let mut exhausted = real.clone();
+            exhausted["command"]["data"]["groups"][0]["buckets"][i]["remaining_fraction"] =
+                serde_json::json!(0);
+            assert_eq!(
+                check_usage(&exhausted.to_string(), None)
+                    .unwrap_err()
+                    .outcome,
+                CliOutcome::Quota
+            );
+        }
+    }
+    #[test]
+    fn agy_terminal_diagnostics_never_retry_billing_or_auth() {
+        for (s, o) in [
+            ("AI credits required", CliOutcome::Quota),
+            ("AI credits charged", CliOutcome::Quota),
+            ("overage required", CliOutcome::Quota),
+            ("resource_exhausted", CliOutcome::Quota),
+            ("token expired", CliOutcome::LoggedOut),
+            ("credentials expired", CliOutcome::LoggedOut),
+            ("Antigravity Starter Quota", CliOutcome::UnsupportedAccount),
+            ("Workspace account", CliOutcome::UnsupportedAccount),
+        ] {
+            assert_eq!(diagnostic(s), Some(o.clone()));
+            assert!(!super::super::health::retryable(&o));
+        }
+    }
+    #[test]
+    fn agy_byo_key_refused_without_copying_settings() {
+        let t = tempfile::tempdir().unwrap();
+        let p = t.path().join(".gemini/antigravity-cli");
+        std::fs::create_dir_all(&p).unwrap();
+        std::fs::write(p.join("settings.json"), r#"{"modelProvider":"gemini"}"#).unwrap();
+        let e = BTreeMap::from([("SQUAD_AGY_HOME".into(), t.path().display().to_string())]);
+        assert_eq!(
+            check_source_settings(&e).unwrap_err().outcome,
+            CliOutcome::ApiBilling
+        );
+        std::fs::write(p.join("settings.json"), r#"{"modelProvider":null}"#).unwrap();
+        assert!(check_source_settings(&e).is_ok());
+    }
+    #[test]
+    fn agy_requires_cli_account_and_quota_evidence() {
+        assert!(check_status("Signed in as test@example.com (Google OAuth).").is_ok());
+        assert_eq!(
+            check_status("Signed in as test@example.com (Antigravity Starter Quota).")
+                .unwrap_err()
+                .outcome,
+            CliOutcome::UnsupportedAccount
+        );
+        assert!(
+            check_usage(
+                include_str!("../../tests/fixtures/cli/agy/1.5.30/usage.json"),
+                None
+            )
+            .is_ok()
+        );
+        assert!(check_usage(r#"{"status":"SUCCESS"}"#, None).is_err());
+    }
+    #[test]
+    fn agy_diagnostics_ignore_descriptions_and_classify_capacity() {
+        for text in [
+            "Documentation about credits and quota",
+            "Quota guide",
+            r#"{"status":"ERROR","description":"Quota usage","error":"unavailable"}"#,
+        ] {
+            assert_eq!(diagnostic(text), None);
+        }
+        assert_eq!(
+            diagnostic(r#"{"error":{"code":"CAPACITY_EXHAUSTED"}}"#),
+            Some(CliOutcome::Capacity)
+        );
+        assert!(!super::super::health::retryable(&CliOutcome::Capacity));
+    }
+    #[test]
+    fn agy_default_and_owned_policy_cannot_enable_credits_or_api_billing() {
+        let a = model_args(None, Duration::from_secs(999)).unwrap();
+        assert!(a.windows(2).any(|p| p == ["--model", DEFAULT_MODEL]));
+        assert!(a.windows(2).any(|p| p == ["--print-timeout", "240s"]));
+        let p: serde_json::Value = serde_json::from_str(PROFILE).unwrap();
+        assert_eq!(p["useG1Credits"], false);
+        assert_eq!(p["modelProvider"], "");
+        assert_eq!(p["permissions"]["allow"], serde_json::json!([]));
+        let text = "/command\nquoted \" prompt";
+        let v: serde_json::Value = serde_json::from_str(input(text).trim()).unwrap();
+        assert_eq!(v["message"]["content"], text);
     }
 }

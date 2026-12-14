@@ -209,6 +209,8 @@ struct WriterStream {
     login: Vec<crate::config::ApiKey>,
     dispatched: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
     qwen_retry: std::sync::atomic::AtomicU8,
+    agy_session: std::sync::Mutex<super::events::AgySession>,
+    requested_model: String,
     raw_audit: Option<std::sync::Arc<super::antigravity::RawAudit>>,
 }
 /// Complete-proof cancellation challenge: wait for actual answer output, cancel
@@ -248,6 +250,8 @@ pub(super) async fn cancel_proof(
         login: ws.login_redactors(),
         dispatched: None,
         qwen_retry: Default::default(),
+        agy_session: Default::default(),
+        requested_model: super::antigravity::DEFAULT_MODEL.into(),
         raw_audit: settings.raw_audit.clone(),
     };
     let work = supervise(
@@ -489,6 +493,14 @@ fn emit_event(
     bytes: &[u8],
     redactor: &mut crate::config::StreamingRedactor,
 ) -> std::io::Result<()> {
+    if stream.shape == super::events::EventShape::AntigravityStreamJson {
+        stream
+            .agy_session
+            .lock()
+            .unwrap()
+            .accept(&String::from_utf8_lossy(bytes), &stream.requested_model)
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+    }
     if let Some(p) = super::events::line(stream.shape, &String::from_utf8_lossy(bytes)) {
         if p.protocol {
             return Err(std::io::Error::new(
@@ -638,13 +650,6 @@ pub(crate) async fn call_tracked(
     attack: Option<&crate::prompts::CliAttack>,
     mut on_delta: impl FnMut(crate::openrouter::Delta),
 ) -> Result<crate::openrouter::Completion, crate::openrouter::CallError> {
-    // The engine's 64k allowance is a general ceiling, independent of prompt admission.
-    // agy has no per-request output-token flag; bound Squad's allowance separately.
-    let max_tokens = if call.kind == super::CliKind::Antigravity {
-        super::plan::answer_reserve(call.kind, max_tokens)
-    } else {
-        max_tokens
-    };
     if settings.off || !super::admitted(call.kind, settings) {
         let result = Err(failure(workspace::Error::new(
             CliOutcome::NotAdmitted,
@@ -772,6 +777,8 @@ pub(crate) async fn call_tracked(
                 login: ws.login_redactors(),
                 dispatched,
                 qwen_retry: Default::default(),
+                agy_session: Default::default(),
+                requested_model: call.model.clone().unwrap_or_else(|| super::antigravity::DEFAULT_MODEL.into()),
                 raw_audit: settings.raw_audit.clone(),
             };
             let budget = deadline.saturating_duration_since(tokio::time::Instant::now());
@@ -816,7 +823,12 @@ pub(crate) async fn call_tracked(
             let mut usage = None;
             let mut served_model = call.model.clone();
             let mut terminal = false;
+            let mut agy_session = super::events::AgySession::default();
             for raw in raw.lines().filter(|_| stream.shape.streams()) {
+                if call.kind == super::CliKind::Antigravity {
+                    agy_session.accept(raw, call.model.as_deref().unwrap_or(super::antigravity::DEFAULT_MODEL))
+                        .map_err(|e| workspace::Error::new(CliOutcome::Protocol, e))?;
+                }
                 if let Some(p) = super::events::line(stream.shape, raw) {
                     if p.tool_call {
                         return Err(workspace::Error::new(
@@ -1381,7 +1393,8 @@ async fn supervise(
                 if let Some(stop) = e.get_ref().and_then(|e| e.downcast_ref::<AgyStop>()) {
                     Err(workspace::Error::new(
                         stop.outcome.clone(),
-                        format!("Antigravity: {}. Squad stopped the process. 1. Keep OpenRouter (recommended); 2. Check agy login/usage; 3. Back", stop.cause),
+                        format!("Antigravity: {}. Squad stopped the process. 1. Keep OpenRouter (recommended); 2. {}; 3. Back", stop.cause,
+                            if matches!(stop.outcome, CliOutcome::Capacity | CliOutcome::Timeout) { "Wait and retry" } else { "Check agy login/usage" }),
                     ))
                 } else {
                     Err(workspace::Error::new(CliOutcome::LocalFailure, "CLI diagnostic unavailable"))
@@ -3537,9 +3550,30 @@ pub(crate) mod writer_tests {
         (call, settings, env)
     }
     #[tokio::test]
+    async fn agy_doctor_rejects_bad_model_without_generation() {
+        for model in ["bogus", "gemini-4-does-not-exist"] {
+            let t = workspace::test_dir();
+            let (call, mut settings, env) = agy_fixture(t.path(), "agy-ok");
+            settings.models.insert(CliKind::Antigravity, model.into());
+            let h =
+                super::super::health::check(CliKind::Antigravity, &call.pin, &env, &settings).await;
+            assert_eq!(h.outcome, Some(CliOutcome::BadFlags), "{}", h.detail);
+            assert!(h.detail.contains("SQUAD_CLI_AGY_MODEL"));
+            assert_eq!(spawns(t.path()), 0);
+        }
+    }
+    #[tokio::test]
     async fn agy_production_stream_and_terminal_failures() {
         for (mode, expected) in [
             ("agy-tool", CliOutcome::Safety),
+            ("agy-denied", CliOutcome::Safety),
+            ("agy-nonstrict", CliOutcome::Protocol),
+            ("agy-no-init", CliOutcome::Protocol),
+            ("agy-repeat-init", CliOutcome::Protocol),
+            ("agy-repeat-result", CliOutcome::Protocol),
+            ("agy-after-result", CliOutcome::Protocol),
+            ("agy-early-result", CliOutcome::Protocol),
+            ("agy-fallback", CliOutcome::Protocol),
             ("agy-unknown", CliOutcome::Protocol),
             ("agy-exit1", CliOutcome::Failed(1)),
             ("agy-capacity", CliOutcome::Capacity),

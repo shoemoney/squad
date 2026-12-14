@@ -62,11 +62,11 @@ pub struct CliSettings {
     pub token_limits: BTreeMap<CliKind, u64>,
     pub on_failure: FailurePolicy,
     pub daily_max_calls: u64,
+    // Qualification-only raw stream inspection. Never serialized or configured from env.
+    pub(crate) raw_audit: Option<std::sync::Arc<antigravity::RawAudit>>,
     // This non-configurable guard is injected by the opt-in benchmark runner.
     // It must live through production dispatch so retries claim the same budget
     // before counting/spawning; a runner-side stage counter cannot enforce it.
-    // Qualification-only raw stream inspection. Never serialized or configured from env.
-    pub(crate) raw_audit: Option<std::sync::Arc<antigravity::RawAudit>>,
     pub run_call_budget: Option<std::sync::Arc<calls::RunBudget>>,
     pub timeout: Duration,
     pub max_prompt_bytes: usize,
@@ -210,4 +210,4 @@ pub const GEMINI_ATTACK_POLICY: &str = "Gemini CLI is offered for writers only. 
 pub const GEMINI_ACCOUNT_SCOPE: &str = "Gemini seats support Gemini Code Assist Standard/Enterprise (Workspace) logins. Personal Google AI Pro/Ultra and free individual accounts need Antigravity CLI (agy), whose Squad admission is qualified separately. Paid Gemini API keys are not admitted as plan-billed seats.";
 pub const GEMINI_PERSONAL_ACCOUNT_RECOVERY: &str = "Google no longer serves this personal tier in Gemini CLI (since June 18, 2026). Personal Google AI Pro/Ultra and free individual accounts need Antigravity CLI (agy), whose Squad admission is qualified separately. No model was started. Gemini seats require a Gemini Code Assist Standard/Enterprise (Workspace) login.";
 
-pub const WRITER_ONLY_POLICY: &str = "Gemini and Antigravity CLI seats are offered for writers only. Attacks, combine and ruling use the configured OpenRouter models under the seat failure policy, with price approval even in YOLO.";
+pub const WRITER_ONLY_POLICY: &str = "Google CLI seats, when selected, are offered for writers only. Attacks, combine and ruling use the configured OpenRouter models under the seat failure policy, with price approval even in YOLO.";

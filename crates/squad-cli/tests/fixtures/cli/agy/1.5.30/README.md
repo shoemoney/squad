@@ -1,0 +1,1 @@
+Real agy 1.5.30 survey captures, with identity, session and cwd redacted. Paid usage: Jeremy’s personal Ultra account. Starter status: Jeremy’s live session before purchase, supplied in the review task. No real Workspace capture. Models capture is logged out; it is not an available-model inventory.

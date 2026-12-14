@@ -985,6 +985,47 @@ mod tests {
     use crate::cli_seats::calls::CallCounter;
     use std::{fs, os::unix::fs::PermissionsExt};
     #[test]
+    fn agy_admission_requires_exact_linux_native_pin() {
+        let record = super::super::admission::agy().unwrap();
+        let pin = Pin {
+            bin: "/private/agy".into(),
+            version: "1.5.30".into(),
+            sha256: record["binary_sha256"].as_str().unwrap().into(),
+            runtime_sha256: None,
+            interp: None,
+            interp_sha256: None,
+        };
+        let settings = CliSettings::default();
+        assert!(version_is_proven_on(
+            CliKind::Antigravity,
+            &pin,
+            &settings,
+            "linux"
+        ));
+        assert!(!version_is_proven_on(
+            CliKind::Antigravity,
+            &pin,
+            &settings,
+            "macos"
+        ));
+        for i in 0..5 {
+            let mut bad = pin.clone();
+            match i {
+                0 => bad.sha256 = "0".repeat(64),
+                1 => bad.version = "1.5.31".into(),
+                2 => bad.runtime_sha256 = Some("0".into()),
+                3 => bad.interp = Some("/bin/sh".into()),
+                _ => bad.interp_sha256 = Some("0".into()),
+            }
+            assert!(!version_is_proven_on(
+                CliKind::Antigravity,
+                &bad,
+                &settings,
+                "linux"
+            ));
+        }
+    }
+    #[test]
     fn gemini_admission_binds_version_launcher_and_whole_package_on_linux_only() {
         let record = super::super::admission::gemini().unwrap();
         let pin = |sha: &str, runtime: Option<&str>| Pin {

@@ -1174,6 +1174,38 @@ mod qwen_retry_tests {
     }
 }
 
+/// One strict init, ordered body, one terminal result. Startup errors may omit init.
+#[derive(Default)]
+pub(super) struct AgySession {
+    initialized: bool,
+    ended: bool,
+}
+impl AgySession {
+    pub(super) fn accept(&mut self, raw: &str, requested: &str) -> Result<(), &'static str> {
+        let v: Value = serde_json::from_str(raw).map_err(|_| "Invalid agy event")?;
+        if self.ended {
+            return Err("agy emitted output after its terminal result");
+        }
+        match v["event"].as_str() {
+            Some("init") if !self.initialized => {
+                if v["init"]["permission_mode"] != "strict" || v["init"]["model"] != requested {
+                    return Err("agy init permissions or model differ from the request");
+                }
+                self.initialized = true;
+            }
+            Some("result") => {
+                if v["result"]["status"] == "SUCCESS" && !self.initialized {
+                    return Err("agy succeeded without strict init");
+                }
+                self.ended = true;
+            }
+            Some("step_update") if self.initialized => {}
+            _ => return Err("agy missing or repeated init"),
+        }
+        Ok(())
+    }
+}
+
 /// agy 1.5.30 native stream envelopes. Unknown step/event kinds fail closed.
 fn agy_line(raw: &str) -> Parsed {
     let Ok(v) = serde_json::from_str::<Value>(raw) else {
@@ -1246,6 +1278,45 @@ fn agy_line(raw: &str) -> Parsed {
 #[cfg(test)]
 mod agy_tests {
     use super::*;
+    #[test]
+    fn agy_real_denied_stream_replay_and_parser_branches() {
+        let raw = include_str!("../../tests/fixtures/cli/agy/1.5.30/tiny-stream.jsonl");
+        let mut session = AgySession::default();
+        let mut tools = 0;
+        for raw in raw.lines() {
+            session
+                .accept(raw, super::super::antigravity::DEFAULT_MODEL)
+                .unwrap();
+            let parsed = agy_line(raw);
+            assert!(!parsed.protocol);
+            tools += usize::from(parsed.tool_call);
+        }
+        assert_eq!(tools, 3); // ACTIVE tool, ERROR tool, result.denied_actions
+        for v in [
+            serde_json::json!({"event":"init","init":{"model":"m","permission_mode":"auto"}}),
+            serde_json::json!({"event":"init","init":{"permission_mode":"strict"}}),
+            serde_json::json!({"event":"step_update","step_update":{"step_type":"agent_response","state":"ERROR"}}),
+            serde_json::json!({"event":"step_update","step_update":{"step_type":"agent_response","state":"ACTIVE","text_delta":7}}),
+        ] {
+            assert!(agy_line(&v.to_string()).protocol);
+        }
+        let text: String = [("ACTIVE", "hello "), ("DONE", "world")].iter().map(|(state, text)|
+            agy_line(&serde_json::json!({"event":"step_update","step_update":{"step_type":"agent_response","state":state,"text_delta":text}}).to_string()).text).collect();
+        assert_eq!(text, "hello world");
+        let mut startup = AgySession::default();
+        assert!(
+            startup
+                .accept(
+                    r#"{"event":"result","result":{"status":"ERROR","error":"not signed in"}}"#,
+                    "m"
+                )
+                .is_ok()
+        );
+        assert!(
+            !agy_line(r#"{"event":"result","result":{"status":"ERROR","error":"not signed in"}}"#)
+                .terminal
+        );
+    }
     #[test]
     fn agy_stream_is_allow_listed_and_tools_are_tripwires() {
         let shape = EventShape::AntigravityStreamJson;

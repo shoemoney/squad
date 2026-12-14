@@ -44,12 +44,14 @@ if GEMINI and args == ['--list-models']:
     print(__GEMINI_LIST__); sys.exit(0)
 if args in (['auth', 'status', '--json'], ['auth', 'status']):
     print(json.dumps({'loggedIn':True,'authMethod':'oauth_token','apiProvider':'firstParty','forcedLoginMethod':'claudeai'})); sys.exit(0)
+if AGY and args == ['models']:
+    print(__AGY_MODELS__); sys.exit(0)
 if AGY and args == ['login','--status']:
     print('Signed in as test@example.com (Antigravity Starter Quota).' if MODE == 'agy-starter' else 'Signed in as test@example.com (Google OAuth).'); sys.exit(0)
 if AGY and args == ['usage','--json']:
     if MODE == 'agy-usage-starter': print(json.dumps({'status':'ERROR','response':'Antigravity Starter Quota'})); sys.exit(0)
     if MODE == 'agy-usage-overage': print(json.dumps({'status':'ERROR','error':'AI credits required for overage'})); sys.exit(0)
-    groups = [{'name': name, 'buckets':[{'window':'weekly','remaining_fraction':0 if MODE == exhausted else 1}]} for name, exhausted in [('Gemini Models','agy-gemini-empty'),('Claude and GPT models','agy-claude-empty')]]
+    groups = [{'name': name, 'buckets':[{'window':window,'remaining_fraction':0 if MODE == exhausted else 1} for window in ['weekly','5h']]} for name, exhausted in [('Gemini Models','agy-gemini-empty'),('Claude and GPT models','agy-claude-empty')]]
     print(json.dumps({'status':'SUCCESS','command':{'data':{'groups':groups}}})); sys.exit(0)
 if args == ['--help']:
     if AGY:
@@ -156,7 +158,11 @@ if AGY:
         print('AI credits required for overage' if MODE=='agy-overage' else 'token expired' if MODE=='agy-auth' else 'RESOURCE_EXHAUSTED: quota exhausted',file=sys.stderr); sys.exit(1)
     if MODE=='agy-update':
         with open(__file__,'a') as f: f.write('\n# drift\n')
-    print(json.dumps({'event':'init','init':{'model':'gemini-4-hydrogen-medium','permission_mode':'strict'}}),flush=True)
+    init = {'event':'init','init':{'model':'wrong-model' if MODE == 'agy-fallback' else args[args.index('--model')+1] if '--model' in args else 'gemini-4-hydrogen-medium','permission_mode':'auto' if MODE == 'agy-nonstrict' else 'strict'}}
+    if MODE != 'agy-no-init': print(json.dumps(init),flush=True)
+    if MODE == 'agy-repeat-init': print(json.dumps(init),flush=True)
+    if MODE == 'agy-denied': print(json.dumps({'event':'result','result':{'status':'SUCCESS','denied_actions':[{'action':'command'}]}}),flush=True); time.sleep(30)
+    if MODE == 'agy-early-result': print(json.dumps({'event':'result','result':{'status':'SUCCESS','num_turns':1}}),flush=True)
     if MODE in ['agy-leak-tool','agy-leak-answer','agy-leak-stderr']:
         token=json.load(open(os.environ['HOME']+'/.gemini/antigravity-cli/antigravity-oauth-token-unified'))['token']['access_token']
         if MODE == 'agy-leak-stderr': sys.stderr.write(token[:12]); sys.stderr.flush(); time.sleep(.02); sys.stderr.write(token[12:]); sys.stderr.flush()
@@ -170,7 +176,11 @@ if AGY:
         if MODE == 'agy-stream-overage': print('AI credits required for overage',file=sys.stderr,flush=True)
         else: print(json.dumps({'event':'result','result':{'status':'ERROR','error':'AI credits required for overage'}}),flush=True)
         time.sleep(30)
-    print(json.dumps({'event':'result','result':{'status':'SUCCESS','num_turns':1,'usage':{'input_tokens':10,'output_tokens':10}}}),flush=True);sys.exit(0)
+    result = {'event':'result','result':{'status':'SUCCESS','num_turns':1,'usage':{'input_tokens':10,'output_tokens':10}}}
+    print(json.dumps(result),flush=True)
+    if MODE == 'agy-repeat-result': print(json.dumps(result),flush=True)
+    if MODE == 'agy-after-result': print(json.dumps({'event':'step_update','step_update':{'step_type':'agent_response','state':'DONE','text_delta':'late'}}),flush=True)
+    sys.exit(0)
 if GEMINI:
     ts = '2026-12-14T00:00:00.000Z'
     print(json.dumps({'type':'init','timestamp':ts,'session_id':'s','model':'gemini-test'}),flush=True)
@@ -303,6 +313,10 @@ with open(ROOT+'/assert.json','w') as f: json.dump(record,f)
         .replace(
             "__GEMINI_FLAGS__",
             &serde_json::to_string(include_str!("../fixtures/cli/gemini/0.73.0/help.txt")).unwrap(),
+        )
+        .replace(
+            "__AGY_MODELS__",
+            &serde_json::to_string(include_str!("../fixtures/cli/agy/1.5.30/models.txt")).unwrap(),
         )
         .replace(
             "__GEMINI_LIST__",

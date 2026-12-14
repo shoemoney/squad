@@ -4573,6 +4573,12 @@ async fn agy_writer_normal_engine_plan_spawns_with_real_64k_allowance() {
     )
     .unwrap();
     let (s, _) = shared_fixture(cfg, t.path());
+    for chars in [95_808, 95_811] {
+        let user = "x".repeat(chars);
+        let size = s.seat_size(CliKind::Antigravity, "", &user, 64_000);
+        assert_eq!(size.est_tokens, crate::money::input_tokens(chars));
+        assert_eq!(size.est_tokens <= size.limit_tokens, chars == 95_808);
+    }
     let (_, _, writers) = s.quote_members("tiny idea").await.unwrap();
     assert_eq!(writers.runs.len(), 1);
     let plan = &writers.runs[0].plan;

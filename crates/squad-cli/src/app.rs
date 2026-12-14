@@ -4553,16 +4553,16 @@ impl App {
             Span::styled("Worst-case total, retries included  ", theme.chrome()),
             Span::styled(money_or_free(total), theme.chrome()),
         ])];
+        let all_google_writer_only = self
+            .quote_notes
+            .iter()
+            .any(|n| n == crate::cli_seats::WRITER_ONLY_POLICY);
         let writer_only_paid_stages = self.quote_notes.iter().any(|n| {
             n == crate::cli_seats::GEMINI_ATTACK_POLICY || n == crate::cli_seats::WRITER_ONLY_POLICY
         });
         if writer_only_paid_stages {
             for row in wrap_words(
-                if self
-                    .quote_notes
-                    .iter()
-                    .any(|n| n == crate::cli_seats::WRITER_ONLY_POLICY)
-                {
+                if all_google_writer_only {
                     "Writers stay on the CLI; attacks, combine and ruling use priced OpenRouter, included in this price."
                 } else {
                     "Gemini writers stay on the CLI; attacks, combine and ruling use OpenRouter, included in this price."

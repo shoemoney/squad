@@ -124,7 +124,7 @@ pub fn check_ancestors(root: &Path, real_home: &Path) -> Result<(), Error> {
     walk_ancestors(root, boundary.as_deref(), inspect_ancestor)
 }
 fn inspect_ancestor(ancestor: &Path) -> Result<(), Error> {
-    const MARKERS: [&str; 24] = [
+    const MARKERS: [&str; 31] = [
         ".env",
         ".git",
         ".mcp.json",
@@ -133,6 +133,13 @@ fn inspect_ancestor(ancestor: &Path) -> Result<(), Error> {
         "_agents",
         "_agent",
         ".jj",
+        ".hg",
+        ".repo",
+        ".citc",
+        "codeium.yml",
+        "codeium.yaml",
+        ".codeium.yml",
+        ".codeium.yaml",
         ".claude",
         ".codex",
         ".cursor",
@@ -1177,6 +1184,13 @@ mod tests {
             "_agents",
             "_agent",
             ".jj",
+            ".hg",
+            ".repo",
+            ".citc",
+            "codeium.yml",
+            "codeium.yaml",
+            ".codeium.yml",
+            ".codeium.yaml",
             ".claude",
             ".codex",
             ".cursor",

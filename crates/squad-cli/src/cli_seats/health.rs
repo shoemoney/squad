@@ -104,10 +104,7 @@ impl Cache {
     }
 }
 pub fn retryable(o: &CliOutcome) -> bool {
-    matches!(
-        o,
-        CliOutcome::Timeout | CliOutcome::Capacity | CliOutcome::Failed(_)
-    )
+    matches!(o, CliOutcome::Timeout | CliOutcome::Failed(_))
 }
 pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
     let s = stderr.to_ascii_lowercase();
@@ -469,7 +466,9 @@ where
                         tokio::time::Instant::now() + Duration::from_secs(30),
                         settings.models.get(&kind).map(String::as_str),
                     ).await?;
-                    h.detail = "Antigravity personal Google OAuth; AI-credit overages disabled; writers only".into();
+                    super::antigravity::check_model(pin, &ws, settings, cancel,
+                        settings.models.get(&kind).map(String::as_str)).await?;
+                    h.detail = "Google OAuth with paid-plan weekly + five-hour quota; real Ultra capture; Workspace exclusion unproven; credits disabled; writers only".into();
                 }
                 h.auth = if kind == CliKind::Muse && ws.muse_api_key() {
                     Auth::ApiKey

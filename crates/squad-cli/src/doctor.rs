@@ -223,13 +223,16 @@ fn seat_recovery(
             health::CliOutcome::ApiBilling => {
                 "Remove modelProvider and API-key fields from $SQUAD_AGY_HOME/.gemini/antigravity-cli/settings.json (or $HOME/.gemini/antigravity-cli/settings.json when unset), then run squad doctor --seats"
             }
+            health::CliOutcome::Capacity | health::CliOutcome::Timeout => {
+                "Wait and retry with squad doctor --seats"
+            }
             health::CliOutcome::Quota => {
                 "Wait for the selected model's quota reset, then run squad doctor --seats"
             }
             health::CliOutcome::UnsupportedAccount
             | health::CliOutcome::LoggedOut
             | health::CliOutcome::AuthUnknown => {
-                "Sign in with a personal Google account using agy login, then run squad doctor --seats"
+                "Run HOME=\"${SQUAD_AGY_HOME:-$HOME}\" AGY_CLI_DISABLE_AUTO_UPDATE=true AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true AGY_UNIFIED_LOGINS=true agy login, then squad doctor --seats"
             }
             _ => "Repair the reported cause, then run squad doctor --seats",
         };
@@ -381,7 +384,12 @@ async fn seat_checks(
             None,
             crate::cli_seats::antigravity::STAGE_POLICY.into(),
         );
-        line("Antigravity login",None,"Sign in once with agy login (personal Google account). One private SQUAD_AGY_HOME per account; OAuth stays inside agy. Pro/Ultra refresh five-hour and weekly quota; Free supports Hydrogen with weekly quota; Workspace starter quota is refused. AI-credit overages: Never.".into());
+        line(
+            "Antigravity login",
+            None,
+            crate::cli_seats::CliKind::Antigravity.login_guidance(),
+        );
+        line("Antigravity quota", None, "Requires weekly + five-hour buckets; real Ultra capture. No real Workspace capture. AI-credit overages: Never.".into());
     }
     if cfg
         .seats

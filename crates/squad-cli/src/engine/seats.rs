@@ -164,6 +164,10 @@ impl SeatProblem {
                 "Prove this version now (spends about 4 plan model turns)",
                 "Confirm another binary",
             ],
+            CliOutcome::Unproven if self.kind == CliKind::Antigravity => vec![
+                "Use this seat's OpenRouter model (price shown next) (recommended)",
+                "Reinstall the exact agy 1.5.30 Linux pin from docs/cli-seats.md; no local prove path exists",
+            ],
             CliOutcome::Unproven | CliOutcome::BadFlags => vec![
                 "Use this seat's OpenRouter model (price shown next) (recommended)",
                 "Confirm another binary",
@@ -186,7 +190,7 @@ impl SeatProblem {
             | CliOutcome::NoText
             | CliOutcome::Failed(_) => vec![
                 "Use this seat's OpenRouter model (price shown next) (recommended)",
-                "Try the CLI again",
+                "Wait, then try the CLI again",
             ],
             _ => vec!["Use this seat's OpenRouter model (price shown next) (recommended)"],
         }
@@ -413,7 +417,7 @@ impl Shared {
                 + money::input_tokens(system.chars().count() + user.chars().count() + extra_chars)
                 // CLI argv has no OpenRouter max_tokens flag. Reserve the
                 // writer fit allowance, rather than the API's 64k hard ceiling.
-                + cli_seats::plan::answer_reserve(kind, out),
+                + cli_seats::plan::fit_reserve(kind, out),
             limit_tokens: state
                 .settings
                 .token_limits

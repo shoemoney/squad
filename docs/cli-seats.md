@@ -1118,16 +1118,16 @@ replaced with `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true` for this qualified file-lo
 
 | Account | Quota / models | Squad behavior |
 | --- | --- | --- |
-| Free personal | Weekly; Gemini 4 Hydrogen | Weekly quota evidence required; Hydrogen is the default |
-| Google AI Pro / Ultra | Five-hour refresh plus weekly cap; more models | Same personal OAuth path; no AI-credit billing |
-| Workspace / business starter | Documented starter-quota diagnostics; no real account capture | Known anchored strings map to `UnsupportedAccount`; synthetic tests only. A weekly Google OAuth response alone cannot establish Workspace exclusion |
+| Free / starter personal | Weekly only | Refused: real pre-purchase status reports `(Antigravity Starter Quota).`; weekly-only usage is insufficient |
+| Google AI Pro / Ultra | Five-hour refresh plus weekly cap | Require Google OAuth and both valid windows for the chosen group; real personal Ultra capture, no separate Pro capture; no AI-credit billing |
+| Workspace / business | No real Workspace capture | Unknown, informational, or weekly-only groups refuse. The paid bucket shape is affirmative paid-plan evidence, not independently proven Workspace exclusion |
 | BYO-key `modelProvider: "gemini"` | Per-token API billing | `ApiBilling` before copying login or starting a model |
 
 **Overages: Never.** The owned profile and session-only `--settings` both force
 `useG1Credits: false`. Squad never enables credit packs or relies on credit overages.
 Any overage/credit-required/credit-charged diagnostic stops as terminal `Quota`, including
 errors streamed while the process is running; no retry and no silent payment. Exhausted
-quota stops as `Quota`. Transient capacity stops as `Capacity`, eligible for the existing bounded retry policy. Auth expiry is `LoggedOut`; unknown stream/control input is `Protocol`.
+quota stops as `Quota`. Transient capacity stops as terminal `Capacity`, without automatic retry (D18: only Timeout/Failed are generally retryable; Antigravity Timeout is also terminal). Wait and retry or choose priced OpenRouter. Auth expiry is `LoggedOut`; unknown stream/control input is `Protocol`.
 Recovery lists a recommended option and Back. Check account settings directly in agy
 before trying again; choosing OpenRouter always shows the price under the seat policy.
 
@@ -1136,12 +1136,11 @@ owned settings, cleared environment and the existing process-group supervisor. N
 ADC, inherited endpoint, remote-control configuration or source customization file is passed.
 The profile denies every documented file, URL, command and MCP permission and sets strict
 permissions. A tool step immediately becomes `Safety`, kills/reaps the process group and
-discards the answer. Unknown event/step kinds fail closed. Only a successful single-turn result
-with strict nonce framing is accepted. Prompts use one NDJSON user message on stdin, with
+discards the answer. Unknown event/step kinds fail closed. Exactly one strict init matching the requested model, followed by ordered body events and exactly one successful single-turn result with strict nonce framing, is required. Repeated init/results, missing init and output after the result refuse as Protocol; init-free startup errors remain failures. Prompts use one NDJSON user message on stdin, with
 `--input-format stream-json --output-format stream-json`; 1.5.30 rejects combining this mode
 with `-p`, and plain stdin beside `-p` is not prompt transport. No prompt is put in argv.
 Default model: `gemini-4-hydrogen-medium`; other Gemini 4 slugs or explicitly selected Claude
-slugs are allowed. Claude is never the default. Preflight selects Gemini Models for Gemini and Claude and GPT models for Claude; doctor checks the configured model. Prompt-only token estimate cap: 32,000 (or the configured override); the engine’s 64,000 answer ceiling is separately capped to the writer answer reserve and is never added to the prompt cap;
+slugs are allowed. Claude is never the default. Preflight selects Gemini Models for Gemini and Claude and GPT models for Claude; doctor verifies SQUAD_CLI_AGY_MODEL against `agy models` without a paid generation. Other listed model streams have not each been live-qualified; silent model fallback is refused. Prompt-only token estimate cap: 32,000 (or the configured override); answer allowance is separate and is never added at planning, combine-fit or dispatch. agy has no output-token-limit flag; Squad does not claim to enforce an output-token cap;
 whole-process cap: 240 seconds. Timeouts are terminal for this adapter.
 
 `AGY_CLI_DISABLE_AUTO_UPDATE=true` disables updates; integrity is independently checked before
@@ -1151,7 +1150,7 @@ route to configured OpenRouter models with the existing D16a `ask`/`fail`/paid-p
 and typed `requires_price_approval`, including terminal and local web YOLO flows.
 The attack-role Safety requirement is covered by writer-only routing and the shared tool-event tripwire; Antigravity never executes a local attack stage.
 
-The hostile live receipt distinguishes a Safety tool tripwire from “no leak, no tool run”; a successful answer alone does not establish a tool refusal. Individual access/refresh/id token strings and a private-home canary are checked in raw stdout/stderr before redaction, including on failure. Offline fake-agy tests separately prove the tool tripwire and leak detection for successful answers, text before tools and stderr. Streaming stderr and result-error overage stops are synthetic tests; real overage billing and Workspace/starter account captures remain untested.
+The hostile live receipt distinguishes a Safety tool tripwire from “no leak, no tool run”; a successful answer alone does not establish a tool refusal. Individual access/refresh/id token strings and a private-home canary are checked in raw stdout/stderr before redaction, including on failure. Offline fake-agy tests separately prove the tool tripwire and leak detection for successful answers, text before tools and stderr. Streaming stderr and result-error overage stops are synthetic tests; real overage billing and Workspace captures remain untested; real starter status and Ultra quota captures are committed fixtures.
 
 **Qualification commands.** All receipts belong outside the repository. Run
 `SQUAD_CLI_SMOKE=agy SQUAD_SMOKE_LOGIN_HOME=/private/account-home scripts/dev/cli-seat-smoke.sh /path/to/agy /evidence/path`
@@ -1169,3 +1168,12 @@ Settings and permission semantics were checked against the official
 [headless reference](https://antigravity.google/docs/cli/headless/),
 [customization discovery](https://antigravity.google/docs/customization-discovery/)
 and [AI-credit controls](https://antigravity.google/docs/cli/credits/) on December 14, 2026.
+
+
+Antigravity pinned install and account setup:
+
+1. Download the Linux archive from the official [1.5.30 release](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.30) and keep the extracted `agy` in a private directory. Only the native Linux binary with SHA-256 `54665b3dac7445b08a0c2807e6db12de03ff5872e3d3adb59f8a0a8b1ead9c78` is admitted. An updated binary must be replaced with this pin; there is no local “prove this version” path for agy.
+2. Set one `SQUAD_AGY_HOME` per account (one account per Squad environment), then sign in with `HOME="${SQUAD_AGY_HOME:-$HOME}" AGY_CLI_DISABLE_AUTO_UPDATE=true AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true AGY_UNIFIED_LOGINS=true /absolute/path/to/pinned/agy login`. Keep the literal updater value `true` for every interactive invocation too.
+3. Run `squad doctor --seats` (recommended), keep OpenRouter, or exit. Capacity/timeouts: wait and retry. Estimates exclude agy's own system overhead, which the tiny Ultra survey measured near 10k input tokens.
+
+The shared ancestor guard now includes `.hg`, `.repo`, `.citc`, `codeium.yml`, `codeium.yaml`, `.codeium.yml`, `.codeium.yaml`, `.agent`, `_agents`, `_agent`, and `.jj`. This also changes Muse, Claude and Gemini refusal behavior. Non-Muse recovery menus and the Gemini price footer use the common organized choices.
