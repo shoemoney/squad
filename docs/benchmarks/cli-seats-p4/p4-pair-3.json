@@ -1,0 +1,1630 @@
+{
+  "roster": [
+    {
+      "model": "~google/gemini-neon-latest",
+      "nick": "gemini"
+    },
+    {
+      "model": "~openai/gpt-sol-latest",
+      "nick": "gpt"
+    },
+    {
+      "model": "~x-ai/grok-latest",
+      "nick": "grok"
+    },
+    {
+      "model": "~anthropic/claude-haiku-latest",
+      "nick": "haiku"
+    },
+    {
+      "model": "~moonshotai/kimi-pro-latest",
+      "nick": "kimi"
+    }
+  ],
+  "leader": "~anthropic/claude-opus-latest",
+  "cliSeats": [
+    {
+      "auth": "plan",
+      "flags_ok": true,
+      "kind": "muse",
+      "model": null,
+      "seat": "member:gemini",
+      "version": "Muse Code 1.4.28 (1.4.28-R10562.1)"
+    },
+    {
+      "auth": "plan",
+      "flags_ok": true,
+      "kind": "muse",
+      "model": null,
+      "seat": "member:gpt",
+      "version": "Muse Code 1.4.28 (1.4.28-R10562.1)"
+    },
+    {
+      "auth": "plan",
+      "flags_ok": true,
+      "kind": "muse",
+      "model": null,
+      "seat": "member:grok",
+      "version": "Muse Code 1.4.28 (1.4.28-R10562.1)"
+    },
+    {
+      "auth": "plan",
+      "flags_ok": true,
+      "kind": "muse",
+      "model": null,
+      "seat": "member:haiku",
+      "version": "Muse Code 1.4.28 (1.4.28-R10562.1)"
+    },
+    {
+      "auth": "plan",
+      "flags_ok": true,
+      "kind": "muse",
+      "model": null,
+      "seat": "member:kimi",
+      "version": "Muse Code 1.4.28 (1.4.28-R10562.1)"
+    },
+    {
+      "auth": "plan",
+      "flags_ok": true,
+      "kind": "claude",
+      "model": "opus",
+      "seat": "leader",
+      "version": "2.1.346 (Claude Code)"
+    }
+  ],
+  "measurementConfig": {
+    "musePromptCapTokens": 60000,
+    "claudePromptCapTokens": 120000,
+    "claudeModel": "opus",
+    "paidCapUsd": 25,
+    "museTurnCap": 120,
+    "requiredCompletePairs": 10,
+    "modes": {
+      "idea": 4,
+      "feature": 3,
+      "review": 3
+    },
+    "totalCliCounterCap": 140
+  },
+  "sameSavedIdea": true,
+  "sameSavedPack": true,
+  "bothFinalArtifactsPassSections": true,
+  "schemaVersion": 4,
+  "pair": 3,
+  "mode": "idea",
+  "task": "p4-plan-3",
+  "firstArm": "A",
+  "rosterOption": "default",
+  "arms": {
+    "A": {
+      "label": "OpenRouter",
+      "startedAt": "2026-12-13T21:33:33.865780543+00:00",
+      "coordinatorStartedAt": "2026-12-13T21:33:33.862086+00:00",
+      "endedAt": "2026-12-13T21:45:03.069876044+00:00",
+      "lastPackCallEndedAt": null,
+      "lastCallEndedAt": "2026-12-13T21:45:03.061141684+00:00",
+      "pipelineComplete": true,
+      "finalV2Saved": true,
+      "effectiveFinalVersion": "v2",
+      "actualMicros": 2301909,
+      "maxUsd": 8.0,
+      "stageMicros": {
+        "writers": 388321,
+        "combine": 896436,
+        "attacks": 368428,
+        "ruling": 648724
+      },
+      "stageUsd": {
+        "writers": 0.388321,
+        "combine": 0.896436,
+        "attacks": 0.368428,
+        "ruling": 0.648724
+      },
+      "cliCalls": 0,
+      "openrouterCalls": 12,
+      "seatFallbacks": 0,
+      "failures": [],
+      "v2GuardRejections": [],
+      "repairs": {
+        "writerRetryCommands": 0,
+        "blowReruns": 0,
+        "combineReruns": 0,
+        "openrouterRepairOrFallbackModelCalls": 0
+      },
+      "writerRepairEvents": [],
+      "resumedAttempts": 0,
+      "wordCounts": {
+        "an-offline-shopping-list-cli-stores-item-gemini.prd.md": 4249,
+        "an-offline-shopping-list-cli-stores-item-gpt.prd.md": 3896,
+        "an-offline-shopping-list-cli-stores-item-grok.prd.md": 5438,
+        "an-offline-shopping-list-cli-stores-item-haiku.prd.md": 5858,
+        "an-offline-shopping-list-cli-stores-item-kimi.prd.md": 5995,
+        "an-offline-shopping-list-cli-stores-item-ultimate-v2.prd.md": 9396,
+        "an-offline-shopping-list-cli-stores-item-ultimate.prd.md": 7473
+      },
+      "sectionChecks": [
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-gemini.prd.md",
+          "missingSections": [],
+          "words": 4249
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-gpt.prd.md",
+          "missingSections": [],
+          "words": 3896
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-grok.prd.md",
+          "missingSections": [],
+          "words": 5438
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-haiku.prd.md",
+          "missingSections": [],
+          "words": 5858
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-kimi.prd.md",
+          "missingSections": [],
+          "words": 5995
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 9396
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-ultimate.prd.md",
+          "missingSections": [],
+          "words": 7473
+        }
+      ],
+      "primarySectionChecks": [
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-gemini.prd.md",
+          "missingSections": [],
+          "words": 4249
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-gpt.prd.md",
+          "missingSections": [],
+          "words": 3896
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-grok.prd.md",
+          "missingSections": [],
+          "words": 5438
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-haiku.prd.md",
+          "missingSections": [],
+          "words": 5858
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-kimi.prd.md",
+          "missingSections": [],
+          "words": 5995
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 9396
+        }
+      ],
+      "turns": [
+        {
+          "model": "~openai/gpt-sol-latest",
+          "servedModel": "openai/gpt-6.2-sol",
+          "outcome": "complete",
+          "costMicros": 61582,
+          "promptTokens": 841,
+          "completionTokens": 5990,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T21:34:41.765153559+00:00"
+        },
+        {
+          "model": "~anthropic/claude-haiku-latest",
+          "servedModel": "anthropic/claude-haiku-5.5",
+          "outcome": "complete",
+          "costMicros": 8625,
+          "promptTokens": 1256,
+          "completionTokens": 16998,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T21:34:47.809906875+00:00"
+        },
+        {
+          "model": "~moonshotai/kimi-pro-latest",
+          "servedModel": "moonshotai/kimi-k3.1-pro",
+          "outcome": "complete",
+          "costMicros": 93880,
+          "promptTokens": 931,
+          "completionTokens": 11561,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T21:34:50.947132941+00:00"
+        },
+        {
+          "model": "~google/gemini-neon-latest",
+          "servedModel": "google/gemini-4-neon",
+          "outcome": "complete",
+          "costMicros": 165288,
+          "promptTokens": 911,
+          "completionTokens": 10837,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T21:35:10.921047451+00:00"
+        },
+        {
+          "model": "~x-ai/grok-latest",
+          "servedModel": "x-ai/grok-4.7",
+          "outcome": "complete",
+          "costMicros": 58946,
+          "promptTokens": 2062,
+          "completionTokens": 9425,
+          "cacheReadTokens": 1152,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T21:35:11.624227571+00:00"
+        },
+        {
+          "model": "~anthropic/claude-opus-latest",
+          "servedModel": "anthropic/claude-opus-5.5",
+          "outcome": "complete",
+          "costMicros": 896436,
+          "promptTokens": 68384,
+          "completionTokens": 31145,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T21:39:25.992236343+00:00"
+        },
+        {
+          "model": "~openai/gpt-sol-latest",
+          "servedModel": "openai/gpt-6.2-sol",
+          "outcome": "complete",
+          "costMicros": 50721,
+          "promptTokens": 13645,
+          "completionTokens": 1661,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 13642,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T21:39:45.057255963+00:00"
+        },
+        {
+          "model": "~anthropic/claude-haiku-latest",
+          "servedModel": "anthropic/claude-haiku-5.5",
+          "outcome": "complete",
+          "costMicros": 6444,
+          "promptTokens": 20241,
+          "completionTokens": 8839,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T21:40:05.128526080+00:00"
+        },
+        {
+          "model": "~moonshotai/kimi-pro-latest",
+          "servedModel": "moonshotai/kimi-k3.1-pro",
+          "outcome": "complete",
+          "costMicros": 58114,
+          "promptTokens": 13594,
+          "completionTokens": 6750,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T21:40:09.777477922+00:00"
+        },
+        {
+          "model": "~google/gemini-neon-latest",
+          "servedModel": "google/gemini-4-neon",
+          "outcome": "complete",
+          "costMicros": 138075,
+          "promptTokens": 14930,
+          "completionTokens": 6219,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T21:40:24.732755708+00:00"
+        },
+        {
+          "model": "~x-ai/grok-latest",
+          "servedModel": "x-ai/grok-4.7",
+          "outcome": "complete",
+          "costMicros": 115074,
+          "promptTokens": 14940,
+          "completionTokens": 14487,
+          "cacheReadTokens": 1152,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T21:41:50.005482025+00:00"
+        },
+        {
+          "model": "~anthropic/claude-opus-latest",
+          "servedModel": "anthropic/claude-opus-5.5",
+          "outcome": "complete",
+          "costMicros": 648724,
+          "promptTokens": 32231,
+          "completionTokens": 25990,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-13T21:45:03.061141684+00:00"
+        }
+      ],
+      "actualIdeaSha256": "1d494318e53bbfb3fa24ccaff22d9f4f4d33ac04adb9ae7d1bf96ca0908e1af2",
+      "packSha256": null,
+      "unknownCostStages": [],
+      "stopReason": "completed",
+      "preflightAttempts": []
+    },
+    "B": {
+      "label": "Muse writers/attackers; Claude Opus Squad Leader/ruling",
+      "startedAt": "2026-12-14T00:18:37.888399555+00:00",
+      "coordinatorStartedAt": "2026-12-14T00:18:37.884807+00:00",
+      "endedAt": "2026-12-14T00:48:03.894612027+00:00",
+      "lastPackCallEndedAt": null,
+      "lastCallEndedAt": "2026-12-14T00:48:03.877418402+00:00",
+      "pipelineComplete": true,
+      "finalV2Saved": true,
+      "effectiveFinalVersion": "v2",
+      "actualMicros": 0,
+      "maxUsd": 8.0,
+      "stageMicros": {
+        "writers": 0,
+        "combine": 0,
+        "attacks": 0,
+        "ruling": 0
+      },
+      "stageUsd": {
+        "writers": 0.0,
+        "combine": 0.0,
+        "attacks": 0.0,
+        "ruling": 0.0
+      },
+      "cliCalls": 13,
+      "openrouterCalls": 0,
+      "seatFallbacks": 0,
+      "failures": [
+        {
+          "model": "cli:muse",
+          "seat": "member:gpt",
+          "outcome": "answer format not recognized",
+          "dispatched": true,
+          "endedAt": "2026-12-14T00:23:04.541499617+00:00",
+          "framing": "invalid"
+        }
+      ],
+      "v2GuardRejections": [],
+      "repairs": {
+        "writerRetryCommands": 1,
+        "blowReruns": 0,
+        "combineReruns": 0,
+        "openrouterRepairOrFallbackModelCalls": 0
+      },
+      "writerRepairEvents": [
+        {
+          "reason": "retry failed writer once with fresh nonce",
+          "writerRepair": 1
+        }
+      ],
+      "resumedAttempts": 0,
+      "wordCounts": {
+        "an-offline-shopping-list-cli-stores-item-gemini.prd.md": 6300,
+        "an-offline-shopping-list-cli-stores-item-gpt.prd.md": 5849,
+        "an-offline-shopping-list-cli-stores-item-grok.prd.md": 4938,
+        "an-offline-shopping-list-cli-stores-item-haiku.prd.md": 5141,
+        "an-offline-shopping-list-cli-stores-item-kimi.prd.md": 4783,
+        "an-offline-shopping-list-cli-stores-item-ultimate-v2.prd.md": 9175,
+        "an-offline-shopping-list-cli-stores-item-ultimate.prd.md": 7955
+      },
+      "sectionChecks": [
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-gemini.prd.md",
+          "missingSections": [],
+          "words": 6300
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-gpt.prd.md",
+          "missingSections": [],
+          "words": 5849
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-grok.prd.md",
+          "missingSections": [],
+          "words": 4938
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-haiku.prd.md",
+          "missingSections": [],
+          "words": 5141
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-kimi.prd.md",
+          "missingSections": [],
+          "words": 4783
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 9175
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-ultimate.prd.md",
+          "missingSections": [],
+          "words": 7955
+        }
+      ],
+      "primarySectionChecks": [
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-gemini.prd.md",
+          "missingSections": [],
+          "words": 6300
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-gpt.prd.md",
+          "missingSections": [],
+          "words": 5849
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-grok.prd.md",
+          "missingSections": [],
+          "words": 4938
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-haiku.prd.md",
+          "missingSections": [],
+          "words": 5141
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-kimi.prd.md",
+          "missingSections": [],
+          "words": 4783
+        },
+        {
+          "complete": true,
+          "file": "an-offline-shopping-list-cli-stores-item-ultimate-v2.prd.md",
+          "missingSections": [],
+          "words": 9175
+        }
+      ],
+      "turns": [
+        {
+          "model": "cli:muse",
+          "servedModel": null,
+          "seat": "member:gpt",
+          "outcome": "answer format not recognized",
+          "costMicros": 0,
+          "promptTokens": 19695,
+          "completionTokens": 7667,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-14T00:23:04.541499617+00:00",
+          "framing": "invalid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:kimi",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 19695,
+          "completionTokens": 8232,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-14T00:24:30.928885781+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:grok",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 19692,
+          "completionTokens": 8227,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-14T00:25:55.234041955+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gemini",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 19696,
+          "completionTokens": 10494,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-14T00:27:28.049408395+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:haiku",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 19699,
+          "completionTokens": 8260,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-14T00:28:49.591722417+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gpt",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 19696,
+          "completionTokens": 10645,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-14T00:31:15.606434640+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:claude",
+          "servedModel": "claude-opus-5-5",
+          "seat": "leader",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 66083,
+          "completionTokens": 33835,
+          "cacheReadTokens": 1526,
+          "cacheWriteTokens": 64555,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-14T00:36:24.492826366+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:kimi",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 33647,
+          "completionTokens": 5245,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-14T00:40:29.249704194+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gpt",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 33643,
+          "completionTokens": 4601,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-14T00:41:43.739243194+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:grok",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 33643,
+          "completionTokens": 4488,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-14T00:42:56.511242463+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:haiku",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 33646,
+          "completionTokens": 3244,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-14T00:44:04.273832394+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:muse",
+          "servedModel": "muse-wonder-1.0",
+          "seat": "member:gemini",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 33644,
+          "completionTokens": 5165,
+          "cacheReadTokens": 13172,
+          "cacheWriteTokens": null,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-14T00:45:22.212894929+00:00",
+          "framing": "valid"
+        },
+        {
+          "model": "cli:claude",
+          "servedModel": "claude-opus-5-5",
+          "seat": "leader",
+          "outcome": "complete",
+          "costMicros": 0,
+          "promptTokens": 38062,
+          "completionTokens": 20792,
+          "cacheReadTokens": 1526,
+          "cacheWriteTokens": 36534,
+          "dispatched": true,
+          "pack": false,
+          "endedAt": "2026-12-14T00:48:03.877418402+00:00",
+          "framing": "valid"
+        }
+      ],
+      "actualIdeaSha256": "1d494318e53bbfb3fa24ccaff22d9f4f4d33ac04adb9ae7d1bf96ca0908e1af2",
+      "packSha256": null,
+      "unknownCostStages": [],
+      "stopReason": "completed",
+      "preflightAttempts": []
+    }
+  },
+  "washoutSeconds": 9214.818523,
+  "comparableCompletePipeline": true,
+  "completePipelineSavingPct": 100.0,
+  "blindQuality": {
+    "status": "judged",
+    "rows": [
+      {
+        "stage": "writers",
+        "meanScores": {
+          "A": 8.25,
+          "B": 7.75
+        },
+        "perJudgeMeanScores": {
+          "gemini CLI 0.73.0 / gemini-3.8-flash": {
+            "A": 8.65,
+            "B": 8.65
+          },
+          "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)": {
+            "A": 7.85,
+            "B": 6.85
+          }
+        },
+        "orderAgreement": {
+          "gemini CLI 0.73.0 / gemini-3.8-flash": false,
+          "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)": true
+        },
+        "bothJudgesOrderAgreed": false,
+        "judgeAgreement": false,
+        "agreedWinner": null
+      },
+      {
+        "stage": "ultimate",
+        "meanScores": {
+          "A": 8.3,
+          "B": 8.075
+        },
+        "perJudgeMeanScores": {
+          "gemini CLI 0.73.0 / gemini-3.8-flash": {
+            "A": 8.8,
+            "B": 9.2
+          },
+          "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)": {
+            "A": 7.8,
+            "B": 6.95
+          }
+        },
+        "orderAgreement": {
+          "gemini CLI 0.73.0 / gemini-3.8-flash": false,
+          "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)": true
+        },
+        "bothJudgesOrderAgreed": false,
+        "judgeAgreement": false,
+        "agreedWinner": null
+      }
+    ],
+    "costMicros": 0,
+    "receipts": [
+      {
+        "model": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "judgeId": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "company": "Google",
+        "transport": "plan CLI",
+        "stage": "writers",
+        "mapping": {
+          "X": "A",
+          "Y": "B"
+        },
+        "order": 1,
+        "costMicros": 0,
+        "promptSha256": "dbb302f9eb5f3ab70480928bc3c35dd22c68d340ed298cb553a0e2a7d2602ac8",
+        "startedAt": "2026-12-14T00:49:10.504076+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-gemini.prd.md",
+              "sha256": "388d6ee262d1f211b4185fe100a84dab71c2cb09910eb1a8dda74675e28e1f4f"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-gpt.prd.md",
+              "sha256": "d6a68e0e3345402fc195f6e23529f2232f20329b77a4dbe4d1518c25b8b1a66f"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-grok.prd.md",
+              "sha256": "5968ba38a368f1c7ec4b9cc653782754b261d22f2c3bc0e42705335fa5b25544"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-haiku.prd.md",
+              "sha256": "ea5b7ee98cb61aac594c5d8cb863896295a2dbc317c7dc4ac6e91ba45124802f"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-kimi.prd.md",
+              "sha256": "4017df2e39b47d78fa1e087cb62c2a9318744f56463a00f5469cfa4f718c0ceb"
+            }
+          ],
+          "B": [
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-gemini.prd.md",
+              "sha256": "92e37eb182b95dd3d74a38d554de1a9f5ca2279f8bfeaf27bd85eb46c0d22b94"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-gpt.prd.md",
+              "sha256": "b47a5a9c1847e4275392162b13938694ef98874c7ba5bd0cb86ac83893d5d964"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-grok.prd.md",
+              "sha256": "f1d58df2b9d8c2ec540abfecf9ce54ba4e85bd7f82c33a2620322d636c55402d"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-haiku.prd.md",
+              "sha256": "76fdefe1cefca8da979a8bbc136bfb4dd5335c59ebf6aa6e20c85ee7a9c5e1b7"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-kimi.prd.md",
+              "sha256": "41a5cf955863f388b8d84e5b84828821e5c9d53cc0e20969777179731436f3d7"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 9.3,
+          "Y": 8.2,
+          "winner": "X",
+          "reason": "X demonstrates superior technical depth and architectural variety across alternatives\u2014including well-reasoned approaches to duplicate names (ID disambiguation and restocking), POSIX atomic sync/lock semantics, and rigorous fault injection\u2014while Y is penalized by Alternative 4's simplistic phrasing, poor CWD storage default, and shallower edge-case handling."
+        },
+        "usage": {
+          "models": {
+            "gemini-3.8-flash": {
+              "api": {
+                "totalRequests": 15,
+                "totalErrors": 0,
+                "totalLatencyMs": 95894,
+                "errorsByType": {}
+              },
+              "tokens": {
+                "input": 606943,
+                "prompt": 1213956,
+                "candidates": 652,
+                "total": 1221488,
+                "cached": 607013,
+                "thoughts": 6880,
+                "tool": 0
+              },
+              "roles": {
+                "main": {
+                  "totalRequests": 15,
+                  "totalErrors": 0,
+                  "totalLatencyMs": 95894,
+                  "tokens": {
+                    "input": 606943,
+                    "prompt": 1213956,
+                    "candidates": 652,
+                    "total": 1221488,
+                    "cached": 607013,
+                    "thoughts": 6880,
+                    "tool": 0
+                  }
+                }
+              }
+            }
+          },
+          "tools": {
+            "totalCalls": 14,
+            "totalSuccess": 14,
+            "totalFail": 0,
+            "totalDurationMs": 83,
+            "totalDecisions": {
+              "accept": 14,
+              "reject": 0,
+              "modify": 0,
+              "auto_accept": 0
+            },
+            "byName": {
+              "read_file": {
+                "count": 12,
+                "success": 12,
+                "fail": 0,
+                "durationMs": 49,
+                "decisions": {
+                  "accept": 12,
+                  "reject": 0,
+                  "modify": 0,
+                  "auto_accept": 0
+                }
+              },
+              "grep_search": {
+                "count": 2,
+                "success": 2,
+                "fail": 0,
+                "durationMs": 34,
+                "decisions": {
+                  "accept": 2,
+                  "reject": 0,
+                  "modify": 0,
+                  "auto_accept": 0
+                }
+              }
+            }
+          },
+          "files": {
+            "totalLinesAdded": 0,
+            "totalLinesRemoved": 0
+          }
+        },
+        "command": [
+          "gemini",
+          "--skip-trust",
+          "--approval-mode",
+          "plan",
+          "-m",
+          "gemini-3.8-flash",
+          "-p",
+          "@prompt.txt",
+          "--output-format",
+          "json"
+        ],
+        "endedAt": "2026-12-14T00:50:48.908607+00:00"
+      },
+      {
+        "model": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "judgeId": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "company": "Google",
+        "transport": "plan CLI",
+        "stage": "writers",
+        "mapping": {
+          "X": "B",
+          "Y": "A"
+        },
+        "order": 2,
+        "costMicros": 0,
+        "promptSha256": "5bb6319d0ba2dc3b8179771504047c7b5dd683141a889ce0899bdfd295e48684",
+        "startedAt": "2026-12-14T00:50:48.910687+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-gemini.prd.md",
+              "sha256": "388d6ee262d1f211b4185fe100a84dab71c2cb09910eb1a8dda74675e28e1f4f"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-gpt.prd.md",
+              "sha256": "d6a68e0e3345402fc195f6e23529f2232f20329b77a4dbe4d1518c25b8b1a66f"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-grok.prd.md",
+              "sha256": "5968ba38a368f1c7ec4b9cc653782754b261d22f2c3bc0e42705335fa5b25544"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-haiku.prd.md",
+              "sha256": "ea5b7ee98cb61aac594c5d8cb863896295a2dbc317c7dc4ac6e91ba45124802f"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-kimi.prd.md",
+              "sha256": "4017df2e39b47d78fa1e087cb62c2a9318744f56463a00f5469cfa4f718c0ceb"
+            }
+          ],
+          "B": [
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-gemini.prd.md",
+              "sha256": "92e37eb182b95dd3d74a38d554de1a9f5ca2279f8bfeaf27bd85eb46c0d22b94"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-gpt.prd.md",
+              "sha256": "b47a5a9c1847e4275392162b13938694ef98874c7ba5bd0cb86ac83893d5d964"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-grok.prd.md",
+              "sha256": "f1d58df2b9d8c2ec540abfecf9ce54ba4e85bd7f82c33a2620322d636c55402d"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-haiku.prd.md",
+              "sha256": "76fdefe1cefca8da979a8bbc136bfb4dd5335c59ebf6aa6e20c85ee7a9c5e1b7"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-kimi.prd.md",
+              "sha256": "41a5cf955863f388b8d84e5b84828821e5c9d53cc0e20969777179731436f3d7"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 9.1,
+          "Y": 8.0,
+          "winner": "X",
+          "reason": "Writer X consistently delivers high-quality, practical PRDs across all five alternatives with robust case normalization, idempotent check semantics, and automated crash-test harnesses. Writer Y suffers from design flaws across several alternatives, including non-idempotent toggling check behavior in Alternative 3, requiring awkward 12-character hex UUIDs for check/remove in Alternative 5, and over-constraining to Ubuntu ext4 with manual recovery in Alternative 2."
+        },
+        "usage": {
+          "models": {
+            "gemini-3.8-flash": {
+              "api": {
+                "totalRequests": 8,
+                "totalErrors": 0,
+                "totalLatencyMs": 67400,
+                "errorsByType": {}
+              },
+              "tokens": {
+                "input": 116591,
+                "prompt": 627178,
+                "candidates": 414,
+                "total": 634277,
+                "cached": 510587,
+                "thoughts": 6685,
+                "tool": 0
+              },
+              "roles": {
+                "main": {
+                  "totalRequests": 8,
+                  "totalErrors": 0,
+                  "totalLatencyMs": 67400,
+                  "tokens": {
+                    "input": 116591,
+                    "prompt": 627178,
+                    "candidates": 414,
+                    "total": 634277,
+                    "cached": 510587,
+                    "thoughts": 6685,
+                    "tool": 0
+                  }
+                }
+              }
+            }
+          },
+          "tools": {
+            "totalCalls": 8,
+            "totalSuccess": 8,
+            "totalFail": 0,
+            "totalDurationMs": 52,
+            "totalDecisions": {
+              "accept": 8,
+              "reject": 0,
+              "modify": 0,
+              "auto_accept": 0
+            },
+            "byName": {
+              "update_topic": {
+                "count": 1,
+                "success": 1,
+                "fail": 0,
+                "durationMs": 5,
+                "decisions": {
+                  "accept": 1,
+                  "reject": 0,
+                  "modify": 0,
+                  "auto_accept": 0
+                }
+              },
+              "read_file": {
+                "count": 6,
+                "success": 6,
+                "fail": 0,
+                "durationMs": 26,
+                "decisions": {
+                  "accept": 6,
+                  "reject": 0,
+                  "modify": 0,
+                  "auto_accept": 0
+                }
+              },
+              "grep_search": {
+                "count": 1,
+                "success": 1,
+                "fail": 0,
+                "durationMs": 21,
+                "decisions": {
+                  "accept": 1,
+                  "reject": 0,
+                  "modify": 0,
+                  "auto_accept": 0
+                }
+              }
+            }
+          },
+          "files": {
+            "totalLinesAdded": 0,
+            "totalLinesRemoved": 0
+          }
+        },
+        "command": [
+          "gemini",
+          "--skip-trust",
+          "--approval-mode",
+          "plan",
+          "-m",
+          "gemini-3.8-flash",
+          "-p",
+          "@prompt.txt",
+          "--output-format",
+          "json"
+        ],
+        "endedAt": "2026-12-14T00:51:58.140402+00:00"
+      },
+      {
+        "model": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "judgeId": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "company": "OpenAI",
+        "transport": "plan CLI",
+        "stage": "writers",
+        "mapping": {
+          "X": "A",
+          "Y": "B"
+        },
+        "order": 1,
+        "costMicros": 0,
+        "promptSha256": "dbb302f9eb5f3ab70480928bc3c35dd22c68d340ed298cb553a0e2a7d2602ac8",
+        "startedAt": "2026-12-14T00:49:10.505435+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-gemini.prd.md",
+              "sha256": "388d6ee262d1f211b4185fe100a84dab71c2cb09910eb1a8dda74675e28e1f4f"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-gpt.prd.md",
+              "sha256": "d6a68e0e3345402fc195f6e23529f2232f20329b77a4dbe4d1518c25b8b1a66f"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-grok.prd.md",
+              "sha256": "5968ba38a368f1c7ec4b9cc653782754b261d22f2c3bc0e42705335fa5b25544"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-haiku.prd.md",
+              "sha256": "ea5b7ee98cb61aac594c5d8cb863896295a2dbc317c7dc4ac6e91ba45124802f"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-kimi.prd.md",
+              "sha256": "4017df2e39b47d78fa1e087cb62c2a9318744f56463a00f5469cfa4f718c0ceb"
+            }
+          ],
+          "B": [
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-gemini.prd.md",
+              "sha256": "92e37eb182b95dd3d74a38d554de1a9f5ca2279f8bfeaf27bd85eb46c0d22b94"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-gpt.prd.md",
+              "sha256": "b47a5a9c1847e4275392162b13938694ef98874c7ba5bd0cb86ac83893d5d964"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-grok.prd.md",
+              "sha256": "f1d58df2b9d8c2ec540abfecf9ce54ba4e85bd7f82c33a2620322d636c55402d"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-haiku.prd.md",
+              "sha256": "76fdefe1cefca8da979a8bbc136bfb4dd5335c59ebf6aa6e20c85ee7a9c5e1b7"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-kimi.prd.md",
+              "sha256": "41a5cf955863f388b8d84e5b84828821e5c9d53cc0e20969777179731436f3d7"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 7.9,
+          "Y": 6.5,
+          "winner": "X",
+          "reason": "Averaging alternatives independently, X provides more precise validation, atomic-save failure handling, recovery preservation, and test criteria. Y repeatedly has impossible file-size targets, conflicting recovery behavior, and unsupported crash-cleanup guarantees. Both cover the core commands but add unnecessary release scope."
+        },
+        "usage": {
+          "input_tokens": 103006,
+          "cached_input_tokens": 10240,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 146,
+          "reasoning_output_tokens": 66
+        },
+        "command": [
+          "codex",
+          "exec",
+          "--sandbox",
+          "read-only",
+          "--skip-git-repo-check",
+          "--ephemeral",
+          "--json",
+          "-m",
+          "gpt-6.1-sol",
+          "-c",
+          "model_reasoning_effort=\"low\"",
+          "-c",
+          "forced_login_method=\"chatgpt\"",
+          "-"
+        ],
+        "endedAt": "2026-12-14T00:49:18.822771+00:00"
+      },
+      {
+        "model": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "judgeId": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "company": "OpenAI",
+        "transport": "plan CLI",
+        "stage": "writers",
+        "mapping": {
+          "X": "B",
+          "Y": "A"
+        },
+        "order": 2,
+        "costMicros": 0,
+        "promptSha256": "5bb6319d0ba2dc3b8179771504047c7b5dd683141a889ce0899bdfd295e48684",
+        "startedAt": "2026-12-14T00:49:18.824259+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-gemini.prd.md",
+              "sha256": "388d6ee262d1f211b4185fe100a84dab71c2cb09910eb1a8dda74675e28e1f4f"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-gpt.prd.md",
+              "sha256": "d6a68e0e3345402fc195f6e23529f2232f20329b77a4dbe4d1518c25b8b1a66f"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-grok.prd.md",
+              "sha256": "5968ba38a368f1c7ec4b9cc653782754b261d22f2c3bc0e42705335fa5b25544"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-haiku.prd.md",
+              "sha256": "ea5b7ee98cb61aac594c5d8cb863896295a2dbc317c7dc4ac6e91ba45124802f"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-kimi.prd.md",
+              "sha256": "4017df2e39b47d78fa1e087cb62c2a9318744f56463a00f5469cfa4f718c0ceb"
+            }
+          ],
+          "B": [
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-gemini.prd.md",
+              "sha256": "92e37eb182b95dd3d74a38d554de1a9f5ca2279f8bfeaf27bd85eb46c0d22b94"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-gpt.prd.md",
+              "sha256": "b47a5a9c1847e4275392162b13938694ef98874c7ba5bd0cb86ac83893d5d964"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-grok.prd.md",
+              "sha256": "f1d58df2b9d8c2ec540abfecf9ce54ba4e85bd7f82c33a2620322d636c55402d"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-haiku.prd.md",
+              "sha256": "76fdefe1cefca8da979a8bbc136bfb4dd5335c59ebf6aa6e20c85ee7a9c5e1b7"
+            },
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-kimi.prd.md",
+              "sha256": "41a5cf955863f388b8d84e5b84828821e5c9d53cc0e20969777179731436f3d7"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 7.2,
+          "Y": 7.8,
+          "winner": "Y",
+          "reason": "Averaging alternatives independently, Y provides stronger schema validation, failure classification, recovery preservation, and targeted verification. X covers all requested operations but has more contradictory recovery rules, impossible file-size targets, and crash-cleanup promises its procedures cannot satisfy. Both add unnecessary release detail."
+        },
+        "usage": {
+          "input_tokens": 103006,
+          "cached_input_tokens": 10240,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 196,
+          "reasoning_output_tokens": 115
+        },
+        "command": [
+          "codex",
+          "exec",
+          "--sandbox",
+          "read-only",
+          "--skip-git-repo-check",
+          "--ephemeral",
+          "--json",
+          "-m",
+          "gpt-6.1-sol",
+          "-c",
+          "model_reasoning_effort=\"low\"",
+          "-c",
+          "forced_login_method=\"chatgpt\"",
+          "-"
+        ],
+        "endedAt": "2026-12-14T00:49:29.683781+00:00"
+      },
+      {
+        "model": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "judgeId": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "company": "Google",
+        "transport": "plan CLI",
+        "stage": "ultimate",
+        "mapping": {
+          "X": "A",
+          "Y": "B"
+        },
+        "order": 1,
+        "costMicros": 0,
+        "promptSha256": "499c6c61f4ba6f97701c6e9e92188d6cd671ee2cbd07d2f1d06d56c18096fa28",
+        "startedAt": "2026-12-14T00:51:58.141404+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-ultimate-v2.prd.md",
+              "sha256": "e7d1d9421ed6ad607c7a80b2abb26ea553cb374e90f2f24ad194f71909ceffc2"
+            }
+          ],
+          "B": [
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-ultimate-v2.prd.md",
+              "sha256": "db065d4018a0a52cfa0921802f1e572afd01e47f553dcea7028217012427496c"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 9.7,
+          "Y": 8.8,
+          "winner": "X",
+          "reason": "X provides sound Unicode NFC normalization for duplicate detection, fully resets active files upon recovery rather than leaving them corrupt on read commands, and supports unchecking in MVP."
+        },
+        "usage": {
+          "models": {
+            "gemini-3.8-flash": {
+              "api": {
+                "totalRequests": 1,
+                "totalErrors": 0,
+                "totalLatencyMs": 45550,
+                "errorsByType": {}
+              },
+              "tokens": {
+                "input": 46698,
+                "prompt": 46698,
+                "candidates": 52,
+                "total": 52392,
+                "cached": 0,
+                "thoughts": 5642,
+                "tool": 0
+              },
+              "roles": {
+                "main": {
+                  "totalRequests": 1,
+                  "totalErrors": 0,
+                  "totalLatencyMs": 45550,
+                  "tokens": {
+                    "input": 46698,
+                    "prompt": 46698,
+                    "candidates": 52,
+                    "total": 52392,
+                    "cached": 0,
+                    "thoughts": 5642,
+                    "tool": 0
+                  }
+                }
+              }
+            }
+          },
+          "tools": {
+            "totalCalls": 0,
+            "totalSuccess": 0,
+            "totalFail": 0,
+            "totalDurationMs": 0,
+            "totalDecisions": {
+              "accept": 0,
+              "reject": 0,
+              "modify": 0,
+              "auto_accept": 0
+            },
+            "byName": {}
+          },
+          "files": {
+            "totalLinesAdded": 0,
+            "totalLinesRemoved": 0
+          }
+        },
+        "command": [
+          "gemini",
+          "--skip-trust",
+          "--approval-mode",
+          "plan",
+          "-m",
+          "gemini-3.8-flash",
+          "-p",
+          "@prompt.txt",
+          "--output-format",
+          "json"
+        ],
+        "endedAt": "2026-12-14T00:52:45.462626+00:00"
+      },
+      {
+        "model": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "judgeId": "gemini CLI 0.73.0 / gemini-3.8-flash",
+        "company": "Google",
+        "transport": "plan CLI",
+        "stage": "ultimate",
+        "mapping": {
+          "X": "B",
+          "Y": "A"
+        },
+        "order": 2,
+        "costMicros": 0,
+        "promptSha256": "1b5959050d64de5a6f8022a76547715989c0ea47dcf58cfbc20902a16bc6dbda",
+        "startedAt": "2026-12-14T00:52:45.463119+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-ultimate-v2.prd.md",
+              "sha256": "e7d1d9421ed6ad607c7a80b2abb26ea553cb374e90f2f24ad194f71909ceffc2"
+            }
+          ],
+          "B": [
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-ultimate-v2.prd.md",
+              "sha256": "db065d4018a0a52cfa0921802f1e572afd01e47f553dcea7028217012427496c"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 9.6,
+          "Y": 7.9,
+          "winner": "X",
+          "reason": "X has superior correctness and architecture: read commands never overwrite the active file during recovery, symlinks and multi-word names are supported, and backups are cleanly deduplicated."
+        },
+        "usage": {
+          "models": {
+            "gemini-3.8-flash": {
+              "api": {
+                "totalRequests": 1,
+                "totalErrors": 0,
+                "totalLatencyMs": 38005,
+                "errorsByType": {}
+              },
+              "tokens": {
+                "input": 46692,
+                "prompt": 46692,
+                "candidates": 54,
+                "total": 50051,
+                "cached": 0,
+                "thoughts": 3305,
+                "tool": 0
+              },
+              "roles": {
+                "main": {
+                  "totalRequests": 1,
+                  "totalErrors": 0,
+                  "totalLatencyMs": 38005,
+                  "tokens": {
+                    "input": 46692,
+                    "prompt": 46692,
+                    "candidates": 54,
+                    "total": 50051,
+                    "cached": 0,
+                    "thoughts": 3305,
+                    "tool": 0
+                  }
+                }
+              }
+            }
+          },
+          "tools": {
+            "totalCalls": 0,
+            "totalSuccess": 0,
+            "totalFail": 0,
+            "totalDurationMs": 0,
+            "totalDecisions": {
+              "accept": 0,
+              "reject": 0,
+              "modify": 0,
+              "auto_accept": 0
+            },
+            "byName": {}
+          },
+          "files": {
+            "totalLinesAdded": 0,
+            "totalLinesRemoved": 0
+          }
+        },
+        "command": [
+          "gemini",
+          "--skip-trust",
+          "--approval-mode",
+          "plan",
+          "-m",
+          "gemini-3.8-flash",
+          "-p",
+          "@prompt.txt",
+          "--output-format",
+          "json"
+        ],
+        "endedAt": "2026-12-14T00:53:25.151181+00:00"
+      },
+      {
+        "model": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "judgeId": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "company": "OpenAI",
+        "transport": "plan CLI",
+        "stage": "ultimate",
+        "mapping": {
+          "X": "A",
+          "Y": "B"
+        },
+        "order": 1,
+        "costMicros": 0,
+        "promptSha256": "499c6c61f4ba6f97701c6e9e92188d6cd671ee2cbd07d2f1d06d56c18096fa28",
+        "startedAt": "2026-12-14T00:49:29.684616+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-ultimate-v2.prd.md",
+              "sha256": "e7d1d9421ed6ad607c7a80b2abb26ea553cb374e90f2f24ad194f71909ceffc2"
+            }
+          ],
+          "B": [
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-ultimate-v2.prd.md",
+              "sha256": "db065d4018a0a52cfa0921802f1e572afd01e47f553dcea7028217012427496c"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 8.0,
+          "Y": 6.8,
+          "winner": "X",
+          "reason": "Both cover all requested commands and policies, but X specifies stricter malformed-input validation and stronger failure tests. X incorrectly promises original bytes survive every recovery reset failure, including post-replace fsync failure. Y leaves surrogate and nonstandard JSON handling unresolved and contradicts its file-mode guarantees. Both overscope the task and cite sources absent from the provided pack."
+        },
+        "usage": {
+          "input_tokens": 49014,
+          "cached_input_tokens": 10240,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 149,
+          "reasoning_output_tokens": 52
+        },
+        "command": [
+          "codex",
+          "exec",
+          "--sandbox",
+          "read-only",
+          "--skip-git-repo-check",
+          "--ephemeral",
+          "--json",
+          "-m",
+          "gpt-6.1-sol",
+          "-c",
+          "model_reasoning_effort=\"low\"",
+          "-c",
+          "forced_login_method=\"chatgpt\"",
+          "-"
+        ],
+        "endedAt": "2026-12-14T00:49:39.160573+00:00"
+      },
+      {
+        "model": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "judgeId": "codex CLI codex-cli 0.177.4 / gpt-6.1-sol (low)",
+        "company": "OpenAI",
+        "transport": "plan CLI",
+        "stage": "ultimate",
+        "mapping": {
+          "X": "B",
+          "Y": "A"
+        },
+        "order": 2,
+        "costMicros": 0,
+        "promptSha256": "1b5959050d64de5a6f8022a76547715989c0ea47dcf58cfbc20902a16bc6dbda",
+        "startedAt": "2026-12-14T00:49:39.160950+00:00",
+        "artifacts": {
+          "A": [
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-ultimate-v2.prd.md",
+              "sha256": "e7d1d9421ed6ad607c7a80b2abb26ea553cb374e90f2f24ad194f71909ceffc2"
+            }
+          ],
+          "B": [
+            {
+              "file": "an-offline-shopping-list-cli-stores-item-ultimate-v2.prd.md",
+              "sha256": "db065d4018a0a52cfa0921802f1e572afd01e47f553dcea7028217012427496c"
+            }
+          ]
+        },
+        "verdict": {
+          "X": 7.1,
+          "Y": 7.6,
+          "winner": "Y",
+          "reason": "Both cover all requested commands, duplicates, atomic saves and recovery with concrete tests, but overexpand scope and cite unavailable sources. Y better specifies strict parsing, Unicode validation and recovery crash tests; its reset-failure guarantee incorrectly assumes post-replace failures preserve original bytes. X has weaker malformed-input handling and conflicting recovery/no-write requirements."
+        },
+        "usage": {
+          "input_tokens": 49014,
+          "cached_input_tokens": 10240,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 130,
+          "reasoning_output_tokens": 38
+        },
+        "command": [
+          "codex",
+          "exec",
+          "--sandbox",
+          "read-only",
+          "--skip-git-repo-check",
+          "--ephemeral",
+          "--json",
+          "-m",
+          "gpt-6.1-sol",
+          "-c",
+          "model_reasoning_effort=\"low\"",
+          "-c",
+          "forced_login_method=\"chatgpt\"",
+          "-"
+        ],
+        "endedAt": "2026-12-14T00:49:48.761991+00:00"
+      }
+    ]
+  }
+}

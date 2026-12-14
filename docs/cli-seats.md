@@ -238,7 +238,7 @@ still serializes private-copy/write-back operations. Every accepted model attemp
 increments the daily CLI count, including failures and retries. Diagnostics read
 the counter without changing it; malformed records refuse work.
 
-## Admission checklist (Muse qualified; other kinds pending)
+## Admission checklist (Muse and Linux token-mode Claude qualified)
 
 Each kind requires pinned-version proof of headless input, immediate shell/file/web
 tool denial, isolated hooks/plugins/MCP/extensions/skills/memory, quota-free plan
@@ -248,7 +248,7 @@ not proof. The Codex argv draft is test-only; its patch-tool removal remains pen
 | Kind | Known controls and surfaces requiring proof |
 | --- | --- |
 | Codex | shell_tool/patch removal; private CODEX_HOME, hooks, config, requirements, skills, plugin and MCP isolation |
-| Claude | tools empty, permission-prompts none, safe-mode, strict-mcp-config, owned user settings; built-in plugins and managed hooks still need proof; never --bare |
+| Claude | tools empty, permission-prompts none, safe-mode, strict-mcp-config, owned user settings; four pinned built-in plugins disabled; Linux managed policy roots refused after native positive control; never --bare |
 | Gemini | core tools empty, deny-all policy, extensions none, MCP sentinel; hooks, skills, agents, context, system settings/defaults and policies |
 | Qwen | max-tool-calls 0, safe-mode; context, hooks, extensions, skills, MCP and relocated system settings/defaults |
 | Grok | tools none, private leader socket, no memory/subagents; MCP, plugin, hooks, skills, managed config and MDM paths |
@@ -523,10 +523,9 @@ No prompt is silently shortened to fit.
 
 ### Run measurements and A/B evidence
 
-The default roster has **3 complete pairs**, rather than the plan's 10. This is a
+Phase 3's default roster has **3 complete pairs**, rather than the plan's 10. This is a
 recorded Phase 3 deviation: the available Muse budget and measured capacity
-limited the default-roster sample. The **≥10 default-roster pairs** run in
-Phase 4 with the Claude Code Squad Leader, after its admission proofs. The
+limited the default-roster sample. Phase 4 completed **10 default-roster pairs** with the Claude Code Squad Leader after its native Linux admission proofs; see the [Phase 4 report](benchmarks/cli-seats-p4/README.md). The
 measured quality finding stands: OpenRouter scored higher than Muse;
 Muse-routed Squad is near $0 OpenRouter but lower quality on these tasks.
 
@@ -662,3 +661,5 @@ For stored-login users, the available paths are:
 
 The [Phase 4 record](benchmarks/cli-seats-p4/README.md) lists the evidence,
 benchmark results and resource totals beside Phase 3.
+
+The completed Phase 4 sample uses four ideas, three features and three reviews. OpenRouter A costs $16.390257; Muse writers/attackers plus Claude Opus leader B costs $0 OpenRouter. All twenty final documents pass section checks, while blind A/B means favor A: writers 8.2475/7.2875 and Ultimates 8.3625/7.3375. The report retains judge order instability, both Muse framing retries, the A framing repair, exact inputs and resource totals.

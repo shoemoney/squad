@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Complete Phase 4's ten matched default-roster idea/feature/review pairs: $16.390257 OpenRouter A versus $0 B, 102 Muse turns and twenty native Claude leader calls. Separate plan-only Gemini/Codex judgments favor A on mean quality; report all scores, order disagreement, two Muse framing retries and one paid A framing repair. Commit exact reproducible cases/initializer and decimal-safe judge means; all twenty v2 documents pass section checks. See the [Phase 4 report](docs/benchmarks/cli-seats-p4/README.md).
+
 - Admit Claude Code 2.1.346 on Linux for inherited plan-token seats after native D7 proofs, config-decoy positive controls, real process-group cancellation/write audit and a section-complete Opus combine. Permit only the four pinned built-in agent types with no Agent/Task tool; refuse all execution surfaces, custom agents, tool-use events and multiple turns. Stored-login copy and macOS remain unadmitted. Add guarded Phase 4 benchmark routing and plan-only judge mode. See the [Phase 4 record](docs/benchmarks/cli-seats-p4/README.md).
 
 - Use the resolved seats.env path in doctor recovery and a shared before-writers capacity check. Size each writer from recorded maxima plus 5%; treat Design as uncalibrated. Keep measured five-writer feature/review runs admitted and share seat display names.

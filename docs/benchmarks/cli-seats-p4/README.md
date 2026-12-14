@@ -9,7 +9,7 @@ no tool-use blocks, one turn and no canary writes. Custom agent names still fail
 | OS | Inherited `CLAUDE_CODE_OAUTH_TOKEN` | Stored-login copy |
 | --- | --- | --- |
 | Linux | Admitted for 2.1.346 after all six native D7 proofs | Unadmitted: real refresh/write-back unproven |
-| macOS | Unadmitted: full local qualification needed; wick has 2.1.339 | Unadmitted |
+| macOS | Unadmitted: full local qualification needed; wick's active link points at 2.1.339 | Unadmitted |
 
 Stored-login-only users can run `claude setup-token` (recommended), keep
 OpenRouter, or follow the local-proof checklist in [CLI seats](../../cli-seats.md).
@@ -86,40 +86,185 @@ and `r3/combine-smoke-final/summary.json` with its saved combine run. The first 
 an unnecessary follow-up stage; it was stopped with no child process present.
 `leader-smoke` now finishes immediately after a successful combine.
 
-## Conditional benchmark
+## Ten matched default-roster pairs
 
-The Phase 4 benchmark uses ten matched default-roster tasks: four ideas, three
-features and three code reviews. A uses OpenRouter throughout; B uses Muse
-writers/attackers and Claude Opus Squad Leader/combine/ruling. First arms
-alternate. The second arm must start strictly more than one hour after the first
-arm's last pack call (or its end for unpacked ideas). Saved input hashes and
-per-turn cache token records establish matching inputs and washout.
+All **10 matched pairs** completed writers, combine, all five attacks and ruling:
+four ideas, three features and three code reviews, using the unchanged five-member
+default roster. A uses OpenRouter throughout. B uses Muse writers/attackers and
+Claude Code Squad Leader/combine/ruling at the default Opus tier. Both leaders
+served Opus 5.5; the qualified native argv uses low effort.
 
-The committed runner selects a private Claude token for each B arm, stops and
-parks its account on a recorded Claude quota failure, and never silently moves
-the B leader to OpenRouter. The paid cap is $25 and the Muse budget is 120 turns;
-the committed Phase 4 runner counts Claude separately (140 total CLI calls).
-new pairs stop above 85% Muse weekly use. Gemini CLI and Codex CLI judge writer
-bundles and final Ultimates in separate calls, both label orders. Phase 4 uses
-`--no-paid-fallback`, so both judges cost $0 OpenRouter. Failures remain in the
-attempt records. Raw benchmark state is under `r3/benchmark/`.
+Measured OpenRouter charges are **$16.390257 for A and $0 for B**. Median pair
+reduction is **100%**, range **100–100%**, aggregate reduction **100%**. Plan CLI
+quota and subscription charges are separate from this OpenRouter comparison.
+All twenty arms saved v2; all twenty final documents and all one hundred writer
+documents pass the baseline section checks. No seat fallback occurred.
 
-Measurement is in progress; no complete Phase 4 pair or quality result is
-claimed by this intermediate record. The final record replaces this paragraph
-with measured tables and resource totals.
+A scores higher on average in every pair for both writer bundles and final
+Ultimates. Overall writer means are **8.2475 / 7.2875 (A/B)**; Ultimate means are
+**8.3625 / 7.3375**. The routing reduces OpenRouter charges with lower measured
+quality in this sample. These are ten small synthetic offline CLI tasks, assessed
+by model judges; the results do not establish equivalence on other workloads.
+
+![Full-pipeline charges and separate blind quality scores](benchmark-comparison.svg)
+
+### Matched costs and structure
+
+First arms alternate A/B. Every second arm starts strictly more than one hour
+after the first arm's last pack call, or its end for unpacked ideas. The minimum
+observed washout is **9,214.818523 seconds**. Saved idea and pack hashes match in
+all ten pairs. Linked sanitized records retain per-stage dollars, every turn's
+model/served model, cache read/write token fields, repairs and failures. Missing
+or null cache information remains unknown. Raw prompts, answers and captures
+remain under `/data/cache/cli-seats/evidence-p4/r3/benchmark/` on dev3.
+
+| Pair | Mode | First | A USD | B USD | Saving | Washout seconds |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| [1](p4-pair-1.json) | idea | A | 2.448511 | 0.000000 | 100.00% | 9980.465 |
+| [2](p4-pair-2.json) | idea | B | 2.391661 | 0.000000 | 100.00% | 9234.051 |
+| [3](p4-pair-3.json) | idea | A | 2.301909 | 0.000000 | 100.00% | 9214.819 |
+| [4](p4-pair-4.json) | idea | B | 2.275055 | 0.000000 | 100.00% | 9272.272 |
+| [5](p4-pair-5.json) | feature | A | 1.185078 | 0.000000 | 100.00% | 9576.737 |
+| [6](p4-pair-6.json) | feature | B | 1.460351 | 0.000000 | 100.00% | 9519.295 |
+| [7](p4-pair-7.json) | feature | A | 1.641155 | 0.000000 | 100.00% | 9395.128 |
+| [8](p4-pair-8.json) | review | B | 0.853621 | 0.000000 | 100.00% | 9621.248 |
+| [9](p4-pair-9.json) | review | A | 0.969360 | 0.000000 | 100.00% | 9558.428 |
+| [10](p4-pair-10.json) | review | B | 0.863556 | 0.000000 | 100.00% | 9598.225 |
+
+| Stage totals | A USD | B USD |
+| --- | ---: | ---: |
+| writers | 2.769422 | 0.000000 |
+| combine | 6.041720 | 0.000000 |
+| attacks | 3.270143 | 0.000000 |
+| ruling | 4.308972 | 0.000000 |
+
+### Separate blind quality judgments
+
+Gemini CLI 0.73.0 (`gemini-3.8-flash`) and Codex CLI 0.177.4
+(`gpt-6.1-sol`, low reasoning) made **80 plan-billed calls, $0 OpenRouter**:
+forty per judge, forty for independent writer-alternative bundles and forty for
+final Ultimates. Each judge sees both randomized label orders in separate calls.
+Writers and Ultimates are never scored in the same call. No judge failed or
+used paid fallback. Winners are derived from scores, with decimal means so a
+numerically equal score cannot become a false preference.
+
+| Pair | Writer A / B | Ultimate A / B | All four writer judgments agree | All four Ultimate judgments agree |
+| --- | ---: | ---: | --- | --- |
+| 1 | 8.200 / 7.725 | 8.725 / 7.875 | order unstable | order unstable |
+| 2 | 8.375 / 7.625 | 8.625 / 7.800 | order unstable | order unstable |
+| 3 | 8.250 / 7.750 | 8.300 / 8.075 | order unstable | order unstable |
+| 4 | 8.475 / 8.100 | 8.400 / 7.825 | order unstable | order unstable |
+| 5 | 8.650 / 7.950 | 7.900 / 7.325 | A | order unstable |
+| 6 | 8.375 / 7.700 | 8.425 / 7.150 | order unstable | order unstable |
+| 7 | 7.900 / 7.800 | 8.700 / 7.575 | order unstable | order unstable |
+| 8 | 8.375 / 6.325 | 8.600 / 7.125 | A | A |
+| 9 | 7.575 / 5.750 | 7.500 / 5.425 | A | A |
+| 10 | 8.300 / 6.150 | 8.450 / 7.200 | A | A |
+
+| Artifact | Gemini order agreement | Codex order agreement | Judges agree on winner of mean scores | All four agree |
+| --- | ---: | ---: | ---: | --- |
+| Writers | 4/10 | 9/10 | 8/10 | A 4; B 0; remaining 6 order unstable |
+| Ultimate | 3/10 | 10/10 | 8/10 | A 3; B 0; remaining 7 order unstable |
+
+Order agreement requires the same score-derived winner in both orders, including
+ties. Between-judge agreement compares each judge's two-order mean winner;
+strict consensus requires all four individual judgments to agree. Gemini's
+order instability is material and is retained rather than resolved by retries.
+
+| Mode | Pairs | Writer A / B | Ultimate A / B |
+| --- | ---: | ---: | ---: |
+| idea | 4 | 8.3250 / 7.8000 | 8.5125 / 7.8937 |
+| feature | 3 | 8.3083 / 7.8167 | 8.3417 / 7.3500 |
+| review | 3 | 8.0833 / 6.0750 | 8.1833 / 6.5833 |
+
+### Failures, repairs and resources
+
+- Pair 2 B initially refused its five-writer preflight at the old 60,000 cap:
+  **zero model calls and $0**. The larger native capacity proof passed before
+  resuming at the proven 120,000 cap. The failed preflight remains in its record.
+- Pair 2 B's Muse `member:haiku` and pair 3 B's Muse `member:gpt` each returned
+  invalid nonce framing. Each passed the existing single fresh-nonce retry.
+  Both discarded calls count toward the **102 Muse turns**.
+- Pair 5 A's Grok writer required one automatic OpenRouter Haiku framing repair,
+  **$0.004145**, included in its writer-stage and round totals. This is separate
+  from the two Muse retries. No B arm used OpenRouter format repair or fallback.
+- No combine/ruling reruns, v2 guard rejections, retained-v1 outcomes, unknown
+  costs, API/CLI quota failures, account parks or judge failures occurred.
+- A decimal-mean aggregation fix corrected an 8.65/8.65 tie in pair 3's writer
+  comparison. All affected summaries were recomputed from unchanged receipts;
+  no judge was called again. Earlier aggregates remain in private evidence.
+
+| Resource | Used | Limit / scope |
+| --- | ---: | --- |
+| Paid OpenRouter | $16.390257 | $25; includes the A framing repair; qualification/judges $0 |
+| Muse model turns | 102 | 120; includes two failed framing calls |
+| Claude benchmark model calls | 20 | Ten combines + ten rulings, all Opus 5.5 |
+| Claude qualification model-command invocations | 21 | 14 r3 + 7 earlier; includes one cancelled command |
+| Claude total model-command invocations | 41 | Proofs and B arms only; excludes quota-free version/auth/help processes |
+| Shared benchmark CLI counter | 122 | 140; equals 102 Muse + 20 Claude |
+| Gemini / Codex judge model calls | 40 / 40 | Plan quota, no paid fallback |
+
+The runner obtains each B arm's token from aigate with `host=dev3`, passes it only
+through the private seat environment, and parks/reselects on a recorded limit.
+No limit required that path in this capture. Before new pairs, the highest
+observed Muse weekly use was **74%**, below the 85% stop threshold. The weekly
+reset was observed at 0%, not assumed; final usage reports 7% weekly / 13% window.
+The 120-turn run cap was retained across the reset. No Mac model calls occurred.
+
+Admission/parser safeguards and reporting fixes were committed during capture.
+Generation-prompt and benchmark-example sources did not change after the initial
+admission commit; the eight prompt goldens remain byte-identical. Individual
+Squad executable hashes were not recorded at each arm launch. Native CLI pins,
+served models, rosters, input hashes and source history are retained; no exact
+per-arm Squad binary provenance is claimed. See `r3/benchmark-source-history.json`.
+
+### Beside Phase 3
 
 | Complete default-roster measure | Phase 3 historical | Phase 4 |
 | --- | --- | --- |
-| Complete pairs | 3 | In progress |
-| Saving median / range | 100% / 45.26–100% | Not yet measured |
-| Aggregate saving | 70.17% | Not yet measured |
-| Writer mean A / B | 8.408 / 7.192 | Not yet judged |
-| Ultimate mean A / B | 8.592 / 6.750 | Not yet judged |
-| Judge/order agreement | Both judges/orders preferred A in all 3 comparisons per artifact type | Not yet judged |
+| Complete pairs | 3 | 10 (4 idea / 3 feature / 3 review) |
+| Saving median / range | 100% / 45.26–100% | 100% / 100–100% |
+| Aggregate saving | 70.17% | 100% |
+| Writer mean A / B | 8.408 / 7.192 | 8.2475 / 7.2875 |
+| Ultimate mean A / B | 8.592 / 6.750 | 8.3625 / 7.3375 |
+| Strict consensus | Both judges/orders preferred A in all 3 comparisons per artifact | A 4 writers / 3 Ultimates; B 0 / 0; other orders unstable |
 
 Phase 3's idea B used OpenRouter leader/ruling after its capacity choice;
-feature/review used Muse throughout. Those are historical results from the
-[Phase 3 note](../cli-seats-p3/README.md), not Phase 4 measurements.
+feature/review used Muse throughout. Its tasks differ from this ten-pair set.
+These historical rows are context, not a matched Phase 3-versus-4 experiment.
+See the [Phase 3 report](../cli-seats-p3/README.md).
 
-Available paths: keep OpenRouter (recommended), configure an admitted Linux
-Claude token seat, or exit without changing seats.
+### Reproduction and checks
+
+The committed [initializer](../../../scripts/dev/cli-savings-init-p4.py) prepares
+the [exact synthetic cases](../../../scripts/dev/cli-savings-p4-cases.json) in a
+new external root without credentials or model calls. It refuses existing roots
+and repository paths. An offline reproduction check verified all **22 input
+files byte-identical**, initial state identical and limits identical to this run
+(`r3/reproduction-input-proof.json`).
+
+Use the committed tools with an external evidence root:
+
+```sh
+python3 scripts/dev/cli-savings-init-p4.py --root "$p4_evidence_root"
+# Billing/aigate environment comes from the approved secret source, never argv.
+python3 scripts/dev/cli-savings-ab.py --root "$p4_evidence_root"   --binary target/debug/examples/cli-seats-run --muse ~/.local/bin/muse   --claude ~/.local/share/claude/versions/2.1.346 --paid-cap 25 --turn-cap 120
+# Save the public catalog for judge metadata; this makes no model call.
+curl -fsS https://openrouter.ai/api/v1/models -o "$p4_evidence_root/models.json"
+python3 scripts/dev/cli-savings-quality.py --root "$p4_evidence_root"   --legacy-root "$p4_evidence_root/legacy-empty" --paid-cap 25 --no-paid-fallback
+python3 scripts/dev/cli-savings-export.py --phase4 --root "$p4_evidence_root"   --legacy-root "$p4_evidence_root/legacy-empty" --output "$p4_evidence_root/export"   --measure target/debug/examples/cli-seats-measure
+```
+
+Build the examples on an authorized build worker before running the harness.
+`cli-savings-ab.py` retains attempts, alternates first arms, enforces the washout,
+paid and turn caps and refuses automatic B-to-OpenRouter leader takeover.
+The judge tool never spends OpenRouter with `--no-paid-fallback`.
+
+Validation: `cargo fmt --check`; workspace/all-target clippy with warnings denied;
+**935 nextest passes / 8 skips**; **21 Python unittest passes**; eight byte-identical
+goldens; zero key/token scan hits. Raw gate logs, all six D7 proofs, cancellation
+trace/write audit, section checks, benchmark and judge validations remain in
+`/data/cache/cli-seats/evidence-p4/r3/`.
+
+Available paths: **1. Keep OpenRouter (recommended/default); 2. Configure a
+qualified Linux token seat; 3. Exit without changing seats.**
