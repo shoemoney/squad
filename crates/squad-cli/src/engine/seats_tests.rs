@@ -4681,3 +4681,45 @@ async fn agy_unknown_failures_stop_once_and_typed_retry_really_runs_again() {
         assert!(server.chat_bodies().is_empty());
     }
 }
+
+#[test]
+fn agy_safety_rechecks_only_settings_refusals() {
+    let t = workspace::test_dir();
+    let (s, _) = shared_fixture(config(t.path(), "http://localhost/", "success"), t.path());
+    for (detail, recheck) in [
+        (
+            "Cannot inspect agy billing settings; repair settings.json",
+            true,
+        ),
+        ("agy billing settings must be a bounded regular file", true),
+        ("Cannot read agy billing settings", true),
+        ("agy billing settings exceeded their size cap", true),
+        ("Invalid agy settings.json", true),
+        (
+            "CLI advertised execution capabilities or emitted a tool event; answer discarded",
+            false,
+        ),
+    ] {
+        let p = s.seat_problem(
+            "member:fake",
+            "vendor/own",
+            CliKind::Antigravity,
+            CliOutcome::Safety,
+            detail,
+        );
+        for can_skip in [false, true] {
+            let actions: Vec<_> = p.choices(can_skip).into_iter().map(|c| c.action).collect();
+            assert_eq!(
+                actions.contains(&RecoveryAction::Recheck),
+                recheck,
+                "{detail}"
+            );
+            if !recheck {
+                assert_eq!(
+                    actions,
+                    vec![RecoveryAction::OpenRouter, RecoveryAction::Back]
+                );
+            }
+        }
+    }
+}

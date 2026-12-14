@@ -54,18 +54,33 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
     mut reader: R,
     data: &mut Vec<u8>,
     stream: Option<&WriterStream>,
+    mut stdout_done: tokio::sync::watch::Receiver<bool>,
 ) -> std::io::Result<()> {
     let mut block = [0; 8192];
-    let mut checked = 0;
+    let agy = stream.filter(|s| s.shape == super::events::EventShape::AntigravityStreamJson);
     loop {
-        let n = reader.read(&mut block).await?;
+        // Pipes have independent scheduling. A diagnostic must wait for stdout
+        // EOF so terminal success and tool-tripwire Safety can win in either order.
+        if *stdout_done.borrow()
+            && let Some(outcome) = agy.and_then(|s| agy_stderr_failure(s, data))
+        {
+            return Err(std::io::Error::other(AgyStop::new(
+                outcome,
+                &String::from_utf8_lossy(data),
+            )));
+        }
+        let n = tokio::select! {
+            n = reader.read(&mut block) => n?,
+            _ = stdout_done.changed(), if agy.is_some() && !*stdout_done.borrow() => continue,
+        };
         if n == 0 {
-            if stream.is_some_and(|s| s.shape == super::events::EventShape::AntigravityStreamJson)
-                && let Some(outcome) = agy_stderr_failure(stream.unwrap(), &data[checked..])
-            {
+            if agy.is_some() && !*stdout_done.borrow() {
+                let _ = stdout_done.wait_for(|done| *done).await;
+            }
+            if let Some(outcome) = agy.and_then(|s| agy_stderr_failure(s, data)) {
                 return Err(std::io::Error::other(AgyStop::new(
                     outcome,
-                    &String::from_utf8_lossy(&data[checked..]),
+                    &String::from_utf8_lossy(data),
                 )));
             }
             return Ok(());
@@ -80,18 +95,6 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
             audit.feed(true, &block[..n]);
         }
         data.extend_from_slice(&block[..n]);
-        if let Some(end) = data[checked..].iter().rposition(|b| *b == b'\n') {
-            let end = checked + end + 1;
-            if stream.is_some_and(|s| s.shape == super::events::EventShape::AntigravityStreamJson)
-                && let Some(outcome) = agy_stderr_failure(stream.unwrap(), &data[checked..end])
-            {
-                return Err(std::io::Error::other(AgyStop::new(
-                    outcome,
-                    &String::from_utf8_lossy(&data[checked..end]),
-                )));
-            }
-            checked = end;
-        }
         if let Some(stream) =
             stream.filter(|s| s.shape == super::events::EventShape::QwenStreamJson)
         {
@@ -1356,10 +1359,15 @@ async fn supervise(
     let mut err = Vec::new();
     let work = async {
         {
+            let (stdout_done, stdout_wait) = tokio::sync::watch::channel(false);
             let streams = async {
                 tokio::try_join!(
-                    drain_output(stdout, &mut out, stream, policy.inventory),
-                    drain_stderr(stderr, &mut err, stream),
+                    async {
+                        let result = drain_output(stdout, &mut out, stream, policy.inventory).await;
+                        stdout_done.send_replace(true);
+                        result
+                    },
+                    drain_stderr(stderr, &mut err, stream, stdout_wait),
                     async {
                         if let Some(mut stdin) = stdin {
                             stdin
@@ -3580,6 +3588,8 @@ pub(crate) mod writer_tests {
             ("agy-tool", CliOutcome::Safety),
             ("agy-tool-before-init", CliOutcome::Safety),
             ("agy-tool-after-result", CliOutcome::Safety),
+            ("agy-tool-stderr-first", CliOutcome::Safety),
+            ("agy-tool-stderr-last", CliOutcome::Safety),
             ("agy-stderr-json-lines", CliOutcome::Quota),
             ("agy-real-denied-replay", CliOutcome::Safety),
             ("agy-glog-capacity", CliOutcome::Capacity),
@@ -3646,7 +3656,12 @@ pub(crate) mod writer_tests {
     }
     #[tokio::test]
     async fn agy_success_ignores_late_stderr_and_result_response_is_fallback() {
-        for mode in ["agy-success-stderr", "agy-response-only", "agy-ok"] {
+        for mode in [
+            "agy-success-stderr",
+            "agy-success-stderr-first",
+            "agy-response-only",
+            "agy-ok",
+        ] {
             let t = workspace::test_dir();
             let (c, s, e) = agy_fixture(t.path(), mode);
             let result = invoke(&c, &s, &e, None).await.unwrap();

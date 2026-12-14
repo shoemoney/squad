@@ -33,7 +33,15 @@ export function seatRecovery(problem) {
 
 function noticeBox() {
   const box = h('p', { class: 'notice', role: 'status', hidden: true });
+  let wrapper;
   const paint = (s) => {
+    const problems = s?.seat_recovery || [];
+    if (problems.length) {
+      if (!wrapper) { wrapper = h('div'); box.replaceWith(wrapper); wrapper.append(box); }
+      wrapper.replaceChildren(box, ...problems.map(seatRecovery));
+    } else if (wrapper) {
+      wrapper.replaceWith(box); wrapper = null;
+    }
     const text = s && s.notice;
     box.textContent = text || '';
     box.hidden = !text;

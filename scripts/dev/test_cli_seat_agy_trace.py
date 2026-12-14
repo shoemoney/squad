@@ -53,3 +53,21 @@ class AgyExecTrace(unittest.TestCase):
                              '2 execve("/usr/bin/git", ["git", "fetch"], 0x0) = 0\n')
             self.assertEqual(updater_detectors(trace, Path('/private/agy')),
                              {'updater_log': False, 'unexpected_process_execs': 1})
+
+    def test_split_exec_entries_and_failed_execs_use_both_detectors(self):
+        from scripts.dev.cli_seat_agy_trace import updater_detectors
+        with tempfile.TemporaryDirectory() as root:
+            trace = Path(root) / 'trace'
+            trace.write_text(
+                '1 execve("/private/agy", ["agy", "usage", "--json"], 0x0 <unfinished ...>\n'
+                '2 execve("/tmp/updater", ["updater"], 0x0 <unfinished ...>\n'
+                '1 <... execve resumed>) = 0\n'
+                '2 <... execve resumed>) = 0\n'
+                '3 execve("/private/agy", ["agy", "--bad"], 0x0) = -1 ENOENT\n'
+                '4 execve("/missing", ["missing"], 0x0) = -1 ENOENT\n'
+                '5 execve("/private/agy", ["agy", "--failed"], 0x0 <unfinished ...>\n'
+                '5 <... execve resumed>) = -1 ENOENT\n')
+            self.assertEqual(observed_agy_execs(trace, Path('/private/agy')),
+                             (['usage --json'], 0))
+            self.assertEqual(updater_detectors(trace, Path('/private/agy')),
+                             {'updater_log': False, 'unexpected_process_execs': 1})

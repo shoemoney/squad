@@ -344,9 +344,12 @@ impl SeatProblem {
                 RecoveryOption::new("Sign in with your plan (shows the command) (recommended)", RecoveryAction::LoginGuide),
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
             ],
-            CliOutcome::Safety if self.kind == CliKind::Antigravity => vec![
+            CliOutcome::Safety if self.kind == CliKind::Antigravity && !self.during_run
+                && ["Cannot inspect agy billing settings", "agy billing settings must be",
+                    "Cannot read agy billing settings", "agy billing settings exceeded",
+                    "Invalid agy settings.json"].iter().any(|cause| self.detail.contains(cause)) => vec![
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
-                RecoveryOption::new("Check again after repairing the reported settings or safety cause", RecoveryAction::Recheck),
+                RecoveryOption::new("Check again after repairing the reported settings", RecoveryAction::Recheck),
             ],
             CliOutcome::UnsafeRoot => vec![
                 RecoveryOption::new("Show the file to remove (recommended)", RecoveryAction::RemoveMarker),
@@ -400,6 +403,7 @@ impl SeatProblem {
         .into_iter()
         .collect();
         if can_skip
+            && !(self.kind == CliKind::Antigravity && self.outcome == CliOutcome::Safety)
             && !matches!(
                 self.outcome,
                 CliOutcome::CallCap

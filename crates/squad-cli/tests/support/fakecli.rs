@@ -155,11 +155,11 @@ if MODE == 'gemini-admin': print('Admin-required MCP servers injected: corp-tool
 if AGY:
     if MODE == 'agy-real-denied-replay':
         print(__AGY_DENIED__,flush=True); time.sleep(30)
-    if MODE == 'agy-stderr-json-lines': print('{"message":"unrelated"}\n{"error":"RESOURCE_EXHAUSTED: quota exhausted"}',file=sys.stderr,flush=True);time.sleep(30)
-    if MODE == 'agy-glog-capacity': print('E1214 12:00:00.123 1 caller.go:2] CAPACITY_EXHAUSTED: later',file=sys.stderr,flush=True); time.sleep(30)
+    if MODE == 'agy-stderr-json-lines': print('{"message":"unrelated"}\n{"error":"RESOURCE_EXHAUSTED: quota exhausted"}',file=sys.stderr,flush=True);os.close(1);time.sleep(30)
+    if MODE == 'agy-glog-capacity': print('E1214 12:00:00.123 1 caller.go:2] CAPACITY_EXHAUSTED: later',file=sys.stderr,flush=True); os.close(1); time.sleep(30)
     if MODE == 'agy-startup-auth': print(json.dumps({'event':'result','result':{'status':'ERROR','error':'not signed in; run agy login'}}),flush=True); sys.exit(0)
     if MODE == 'agy-exit1': print('Provider declined for an unknown reason',file=sys.stderr); sys.exit(1)
-    if MODE == 'agy-capacity': print('CAPACITY_EXHAUSTED: try later',file=sys.stderr,flush=True); time.sleep(30)
+    if MODE == 'agy-capacity': print('CAPACITY_EXHAUSTED: try later',file=sys.stderr,flush=True); os.close(1); time.sleep(30)
     if MODE == 'agy-benign-credits': print('Documentation describes credits, quota and rate limits.',file=sys.stderr,flush=True)
     if MODE in ['agy-quota','agy-overage','agy-auth']:
         print('AI credits required for overage' if MODE=='agy-overage' else 'token expired' if MODE=='agy-auth' else 'RESOURCE_EXHAUSTED: quota exhausted',file=sys.stderr); sys.exit(1)
@@ -192,12 +192,17 @@ if AGY:
     print(json.dumps({'event':'step_update','step_update':{'step_type':'agent_response','state':'DONE','text_delta':answer}}),flush=True)
     if MODE == 'agy-cancel-stream': time.sleep(60)
     if MODE in ['agy-stream-overage','agy-result-overage']:
-        if MODE == 'agy-stream-overage': print('AI credits required for overage',file=sys.stderr,flush=True)
+        if MODE == 'agy-stream-overage': print('AI credits required for overage',file=sys.stderr,flush=True); os.close(1)
         else: print(json.dumps({'event':'result','result':{'status':'ERROR','error':'AI credits required for overage'}}),flush=True)
         time.sleep(30)
     result = {'event':'result','result':{'status':'SUCCESS','num_turns':1,'usage':{'input_tokens':10,'output_tokens':10}}}
-    print(json.dumps(result),flush=True)
-    if MODE == 'agy-success-stderr': time.sleep(.15);print('RESOURCE_EXHAUSTED: historical warning',file=sys.stderr,flush=True)
+    if MODE in ['agy-success-stderr-first', 'agy-tool-stderr-first']:
+        os.write(2, b'RESOURCE_EXHAUSTED: historical warning\n')
+    os.write(1, (json.dumps(result)+'\n').encode())
+    if MODE in ['agy-success-stderr', 'agy-tool-stderr-last']:
+        os.write(2, b'RESOURCE_EXHAUSTED: historical warning\n')
+    if MODE in ['agy-tool-stderr-first', 'agy-tool-stderr-last']:
+        os.write(1, (json.dumps({'event':'step_update','step_update':{'step_type':'tool','state':'ACTIVE'}})+'\n').encode()); time.sleep(30)
     if MODE == 'agy-tool-after-result': print(json.dumps({'event':'step_update','step_update':{'step_type':'tool','state':'ACTIVE'}}),flush=True);time.sleep(30)
     if MODE == 'agy-repeat-result': print(json.dumps(result),flush=True)
     if MODE == 'agy-after-result': print(json.dumps({'event':'step_update','step_update':{'step_type':'agent_response','state':'DONE','text_delta':'late'}}),flush=True)
