@@ -2398,10 +2398,17 @@ mod seat_review_tests {
         use crate::engine::{RecoveryAction as A, RecoveryResolution as R, SeatProblem};
         for kind in crate::cli_seats::CliKind::ALL {
             for outcome in crate::cli_seats::health::all_test_outcomes() {
-                for stage in [Kind::Members, Kind::Retry(0), Kind::Combine, Kind::Blow] {
+                for (stage, writers) in [
+                    (Kind::Members, None),
+                    (Kind::Retry(0), None),
+                    (Kind::Combine, None),
+                    (Kind::Blow, None),
+                    (Kind::Members, Some(2)),
+                    (Kind::Members, Some(3)),
+                ] {
                     for proof in [false, true] {
                         let p = SeatProblem {
-                            leader_capacity_writers: None,
+                            leader_capacity_writers: writers,
                             during_run: false,
                             proof,
                             seat: "member:writer".into(),

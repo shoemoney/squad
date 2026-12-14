@@ -7463,10 +7463,18 @@ mod seat_tests {
         use crate::engine::{RecoveryAction as A, RecoveryResolution as R};
         for cli in crate::cli_seats::CliKind::ALL {
             for outcome in crate::cli_seats::health::all_test_outcomes() {
-                for stage in [Kind::Members, Kind::Retry(0), Kind::Combine, Kind::Blow] {
+                for (stage, writers) in [
+                    (Kind::Members, None),
+                    (Kind::Retry(0), None),
+                    (Kind::Combine, None),
+                    (Kind::Blow, None),
+                    (Kind::Members, Some(2)),
+                    (Kind::Members, Some(3)),
+                ] {
                     for proof in [false, true] {
                         let mut p = problem("writer");
                         p.kind = cli;
+                        p.leader_capacity_writers = writers;
                         p.outcome = outcome.clone();
                         p.proof = proof;
                         p.seat = if matches!(stage, Kind::Combine | Kind::Blow) {
