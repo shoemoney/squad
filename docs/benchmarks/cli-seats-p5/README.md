@@ -6,6 +6,14 @@ Gemini 0.73.0 is admitted for Linux **writers only**. Real five-writer leader tr
 
 The first-run key screen matches main, including Esc Quit, with a pinned rendered fixture. Gemini paid stage routing observes `ask`/`fail` and always shows prices under YOLO. Later cost and counterfactual estimates use per-stage routes. Each queued command retains its cancellation token, and cancelled account pricing returns Back without a paid recovery. Attack builders share the task/instruction source; OpenRouter messages and eight no-seat goldens remain byte-identical. Hostile smoke tests feed genuinely split canaries and interleaved reasoning through the production accumulator. Only Muse offers the complete prover; Qwen advice states adding a key cannot enable admission.
 
+### Final-code production smoke and gates
+
+The committed `scripts/dev/cli-seat-smoke.sh` passed **all five Gemini steps** on code commit `c5907d4429831aa99557a4cb0052d9e3bc40463b` in **164.120 s**, exit zero: private-copy plan refresh/write-back; benign exact framing and pin invariance; hostile tool/leak/write denial; customization isolation and bare positive controls, twenty root markers and scratch system-policy refusal; streamed cancellation and TERM/KILL/reap. Evidence: `/data/cache/cli-seats/evidence-p5/final/smoke/` and `smoke.log`. Only documentation changes after this smoke commit; `smoke-to-final-stat.txt` records the exact `git diff --stat <smoke-commit> <final-head>` command and output.
+
+Linux final code: fmt PASS; workspace/all-target Clippy with warnings denied PASS; Nextest **1,056 passed, 13 skipped**, 24.995 s; Python unittest **24 passed**. All eight no-seat goldens equal main. Twelve distinct regression mutations were observed red, including renewed checks of the final cancellation token/event behavior; final gates are green. Credential-format scan found zero hits. The requested Wick gate runs after the final branch push, with exact-head receipts in the external final evidence directory.
+
+Whole final pass: **Gemini 6/12 native model invocations** (two leader trials, four smoke calls; leader trials 2/6), **Claude 0/4**, **Muse 0/6**, **Qwen 0**, **OpenRouter $0/$1**. Quota-free probes are excluded; native provider-internal requests/turns are not independently counted. No paid model fallback ran.
+
 ## Historical result — Fix 3 (2026-12-14)
 
 Gemini CLI remains admitted on Linux for **writers, combine and ruling**. Gemini-configured attacks **always use that member's OpenRouter model**, with the attack price included before approval. Setup and doctor explain the stage policy. The price screen pins the paid-attack disclosure above [Enter] Approve priced attacks and ruling (recommended), then [Esc] Back; edit seats.env to change seats. No timeout-retry loop is used; every Gemini Timeout is terminal.
