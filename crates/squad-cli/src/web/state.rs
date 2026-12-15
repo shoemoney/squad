@@ -50,6 +50,10 @@ pub struct ActionRequest {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum WebAction {
+    SeatsConfigure {
+        command: crate::cli_seats::walkthrough::Action,
+    },
+    SeatsReload,
     SeatRecover {
         seat: String,
         action: crate::engine::RecoveryAction,
@@ -325,6 +329,8 @@ pub struct WebState {
     pub notice: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub seat_recovery: Vec<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seats_config: Option<crate::cli_seats::walkthrough::View>,
     pub members: Vec<MemberView>,
     pub combine: StageView,
     pub blow: BlowView,
@@ -524,6 +530,7 @@ impl WebHub {
             },
             notice: None,
             seat_recovery: Vec::new(),
+            seats_config: None,
             members: fresh_members(&cfg.members),
             combine: StageView::idle(),
             blow: BlowView {
@@ -734,7 +741,37 @@ impl WebHub {
 
     fn act(&self, s: &mut Inner, action: WebAction) -> Result<Value, HubError> {
         let ok = || Ok(json!({"ok": true}));
+        if s.state.seats_config.is_some()
+            && !matches!(
+                &action,
+                WebAction::SeatsConfigure { .. } | WebAction::SeatsReload
+            )
+        {
+            return Err(HubError::Conflict(
+                "Finish the Seats walkthrough or choose Back / Esc (recommended), then continue."
+                    .into(),
+            ));
+        }
         match action {
+            action @ (WebAction::SeatsConfigure { .. } | WebAction::SeatsReload) => {
+                if s.state.pricing.is_some()
+                    || s.state.quote.is_some()
+                    || s.state
+                        .members
+                        .iter()
+                        .any(|m| m.writer.live() || m.attack.live())
+                    || s.state.combine.live()
+                    || s.state.blow.rule.live()
+                    || matches!(s.state.debate.status.as_str(), "running" | "pricing")
+                {
+                    return Err(HubError::Conflict("Finish or decline the current quote/run, then open Seats; Back returns to Squad.".into()));
+                }
+                s.send(match action {
+                    WebAction::SeatsConfigure { command } => Cmd::SeatsConfigure(command),
+                    _ => Cmd::SeatsReload,
+                });
+                ok()
+            }
             WebAction::SeatRecover { seat, action, path } => {
                 use crate::engine::{RecoveryAction, RecoveryResolution, SeatCommand};
                 let (phase, problem) = s
@@ -1757,6 +1794,10 @@ impl Inner {
             Ev::Rule(ev) => self.rule_ev(ev),
             Ev::Debate(ev) => self.debate_ev(ev),
             Ev::Pack(info) => self.pack(info),
+            Ev::SeatsConfig(view) => {
+                self.state.seats_config = view;
+                self.emit_state_changed("seat walkthrough");
+            }
             Ev::Seats(seats) => self.notes_pending.extend(seats.notes()),
             Ev::SeatIssue { kind, problems } => {
                 for problem in problems {
@@ -2825,6 +2866,57 @@ mod seat_review_tests {
             assert!(options[0].contains("Squad Leader and ruling on OpenRouter"));
             assert_eq!(options[1].starts_with("Back"), count == 2);
             assert_eq!(options[2], "Cancel");
+        }
+    }
+}
+
+#[cfg(test)]
+mod seats_overlay_tests {
+    use super::*;
+    #[tokio::test]
+    async fn web_walkthrough_forwards_typed_actions_and_omits_absent_overlay() {
+        let (cmd, mut commands) = tokio::sync::mpsc::unbounded_channel();
+        let (_, events) = tokio::sync::mpsc::unbounded_channel();
+        let hub = WebHub::start(
+            HubConfig {
+                members: vec![],
+                base: PathBuf::from("/tmp"),
+                cap_usd: 3.,
+                yolo_file: None,
+                env_file: None,
+                allow: vec![],
+            },
+            cmd,
+            events,
+            Arc::new(Mutex::new(crate::money::Ledger::in_memory())),
+            false,
+            false,
+        );
+        assert!(hub.snapshot().get("seats_config").is_none());
+        for (action, save) in [
+            (
+                WebAction::SeatsConfigure {
+                    command: crate::cli_seats::walkthrough::Action::Open,
+                },
+                false,
+            ),
+            (WebAction::SeatsReload, true),
+        ] {
+            hub.dispatch(ActionRequest {
+                request_id: None,
+                expected_revision: None,
+                action,
+            })
+            .unwrap();
+            let cmd = commands.recv().await.unwrap();
+            assert!(if save {
+                matches!(cmd, Cmd::SeatsReload)
+            } else {
+                matches!(
+                    cmd,
+                    Cmd::SeatsConfigure(crate::cli_seats::walkthrough::Action::Open)
+                )
+            });
         }
     }
 }

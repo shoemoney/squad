@@ -64,6 +64,9 @@ impl Kind {
 /// From the screen to the engine.
 #[derive(Debug)]
 pub enum Cmd {
+    SeatsConfigure(cli_seats::walkthrough::Action),
+    /// Persist the completed shared draft, then reload routing for the next quote.
+    SeatsReload,
     Seat(SeatCommand),
     /// The idea, exactly as typed.
     Submit(String),
@@ -336,6 +339,7 @@ pub enum RuleEv {
 /// From the engine to the screen.
 #[derive(Clone, Debug)]
 pub enum Ev {
+    SeatsConfig(Option<cli_seats::walkthrough::View>),
     /// Pricing was cancelled by the user; no recovery decision is needed.
     PricingCancelled(Kind),
     Seats(cli_seats::plan::SeatQuote),
@@ -620,6 +624,7 @@ pub fn spawn_tuned(
         let mut fit: Option<Kind> = None;
         let mut dir: Option<OutputDir> = None;
         let mut writers_started = false;
+        let mut seats_draft: Option<cli_seats::walkthrough::Draft> = None;
         let mut plans: Vec<Option<String>> = Vec::new();
         // PRDs finish on their own tasks; this channel carries them back for combining.
         let (done_tx, mut done_rx) = unbounded_channel::<(usize, String)>();
@@ -639,6 +644,16 @@ pub fn spawn_tuned(
                     let Some((cmd, cancel)) = cmd else { break };
                     *shared.run_cancel.lock().unwrap() = cancel;
                     let cmd = match cmd {
+                        Cmd::SeatsConfigure(action) if action != cli_seats::walkthrough::Action::Save => {
+                            shared.configure_seats(action, &mut seats_draft).await;
+                            continue;
+                        }
+                        Cmd::SeatsReload | Cmd::SeatsConfigure(_) => {
+                            shared.configure_seats(cli_seats::walkthrough::Action::Save, &mut seats_draft).await;
+                            // Discard any quote prepared with the previous seat routing.
+                            pending = None; combine = None; retry = None; blow = None;
+                            continue;
+                        }
                         Cmd::Seat(cmd) => {
                             shared.handle_seat_command(cmd, &idea, writers_started, &mut pending, &mut retry, &mut fit, &mut cmd_rx, &mut queued).await;
                             continue;
@@ -646,7 +661,7 @@ pub fn spawn_tuned(
                         cmd => cmd,
                     };
                     match cmd {
-                        Cmd::Seat(_) => continue,
+                        Cmd::Seat(_) | Cmd::SeatsConfigure(_) | Cmd::SeatsReload => continue,
                         Cmd::Submit(text) => {
                             idea = text;
                             writers_started = false;

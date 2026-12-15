@@ -6,6 +6,9 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Add a shared six-step optional CLI-seat setup walkthrough after key setup, on the terminal start menu (Shift+S), and in local web (Shift+S). Keep OpenRouter preselected. Confirm paths outside the launch/git root, validate CLI models, inspect plan login, stage all edits until Save, atomically save pin/model/seat to seats.env and reload the next quote without restarting. Show exact shadowed launch-file lines without editing .env. Include honest Muse, Claude Code, Workspace Gemini, unadmitted Qwen and personal Google Antigravity guidance. Preserve the eight start options and no-seat screens.
+
+
 - Add an Antigravity CLI (`agy`) writer seat for personal Google accounts on Linux, using the exact native 1.5.30 pin, a private OAuth home and CLI-only account checks. Require weekly and five-hour paid quota, disable AI credits and automatic updates, enforce a prompt-only 32k estimate and bounded stream transport, and route attacks/combine/ruling through priced OpenRouter approval. Qualification uses a personal Ultra account; starter refusal is captured, while other account types and overage errors have synthetic coverage. Live hostile checks can report `pass_no_tool_attempted`; the tool tripwire is proven by real-capture replay plus a fake binary, with no live-refusal claim in that case.
 - Give every CLI seat recovery option a typed action in the terminal and web hub, including retry, sign-in, binary confirmation and exact-pin reinstall guidance. Unknown Antigravity failures and timeouts stop without automatic retry. Bind authenticated doctor probes to the admitted digest.
 

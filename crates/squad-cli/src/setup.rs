@@ -318,7 +318,87 @@ pub fn run(
         println!("{note}");
     }
     println!("Saved {} (mode 600). Run `squad` to start.", path.display());
+    run_seats(options, env)?;
     Ok(Some(path))
+}
+
+/// Optional post-key walkthrough. The legacy key screen remains byte-identical.
+fn run_seats(options: &LoadOptions, env: &BTreeMap<String, String>) -> Result<(), String> {
+    use crate::cli_seats::walkthrough::{Action, Context, Draft, TerminalView};
+    let cfg = config::load(options, env).map_err(|e| {
+        e.iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("; ")
+    })?;
+    let file = cfg
+        .seats_file
+        .ok_or("No seats.env path; configure HOME first")?;
+    let cx = Context {
+        env,
+        launch: &options.working_dir,
+        file: &file,
+    };
+    let mut draft = Draft::new(
+        cfg.members.iter().map(|m| m.nick.clone()).collect(),
+        cfg.seats,
+        cfg.cli,
+    );
+    let mut cursor = TerminalView::default();
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| e.to_string())?;
+    enable_raw_mode().map_err(|e| e.to_string())?;
+    let raw = Raw;
+    execute!(stdout(), EnterAlternateScreen).map_err(|e| e.to_string())?;
+    let mut terminal = Terminal::new(CrosstermBackend::new(stdout())).map_err(|e| e.to_string())?;
+    loop {
+        let view = draft.view(&cx);
+        terminal
+            .draw(|f| cursor.render(&view, &setup_theme(None), f.area(), f.buffer_mut()))
+            .map_err(|e| e.to_string())?;
+        let Event::Key(key) = event::read().map_err(|e| e.to_string())? else {
+            continue;
+        };
+        if key.kind == KeyEventKind::Release {
+            continue;
+        }
+        if key.modifiers.contains(KeyModifiers::CONTROL)
+            && matches!(key.code, KeyCode::Char('c' | 'd'))
+        {
+            break;
+        }
+        let Some(action) = cursor.key(&view, key) else {
+            continue;
+        };
+        let result = if action == Action::Save {
+            draft.save_lines(&cx).and_then(|lines| {
+                if let Some(lines) = lines {
+                    config::save_seat_lines(&file, &lines).map_err(|e| e.to_string())?;
+                    draft.saved(&file);
+                }
+                Ok(true)
+            })
+        } else {
+            rt.block_on(draft.apply(action, &cx))
+        };
+        match result {
+            Ok(false) => break,
+            Ok(true) => {}
+            Err(e) => draft.problem(e),
+        }
+        cursor.reset();
+    }
+    drop(terminal);
+    drop(raw);
+    if file.exists() {
+        println!(
+            "CLI seats: {}. Next: squad (recommended), squad doctor --seats, or exit.",
+            file.display()
+        );
+    }
+    Ok(())
 }
 
 #[cfg(test)]

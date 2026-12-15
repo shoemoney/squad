@@ -17,6 +17,102 @@ Next choices:
 2. **Inspect configuration:** run `squad doctor --seats`.
 3. **Exit:** the diagnostic command finishes by itself; no additional input is needed.
 
+## Guided setup and the Seats overlay
+
+An OpenRouter key is still required. After the key screen, `squad setup` offers:
+
+1. **Keep every seat on OpenRouter (recommended, preselected)** — finish setup.
+2. **Assign seats** — open the numbered walkthrough below.
+3. **Back / Esc** — leave without changing `seats.env`.
+
+Later, press **Shift+S** on the terminal start menu or in **local web**
+(`squad -w local`). The eight start-menu options remain unchanged. Finish or
+cancel the current quote/run before changing seats in web. Remote web (`-w all`)
+and MCP cannot enable seats; `SQUAD_SEATS_OFF=1` also prevents probes and saving.
+
+1. **Pick a seat.** The list shows every configured writer and the Squad Leader,
+   with its current backend. Type to filter known choices; use arrows and Enter
+   in the terminal, or labelled buttons in web.
+2. **Pick a CLI.** **OpenRouter (recommended)** is always preselected. Assigning
+   a CLI is opt-in. The available kinds have different account requirements:
+
+   | CLI | Account and stage boundaries |
+   | --- | --- |
+   | Muse | Meta Power plan; Contributor data-sharing terms disclosed before use |
+   | Claude Code | Linux plan token from `claude setup-token`; writers and leader |
+   | Gemini | Linux Code Assist Standard/Enterprise **Workspace** login; writers only |
+   | Qwen | **Not admitted**; a Token Plan key alone does not admit it |
+   | Antigravity (`agy`) | Exact Linux 1.5.30 pin; personal Google plan via `agy login`; writers only; Workspace unsupported |
+
+3. **Confirm the path.** Candidates come from configuration, PATH and usual
+   installation folders. Listing does not run them. Select a candidate or type
+   an absolute path; Tab completes filesystem paths in the terminal, and web
+   offers suggestions as you type. “Not found” offers install/login guidance.
+   Confirmation uses the same engine pin route as recovery: `detect::confirm`
+   and `check_path` reject binaries and interpreters inside the launch folder
+   or its git root. It records the actual version, binary/runtime digest and
+   interpreter pin. The following screen displays the confirmed path/version.
+4. **Pick a model.** **CLI default (recommended)** clears any model override.
+   Help/docs-listed choices support filtering; “Type a model” accepts a CLI
+   model identifier. OpenRouter IDs are separate. Dash-prefixed IDs, whitespace
+   and control characters are rejected before Save; arbitrary flags are never
+   accepted. The override applies to every seat using that CLI kind.
+5. **Check the login.** Only quota-free status/help checks run. Squad does not
+   run login for you. A plan login must be ready before this draft can save a
+   CLI assignment. API billing offers **Sign in with your plan (shows the
+   command) (recommended)**, **Use this seat's OpenRouter model (price shown
+   next)**, and **Back**. Reading sign-in guidance starts no CLI. Login changes
+   that require new environment variables need a Squad restart.
+6. **Save.** Review the complete draft or assign another seat. Save writes all
+   selected seats, pins and models together, atomically and privately (0600),
+   to `$XDG_CONFIG_HOME/squad/seats.env`, or `~/.config/squad/seats.env`.
+   The saved screen shows the path. Terminal Save sends `Cmd::SeatsReload`;
+   local web sends the same typed command. The engine clears cached health and
+   reloads routing, so the **next quote and CLI argv** use the new model without
+   restarting. An existing price is never an approval for changed routing.
+
+**Esc / Back never writes.** After confirmation and health, Back from review
+discards the staged assignments. An existing `seats.env` remains byte-identical;
+a fresh setup leaves it absent. Save is the sole persistence action.
+
+If a seat line also exists in the launch folder's `./.env`, Save offers:
+
+1. **Show me the line to remove (recommended)** — display the copyable path and
+   exact original line. Remove it yourself if desired.
+2. **Keep it** — return to Save with the shadow acknowledged; `seats.env` takes
+   precedence, subject to launch-file safety caps and the kill switch.
+3. **Back / Esc** — go back without writing.
+
+Squad never edits the launch `.env` as part of seat assignment. Existing key
+setup retains its separate key-file behavior. Process environment can override
+saved choices; `squad doctor --seats` shows effective routing.
+
+### Data flow, approval and limits
+
+Assigning a seat sends that seat's prompts and copied context directly to the
+CLI provider under its plan's data and quota terms. Other writers and paid
+stages may receive those answers through OpenRouter. Do not send material the
+providers should not receive. Muse defaults to Contributor mode outside Squad;
+Squad discloses its terms and forces `--contributor-mode off` for model calls.
+Private per-call homes, fixed arguments, pinned executables, denied tools and
+cleanup limit customization; these are not a claim of an OS security sandbox.
+
+CLI quota and OpenRouter dollars are counted separately. The default
+`SQUAD_CLI_DAILY_MAX_CALLS=200` limits attempts; lowering it bounds plan use.
+`SQUAD_CLI_ON_FAILURE=ask` pauses on typed recovery choices. `fail` stops;
+explicit `openrouter` or `fallbacks` policies require the quote's paid bound.
+YOLO never chooses a seat recovery option. A paid fallback, Google-seat attack,
+combine or ruling still shows prices and requires approval even with YOLO on.
+An absent/logged-out/unproven leader cannot be skipped; choose repair, priced
+OpenRouter or Back. Quota wording describes plan use, not free OpenRouter calls.
+
+To roll back, choose **OpenRouter (recommended)** for a seat and Save; to
+turn every seat off for one run use `SQUAD_SEATS_OFF=1 squad`. To remove saved
+assignments permanently, remove your private `seats.env` yourself. Existing
+launch or process seat settings may still apply; inspect with `squad doctor
+--seats`. Next choices are **run Squad (recommended)**, **inspect with doctor**,
+or **Back / Esc** to exit.
+
 ## Admission inspection
 
 **Muse is the first admitted kind**, qualified on 2026-12-13 under D7. The

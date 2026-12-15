@@ -28,6 +28,7 @@ pub enum Act {
     /// Custom debate: pick the models and the rounds first.
     Debate,
     Saved,
+    Seats,
     Quit,
     Back,
     Open(PathBuf),
@@ -70,6 +71,7 @@ impl Menu {
 
     pub fn key(&mut self, key: KeyEvent) -> Act {
         match key.code {
+            KeyCode::Char('S') => Act::Seats,
             KeyCode::Up | KeyCode::Char('k') => {
                 self.selected = (self.selected + MENU_LEN - 1) % MENU_LEN;
                 Act::None
@@ -549,6 +551,19 @@ pub fn draw_picker(theme: &Theme, picker: &Picker, body: Rect, buf: &mut Buffer,
             text,
             usize::from(width),
             style,
+        );
+    }
+}
+
+#[cfg(test)]
+mod seats_shortcut_tests {
+    use super::*;
+    #[test]
+    fn shift_s_opens_seats_without_adding_a_ninth_menu_option() {
+        assert_eq!(MENU_LEN, 8);
+        assert_eq!(
+            Menu::default().key(KeyEvent::new(KeyCode::Char('S'), KeyModifiers::SHIFT)),
+            Act::Seats
         );
     }
 }

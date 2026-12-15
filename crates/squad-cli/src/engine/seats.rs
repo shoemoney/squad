@@ -1174,6 +1174,58 @@ impl Shared {
         }
         Some(money::usd_up(usd))
     }
+    pub(super) async fn configure_seats(
+        &self,
+        action: cli_seats::walkthrough::Action,
+        draft: &mut Option<cli_seats::walkthrough::Draft>,
+    ) {
+        use cli_seats::walkthrough::{Action, Context, Draft};
+        let env = self.seat_env();
+        let Some(file) = self.cfg.seats_file.as_ref() else {
+            let _ = self.tx.send(Ev::SeatsConfig(None));
+            return;
+        };
+        let cx = Context {
+            env: &env,
+            launch: &self.cwd,
+            file,
+        };
+        if action == Action::Open {
+            let state = self.seats.read().unwrap();
+            *draft = Some(Draft::new(
+                self.cfg.members.iter().map(|m| m.nick.clone()).collect(),
+                state.router.seats.clone(),
+                state.settings.clone(),
+            ));
+        }
+        let Some(d) = draft else { return };
+        let result = if action == Action::Open {
+            Ok(true)
+        } else if action == Action::Save {
+            d.save_lines(&cx).and_then(|lines| {
+                if let Some(lines) = lines {
+                    self.persist_seat_lines(&lines)?;
+                    self.seat_off.lock().unwrap().clear();
+                    d.saved(file);
+                }
+                Ok(true)
+            })
+        } else {
+            d.apply(action, &cx).await
+        };
+        match result {
+            Ok(false) => {
+                *draft = None;
+                let _ = self.tx.send(Ev::SeatsConfig(None));
+            }
+            result => {
+                if let Err(error) = result {
+                    d.problem(error);
+                }
+                let _ = self.tx.send(Ev::SeatsConfig(Some(d.view(&cx))));
+            }
+        }
+    }
     pub(super) fn persist_pin(&self, cli: CliKind, pin: &cli_seats::Pin) -> Result<(), String> {
         self.persist_seat_lines(&cli_seats::detect::pin_lines(cli, pin))
     }
