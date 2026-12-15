@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+## [1.1.0-beta.1] - 2026-12-15
+
 ### Added
 
 - Add consented local stdio MCP CLI seats: `--allow-cli`, per-call `use_cli_seats` and `max_usd`, explicit priced fallback consent, seat/counterfactual quotes, pin-bound receipts and actionable CLI errors. HTTP refuses CLI enablement. Publish hardening evidence and admitted-kind release guidance; Muse Contributor-effect limitation was accepted by the owner 2026-12-15; only flag acceptance is verified.
@@ -2364,3 +2366,6 @@ are attached to the GitHub Release with SHA-256 checksums.
 - Additional architecture targets, signing and notarisation, multi-room
   operation, remote attachment, tools, and image and file uploads, as tracked in
   the launch PRD.
+
+[Unreleased]: https://github.com/shoemoney/squad/compare/v1.1.0-beta.1...HEAD
+[1.1.0-beta.1]: https://github.com/shoemoney/squad/compare/v1.0.1...v1.1.0-beta.1
