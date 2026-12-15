@@ -6,10 +6,17 @@ import { h, optionList, combobox, button, toast } from './ui.js';
 export function mount() {
   const v = store.state.seats_config;
   let text = '';
-  const send = (command) => act(command.action === 'save'
-    ? { type: 'seats_reload' } : { type: 'seats_configure', command }).catch((e) => toast(e.message, 'error'));
-  const pick = (value) => send(value === 'back' || value === 'save'
-    ? { action: value } : { action: 'choose', value });
+  const send = (command) => {
+    act(command.action === 'save' ? { type: 'seats_reload' } : { type: 'seats_configure', command }).catch((e) => { toast(e.message, 'error'); detail.textContent = v.detail; paint(); });
+    detail.textContent = 'Waiting for the engine. Nothing is sent to a model. Back returns after the current bounded check; no draft is saved.';
+    list = optionList({ label: 'CLI seat choices', selected: 0, items: [
+      { label: 'Keep waiting (recommended)', act: () => {} },
+      { label: 'Back / Esc', act: () => send({ action: 'back' }) },
+    ] });
+    listBox.replaceChildren(list);
+  };
+  const pick = (value) => { if (value === 'wait') return; send(value === 'back' || value === 'save'
+    ? { action: value } : { action: 'choose', value }); };
   const back = () => { send({ action: 'back' }); return true; };
   const heading = h('h1', null, v.title);
   const detail = h('pre', { class: 'notice', style: 'white-space:pre-wrap;overflow-wrap:anywhere', role: 'status' }, v.detail);

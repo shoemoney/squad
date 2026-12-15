@@ -27,6 +27,11 @@ pub struct View {
     pub input: Option<String>,
     pub suggestions: Vec<String>,
 }
+impl View {
+    pub fn waiting() -> Self {
+        Self {step:"waiting".into(),title:"Checking CLI seat".into(),detail:"Waiting for the bounded version or health check. Nothing is sent to a model. Back returns after the check without saving the draft.".into(),choices:vec![Choice{label:"Keep waiting (recommended)".into(),value:"wait".into()},Choice{label:"Back / Esc".into(),value:"back".into()}],input:None,suggestions:vec![]}
+    }
+}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Step {
     Home,
@@ -341,10 +346,7 @@ impl Draft {
             Step::Backend => {
                 add("OpenRouter (recommended)".into(), "openrouter");
                 for kind in offered() {
-                    add(
-                        format!("{} — {}", kind.bin_name(), description(kind)),
-                        kind.bin_name(),
-                    );
+                    add(backend_label(kind).into(), kind.bin_name());
                 }
                 ("2. Pick a CLI", "A CLI seat is opt-in. Prompts go directly to that provider under its plan and data terms; OpenRouter remains required for paid stages. Muse Contributor mode may share data. Never pool accounts.".into(), None, vec![])
             }
@@ -481,6 +483,18 @@ pub fn offered() -> [CliKind; 5] {
         CliKind::Antigravity,
     ]
 }
+fn backend_label(kind: CliKind) -> &'static str {
+    match kind {
+        CliKind::Muse => "muse — Meta Power plan; Contributor data-sharing terms",
+        CliKind::Claude => "claude — Claude Code plan token; Linux writers and leader",
+        CliKind::Gemini => "gemini — Workspace Code Assist only; writers only",
+        CliKind::Qwen => "qwen — not admitted; requires a Token Plan key",
+        CliKind::Antigravity => {
+            "agy — personal Google plan via agy login; writers only; Workspace unsupported"
+        }
+        _ => "Not offered",
+    }
+}
 fn description(kind: CliKind) -> &'static str {
     match kind {
         CliKind::Muse => "Meta plan; Contributor data-sharing terms apply",
@@ -529,6 +543,14 @@ impl TerminalView {
     pub fn reset(&mut self) {
         *self = Self::default();
     }
+    pub fn paste(&mut self, text: &str) {
+        self.text.extend(
+            text.chars()
+                .filter(|c| !c.is_control() || c.is_whitespace())
+                .take(4096),
+        );
+        self.selected = 0;
+    }
     fn choices<'a>(&self, view: &'a View) -> Vec<&'a Choice> {
         view.choices
             .iter()
@@ -568,6 +590,7 @@ impl TerminalView {
                 }
                 if let Some(choice) = self.choices(view).get(self.selected) {
                     return Some(match choice.value.as_str() {
+                        "wait" => return None,
                         "back" => Action::Back,
                         "save" => Action::Save,
                         _ => Action::Choose(choice.value.clone()),
@@ -602,10 +625,17 @@ impl TerminalView {
             ],
         );
         let choices = self.choices(view);
+        let heights = choices
+            .iter()
+            .map(|c| {
+                (squad_ui::text::display_width(&c.label) + 5)
+                    .div_ceil(usize::from(body.width.max(1)))
+            })
+            .collect::<Vec<_>>();
         let rows = Layout::vertical([
             Constraint::Min(2),
             Constraint::Length(2),
-            Constraint::Length((choices.len() + 1).min(11) as u16),
+            Constraint::Length((heights.iter().sum::<usize>() + 1).min(11) as u16),
         ])
         .split(body);
         Paragraph::new(view.detail.clone())
@@ -618,13 +648,14 @@ impl TerminalView {
             self.text
         ))
         .render(rows[1], buf);
-        let offset = self
-            .selected
-            .saturating_sub(rows[2].height.saturating_sub(2) as usize);
+        let selected_row = heights.iter().take(self.selected).sum::<usize>();
+        let offset = selected_row.saturating_sub(
+            usize::from(rows[2].height)
+                .saturating_sub(heights.get(self.selected).copied().unwrap_or(1)),
+        );
         let lines = choices
             .iter()
             .enumerate()
-            .skip(offset)
             .map(|(i, c)| {
                 Line::styled(
                     format!(
@@ -641,7 +672,10 @@ impl TerminalView {
                 )
             })
             .collect::<Vec<_>>();
-        Paragraph::new(lines).render(rows[2], buf);
+        Paragraph::new(lines)
+            .wrap(Wrap { trim: false })
+            .scroll((offset as u16, 0))
+            .render(rows[2], buf);
     }
 }
 

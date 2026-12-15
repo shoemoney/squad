@@ -1211,6 +1211,9 @@ impl Shared {
                 Ok(true)
             })
         } else {
+            let _ = self.tx.send(Ev::SeatsConfig(Some(
+                cli_seats::walkthrough::View::waiting(),
+            )));
             d.apply(action, &cx).await
         };
         match result {

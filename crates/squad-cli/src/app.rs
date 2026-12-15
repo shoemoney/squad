@@ -810,6 +810,8 @@ impl App {
             Msg::Paste(text) => {
                 if let (Screen::Debate, Some(debate)) = (&self.screen, &mut self.debate) {
                     debate.paste(&text);
+                } else if self.screen == Screen::Seats {
+                    self.seats_cursor.paste(&text);
                 } else if self.screen == Screen::Repo {
                     if let Some(repo) = &mut self.repo {
                         repo.paste(&text);

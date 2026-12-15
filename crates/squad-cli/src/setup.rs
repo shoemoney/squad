@@ -358,8 +358,13 @@ fn run_seats(options: &LoadOptions, env: &BTreeMap<String, String>) -> Result<()
         terminal
             .draw(|f| cursor.render(&view, &setup_theme(None), f.area(), f.buffer_mut()))
             .map_err(|e| e.to_string())?;
-        let Event::Key(key) = event::read().map_err(|e| e.to_string())? else {
-            continue;
+        let key = match event::read().map_err(|e| e.to_string())? {
+            Event::Key(key) => key,
+            Event::Paste(text) => {
+                cursor.paste(&text);
+                continue;
+            }
+            _ => continue,
         };
         if key.kind == KeyEventKind::Release {
             continue;
@@ -381,6 +386,16 @@ fn run_seats(options: &LoadOptions, env: &BTreeMap<String, String>) -> Result<()
                 Ok(true)
             })
         } else {
+            terminal
+                .draw(|f| {
+                    cursor.render(
+                        &crate::cli_seats::walkthrough::View::waiting(),
+                        &setup_theme(None),
+                        f.area(),
+                        f.buffer_mut(),
+                    )
+                })
+                .map_err(|e| e.to_string())?;
             rt.block_on(draft.apply(action, &cx))
         };
         match result {

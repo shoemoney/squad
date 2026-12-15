@@ -4807,8 +4807,14 @@ async fn phase6_tui_shared_draft_save_reloads_next_quote_model_argv_without_rest
         Action::Choose("check".into()),
     ] {
         cmd.send(Cmd::SeatsConfigure(action)).unwrap();
-        let ev = event(&mut rx).await;
-        app.update(Msg::Engine(ev));
+        loop {
+            let ev = event(&mut rx).await;
+            let waiting = matches!(&ev,Ev::SeatsConfig(Some(v)) if v.step=="waiting");
+            app.update(Msg::Engine(ev));
+            if !waiting {
+                break;
+            }
+        }
     }
     assert!(!file.exists());
     assert!(screen_text(&mut app).contains("6. Save"));
