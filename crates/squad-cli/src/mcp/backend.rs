@@ -1078,6 +1078,22 @@ impl Backend {
                 _ => {}
             }
         };
+        if !cfg.cli.off
+            && let Some(kind) = cfg.seats.get(crate::cli_seats::LEADER)
+        {
+            let confirmed = match cfg.cli.pins.get(kind) {
+                Some(pin) => crate::cli_seats::detect::Integrity::check(*kind, pin)
+                    .await
+                    .is_some(),
+                None => false,
+            };
+            if !confirmed {
+                return Err(McpError::new(
+                    "CLI_UNHEALTHY",
+                    "The Squad Leader binary needs local confirmation.",
+                ));
+            }
+        }
         s.send(Cmd::Estimate {
             blow: req.blow(),
             swap: req.fit() == FitChoice::Swap,
@@ -1119,7 +1135,8 @@ impl Backend {
         {
             lines.push(json!({"who":"Squad Leader","kind":kind.bin_name(),"model":cfg.cli.models.get(kind).map_or("CLI default", String::as_str),"version":pin.version}));
         }
-        let expected = writers.lines.len();
+        // CLI writers have no paid quote line; count every prepared writer.
+        let expected = cfg.members.len().saturating_sub(skipped.len());
         let writers_total = writers.total();
         let worst = writers_total + combine + blow;
         // Display only: the typical writers plus the typical later stages, never above the worst case.

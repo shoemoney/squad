@@ -122,7 +122,14 @@ async fn missing_required_gate_routes_openrouter_and_all_three_run_fake_cli() {
         if missing == "none" {
             assert!(q["counterfactualUsd"].as_f64().unwrap() > 0.0);
             let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
-            terminal(&run.unwrap()).await;
+            let run = run.unwrap();
+            terminal(&run).await;
+            assert_eq!(
+                run.status().word(),
+                "completed",
+                "{:?}",
+                run.status_json(false)
+            );
             assert!(t.path().join("fixture/spawns").exists());
             assert_eq!(server.chat_requests("vendor/own"), 0);
         }
@@ -189,6 +196,10 @@ async fn quota_without_fallback_consent_fails_and_saves_files() {
     terminal(&run).await;
     assert_eq!(run.status().word(), "failed");
     let status = run.status_json(false);
+    assert!(
+        status["error"].as_str().unwrap().contains("CLI_QUOTA"),
+        "{status}"
+    );
     let folder = status["folder"].as_str().expect("failed run folder");
     assert!(std::path::Path::new(folder).join("run.json").is_file());
     assert_eq!(server.chat_requests("vendor/own"), 0);
@@ -217,4 +228,21 @@ async fn explicit_fallback_is_priced_and_does_not_grant_the_next_call_consent() 
     let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
     terminal(&run.unwrap()).await;
     assert!(server.chat_requests("vendor/own") > 0);
+}
+
+#[tokio::test]
+async fn unconfirmed_leader_only_is_cli_unhealthy() {
+    let (_t, _server, mut b) = fixture("ok", true).await;
+    b.cfg.seats.retain(|seat, _| seat == "leader");
+    b.cfg.cli.pins.clear();
+    let e = b
+        .quote(crate::mcp::types::QuoteArgs {
+            tool: Tool::PlanIdea.name().into(),
+            args: args(),
+        })
+        .await
+        .err()
+        .unwrap();
+    assert_eq!(e.code, "CLI_UNHEALTHY");
+    assert!(e.message.contains("Next:"));
 }
