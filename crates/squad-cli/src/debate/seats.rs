@@ -279,7 +279,7 @@ async fn quote(
     job: &Job,
     off: &BTreeSet<&'static str>,
     estimate: bool,
-) -> Result<(Quote, Option<SeatQuote>), (Role, QuoteErr)> {
+) -> Result<(Quote, Option<SeatQuote>, Approval), (Role, QuoteErr)> {
     let mut quote = Quote {
         title: match job {
             Job::Summary(_) => "Summarize the debate".into(),
@@ -296,10 +296,18 @@ async fn quote(
     let mut bounds = 0;
     let mut role_bounds = std::collections::BTreeMap::new();
     let mut actual_typical = 0;
-    for (role, model, system, user) in requests(job, &s.cfg.leader) {
+    let mut approval = Approval::default();
+    for (i, (role, model, system, user)) in requests(job, &s.cfg.leader).into_iter().enumerate() {
         let (p, line) = plan(s, catalog, &model, role, &system, &user, off, estimate)
             .await
             .map_err(|e| (role, e))?;
+        if p.cli.is_none() {
+            let label = match job {
+                Job::Debate(setup) => request_label(role, i, setup.rounds),
+                Job::Summary(_) => summary_label().into(),
+            };
+            approval.paid.insert(label, p.max_micros);
+        }
         // Baseline uses the same bounded prompt and chosen OpenRouter role model.
         let counter = catalog.priced(&model).ok().and_then(|info| {
             let worst = paid(catalog, &model, &system, &user, role).ok()?.max_micros;
@@ -389,7 +397,13 @@ async fn quote(
                 .map(|n| ((n.saturating_sub(or)) * 100 / n) as u8),
         },
     });
-    Ok((quote, seats))
+    // Only automatic batches actually included in this quote authorize dispatch.
+    // A later configuration/policy change cannot create an unpriced allowance.
+    approval.automatic = role_bounds
+        .into_iter()
+        .map(|(role, bound)| (role, bound / 3))
+        .collect();
+    Ok((quote, seats, approval))
 }
 async fn session(
     s: Arc<Shared>,
@@ -417,26 +431,10 @@ async fn session(
             return;
         }
         match result {
-            Ok((quote, seats)) => {
+            Ok((quote, seats, approval)) => {
                 let total = quote.base_total();
                 if *stop.borrow() {
                     return;
-                }
-                let mut approval = Approval::default();
-                for (i, (role, model, system, user)) in
-                    requests(&job, &s.cfg.leader).into_iter().enumerate()
-                {
-                    if let Ok(p) = paid(&catalog, &model, &system, &user, role) {
-                        let label = match &job {
-                            Job::Debate(setup) => request_label(role, i, setup.rounds),
-                            Job::Summary(_) => summary_label().into(),
-                        };
-                        if off.contains(role.seat()) || s.seat_kind(role.seat()).is_none() {
-                            approval.paid.insert(label, p.max_micros);
-                        }
-                        let bound = approval.automatic.entry(role.seat()).or_default();
-                        *bound = (*bound).max(p.max_micros);
-                    }
                 }
                 if let Some(seats) = seats {
                     emit(&s, id, DebateEv::Seats(seats));
@@ -744,7 +742,11 @@ async fn step(
                     return None;
                 }
             };
-            if paid.max_micros <= approval.automatic.get(role.seat()).copied().unwrap_or(0) {
+            if approval
+                .automatic
+                .get(role.seat())
+                .is_some_and(|bound| paid.max_micros <= *bound)
+            {
                 steps.push(Step {
                     model: model.into(),
                     plan: paid,

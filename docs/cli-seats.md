@@ -1388,7 +1388,8 @@ The initial automatic allowance covers at most three paid attempts once per
 routed role across every round. It is consumed when the first paid attempt
 starts, including failed or possibly billed requests, and is never refunded by
 failure. An explicitly priced OpenRouter override also closes the automatic
-allowance, so rechecking the CLI cannot grant another paid batch. Check again rechecks the CLI only. Any further paid batch requires a
+allowance, so rechecking the CLI cannot grant another paid batch. Changing a
+policy or configuration during a run cannot create an unquoted automatic allowance. Check again rechecks the CLI only. Any further paid batch requires a
 new price approval. Actual paid prompts are compared with their quoted bounds;
 a larger prompt needs a new price even when the role was previously approved.
 Back from that price returns to the three recovery choices; Stop cancels the
