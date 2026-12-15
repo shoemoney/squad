@@ -586,6 +586,26 @@ impl Debate {
                 self.routed = true;
                 self.yolo_run = false;
                 self.seat_notes = seats.notes();
+                for line in &seats.cli {
+                    let model = format!("cli:{}", line.kind.bin_name());
+                    if let Some(setup) = &mut self.setup {
+                        match line.who.as_str() {
+                            "Debater A" => setup.a = model.clone(),
+                            "Debater B" => setup.b = model.clone(),
+                            "Judge" => setup.judge = model.clone(),
+                            _ => {}
+                        }
+                    }
+                    if let Some(live) = &mut self.live {
+                        match line.who.as_str() {
+                            "Debater A" => live.models[0] = model,
+                            "Debater B" => live.models[1] = model,
+                            "Judge" => live.judge = model,
+                            _ => {}
+                        }
+                        live.names = rules::names(&live.models[0], &live.models[1]);
+                    }
+                }
                 self.seat_price_scroll = 0;
             }
             DebateEv::SeatIssue { role, problems } => {
@@ -612,11 +632,20 @@ impl Debate {
                     live.overlay = None;
                 }
             }
-            DebateEv::SeatConsent { role, quote } => {
+            DebateEv::SeatConsent {
+                role,
+                quote,
+                recovery,
+                can_fallback,
+            } => {
                 self.routed = true;
                 self.yolo_run = false;
                 self.recovery = Some(Overlay {
-                    title: role.title().into(),
+                    title: if recovery {
+                        role.title().into()
+                    } else {
+                        "Debate price changed".into()
+                    },
                     note: format!(
                         "{} · {} · up to {} including retries. Nothing is sent until approval.",
                         quote.title,
@@ -628,14 +657,20 @@ impl Debate {
                             .join(", "),
                         crate::money::fmt_usd(quote.total())
                     ),
-                    options: vec![
-                        (
+                    options: {
+                        let mut options = vec![(
                             "Approve OpenRouter price and continue (recommended)".into(),
                             Act::Consent,
-                        ),
-                        ("Back to the choices".into(), Act::ConsentBack),
-                        ("Stop".into(), Act::SeatBack),
-                    ],
+                        )];
+                        if can_fallback {
+                            options.push(("Use another configured model".into(), Act::Fallback));
+                        }
+                        if recovery {
+                            options.push(("Back to the choices".into(), Act::ConsentBack));
+                        }
+                        options.push(("Stop".into(), Act::SeatBack));
+                        options
+                    },
                     selected: 0,
                     failure: true,
                 });
@@ -664,6 +699,22 @@ impl Debate {
                     | Phase::Summarizing => {
                         self.notice = Some(message);
                         self.phase = self.after_summary();
+                    }
+                    _ if self.routed && self.live.is_some() => {
+                        if let Some(live) = &mut self.live {
+                            live.current = None;
+                            live.overlay = None;
+                            live.stage = Stage::Over;
+                        }
+                        self.phase = Phase::End;
+                        self.end_sel = 1;
+                        self.notice = Some(match self.save_log() {
+                            Ok(path) => {
+                                self.log_saved = true;
+                                format!("{message}\nSaved completed turns: {}", path.display())
+                            }
+                            Err(e) => format!("{message}\n{e}"),
+                        });
                     }
                     _ => {
                         self.notice = Some(message);
@@ -1820,6 +1871,108 @@ mod review_tests {
     use super::*;
 
     #[test]
+    fn clean_zero_routed_quote_requires_yolo_consent_and_names_live_backends() {
+        use crate::cli_seats::{
+            CliKind,
+            plan::{CliLine, Savings, SeatQuote},
+        };
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut d = Debate::open(tx, std::env::temp_dir(), true, Default::default(), true);
+        while rx.try_recv().is_ok() {}
+        d.picks = ["picked/a".into(), "picked/b".into(), "picked/j".into()];
+        d.set_question("Tea or coffee?");
+        d.submit_prompt();
+        rx.try_recv().unwrap();
+        let seats = SeatQuote {
+            cli: ["Debater A", "Debater B", "Judge"]
+                .into_iter()
+                .map(|who| CliLine {
+                    who: who.into(),
+                    kind: CliKind::Muse,
+                    model: "default".into(),
+                    version: "fixture".into(),
+                })
+                .collect(),
+            savings: Savings::default(),
+        };
+        d.event(DebateEv::Seats(seats), Duration::ZERO);
+        d.event(
+            DebateEv::Quote {
+                quote: Quote::default(),
+                summary: false,
+            },
+            Duration::ZERO,
+        );
+        assert_eq!(d.phase, Phase::Consent { summary: false });
+        assert!(!d.auto_approves());
+        assert!(rx.try_recv().is_err());
+        d.approve(false);
+        let live = d.live.as_ref().unwrap();
+        assert_eq!(live.models, ["cli:muse", "cli:muse"]);
+        assert_eq!(live.judge, "cli:muse");
+        assert!(live.names[0].contains("Muse"));
+    }
+
+    #[test]
+    fn no_seat_stale_current_id_quote_does_not_decline_pending_work() {
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut d = Debate::open(tx, std::env::temp_dir(), false, Default::default(), true);
+        while rx.try_recv().is_ok() {}
+        d.id = 71;
+        d.phase = Phase::Prompt;
+        d.event(
+            DebateEv::For(
+                71,
+                Box::new(DebateEv::Quote {
+                    quote: Quote::default(),
+                    summary: false,
+                }),
+            ),
+            Duration::ZERO,
+        );
+        assert_eq!(d.phase, Phase::Prompt);
+        assert!(rx.try_recv().is_err());
+        assert!(!d.routed);
+    }
+
+    #[test]
+    fn price_changed_screen_has_meaningful_choices_and_escape_stops() {
+        for can_fallback in [false, true] {
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+            let mut d = Debate::open(tx, std::env::temp_dir(), false, Default::default(), true);
+            while rx.try_recv().is_ok() {}
+            d.event(
+                DebateEv::SeatConsent {
+                    role: runner::Role::B,
+                    recovery: false,
+                    can_fallback,
+                    quote: Quote {
+                        title: "Debate price changed".into(),
+                        ..Default::default()
+                    },
+                },
+                Duration::ZERO,
+            );
+            let overlay = d.recovery.as_ref().unwrap();
+            assert_eq!(overlay.title, "Debate price changed");
+            assert!(
+                !overlay
+                    .labels()
+                    .any(|label| label.contains("Check again") || label.contains("Back to"))
+            );
+            assert_eq!(overlay.options.len(), if can_fallback { 3 } else { 2 });
+            d.key(
+                KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE),
+                Duration::ZERO,
+            );
+            assert!(matches!(
+                rx.try_recv().unwrap(),
+                Cmd::Debate(DebateCmd::Stop)
+            ));
+        }
+    }
+
+    #[test]
     fn routed_terminal_log_keeps_earlier_backend_after_later_fallback() {
         let t = tempfile::tempdir().unwrap();
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
@@ -1941,6 +2094,8 @@ mod review_tests {
         ));
         d.event(
             DebateEv::SeatConsent {
+                recovery: true,
+                can_fallback: false,
                 role: runner::Role::Summary,
                 quote: Quote::default(),
             },

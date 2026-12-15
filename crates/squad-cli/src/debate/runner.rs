@@ -135,6 +135,8 @@ pub enum DebateEv {
         problems: Vec<crate::engine::SeatProblem>,
     },
     SeatConsent {
+        recovery: bool,
+        can_fallback: bool,
         role: Role,
         quote: Quote,
     },

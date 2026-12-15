@@ -539,6 +539,7 @@ impl Default for Tuning {
 }
 
 pub(crate) struct Shared {
+    pub(crate) debate_prepare_cancel: Mutex<tokio_util::sync::CancellationToken>,
     run_cancel: Mutex<tokio_util::sync::CancellationToken>,
     pub(crate) seats: std::sync::RwLock<cli_seats::SeatState>,
     cli_health: Mutex<cli_seats::health::Cache>,
@@ -941,6 +942,7 @@ fn make_shared(
     tx: UnboundedSender<Ev>,
 ) -> Result<Arc<Shared>, String> {
     Ok(Arc::new(Shared {
+        debate_prepare_cancel: Mutex::new(tokio_util::sync::CancellationToken::new()),
         run_cancel: Mutex::new(tokio_util::sync::CancellationToken::new()),
         cli_health: Mutex::new(cli_seats::health::Cache::default()),
         run_folder: Mutex::new(None),
@@ -1213,7 +1215,7 @@ impl Shared {
         if matches!(command, DebateCmd::Stop | DebateCmd::Decline)
             && (seats::enabled(self, false) || seats::enabled(self, true))
         {
-            self.run_cancel.lock().unwrap().cancel();
+            self.debate_prepare_cancel.lock().unwrap().cancel();
         }
         if routed {
             let off = self.seat_off.lock().unwrap().clone();
@@ -1223,8 +1225,9 @@ impl Shared {
             *self.seat_off.lock().unwrap() = off;
             *self.seat_skip.lock().unwrap() = skip;
             *self.cli_overflowed.lock().unwrap() = overflow;
-            self.run_cancel.lock().unwrap().cancel();
-            *self.run_cancel.lock().unwrap() = tokio_util::sync::CancellationToken::new();
+            self.debate_prepare_cancel.lock().unwrap().cancel();
+            *self.debate_prepare_cancel.lock().unwrap() =
+                tokio_util::sync::CancellationToken::new();
         }
     }
 

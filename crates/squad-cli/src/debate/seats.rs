@@ -31,6 +31,13 @@ pub enum Role {
     Summary,
 }
 impl Role {
+    fn output_cap(self) -> u64 {
+        match self {
+            Self::Summary => rules::SUMMARY_TOKENS,
+            Self::Judge => rules::JUDGE_TOKENS,
+            _ => rules::TURN_TOKENS,
+        }
+    }
     fn seat(self) -> &'static str {
         match self {
             Self::A => "debate_a",
@@ -198,11 +205,7 @@ fn paid(
     user: &str,
     role: Role,
 ) -> Result<CallPlan, QuoteErr> {
-    let cap = match role {
-        Role::Summary => rules::SUMMARY_TOKENS,
-        Role::Judge => rules::JUDGE_TOKENS,
-        _ => rules::TURN_TOKENS,
-    };
+    let cap = role.output_cap();
     let chars = system.chars().count() + user.chars().count();
     if role != Role::Summary {
         return plan_for(catalog, model, chars, cap).map_err(QuoteErr::Msg);
@@ -241,7 +244,11 @@ async fn plan(
                 DETAIL,
             )]));
         }
-        let cancel = independent.then(tokio_util::sync::CancellationToken::new);
+        let cancel = if independent {
+            tokio_util::sync::CancellationToken::new()
+        } else {
+            s.debate_prepare_cancel.lock().unwrap().clone()
+        };
         let (mut p, line) = s
             .plan_seat_capped_with_cancel(
                 role.seat(),
@@ -250,12 +257,8 @@ async fn plan(
                 system,
                 user,
                 None,
-                match role {
-                    Role::Summary => rules::SUMMARY_TOKENS,
-                    Role::Judge => rules::JUDGE_TOKENS,
-                    _ => rules::TURN_TOKENS,
-                },
-                cancel.as_ref(),
+                role.output_cap(),
+                Some(&cancel),
             )
             .await?;
         // A debate never inherits a repository pack from a preceding code run.
@@ -311,11 +314,7 @@ async fn quote(
         // Baseline uses the same bounded prompt and chosen OpenRouter role model.
         let counter = catalog.priced(&model).ok().and_then(|info| {
             let worst = paid(catalog, &model, &system, &user, role).ok()?.max_micros;
-            let output = match role {
-                Role::Summary => rules::SUMMARY_TOKENS,
-                Role::Judge => rules::JUDGE_TOKENS,
-                _ => rules::TURN_TOKENS,
-            };
+            let output = role.output_cap();
             Some(
                 money::usd_up(money::typical_call_usd(
                     info,
@@ -387,7 +386,7 @@ async fn quote(
     }
     let or = actual_typical;
     let seats = (!cli.is_empty()).then(|| SeatQuote {
-        cli,
+        cli: cli.clone(),
         savings: Savings {
             openrouter_typical: or,
             baseline_typical: baseline,
@@ -397,6 +396,21 @@ async fn quote(
                 .map(|n| ((n.saturating_sub(or)) * 100 / n) as u8),
         },
     });
+    if let Job::Debate(setup) = job {
+        let name = |who: &str, model: &str| {
+            cli.iter()
+                .find(|line| line.who == who)
+                .map(|line| rules::label(&format!("cli:{}", line.kind.bin_name())))
+                .unwrap_or_else(|| rules::label(model))
+        };
+        quote.title = format!(
+            "Model Debate: {} round{}, {} vs {}",
+            setup.rounds,
+            if setup.rounds == 1 { "" } else { "s" },
+            name("Debater A", &setup.a),
+            name("Debater B", &setup.b)
+        );
+    }
     // Only automatic batches actually included in this quote authorize dispatch.
     // A later configuration/policy change cannot create an unpriced allowance.
     approval.automatic = role_bounds
@@ -450,15 +464,8 @@ async fn session(
                 if estimate {
                     return;
                 }
-                match answer(&mut rx, &mut stop, |c| {
-                    matches!(c, DebateCmd::Approve) || recovery_answer(c)
-                })
-                .await
-                {
+                match answer(&mut rx, &mut stop, |c| matches!(c, DebateCmd::Approve)).await {
                     Some(DebateCmd::Approve) => break (total, approval),
-                    Some(DebateCmd::Decide(Decision::Retry | Decision::Recheck)) => {
-                        s.clear_debate_health("leader")
-                    }
                     _ => return,
                 }
             }
@@ -659,15 +666,28 @@ async fn step(
             }
             Err(e) => {
                 *failed = true;
-                emit(s, id, DebateEv::Failed(error(e)));
+                let reason = error(e);
+                turn(TurnEv::Failed {
+                    reason: reason.clone(),
+                    cost: Default::default(),
+                    can_fallback: false,
+                    seat: None,
+                });
+                emit(s, id, DebateEv::Failed(reason));
                 return None;
             }
         };
         if consent
-            || (p.cli.is_none() && p.max_micros > approval.paid.get(label).copied().unwrap_or(0))
+            || (!fallback
+                && p.cli.is_none()
+                && p.max_micros > approval.paid.get(label).copied().unwrap_or(0))
         {
             let quote = Quote {
-                title: role.consent_title().into(),
+                title: if recovery.is_empty() {
+                    "Debate price changed".into()
+                } else {
+                    role.consent_title().into()
+                },
                 lines: vec![QuoteLine {
                     label: role.label().into(),
                     model: model.into(),
@@ -680,14 +700,44 @@ async fn step(
                     micros: p.max_micros * 2,
                 }),
             };
-            emit(s, id, DebateEv::SeatConsent { role, quote });
+            let can_fallback = recovery.is_empty()
+                && matches!(role, Role::A | Role::B)
+                && !s.cfg.fallback_models.is_empty();
+            emit(
+                s,
+                id,
+                DebateEv::SeatConsent {
+                    can_fallback,
+                    role,
+                    quote,
+                    recovery: !recovery.is_empty(),
+                },
+            );
             match answer(rx, stop, |c| {
                 matches!(c, DebateCmd::Decide(Decision::Consent | Decision::Back))
+                    || (can_fallback && matches!(c, DebateCmd::Decide(Decision::Fallback)))
             })
             .await
             {
-                Some(DebateCmd::Decide(Decision::Consent)) => {}
+                Some(DebateCmd::Decide(Decision::Consent)) => {
+                    approval.paid.insert(label.into(), p.max_micros);
+                }
+                Some(DebateCmd::Decide(Decision::Fallback)) if can_fallback => {
+                    fallback = true;
+                }
                 Some(DebateCmd::Decide(Decision::Back)) => {
+                    if recovery.is_empty() {
+                        *failed = true;
+                        emit(
+                            s,
+                            id,
+                            DebateEv::Failed(
+                                "The changed OpenRouter price was not approved. Debate stopped."
+                                    .into(),
+                            ),
+                        );
+                        return None;
+                    }
                     emit(
                         s,
                         id,
@@ -738,7 +788,14 @@ async fn step(
                 Ok(p) => p,
                 Err(e) => {
                     *failed = true;
-                    emit(s, id, DebateEv::Failed(error(e)));
+                    let reason = error(e);
+                    turn(TurnEv::Failed {
+                        reason: reason.clone(),
+                        cost: Default::default(),
+                        can_fallback: false,
+                        seat: None,
+                    });
+                    emit(s, id, DebateEv::Failed(reason));
                     return None;
                 }
             };
@@ -839,7 +896,15 @@ async fn step(
                         p.during_run = true;
                         p
                     })
-                    .or_else(|| (!fallback).then(|| recovery.first().cloned()).flatten());
+                    .or_else(|| {
+                        (!fallback)
+                            .then(|| recovery.first().cloned())
+                            .flatten()
+                            .map(|mut problem| {
+                                problem.detail = format!("The OpenRouter attempt failed: {reason}");
+                                problem
+                            })
+                    });
                 turn(TurnEv::Failed {
                     reason,
                     cost: chain.cost,

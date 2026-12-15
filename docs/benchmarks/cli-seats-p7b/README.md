@@ -1,28 +1,19 @@
 # Phase 7b debate routing evidence
 
-The final pushed-head run for review round 2 is recorded outside the repository
-at `/data/cache/cli-seats/evidence-p7b/r2fix/real/milestones.json`, with source
-commit, binary SHA-256, parsed ruling, saved-log hash, CLI counter and spend.
-The verification report is `r2fix/final-report.md`; receipts are refreshed after
-the final push. The current native roster uses Muse A, Claude Code B and Muse judge: three
-plan calls and zero OpenRouter spend. A preceding Claude-judge attempt completed
-both arguments but stopped at a framing error, without a paid request. Claude uses only a private seat token;
-Muse uses a temporary login-only copy. No real Claude login or `--bare` is used.
+The reviewed round-2 native run completed on 2026-12-15. This summary is self-contained; local cache locations are not required to assess it. A closing run is stamped independently in the implementation report after the final push, because a commit cannot contain its own hash.
 
-The preceding verified run at `c3cee5cbdd8bedef3a403ac5a173397015bbd058`
-completed on 2026-12-15: A won 7–6, with three CLI calls and zero OpenRouter
-micros. Its complete receipt is `r1fix/real/milestones.json`. The older
-`9c59e001` run (B, 7–8) is historical and superseded.
+| Measurement | Native run |
+|---|---|
+| Source commit | `281a8f359768b994efea354cdd540ac76c08028a` |
+| Release binary SHA-256 | `2dc2e4e2bb190bb38a0c80f0c6a842ee6a2b3b294fa93ddce3b9f398ed8f62a7` |
+| A / B / judge | Muse 1.4.28 default / Claude Code 2.1.346 haiku / Muse default |
+| Rounds / completed turns | 1 / 2 plus parsed ruling |
+| CLI calls / OpenRouter micros | 3 / 0 |
+| Ruling | B wins, A 6–B 7 |
+| Saved log SHA-256 | `36e3f1afc3dc699d17fec1088c413233e3c906e2b29aac2a822c455bc6dafc2e` |
+| Authentication | Temporary Muse login-only copy; Claude private seat token; no real Claude login or `--bare` |
 
-## Review round 1
-
-The historical 9c59e001 receipt predates the repairs and had an incorrect judge
-header. The round-1 replacement native receipt is outside the repository
-at `/data/cache/cli-seats/evidence-p7b/r1fix/real/milestones.json`. It records the
-pushed source commit and binary SHA-256 alongside the actual A/B/judge backends,
-saved readable ruling, CLI counter and OpenRouter spend. Gate results and
-inspected screen paths are in `r1fix/final-report.md`. Historical receipts are
-retained separately and are not final-head proof.
+The replacement final-pass checks retain completed turns on planning failure, record changed price approval, reject stale quote answers, and clear judge/summary web recovery state. Clean $0 routed quotes require consent under YOLO in both interfaces. No-seat race fixes (late quote Decline and web Stop id invalidation) are intentional and regression-tested; frozen golden and DOM output remains unchanged.
 
 The routed actor is separate to preserve the original no-seat event/screen
 sequence. Both actors share bounded quote request construction and pricing;
@@ -71,8 +62,6 @@ Additional regression checks: `final_turn_end_decision_cannot_answer_later_judge
 | 7.5/7.6 case 38 same step and one new spawn | `debate_recheck_resumes_same_turn_once_and_keeps_current_id_case38`; `debate_preflight_fallback_is_priced_once_and_recheck_spawns_once` |
 | 7.6 case 34 and current-id TUI/web actions | `debate_seat_lists_case34_case38_keep_current_id_and_use_debate_channel`; `debate_judge_summary_case34_case38_web_lists_and_actions_are_current_id` |
 | Debate assignment and disable | `debate_assignment_keys_keep_settings_and_preserve_writer_only_limits`; two real PTY debate tests; browser `Phase 7b: assign A B judge, save a one-round CLI log, zero OpenRouter turns` |
-| 7.7 real debate | Three admitted native plan calls, saved log and milestone/counter records above |
+| 7.7 real debate | Three admitted native plan calls, saved log and the commit/binary/counter summary above |
 
-Gate logs, terminal/browser captures and their inspection manifest are retained
-under `/data/cache/cli-seats/evidence-p7b/`. Full-gate counts and final pushed head
-are reported separately; an offline fixture is not evidence of native admission.
+The measured verification includes fmt, strict workspace Clippy, workspace Nextest, Python including real PTY checks, TypeScript and CI-style Playwright with no-seat DOM parity. Final counts and commit/binary hashes are included in the closing implementation report. Offline fixtures establish behavior; the native run above establishes real admission.

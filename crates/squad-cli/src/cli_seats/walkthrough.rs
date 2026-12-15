@@ -669,8 +669,7 @@ impl Draft {
                 )
             }
             Step::Seats => {
-                add("Back to seat overview (recommended)".into(), "overview");
-                for seat in self.seat_ids() {
+                for (i, seat) in self.seat_ids().into_iter().enumerate() {
                     let backend = self
                         .lines
                         .get(&seat_key(&seat))
@@ -687,7 +686,7 @@ impl Draft {
                             } else {
                                 backend.to_string()
                             },
-                            ""
+                            if i == 0 { " (recommended)" } else { "" }
                         ),
                         &seat,
                     );

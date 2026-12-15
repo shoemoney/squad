@@ -5352,6 +5352,13 @@ mod debate_phase7 {
             loop {
                 if let E::SeatIssue { problems, .. } = next(&mut rx, id).await {
                     assert_eq!(problems[0].outcome, cli_seats::health::CliOutcome::Quota);
+                    if !automatic {
+                        assert!(
+                            problems[0].detail.contains("OpenRouter attempt failed"),
+                            "{:?}",
+                            problems
+                        );
+                    }
                     break;
                 }
             }
@@ -5424,6 +5431,113 @@ mod debate_phase7 {
     }
 
     #[tokio::test]
+    async fn debate_prepare_token_survives_command_token_replacement() {
+        let t = workspace::test_dir();
+        let server = server().await;
+        let (s, _rx) = shared_fixture(cfg(t.path(), &server.base_url, "ok", None), t.path());
+        s.prepare_debate(&D::Prepare(setup(), next_id()));
+        let prepare = s.debate_prepare_cancel.lock().unwrap().clone();
+        let command = tokio_util::sync::CancellationToken::new();
+        *s.run_cancel.lock().unwrap() = command.clone();
+        s.prepare_debate(&D::Stop);
+        assert!(prepare.is_cancelled());
+        assert!(!command.is_cancelled());
+        s.prepare_debate(&D::Prepare(setup(), next_id()));
+        assert!(!s.debate_prepare_cancel.lock().unwrap().is_cancelled());
+    }
+
+    #[tokio::test]
+    async fn initial_quote_ignores_stale_recovery_answers() {
+        let t = workspace::test_dir();
+        let server = server().await;
+        let (s, mut rx) = shared_fixture(cfg(t.path(), &server.base_url, "ok", None), t.path());
+        let tx = debate::runner::spawn(s);
+        let id = next_id();
+        tx.send(D::Prepare(setup(), id)).unwrap();
+        let q = priced(&mut rx, id).await;
+        assert!(q.title.contains("Muse"));
+        assert!(!q.title.contains("vendor/"));
+        for decision in [
+            Decision::Fallback,
+            Decision::EndAndJudge,
+            Decision::Retry,
+            Decision::Recheck,
+        ] {
+            tx.send(D::Decide(decision)).unwrap();
+        }
+        assert!(
+            tokio::time::timeout(Duration::from_millis(80), rx.recv())
+                .await
+                .is_err()
+        );
+        assert!(!t.path().join("fixture/spawns").exists());
+        tx.send(D::Approve).unwrap();
+        while !matches!(next(&mut rx, id).await, E::Finished) {}
+    }
+
+    #[tokio::test]
+    async fn hard_context_plan_failure_retains_terminal_turn_and_saves_log() {
+        use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+        let t = workspace::test_dir();
+        let server = server().await;
+        let entries = [A, B, J, "vendor/own"].map(|model| {
+            let mut entry = support::price_entry(model, "0.000001", "0.000004");
+            if model == B {
+                entry["context_length"] = serde_json::json!(8000);
+            }
+            entry
+        });
+        server.set_listing(serde_json::json!({"data":entries}));
+        let cfg = cfg(t.path(), &server.base_url, "ok", Some("debate_a"));
+        let answer = "A completed argument. ".repeat(1400);
+        std::fs::write(t.path().join("fixture/answer"), &answer).unwrap();
+        let (s, mut rx) = shared_fixture(cfg, t.path());
+        let tx = debate::runner::spawn(s);
+        let (ui_tx, mut ui_rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut terminal =
+            debate::Debate::open(ui_tx, t.path().into(), false, Default::default(), true);
+        while ui_rx.try_recv().is_ok() {}
+        terminal.phase = debate::Phase::Prompt;
+        terminal.picks = [A.into(), B.into(), J.into()];
+        terminal.rounds = 1;
+        terminal.set_question(QUESTION);
+        let enter = || KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
+        terminal.key(enter(), Duration::ZERO);
+        let Cmd::Debate(prepare @ D::Prepare(_, id)) = ui_rx.try_recv().unwrap() else {
+            panic!("prepare")
+        };
+        tx.send(prepare).unwrap();
+        loop {
+            let ev = next(&mut rx, id).await;
+            let quote = matches!(ev, E::Quote { .. });
+            let failed = matches!(ev, E::Failed(_));
+            assert!(!matches!(ev, E::Judge(_) | E::Finished));
+            terminal.event(ev, Duration::ZERO);
+            if quote {
+                terminal.key(enter(), Duration::ZERO);
+                assert!(matches!(ui_rx.try_recv().unwrap(), Cmd::Debate(D::Approve)));
+                tx.send(D::Approve).unwrap();
+            }
+            if failed {
+                break;
+            }
+        }
+        assert_eq!(terminal.phase, debate::Phase::End);
+        let live = terminal.live.as_ref().unwrap();
+        assert_eq!(live.transcript.len(), 1);
+        assert_eq!(live.transcript[0].text, answer.trim());
+        assert_eq!(live.states[1], debate::TurnState::Failed);
+        assert!(terminal.log_saved);
+        let log = std::fs::read_to_string(terminal.save_log().unwrap()).unwrap();
+        assert_eq!(
+            rules::parse_log(&log).unwrap().transcript[0].text,
+            answer.trim()
+        );
+        assert_eq!(server.chat_requests(B), 0);
+        assert_eq!(server.chat_requests(J), 0);
+    }
+
+    #[tokio::test]
     async fn growing_cli_answer_requires_new_price_for_mixed_paid_turn() {
         let t = workspace::test_dir();
         let server = server().await;
@@ -5444,6 +5558,23 @@ mod debate_phase7 {
             }
         }
         assert_eq!(server.chat_requests(B), 0);
+        server.behave(B, support::Reply::Status(503), 0, None);
+        tx.send(D::Decide(Decision::Consent)).unwrap();
+        while !matches!(next(&mut rx, id).await, E::Turn(1, TurnEv::Failed { .. })) {}
+        server.behave(
+            B,
+            support::Reply::Text("Recovered B".into()),
+            0,
+            Some(0.001),
+        );
+        tx.send(D::Decide(Decision::Retry)).unwrap();
+        loop {
+            match next(&mut rx, id).await {
+                E::SeatConsent { role: Role::B, .. } => panic!("approved bound was lost"),
+                E::Turn(1, TurnEv::Done { .. }) => break,
+                _ => {}
+            }
+        }
         tx.send(D::Stop).unwrap();
     }
 
@@ -5733,7 +5864,7 @@ mod debate_phase7 {
                 assert_eq!(server.chat_requests(model), before);
                 send(&cmd, D::Decide(Decision::Fallback));
                 loop {
-                    if let E::SeatConsent { role: r, quote } = next(&mut rx, id).await {
+                    if let E::SeatConsent { role: r, quote, .. } = next(&mut rx, id).await {
                         assert_eq!(r, role);
                         assert_eq!(quote.lines[0].model, model);
                         assert!(quote.total() > 0);
@@ -6297,7 +6428,7 @@ mod debate_phase7 {
                 break;
             }
         }
-        s.run_cancel.lock().unwrap().cancel();
+        s.debate_prepare_cancel.lock().unwrap().cancel();
         loop {
             match next(&mut rx, id).await {
                 E::Failed(e) => {

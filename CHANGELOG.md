@@ -6,11 +6,15 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Retain and save completed debate turns when a later prompt cannot be planned; show the failed row and end choices without calling the judge. Record expanded paid approval bounds, ignore stale initial-price replies, separate preparation cancellation, and clear web judge/summary recovery state.
+- Show actual CLI names before the first answer. A grown OpenRouter prompt shows **Debate price changed** with Approve (recommended), Use another configured model when available, and Stop; Esc stops. Paid recovery failures show the OpenRouter error. Pick a seat recommends the first seat and has one Back/Esc exit.
+- Fix two races for debates with **no CLI seats** too: the terminal ignores a current-id quote received outside its pricing phase instead of sending Decline, which could cancel pending work; web Stop assigns a new debate id so late events cannot reopen the stopped run. Frozen goldens and no-seat web DOM bytes remain unchanged.
+
 - Save the actual backend with each routed debate turn, retain older-log reading and no-seat log bytes, and show the completed paid judge model after recovery.
 
 - Keep newer debate recovery and consent screens when an older background browser snapshot arrives late.
 
-- Consume debate automatic paid fallback allowances when dispatch starts, including failures, once per role across all rounds. Require fresh consent after exhaustion or a larger actual prompt; ignore stale replies during consent. Back returns to recovery choices, and failed-summary Back keeps the completed debate finished. Preserve quota causes through paid errors, scope health rechecks, and show human prompt labels and routed web headers.
+- Consume debate automatic paid fallback allowances when dispatch starts, including failures, once per role across all rounds. Require fresh consent after exhaustion or a larger actual prompt; ignore stale replies during consent. Back returns to recovery choices, and failed-summary Back keeps the completed debate finished. Show the OpenRouter error after a paid override fails, scope health rechecks, and show human prompt labels and routed web headers.
 - Share debate quote labels and summary prompts across both runners; compare scripted prompts, transcripts and logs in a sync test. Add Muse/Claude transport, MCP pricing, automatic-policy exhaustion and duplicate web recovery regressions.
 
 - Debate plan seats isolate queued decisions from later recovery, cancel stopped

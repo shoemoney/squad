@@ -2215,11 +2215,16 @@ impl Inner {
                     json!({"recovery":self.state.debate.recovery,"recovery_pending":false,"seat_models":self.state.debate.seat_models}),
                 );
             }
-            DebateEv::SeatConsent { role, quote } => {
+            DebateEv::SeatConsent {
+                role,
+                quote,
+                recovery,
+                can_fallback,
+            } => {
                 self.state.debate.recovery_pending = false;
                 self.debate_yolo_run = false;
                 self.state.debate.recovery = Some(
-                    json!({"role":role, "title":role.title(), "note":format!("{} · {} · up to {} including retries. Nothing is sent until approval.", quote.title,quote.lines.iter().map(|l|l.model.as_str()).collect::<Vec<_>>().join(", "),crate::money::fmt_usd(quote.total())), "choices":["Approve OpenRouter price and continue (recommended)","Back to the choices","Stop"], "decisions":["consent","back","stop"]}),
+                    json!({"role":role, "title":if recovery { role.title() } else { "Debate price changed" }, "note":format!("{} · {} · up to {} including retries. Nothing is sent until approval.", quote.title,quote.lines.iter().map(|l|l.model.as_str()).collect::<Vec<_>>().join(", "),crate::money::fmt_usd(quote.total())), "choices":if recovery { vec!["Approve OpenRouter price and continue (recommended)","Back to the choices","Stop"] } else { if can_fallback { vec!["Approve OpenRouter price and continue (recommended)","Use another configured model","Stop"] } else { vec!["Approve OpenRouter price and continue (recommended)","Stop"] } }, "decisions":if recovery { vec!["consent","back","stop"] } else { if can_fallback { vec!["consent","fallback","stop"] } else { vec!["consent","stop"] } }}),
                 );
                 self.push(
                     "debate",
@@ -2227,6 +2232,8 @@ impl Inner {
                 );
             }
             DebateEv::Pricing => {
+                self.state.debate.recovery_pending = false;
+                self.push("debate", json!({"recovery_pending":false}));
                 self.state.debate.recovery = None;
                 self.state.debate.status = "pricing".into();
                 self.push("debate", json!({"status": "pricing"}));
@@ -2257,6 +2264,8 @@ impl Inner {
                 }
             }
             DebateEv::Failed(message) => {
+                self.state.debate.recovery_pending = false;
+                self.push("debate", json!({"recovery_pending":false}));
                 self.state.quote = None;
                 self.debate_yolo_run = false;
                 self.state.debate.failure = Some(message.clone());
@@ -2322,6 +2331,10 @@ impl Inner {
                 self.stage_ev(&target, StageEv::from_turn(ev));
             }
             DebateEv::Judge(ev) => {
+                if matches!(ev, TurnEv::Running) {
+                    self.state.debate.recovery_pending = false;
+                    self.push("debate", json!({"recovery_pending":false}));
+                }
                 if let TurnEv::Done { text, model, .. } = &ev {
                     let changed = self
                         .state
@@ -2364,12 +2377,18 @@ impl Inner {
                 self.stage_ev("judge", StageEv::from_turn(ev));
             }
             DebateEv::Summary(ev) => {
+                if matches!(ev, TurnEv::Running) {
+                    self.state.debate.recovery_pending = false;
+                    self.push("debate", json!({"recovery_pending":false}));
+                }
                 if let TurnEv::Done { text, .. } = &ev {
                     self.debate_summary_text = Some(text.clone());
                 }
                 self.stage_ev("summary", StageEv::from_turn(ev));
             }
             DebateEv::Finished => {
+                self.state.debate.recovery_pending = false;
+                self.push("debate", json!({"recovery_pending":false}));
                 self.state.debate.status = "finished".into();
                 self.state.debate.recovery = None;
                 self.debate_yolo_run = false;
@@ -2729,6 +2748,82 @@ mod seat_review_tests {
         assert!(rx.try_recv().is_err());
         assert!(hub.lock().state.quote.is_none());
     }
+    #[tokio::test]
+    async fn clean_zero_routed_web_quote_requires_yolo_consent() {
+        let (hub, mut rx) = yolo_quote_hub();
+        hub.lock().debate_yolo_run = true;
+        hub.apply(Ev::Debate(DebateEv::Seats(SeatQuote {
+            cli: vec![],
+            savings: Savings::default(),
+        })));
+        hub.apply(Ev::Debate(DebateEv::Quote {
+            quote: Quote::default(),
+            summary: false,
+        }));
+        assert_eq!(hub.snapshot()["debate"]["status"], "consent");
+        assert!(hub.lock().state.quote.is_some());
+        assert!(rx.try_recv().is_err());
+        let h = hub.lock();
+        assert_eq!(
+            h.ring
+                .iter()
+                .rev()
+                .find(|e| e.name == "quote")
+                .unwrap()
+                .data["auto"],
+            false
+        );
+    }
+
+    #[tokio::test]
+    async fn no_seat_web_stop_invalidates_old_run_events() {
+        let (hub, mut rx) = yolo_quote_hub();
+        hub.lock().state.debate.id = 71;
+        hub.dispatch(ActionRequest {
+            request_id: None,
+            expected_revision: None,
+            action: WebAction::DebateStop,
+        })
+        .unwrap();
+        assert_ne!(hub.snapshot()["debate"]["id"], 71);
+        assert!(matches!(
+            rx.try_recv().unwrap(),
+            Cmd::Debate(DebateCmd::Stop)
+        ));
+        hub.apply(Ev::Debate(DebateEv::For(
+            71,
+            Box::new(DebateEv::Quote {
+                quote: Quote::default(),
+                summary: false,
+            }),
+        )));
+        assert_eq!(hub.snapshot()["debate"]["status"], "stopped");
+        assert!(hub.lock().state.quote.is_none());
+        assert!(rx.try_recv().is_err());
+    }
+
+    #[tokio::test]
+    async fn judge_summary_and_terminal_events_clear_web_recovery_pending() {
+        for ev in [
+            DebateEv::Judge(TurnEv::Running),
+            DebateEv::Summary(TurnEv::Running),
+            DebateEv::Pricing,
+            DebateEv::Failed("fixture".into()),
+            DebateEv::Finished,
+        ] {
+            let (hub, _rx) = yolo_quote_hub();
+            hub.lock().state.debate.recovery_pending = true;
+            hub.apply(Ev::Debate(ev));
+            assert!(!hub.lock().state.debate.recovery_pending);
+            assert!(
+                hub.lock()
+                    .ring
+                    .iter()
+                    .any(|e| e.name == "debate" && e.data["recovery_pending"] == false)
+            );
+        }
+    }
+
     #[tokio::test]
     async fn no_seat_failed_event_keeps_original_payload_bytes() {
         let (hub, _) = yolo_quote_hub();
