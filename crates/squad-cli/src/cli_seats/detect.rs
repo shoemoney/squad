@@ -183,7 +183,6 @@ fn runtime_digest(
     }
     Some(format!("{:x}", h.finalize()))
 }
-#[cfg(test)]
 pub(crate) fn runtime_hash(kind: CliKind, bin: &Path) -> Option<String> {
     runtime_digest(kind, bin, &kind.runtime_files(bin), &HashCache::default())
 }

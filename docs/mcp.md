@@ -172,3 +172,69 @@ and readable the same way.
 
 Results are proposals written by models. They are not evidence that anything was built or tested.
 Never send credentials in an idea or a question.
+
+
+## Local CLI seat consent
+
+Start a local stdio server with `squad mcp --allow-cli`. Configure and confirm
+seats first in local `squad setup` / Shift+S; MCP never pins a binary or runs an
+interactive recovery list. `--allow-cli --http ...` is a parse refusal, including
+loopback HTTP. The operator's seats-off setting remains authoritative.
+
+All five paid tools (and their arguments inside `squad_quote`) accept:
+
+| Argument | Default | Effect |
+| --- | --- | --- |
+| `use_cli_seats` | `false` | Consent to spending configured local plan quota for this call. |
+| `max_usd` | omitted | Required for CLI dispatch; bounds the complete OpenRouter remainder including repair/retries. |
+| `allow_openrouter_fallback` | `false` | With CLI consent, permit the seat's picked OpenRouter model as a priced fallback. |
+
+Without the server flag, call consent or ceiling, routed configuration uses
+OpenRouter. With all three, eligible stages use the admitted local seats. Every
+call resets the failure policy: `fail` by default, `openrouter` only with explicit
+fallback consent. A prior request cannot grant consent to a later request.
+Format repair and Design Review remain OpenRouter work. A ceiling above the
+routed remainder can start even below the all-OpenRouter baseline.
+
+For example, call `squad_quote` with:
+
+```json
+{"tool":"squad_plan_idea","args":{"idea":"A scheduling app","use_cli_seats":true,"max_usd":1.0,"allow_openrouter_fallback":false}}
+```
+
+Inspect `cliSeats` (who, kind, model and pinned version), `worstCaseUsd` (the
+OpenRouter remainder), `counterfactualUsd` (all-OpenRouter typical estimate, null
+when unavailable), and the existing blockers. Quote inspection does not start a
+model call. Plan quota is separate from USD. Muse notices disclose its
+Contributor-mode limitation before use. Start with the same arguments and the
+returned `receiptId` as `receipt_id`. Receipts are one-use, expire after 15
+minutes, and bind consent, fallback policy, seat map, models, proof and full
+installation pins/integrity. A changed seat map/pin or raised price returns
+`RECEIPT_INVALID`; get a fresh quote before starting.
+
+| Code | Next choices |
+| --- | --- |
+| `CLI_NOT_ALLOWED` | Repair the operator's seats-off setting; use OpenRouter; or stop. |
+| `CLI_UNHEALTHY` | Run `squad doctor --seats` and repair/confirm locally; use OpenRouter; or stop. |
+| `CLI_QUOTA` | Wait for plan quota; make a new explicitly consented, priced fallback call; or stop. |
+| `OVER_MAX_USD` | Raise the ceiling to the remainder; narrow scope; or stop. |
+| `RECEIPT_INVALID` | Request a new quote; start with fresh explicit arguments; or stop. |
+
+Every CLI error includes `Next:`. Unconfirmed/changed binaries cannot be pinned
+by MCP. Quota failures without fallback consent terminate as `failed` and retain
+run files and any completed documents/turns. Read `squad_run_status` and
+`squad_run_result`; retry with a new request ID after choosing a recovery path.
+Cancellation uses the same supervised process groups and private-home cleanup as
+local runs.
+
+The admitted Linux kinds are Claude Code 2.1.346, Muse Code 1.4.28 (default model
+`muse-wonder-1.0`), Gemini CLI 0.73.0 for Code Assist Standard/Enterprise Workspace,
+and Antigravity 1.5.30 (default `gemini-4-neon-medium`, PRD writers only).
+Gemini is also PRD-writer-only. Muse and Claude can use the supported leader and
+debate stages. Muse passes `--contributor-mode off`, but only flag acceptance is
+verified: owner sign-off on its Contributor effect is **STILL OPEN**. Qwen Code
+0.29.10 remains unadmitted pending live qualification; Kimi is excluded after
+failed stdin transport proof; Grok and Codex are deferred. None is enabled by
+MCP consent. See the [seat guide](cli-seats.md), [measured benchmark](benchmarks/cli-seats-p4/README.md)
+and [hardening checks](cli-seats-hardening.md). No release tag or packaging change
+is implied by this feature.

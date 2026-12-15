@@ -347,15 +347,20 @@ pub struct Serve {
     pub token_file: Option<std::path::PathBuf>,
     pub allow_path: Vec<std::path::PathBuf>,
     pub allow_self_confirm: bool,
+    pub allow_cli: bool,
 }
 
 pub async fn run(cfg: crate::config::Config, args: Serve) -> Result<(), String> {
+    if args.allow_cli && args.http.is_some() {
+        return Err("--allow-cli requires stdio; remove --http or --allow-cli.".into());
+    }
     let token_default = cfg.data_dir.join("mcp-http.token");
     let ledger = backend::open_ledger(&cfg);
     let cwd = std::env::current_dir().map_err(|_| "Cannot resolve the working directory.")?;
     let opts = backend::Options {
         allow_paths: args.allow_path,
         allow_self_confirm: args.allow_self_confirm,
+        allow_cli: args.allow_cli,
         confirm_usd: backend::confirm_usd(&cfg),
         tuning: crate::engine::Tuning::default(),
     };

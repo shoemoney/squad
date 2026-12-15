@@ -238,6 +238,9 @@ always applies. MCP runs never use YOLO. See docs/mcp.md and docs/mcp-clients.md
 
 #[derive(clap::Args, Debug)]
 pub struct McpArgs {
+    /// Allow local plan seats with per-call consent and max_usd (stdio only).
+    #[arg(long, conflicts_with = "http")]
+    pub allow_cli: bool,
     /// Let clients start runs whose worst case is above SQUAD_CONFIRM_USD (default $2). Without it they are refused.
     #[arg(long)]
     pub allow_self_confirm: bool,
@@ -269,4 +272,18 @@ pub enum ThemeCommand {
         #[arg(long, default_value = "dark")]
         from: String,
     },
+}
+
+#[cfg(test)]
+mod mcp_seat_flags_tests {
+    use super::*;
+    use clap::Parser;
+    #[test]
+    fn allow_cli_with_http_is_a_parse_refusal() {
+        assert!(Cli::try_parse_from(["squad", "mcp", "--allow-cli"]).is_ok());
+        assert!(
+            Cli::try_parse_from(["squad", "mcp", "--allow-cli", "--http", "127.0.0.1:8790"])
+                .is_err()
+        );
+    }
 }

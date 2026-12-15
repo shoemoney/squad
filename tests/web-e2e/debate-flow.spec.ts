@@ -100,3 +100,23 @@ test.describe('a debate that is stopped', () => {
     await expect(app.getByRole('button', { name: 'Stop the debate…' })).toHaveCount(0);
   });
 });
+
+
+test('choice list preselects its labelled recommendation and respects explicit selection', async ({ app }) => {
+  const result = await app.evaluate(async () => {
+    // @ts-expect-error browser-served JavaScript module
+    const ui = await import('/assets/ui.js');
+    const items = [{label:'Retry the paid model',act:()=>{}},{label:'Check again (recommended)',act:()=>{}},{label:'Stop',act:()=>{}}];
+    const list = ui.optionList({items});
+    document.body.append(list);
+    list.focusSelected();
+    const implicit = list.buttons.map((b: HTMLButtonElement) => b.dataset.selected);
+    const focused = document.activeElement?.textContent;
+    const explicit = ui.optionList({items, selected:2}).buttons.map((b: HTMLButtonElement) => b.dataset.selected);
+    list.remove();
+    return {implicit, focused, explicit};
+  });
+  expect(result.implicit).toEqual(['false','true','false']);
+  expect(result.focused).toContain('Check again (recommended)');
+  expect(result.explicit).toEqual(['false','false','true']);
+});

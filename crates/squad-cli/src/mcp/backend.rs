@@ -54,6 +54,15 @@ pub fn self_confirm_advice(worst: Micros, threshold: Micros) -> String {
 /// What to do after an error of this code. `REPLAY` carries a run id, not a sentence.
 pub fn default_next_step(code: &str) -> Option<&'static str> {
     Some(match code {
+        "CLI_NOT_ALLOWED" => {
+            "restart a local stdio server with --allow-cli, or use OpenRouter, or stop."
+        }
+        "CLI_UNHEALTHY" => {
+            "run squad doctor --seats and confirm or repair the seat in local setup; use OpenRouter or stop."
+        }
+        "CLI_QUOTA" => {
+            "wait for plan quota, consent to priced OpenRouter fallback on a new call, or stop."
+        }
         "INVALID_ARGUMENT" => {
             "fix the argument named above and call again (squad_quote shows every tool's arguments)."
         }
@@ -101,7 +110,11 @@ impl McpError {
         if !message.contains("Next:")
             && let Some(step) = default_next_step(code)
         {
-            message.push_str(" Next: ");
+            message.push_str(if code.starts_with("CLI_") {
+                "\nNext: "
+            } else {
+                " Next: "
+            });
             message.push_str(step);
         }
         Self {
@@ -130,6 +143,7 @@ pub struct Options {
     /// Folders a client may read, canonical. Empty means the working folder only.
     pub allow_paths: Vec<PathBuf>,
     pub allow_self_confirm: bool,
+    pub allow_cli: bool,
     /// Runs whose worst case is above this need `allow_self_confirm`.
     pub confirm_usd: f64,
     pub tuning: engine::Tuning,
@@ -139,6 +153,7 @@ impl Default for Options {
         Self {
             allow_paths: Vec::new(),
             allow_self_confirm: false,
+            allow_cli: false,
             confirm_usd: 2.0,
             tuning: engine::Tuning::default(),
         }
@@ -216,6 +231,8 @@ pub struct Req {
     tool: Tool,
     spec: Spec,
     max_usd: Option<f64>,
+    use_cli_seats: bool,
+    allow_openrouter_fallback: bool,
     request_id: Option<String>,
     receipt_id: Option<String>,
     pub wait: bool,
@@ -273,7 +290,13 @@ impl Req {
                 "rounds": setup.rounds, "summarize": summarize,
             }),
         };
-        format!("{}:{}", self.tool.name(), body)
+        format!(
+            "{}:{}:{}:{}",
+            self.tool.name(),
+            body,
+            self.use_cli_seats,
+            self.allow_openrouter_fallback
+        )
     }
 }
 
@@ -368,7 +391,7 @@ impl Backend {
         ledger: SharedLedger,
         mut opts: Options,
     ) -> Result<Self, String> {
-        crate::cli_seats::gate(&mut cfg.cli, crate::cli_seats::Surface::Mcp);
+        cfg.cli.off |= !opts.allow_cli;
         let cwd = cwd
             .canonicalize()
             .map_err(|_| "Cannot resolve the working directory.".to_owned())?;
@@ -393,6 +416,67 @@ impl Backend {
             receipts: Mutex::new(HashMap::new()),
             requests: Mutex::new(HashMap::new()),
         })
+    }
+
+    /// Every call starts from the server settings; no prior call can grant consent.
+    fn call_config(&self, req: &Req) -> Config {
+        let mut cfg = self.cfg.clone();
+        cfg.cli.off |= !self.opts.allow_cli || !req.use_cli_seats || req.max_usd.is_none();
+        cfg.cli.on_failure = if req.allow_openrouter_fallback {
+            crate::cli_seats::FailurePolicy::OpenRouter
+        } else {
+            crate::cli_seats::FailurePolicy::Fail
+        };
+        cfg
+    }
+
+    fn fingerprint(&self, req: &Req) -> String {
+        let cfg = self.call_config(req);
+        if cfg.cli.off {
+            return req.fingerprint();
+        }
+        format!(
+            "{}:{:?}:{:?}:{:?}:{:?}",
+            req.fingerprint(),
+            cfg.seats,
+            cfg.cli.pins,
+            cfg.cli.models,
+            cfg.cli.proven
+        ) + &format!(
+            "{:?}",
+            cfg.cli
+                .pins
+                .iter()
+                .map(|(kind, pin)| (
+                    kind,
+                    crate::cli_seats::detect::hash(&pin.bin),
+                    crate::cli_seats::detect::runtime_hash(*kind, &pin.bin),
+                    pin.interp
+                        .as_ref()
+                        .and_then(|p| crate::cli_seats::detect::hash(p))
+                ))
+                .collect::<Vec<_>>()
+        )
+    }
+
+    pub(super) fn seat_error(problems: &[engine::SeatProblem]) -> McpError {
+        use crate::cli_seats::health::CliOutcome;
+        let code = if problems
+            .iter()
+            .any(|p| matches!(p.outcome, CliOutcome::Quota | CliOutcome::CallCap))
+        {
+            "CLI_QUOTA"
+        } else {
+            "CLI_UNHEALTHY"
+        };
+        McpError::new(
+            code,
+            problems
+                .iter()
+                .map(|p| format!("{}: {} ({})", p.who, p.outcome.label(), p.detail))
+                .collect::<Vec<_>>()
+                .join("; "),
+        )
     }
 
     // ---- arguments ----
@@ -591,6 +675,8 @@ impl Backend {
                         blow: a.blow_it_up.unwrap_or(true),
                     },
                     max_usd,
+                    use_cli_seats: a.use_cli_seats.unwrap_or(false),
+                    allow_openrouter_fallback: a.allow_openrouter_fallback.unwrap_or(false),
                     request_id,
                     receipt_id: a.receipt_id,
                     wait: a.wait.unwrap_or(false),
@@ -617,6 +703,8 @@ impl Backend {
                         fit: a.fit.unwrap_or_default(),
                     },
                     max_usd,
+                    use_cli_seats: a.use_cli_seats.unwrap_or(false),
+                    allow_openrouter_fallback: a.allow_openrouter_fallback.unwrap_or(false),
                     request_id,
                     receipt_id: a.receipt_id,
                     wait: a.wait.unwrap_or(false),
@@ -634,6 +722,8 @@ impl Backend {
                         fit: a.fit.unwrap_or_default(),
                     },
                     max_usd,
+                    use_cli_seats: a.use_cli_seats.unwrap_or(false),
+                    allow_openrouter_fallback: a.allow_openrouter_fallback.unwrap_or(false),
                     request_id,
                     receipt_id: a.receipt_id,
                     wait: a.wait.unwrap_or(false),
@@ -663,6 +753,8 @@ impl Backend {
                         fit: a.fit.unwrap_or_default(),
                     },
                     max_usd,
+                    use_cli_seats: a.use_cli_seats.unwrap_or(false),
+                    allow_openrouter_fallback: a.allow_openrouter_fallback.unwrap_or(false),
                     request_id,
                     receipt_id: a.receipt_id,
                     wait: a.wait.unwrap_or(false),
@@ -708,6 +800,8 @@ impl Backend {
                         summarize: a.summarize.unwrap_or(true),
                     },
                     max_usd,
+                    use_cli_seats: a.use_cli_seats.unwrap_or(false),
+                    allow_openrouter_fallback: a.allow_openrouter_fallback.unwrap_or(false),
                     request_id,
                     receipt_id: a.receipt_id,
                     wait: a.wait.unwrap_or(false),
@@ -822,16 +916,45 @@ impl Backend {
     /// Price a request without spending anything. For a fit problem that was not answered the
     /// error carries the report.
     async fn price(&self, req: &Req) -> Result<Result<Priced, Value>, McpError> {
-        match &req.spec {
-            Spec::Debate { setup, summarize } => {
-                self.price_debate(req, setup, *summarize).await.map(Ok)
-            }
-            _ => self.price_prd(req).await,
+        if self.opts.allow_cli && self.cfg.cli.off && req.use_cli_seats && req.max_usd.is_some() {
+            return Err(McpError::new(
+                "CLI_NOT_ALLOWED",
+                "CLI seats are disabled by the operator.",
+            ));
         }
+        let mut priced = match &req.spec {
+            Spec::Debate { setup, summarize } => {
+                Ok(self.price_debate(req, setup, *summarize).await?)
+            }
+            _ => self.price_prd(req).await?,
+        };
+        if let Ok(p) = &mut priced {
+            p.view["cliSeats"] = p.view.get("cliSeats").cloned().unwrap_or(json!([]));
+            p.view["counterfactualUsd"] = Value::Null;
+            if !p.cfg.cli.off && !p.cfg.seats.is_empty() {
+                let mut baseline = req.clone();
+                baseline.use_cli_seats = false;
+                let original = match &baseline.spec {
+                    Spec::Debate { setup, summarize } => self
+                        .price_debate(&baseline, setup, *summarize)
+                        .await
+                        .map(Ok),
+                    _ => self.price_prd(&baseline).await,
+                };
+                if let Ok(Ok(original)) = original {
+                    p.view["counterfactualUsd"] = original.view["typicalUsd"].clone();
+                }
+            }
+        }
+        Ok(priced)
+    }
+
+    fn seat_lines(seats: &crate::cli_seats::plan::SeatQuote) -> Value {
+        json!(seats.cli.iter().map(|line| json!({"who":line.who,"kind":line.kind.bin_name(),"model":line.model,"version":line.version})).collect::<Vec<_>>())
     }
 
     async fn price_prd(&self, req: &Req) -> Result<Result<Priced, Value>, McpError> {
-        let cfg = self.cfg.clone();
+        let cfg = self.call_config(req);
         let mut s = self.session(&cfg)?;
         let (first, repo_context) = match &req.spec {
             Spec::Idea { idea, .. } => (Cmd::Submit(idea.clone()), None),
@@ -891,14 +1014,19 @@ impl Backend {
         s.send(first);
         let (mut notes, mut pack, mut applied, mut swaps) =
             (Vec::new(), None, None::<&str>, Vec::new());
+        let mut cli_lines = json!([]);
         let (writers, skipped) = loop {
             match s
                 .next()
                 .await
                 .map_err(|e| McpError::new("PRICING_FAILED", e))?
             {
+                Ev::SeatIssue { problems, .. } => return Err(Self::seat_error(&problems)),
                 Ev::QuoteNote(n) => notes.extend(n),
-                Ev::Seats(seats) => notes.extend(seats.notes()),
+                Ev::Seats(seats) => {
+                    cli_lines = Self::seat_lines(&seats);
+                    notes.extend(seats.notes());
+                }
                 Ev::Pack(p) => pack = Some(p),
                 Ev::Quote {
                     kind: Kind::Members,
@@ -950,6 +1078,7 @@ impl Backend {
                 .await
                 .map_err(|e| McpError::new("PRICING_FAILED", e))?
             {
+                Ev::SeatIssue { problems, .. } => return Err(Self::seat_error(&problems)),
                 Ev::Estimate {
                     combine,
                     blow,
@@ -986,6 +1115,7 @@ impl Backend {
         ));
         let mut view = json!({
             "tool": req.tool.name(),
+            "cliSeats": cli_lines,
             "worstCaseMicros": worst,
             "worstCaseUsd": usd(worst),
             "withCachingLikelyUsd": usd(typical),
@@ -1032,16 +1162,21 @@ impl Backend {
         setup: &Setup,
         summarize: bool,
     ) -> Result<Priced, McpError> {
-        let cfg = self.cfg.clone();
+        let cfg = self.call_config(req);
         let mut s = self.session(&cfg)?;
         let id = crate::debate::runner::next_id();
         s.debate(DebateCmd::Prepare(setup.clone(), id));
+        let mut cli_lines = json!([]);
         let quote = loop {
             match s
                 .next()
                 .await
                 .map_err(|e| McpError::new("PRICING_FAILED", e))?
             {
+                Ev::Debate(DebateEv::Seats(seats)) => cli_lines = Self::seat_lines(&seats),
+                Ev::Debate(DebateEv::SeatIssue { problems, .. }) => {
+                    return Err(Self::seat_error(&problems));
+                }
                 Ev::Debate(DebateEv::Quote {
                     quote,
                     summary: false,
@@ -1062,6 +1197,9 @@ impl Backend {
                     .await
                     .map_err(|e| McpError::new("PRICING_FAILED", e))?
                 {
+                    Ev::Debate(DebateEv::SeatIssue { problems, .. }) => {
+                        return Err(Self::seat_error(&problems));
+                    }
                     Ev::Debate(DebateEv::Quote {
                         quote,
                         summary: true,
@@ -1076,6 +1214,7 @@ impl Backend {
         let worst = quote.total() + summary_total;
         let view = json!({
             "tool": req.tool.name(),
+            "cliSeats": cli_lines,
             "worstCaseMicros": worst,
             "worstCaseUsd": usd(worst),
             "withCachingLikelyUsd": usd(worst),
@@ -1224,7 +1363,7 @@ impl Backend {
         if r.made.elapsed() >= RECEIPT_TTL {
             return Err(bad("expired"));
         }
-        if r.fingerprint != req.fingerprint() {
+        if r.fingerprint != self.fingerprint(req) {
             return Err(bad("it was issued for different arguments"));
         }
         if worst > r.worst {
@@ -1257,7 +1396,7 @@ impl Backend {
         if r.made.elapsed() >= RECEIPT_TTL {
             return Err(bad("expired"));
         }
-        if r.fingerprint != req.fingerprint() {
+        if r.fingerprint != self.fingerprint(req) {
             return Err(bad("it was issued for different arguments"));
         }
         if worst > r.worst {
@@ -1294,7 +1433,7 @@ impl Backend {
                 let only_ceiling = blockers.iter().all(|(c, _)| *c == "MAX_USD_REQUIRED");
                 view["wouldStart"] = json!(blockers.is_empty());
                 view["startWith"] = json!({"max_usd": usd(worst.max(1)), "needsSelfConfirm": worst > money::usd_up(self.opts.confirm_usd) && !self.opts.allow_self_confirm, "onlyMissingCeiling": only_ceiling && worst > 0});
-                view["receiptId"] = json!(self.new_receipt(req.fingerprint(), worst));
+                view["receiptId"] = json!(self.new_receipt(self.fingerprint(&req), worst));
                 view["receiptNote"] = json!(
                     "One use, 15 minutes, bound to these exact arguments. Pass it as receipt_id on the start call."
                 );
@@ -1308,7 +1447,7 @@ impl Backend {
             return Ok(None);
         };
         let mut requests = lock(&self.requests);
-        let fp = req.fingerprint();
+        let fp = self.fingerprint(req);
         match requests.get(id) {
             Some(RequestSlot::Started(f, _)) | Some(RequestSlot::Starting(f)) if *f != fp => {
                 Err(McpError::new(
@@ -1361,6 +1500,9 @@ impl Backend {
             Err(e) => return Err(e),
         };
         self.check_slots()?;
+        if let Some(id) = &req.receipt_id {
+            self.check_receipt(id, &req, 0)?;
+        }
         let priced = match self.price(&req).await? {
             Err(view) => {
                 return Err(McpError::new(
@@ -1395,7 +1537,7 @@ impl Backend {
         if blockers.len() == 1 && blockers[0].0 == "MAX_USD_REQUIRED" {
             view["started"] = json!(false);
             view["wouldStart"] = json!(false);
-            view["receiptId"] = json!(self.new_receipt(req.fingerprint(), worst));
+            view["receiptId"] = json!(self.new_receipt(self.fingerprint(&req), worst));
             view["message"] = json!(blockers[0].1);
             return Ok((view, None));
         }
@@ -1598,6 +1740,8 @@ impl Backend {
             "dailyBudget": {"capUsd": usd(cap), "spentUsd": usd(spent), "remainingUsd": usd(cap.saturating_sub(spent))},
             "confirmThresholdUsd": self.opts.confirm_usd,
             "selfConfirmEnabled": self.opts.allow_self_confirm,
+            "cliAllowed": self.opts.allow_cli && !self.cfg.cli.off,
+            "cliSeats": self.cfg.seats.iter().map(|(seat, kind)| json!({"seat":seat,"kind":kind.bin_name()})).collect::<Vec<_>>(),
             "allowedPaths": self.allow.iter().map(|p| p.display().to_string()).collect::<Vec<_>>(),
             "tools": ["squad_plan_idea", "squad_plan_feature", "squad_code_review", "squad_design_review", "squad_debate"],
             "notYetBuilt": [],
@@ -1834,6 +1978,8 @@ mod cli_seat_gate_tests {
                 summarize: true,
             },
             max_usd: None,
+            use_cli_seats: false,
+            allow_openrouter_fallback: false,
             request_id: None,
             receipt_id: None,
             wait: false,
@@ -1871,3 +2017,7 @@ mod cli_seat_gate_tests {
         assert!(backend.cfg.cli.off);
     }
 }
+
+#[cfg(all(test, unix))]
+#[path = "cli_seats_tests.rs"]
+mod cli_seats_tests;

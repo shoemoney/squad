@@ -412,7 +412,11 @@ pub async fn drive_prd(run: Arc<RunHandle>, mut s: Session, plan: PrdDrive) {
             };
             (Status::Cancelled, Some(note.to_owned()))
         }
-        Err(Stop::Failed(message)) => (Status::Failed, Some(message)),
+        Err(Stop::Failed(message)) => {
+            s.send(Cmd::Cancel);
+            drain_after_cancel(&run, &mut s, &plan, &mut found).await;
+            (Status::Failed, Some(message))
+        }
     };
     save_costs(&run, &plan, &found);
     let result = prd_result(&run, &plan, &found, status);
@@ -483,6 +487,11 @@ fn over_budget(run: &RunHandle, stage: &str, need: Micros) -> Result<(), Stop> {
     Ok(())
 }
 
+fn seat_failure(problems: &[crate::engine::SeatProblem]) -> Stop {
+    let e = super::backend::Backend::seat_error(problems);
+    Stop::Failed(format!("{}: {}", e.code, e.message))
+}
+
 /// Wait for the quote of `kind` (answering a fit problem as the client chose).
 async fn priced(
     run: &RunHandle,
@@ -496,6 +505,7 @@ async fn priced(
         match s.recv(cancel).await {
             Wait::Cancelled => return Err(Stop::Cancelled),
             Wait::Closed => return Err(Stop::Failed("The engine stopped unexpectedly.".into())),
+            Wait::Got(Ev::SeatIssue { problems, .. }) => return Err(seat_failure(&problems)),
             Wait::Got(Ev::Quote { kind: k, quote, .. }) if k == kind => return Ok(quote.total()),
             Wait::Got(Ev::Failed { kind: k, message }) if k == kind => {
                 return Err(Stop::Failed(message));
@@ -549,6 +559,7 @@ async fn prd_phases(
                     *lock = Some(RunLock::take(&folder)?);
                     run.set_folder(folder);
                 }
+                Ev::SeatIssue { problems, .. } => return Err(seat_failure(&problems)),
                 Ev::Failed { message, .. } => return Err(Stop::Failed(message)),
                 Ev::Saved { index, path } if index < n => found.member_paths[index] = Some(path),
                 Ev::Member(i, ev) if i < n => {
@@ -889,7 +900,13 @@ pub async fn drive_debate(run: Arc<RunHandle>, mut s: Session, plan: DebateDrive
                 Some("Cancelled by the client.".to_owned()),
             )
         }
-        Err(Stop::Failed(m)) => (Status::Failed, Some(m)),
+        Err(Stop::Failed(m)) => {
+            s.debate(DebateCmd::Stop);
+            if !out.transcript.is_empty() {
+                let _ = finish_debate_files(&run, &plan, &mut out);
+            }
+            (Status::Failed, Some(m))
+        }
     };
     let result = debate_result(&run, &plan, &mut out, status);
     run.finish(status, result, error);
@@ -922,6 +939,8 @@ async fn debate_phases(
             Wait::Cancelled => return Err(Stop::Cancelled),
             Wait::Closed => return Err(Stop::Failed("The engine stopped unexpectedly.".into())),
             Wait::Got(Ev::Debate(ev)) => match ev {
+                DebateEv::SeatIssue { problems, .. } => return Err(seat_failure(&problems)),
+                DebateEv::SeatConsent { .. } => return Err(Stop::Failed("CLI_UNHEALTHY: a new paid quote is required. Next: request a fresh quote, use OpenRouter, or stop.".into())),
                 DebateEv::Failed(message) => return Err(Stop::Failed(message)),
                 DebateEv::Turn(i, ev) => {
                     let side = rules::speaker(i);
@@ -1033,6 +1052,8 @@ async fn debate_phases(
                     quote,
                     summary: true,
                 })) => break quote.total(),
+                Wait::Got(Ev::Debate(DebateEv::SeatIssue { problems, .. })) => return Err(seat_failure(&problems)),
+                Wait::Got(Ev::Debate(DebateEv::SeatConsent { .. })) => return Err(Stop::Failed("CLI_UNHEALTHY: summary needs a fresh paid quote. Next: request a new quote, use OpenRouter, or stop.".into())),
                 Wait::Got(Ev::Debate(DebateEv::Failed(m))) => {
                     run.warn(format!("The summary could not be priced: {m}"));
                     return finish_debate_files(run, plan, out);
@@ -1064,6 +1085,8 @@ async fn debate_phases(
                     }
                     _ => {}
                 },
+                Wait::Got(Ev::Debate(DebateEv::SeatIssue { problems, .. })) => return Err(seat_failure(&problems)),
+                Wait::Got(Ev::Debate(DebateEv::SeatConsent { .. })) => return Err(Stop::Failed("CLI_UNHEALTHY: summary needs a fresh paid quote. Next: request a new quote, use OpenRouter, or stop.".into())),
                 Wait::Got(Ev::Debate(DebateEv::Failed(m))) => {
                     run.warn(format!("The summary could not start: {m}"));
                     break;

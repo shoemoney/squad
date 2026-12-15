@@ -40,6 +40,10 @@ pub struct PlanIdeaArgs {
     #[serde(default, deserialize_with = "amount")]
     #[schemars(with = "Option<f64>")]
     pub max_usd: Option<f64>,
+    /// Spend configured local plan quota for this call (requires stdio --allow-cli and max_usd).
+    pub use_cli_seats: Option<bool>,
+    /// Consent to priced OpenRouter fallback if a CLI seat fails (default false).
+    pub allow_openrouter_fallback: Option<bool>,
     /// A stable id (for example a UUID) so a retry never starts a second run.
     pub request_id: Option<String>,
     /// A receiptId from squad_quote for these exact arguments (optional; one use).
@@ -67,6 +71,10 @@ pub struct PlanFeatureArgs {
     #[serde(default, deserialize_with = "amount")]
     #[schemars(with = "Option<f64>")]
     pub max_usd: Option<f64>,
+    /// Spend configured local plan quota for this call (requires stdio --allow-cli and max_usd).
+    pub use_cli_seats: Option<bool>,
+    /// Consent to priced OpenRouter fallback if a CLI seat fails (default false).
+    pub allow_openrouter_fallback: Option<bool>,
     pub request_id: Option<String>,
     pub receipt_id: Option<String>,
     pub wait: Option<bool>,
@@ -86,6 +94,10 @@ pub struct CodeReviewArgs {
     #[serde(default, deserialize_with = "amount")]
     #[schemars(with = "Option<f64>")]
     pub max_usd: Option<f64>,
+    /// Spend configured local plan quota for this call (requires stdio --allow-cli and max_usd).
+    pub use_cli_seats: Option<bool>,
+    /// Consent to priced OpenRouter fallback if a CLI seat fails (default false).
+    pub allow_openrouter_fallback: Option<bool>,
     pub request_id: Option<String>,
     pub receipt_id: Option<String>,
     pub wait: Option<bool>,
@@ -105,6 +117,10 @@ pub struct DesignReviewArgs {
     #[serde(default, deserialize_with = "amount")]
     #[schemars(with = "Option<f64>")]
     pub max_usd: Option<f64>,
+    /// Spend configured local plan quota for this call (requires stdio --allow-cli and max_usd).
+    pub use_cli_seats: Option<bool>,
+    /// Consent to priced OpenRouter fallback if a CLI seat fails (default false).
+    pub allow_openrouter_fallback: Option<bool>,
     pub request_id: Option<String>,
     pub receipt_id: Option<String>,
     pub wait: Option<bool>,
@@ -128,6 +144,10 @@ pub struct DebateArgs {
     #[serde(default, deserialize_with = "amount")]
     #[schemars(with = "Option<f64>")]
     pub max_usd: Option<f64>,
+    /// Spend configured local plan quota for this call (requires stdio --allow-cli and max_usd).
+    pub use_cli_seats: Option<bool>,
+    /// Consent to priced OpenRouter fallback if a CLI seat fails (default false).
+    pub allow_openrouter_fallback: Option<bool>,
     pub request_id: Option<String>,
     pub receipt_id: Option<String>,
     pub wait: Option<bool>,

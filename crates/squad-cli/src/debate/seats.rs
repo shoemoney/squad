@@ -800,7 +800,7 @@ async fn step(
                             s,
                             id,
                             DebateEv::Failed(
-                                "The changed OpenRouter price was not approved. Debate stopped."
+                                if fallback { "The configured debate alternatives were not approved. Debate stopped." } else { "The changed OpenRouter price was not approved. Debate stopped." }
                                     .into(),
                             ),
                         );

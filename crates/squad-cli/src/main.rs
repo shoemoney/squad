@@ -118,7 +118,8 @@ fn run(cli: Cli) -> Result<u8, String> {
             Ok(code)
         }
         Some(Command::Mcp(args)) => {
-            let config = config::load(&options(&cli)?, &env).map_err(render_errors)?;
+            let mut config = config::load(&options(&cli)?, &env).map_err(render_errors)?;
+            config.cli.off |= !args.allow_cli;
             let rt = runtime()?;
             let served = rt.block_on(squad::mcp::run(
                 config,
@@ -129,6 +130,7 @@ fn run(cli: Cli) -> Result<u8, String> {
                     token_file: args.token_file.clone(),
                     allow_path: args.allow_path.clone(),
                     allow_self_confirm: args.allow_self_confirm,
+                    allow_cli: args.allow_cli,
                 },
             ));
             // A read of stdin cannot be cancelled; do not wait for it.
