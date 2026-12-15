@@ -31,6 +31,8 @@ fn private_home(
     root: &Path,
     output: &Path,
 ) -> Result<(), String> {
+    // A parent auth override must not bypass the harness's disposable source.
+    env.remove("MUSE_AUTH_PATH");
     for (key, dir) in [
         ("HOME", "home"),
         ("XDG_RUNTIME_DIR", "runtime"),
@@ -403,6 +405,32 @@ for chunk in [text[:8],text[8:]]:
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn private_home_owns_selectors_and_clears_parent_muse_login_override() {
+        let root = tempfile::tempdir().unwrap();
+        let output = root.path().join("output");
+        let mut env = std::collections::BTreeMap::from([(
+            "MUSE_AUTH_PATH".into(),
+            "/parent/private-login".into(),
+        )]);
+        super::private_home(&mut env, root.path(), &output).unwrap();
+        assert!(!env.contains_key("MUSE_AUTH_PATH"));
+        for key in [
+            "HOME",
+            "XDG_CONFIG_HOME",
+            "XDG_RUNTIME_DIR",
+            "XDG_DATA_HOME",
+            "XDG_CACHE_HOME",
+        ] {
+            let path = std::path::Path::new(&env[key]);
+            assert!(path.starts_with(root.path()));
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                std::fs::metadata(path).unwrap().permissions().mode() & 0o777,
+                0o700
+            );
+        }
+    }
     #[test]
     fn each_surface_canary_refuses_independently() {
         for surface in [
