@@ -2199,8 +2199,13 @@ mod local_admission_tests {
         if cfg!(target_os = "linux") {
             assert!(error.message.contains("CLAUDE_CODE_OAUTH_TOKEN is missing"));
         }
-        assert!(error.message.contains("Back"));
-        assert!(error.message.contains("recommended"));
+        if cfg!(target_os = "linux") {
+            assert!(error.message.contains("Back"));
+            assert!(error.message.contains("recommended"));
+        } else {
+            // Admission reasons stay plain; each UI adds its own choices.
+            assert!(!error.message.contains("recommended"));
+        }
         assert_eq!(std::fs::read_dir(t.path()).unwrap().count(), 0);
         let init = |text| serde_json::from_str::<serde_json::Value>(text).unwrap();
         let base = init(include_str!(
