@@ -754,6 +754,16 @@ impl WebHub {
         }
         match action {
             action @ (WebAction::SeatsConfigure { .. } | WebAction::SeatsReload) => {
+                if s.state.seats_config.is_some()
+                    && matches!(
+                        &action,
+                        WebAction::SeatsConfigure {
+                            command: crate::cli_seats::walkthrough::Action::Open
+                        }
+                    )
+                {
+                    return Err(HubError::Conflict("CLI seats is already open. Continue this draft (recommended), or Back / Esc without saving.".into()));
+                }
                 if s.state.pricing.is_some()
                     || s.state.quote.is_some()
                     || s.state
@@ -1961,7 +1971,7 @@ impl Inner {
         }
         self.push(
             "failed",
-            json!({"kind": kind_name(kind).0, "message": message}),
+            json!({"kind": kind_name(kind).0, "message": message, "seat_recovery": !self.state.seat_recovery.is_empty()}),
         );
         self.emit_state_changed("failed");
     }
@@ -2917,6 +2927,30 @@ mod seats_overlay_tests {
                     Cmd::SeatsConfigure(crate::cli_seats::walkthrough::Action::Open)
                 )
             });
+        }
+        hub.apply(Ev::SeatsConfig(Some(
+            crate::cli_seats::walkthrough::View::waiting(),
+        )));
+        let request = |action| ActionRequest {
+            request_id: None,
+            expected_revision: None,
+            action,
+        };
+        assert!(matches!(
+            hub.dispatch(request(WebAction::Reset)),
+            Err(HubError::Conflict(_))
+        ));
+        assert!(commands.try_recv().is_err());
+        hub.apply(Ev::SeatsConfig(None));
+        for status in ["pricing", "running", "repairing"] {
+            hub.lock().state.combine.status = status.into();
+            assert!(matches!(
+                hub.dispatch(request(WebAction::SeatsConfigure {
+                    command: crate::cli_seats::walkthrough::Action::Open
+                })),
+                Err(HubError::Conflict(_))
+            ));
+            assert!(commands.try_recv().is_err());
         }
     }
 }

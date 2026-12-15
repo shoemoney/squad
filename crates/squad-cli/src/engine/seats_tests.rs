@@ -4846,3 +4846,79 @@ async fn phase6_tui_shared_draft_save_reloads_next_quote_model_argv_without_rest
             .any(|w| w[0] == "--model" && w[1] == "sonnet")
     );
 }
+
+#[tokio::test]
+async fn seats_missing_config_path_is_visible_and_back_closes_without_writing() {
+    use crate::cli_seats::walkthrough::Action;
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "claude-ok");
+    cfg.seats_file = None;
+    let (cmd, mut rx) = spawn(
+        cfg,
+        t.path().into(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    cmd.send(Cmd::SeatsConfigure(Action::Open)).unwrap();
+    assert!(
+        matches!(event(&mut rx).await, Ev::SeatsConfig(Some(v)) if v.title=="CLI seats unavailable" && v.choices[0].value=="back" && v.detail.contains("HOME"))
+    );
+    cmd.send(Cmd::SeatsConfigure(Action::Back)).unwrap();
+    assert!(matches!(event(&mut rx).await, Ev::SeatsConfig(None)));
+}
+
+#[tokio::test]
+async fn seats_reopen_preserves_draft_and_back_cancels_inflight_confirmation() {
+    use crate::cli_seats::walkthrough::Action;
+    let t = workspace::test_dir();
+    let launch = t.path().join("launch");
+    std::fs::create_dir(&launch).unwrap();
+    let mut cfg = config(t.path(), "http://localhost/", "claude-ok");
+    let bin = cfg.cli.pins[&CliKind::Codex].bin.clone();
+    let script = std::fs::read_to_string(&bin).unwrap().replace(
+        "if args == ['--version']:",
+        "if args == ['--version']:\n    time.sleep(60)",
+    );
+    std::fs::write(&bin, script).unwrap();
+    cfg.seats.clear();
+    cfg.cli.pins.clear();
+    let file = cfg.seats_file.clone().unwrap();
+    let (cmd, mut rx) = spawn(
+        cfg,
+        launch,
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    for action in [
+        Action::Open,
+        Action::Choose("assign".into()),
+        Action::Choose("member:fake".into()),
+        Action::Choose("claude".into()),
+    ] {
+        cmd.send(Cmd::SeatsConfigure(action)).unwrap();
+        loop {
+            if matches!(event(&mut rx).await, Ev::SeatsConfig(Some(v)) if v.step != "waiting") {
+                break;
+            }
+        }
+    }
+    cmd.send(Cmd::SeatsConfigure(Action::Open)).unwrap();
+    assert!(
+        matches!(event(&mut rx).await, Ev::SeatsConfig(Some(v)) if v.step == "path" && v.detail.contains("already open"))
+    );
+    cmd.send(Cmd::SeatsConfigure(Action::Input(
+        bin.display().to_string(),
+    )))
+    .unwrap();
+    assert!(matches!(event(&mut rx).await, Ev::SeatsConfig(Some(v)) if v.step == "waiting"));
+    let start = std::time::Instant::now();
+    cmd.send(Cmd::SeatsConfigure(Action::Back)).unwrap();
+    loop {
+        if matches!(event(&mut rx).await, Ev::SeatsConfig(Some(v)) if v.step == "backend") {
+            break;
+        }
+    }
+    assert!(start.elapsed() < Duration::from_secs(3));
+    assert!(!file.exists());
+}

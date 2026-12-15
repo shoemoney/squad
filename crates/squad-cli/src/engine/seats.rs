@@ -1178,19 +1178,23 @@ impl Shared {
         &self,
         action: cli_seats::walkthrough::Action,
         draft: &mut Option<cli_seats::walkthrough::Draft>,
-    ) {
+    ) -> bool {
         use cli_seats::walkthrough::{Action, Context, Draft};
         let env = self.seat_env();
         let Some(file) = self.cfg.seats_file.as_ref() else {
-            let _ = self.tx.send(Ev::SeatsConfig(None));
-            return;
+            let _ = self.tx.send(Ev::SeatsConfig(if action == Action::Back { None } else { Some(cli_seats::walkthrough::View::unavailable("No configuration path is available. Set HOME and restart Squad to configure CLI seats. OpenRouter remains available.")) }));
+            return false;
         };
         let cx = Context {
             env: &env,
             launch: &self.cwd,
             file,
+            shadow_file: (self.cfg.env_trust == crate::config::EnvTrust::Trusted)
+                .then_some(self.cfg.env_file.as_deref())
+                .flatten(),
         };
-        if action == Action::Open {
+        let already_open = draft.is_some();
+        if action == Action::Open && !already_open {
             let state = self.seats.read().unwrap();
             *draft = Some(Draft::new(
                 self.cfg.members.iter().map(|m| m.nick.clone()).collect(),
@@ -1198,8 +1202,12 @@ impl Shared {
                 state.settings.clone(),
             ));
         }
-        let Some(d) = draft else { return };
+        let Some(d) = draft else { return false };
+        let mut saved = false;
         let result = if action == Action::Open {
+            if already_open {
+                d.problem("CLI seats walkthrough is already open. Continue this draft (recommended), or Back / Esc without saving.".into());
+            }
             Ok(true)
         } else if action == Action::Save {
             d.save_lines(&cx).and_then(|lines| {
@@ -1207,6 +1215,9 @@ impl Shared {
                     self.persist_seat_lines(&lines)?;
                     self.seat_off.lock().unwrap().clear();
                     d.saved(file);
+                    saved = true;
+                    let overrides = lines.iter().filter(|(k,v)| env.get(k).is_some_and(|actual| actual != v)).map(|(k,_)| k.as_str()).collect::<Vec<_>>();
+                    if !overrides.is_empty() { d.problem(format!("Saved {}. Exported process settings override: {}. Unset those names before restarting to use the saved choices. Return to Squad (recommended), or Back / Esc.", file.display(), overrides.join(", "))); }
                 }
                 Ok(true)
             })
@@ -1214,7 +1225,8 @@ impl Shared {
             let _ = self.tx.send(Ev::SeatsConfig(Some(
                 cli_seats::walkthrough::View::waiting(),
             )));
-            d.apply(action, &cx).await
+            let cancel = self.run_cancel.lock().unwrap().clone();
+            d.apply_with(action, &cx, &cancel).await
         };
         match result {
             Ok(false) => {
@@ -1228,6 +1240,7 @@ impl Shared {
                 let _ = self.tx.send(Ev::SeatsConfig(Some(d.view(&cx))));
             }
         }
+        saved
     }
     pub(super) fn persist_pin(&self, cli: CliKind, pin: &cli_seats::Pin) -> Result<(), String> {
         self.persist_seat_lines(&cli_seats::detect::pin_lines(cli, pin))

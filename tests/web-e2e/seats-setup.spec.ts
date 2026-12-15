@@ -84,8 +84,11 @@ test('Phase 6 case 36: shared draft, health escape, D11, atomic save and live re
     await page.getByRole('button', { name: 'Use typed model' }).click(); await pick(page, /Check the login/);
     await expect(page.getByRole('heading', { name: '6. Save' })).toBeVisible();
     if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({ path: path.join(process.env.SQUAD_P6_EVIDENCE, 'web-save.png'), fullPage: true });
+    const shadowFile = stack.envFile;
+    mkdirSync(path.dirname(shadowFile), {recursive:true});
     const shadow = 'export SQUAD_SEAT_GEMINI=openrouter # fixture line to remove\n';
-    writeFileSync(path.join(stack.work, '.env'), shadow);
+    const shadowSource = readFileSync(shadowFile, 'utf8') + shadow;
+    writeFileSync(shadowFile, shadowSource);
     await pick(page, /Save \(recommended\)/);
     await expect(page.getByRole('button', { name: /Show me the line to remove \(recommended\)/ })).toHaveAttribute('data-selected', 'true');
     await pick(page, /Show me the line to remove/);
@@ -93,7 +96,7 @@ test('Phase 6 case 36: shared draft, health escape, D11, atomic save and live re
     if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({ path: path.join(process.env.SQUAD_P6_EVIDENCE, 'web-shadow.png'), fullPage: true });
     await pick(page, /Keep it/); await pick(page, /Save \(recommended\)/);
     await expect(page.getByRole('heading', { name: 'Seats saved' })).toBeVisible();
-    expect(readFileSync(path.join(stack.work, '.env'), 'utf8')).toBe(shadow);
+    expect(readFileSync(shadowFile, 'utf8')).toBe(shadowSource);
     await expect(page.getByRole('region', { name: 'CLI seats walkthrough' }).getByRole('status')).toContainText(f.file);
     const saved = readFileSync(f.file, 'utf8');
     expect(saved).toContain('SQUAD_SEAT_GEMINI="muse"'); expect(saved).toContain('SQUAD_CLI_MUSE_MODEL="fixture-model"');
@@ -117,14 +120,21 @@ test('Phase 6 case 37: API billing offers sign-in command without running login'
   try {
     await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible();
     await configure(page, f.bin); await pick(page, /CLI default/); await pick(page, /Check the login/);
-    await expect(page.getByRole('button', { name: /Sign in with your plan.*recommended/ })).toHaveAttribute('data-selected', 'true');
+    await expect(page.getByRole('button', { name: /Check again.*recommended/ })).toHaveAttribute('data-selected', 'true');
     const before = readFileSync(path.join(f.root, 'probes'), 'utf8');
     await pick(page, /Sign in with your plan/);
     await expect(page.getByRole('region', { name: 'CLI seats walkthrough' }).getByRole('status')).toContainText('muse login');
     expect(readFileSync(path.join(f.root, 'probes'), 'utf8')).toBe(before);
     expect(existsSync(f.file)).toBe(false);
-    await page.keyboard.press('Escape');
-    expect(existsSync(f.file)).toBe(false);
+    writeFileSync(path.join(f.home, '.config/muse/auth.json'), JSON.stringify({providers:{meta:{mechanism:'oauth'}}}));
+    await pick(page, /Check again/);
+    await expect(page.getByRole('heading', {name:'6. Save'})).toBeVisible();
+    await expect(page.getByRole('region', {name:'CLI seats walkthrough'})).toContainText('Signed in with a plan');
+    await page.keyboard.press('Shift+S');
+    await expect(page.getByRole('heading', {name:'6. Save'})).toBeVisible();
+    await pick(page, /Save \(recommended\)/);
+    await expect(page.getByRole('heading', {name:'Seats saved'})).toBeVisible();
+    expect(existsSync(f.file)).toBe(true);
   } finally { await stack.stop(); rmSync(f.root, { recursive: true, force: true }); }
 });
 
@@ -147,6 +157,8 @@ test('Phase 6 web seat run exposes plan quota recovery and priced fallback', asy
     await waitState(page, 'quota failure has recovery options', (s) => (s.seat_recovery || []).some((p: { detail: string }) => /quota|usage limit/i.test(p.detail)));
     const recovery = page.getByRole('region', { name: 'CLI seat recovery' });
     await expect(recovery).toContainText(/quota|usage limit/i);
+    await expect(page.getByText('This turn stopped because your usage limit was reached.', {exact:true})).toHaveCount(1);
+    await expect(page.locator('#toasts')).not.toContainText('This turn stopped because your usage limit was reached.');
     expect(readFileSync(path.join(f.root, 'probes'), 'utf8')).toContain('--model fixture-qa');
     if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({ path: path.join(process.env.SQUAD_P6_EVIDENCE, 'web-quota.png'), fullPage: true });
     await recovery.getByRole('button', { name: /OpenRouter/ }).click();

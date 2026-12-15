@@ -8247,3 +8247,29 @@ fn seat_path_completions(input: &str) -> Vec<String> {
     found.truncate(20);
     found
 }
+
+#[cfg(test)]
+mod seats_keyboard_regression {
+    use super::*;
+    #[test]
+    fn seats_screen_routes_paste_enter_and_escape_to_typed_commands() {
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        let mut view = crate::cli_seats::walkthrough::View::unavailable("test");
+        view.input = Some("Type a model".into());
+        app.update(Msg::Engine(Ev::SeatsConfig(Some(view))));
+        assert_eq!(app.screen, Screen::Seats);
+        app.update(Msg::Paste("example-model".into()));
+        app.key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
+        assert!(matches!(
+            rx.try_recv().unwrap(),
+            Cmd::SeatsConfigure(crate::cli_seats::walkthrough::Action::Back)
+        ));
+        app.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert!(
+            matches!(rx.try_recv().unwrap(),Cmd::SeatsConfigure(crate::cli_seats::walkthrough::Action::Input(v)) if v=="example-model")
+        );
+        app.update(Msg::Engine(Ev::SeatsConfig(None)));
+        assert_eq!(app.screen, Screen::Menu);
+    }
+}

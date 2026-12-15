@@ -318,7 +318,11 @@ pub fn run(
         println!("{note}");
     }
     println!("Saved {} (mode 600). Run `squad` to start.", path.display());
-    run_seats(options, env)?;
+    if let Err(error) = run_seats(options, env) {
+        println!(
+            "Optional CLI seat setup skipped: {error}\n1. Continue with OpenRouter (recommended).\n2. Run squad and press Shift+S to try seat setup again.\n3. Exit with Esc / Ctrl+C."
+        );
+    }
     Ok(Some(path))
 }
 
@@ -338,6 +342,9 @@ fn run_seats(options: &LoadOptions, env: &BTreeMap<String, String>) -> Result<()
         env,
         launch: &options.working_dir,
         file: &file,
+        shadow_file: (cfg.env_trust == config::EnvTrust::Trusted)
+            .then_some(cfg.env_file.as_deref())
+            .flatten(),
     };
     let mut draft = Draft::new(
         cfg.members.iter().map(|m| m.nick.clone()).collect(),
@@ -345,6 +352,7 @@ fn run_seats(options: &LoadOptions, env: &BTreeMap<String, String>) -> Result<()
         cfg.cli,
     );
     let mut cursor = TerminalView::default();
+    let mut saved = false;
     let rt = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()
@@ -382,6 +390,7 @@ fn run_seats(options: &LoadOptions, env: &BTreeMap<String, String>) -> Result<()
                 if let Some(lines) = lines {
                     config::save_seat_lines(&file, &lines).map_err(|e| e.to_string())?;
                     draft.saved(&file);
+                    saved = true;
                 }
                 Ok(true)
             })
@@ -396,7 +405,32 @@ fn run_seats(options: &LoadOptions, env: &BTreeMap<String, String>) -> Result<()
                     )
                 })
                 .map_err(|e| e.to_string())?;
-            rt.block_on(draft.apply(action, &cx))
+            let cancel = tokio_util::sync::CancellationToken::new();
+            let mut back = false;
+            let result = rt.block_on(async {
+                let pending = draft.apply_with(action, &cx, &cancel);
+                tokio::pin!(pending);
+                loop {
+                    tokio::select! {
+                        result = &mut pending => break result,
+                        () = tokio::time::sleep(std::time::Duration::from_millis(30)) => {
+                            if event::poll(std::time::Duration::ZERO).map_err(|e| e.to_string())?
+                                && let Event::Key(key) = event::read().map_err(|e| e.to_string())?
+                                && key.kind != KeyEventKind::Release
+                                && matches!(key.code, KeyCode::Esc | KeyCode::Char('2'))
+                            {
+                                back = true;
+                                cancel.cancel();
+                            }
+                        }
+                    }
+                }
+            });
+            if back {
+                rt.block_on(draft.apply(Action::Back, &cx))
+            } else {
+                result
+            }
         };
         match result {
             Ok(false) => break,
@@ -407,9 +441,9 @@ fn run_seats(options: &LoadOptions, env: &BTreeMap<String, String>) -> Result<()
     }
     drop(terminal);
     drop(raw);
-    if file.exists() {
+    if saved {
         println!(
-            "CLI seats: {}. Next: squad (recommended), squad doctor --seats, or exit.",
+            "Saved CLI seats: {}.\n1. Start squad (recommended).\n2. Run squad doctor --seats.\n3. Exit.",
             file.display()
         );
     }

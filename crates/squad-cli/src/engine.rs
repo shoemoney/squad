@@ -599,7 +599,12 @@ pub fn spawn_tuned(
     let mut ingress_cancel = shared.run_cancel.lock().unwrap().clone();
     tokio::spawn(async move {
         while let Some(cmd) = ingress_rx.recv().await {
-            if matches!(cmd, Cmd::Cancel | Cmd::Decline) {
+            if matches!(
+                cmd,
+                Cmd::Cancel
+                    | Cmd::Decline
+                    | Cmd::SeatsConfigure(cli_seats::walkthrough::Action::Back)
+            ) {
                 ingress_cancel.cancel();
             } else if ingress_cancel.is_cancelled() {
                 ingress_cancel = tokio_util::sync::CancellationToken::new();
@@ -649,9 +654,10 @@ pub fn spawn_tuned(
                             continue;
                         }
                         Cmd::SeatsReload | Cmd::SeatsConfigure(_) => {
-                            shared.configure_seats(cli_seats::walkthrough::Action::Save, &mut seats_draft).await;
-                            // Discard any quote prepared with the previous seat routing.
-                            pending = None; combine = None; retry = None; blow = None;
+                            if shared.configure_seats(cli_seats::walkthrough::Action::Save, &mut seats_draft).await {
+                                // Only a successful save invalidates previous routing.
+                                pending = None; combine = None; retry = None; blow = None;
+                            }
                             continue;
                         }
                         Cmd::Seat(cmd) => {

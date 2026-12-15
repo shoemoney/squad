@@ -42,7 +42,7 @@ function noticeBox() {
     } else if (wrapper) {
       wrapper.replaceWith(box); wrapper = null;
     }
-    const text = s && s.notice;
+    const text = problems.some((p) => p.detail && s?.notice?.includes(p.detail)) ? null : s && s.notice;
     box.textContent = text || '';
     box.hidden = !text;
     box.dataset.kind = text && /stopped|cannot|could not|failed/i.test(text) ? 'warn' : 'info';

@@ -47,7 +47,7 @@ and MCP cannot enable seats; `SQUAD_SEATS_OFF=1` also prevents probes and saving
    | Antigravity (`agy`) | Exact Linux 1.5.30 pin; personal Google plan via `agy login`; writers only; Workspace unsupported |
 
 3. **Confirm the path.** Candidates come from configuration, PATH and usual
-   installation folders. Listing does not run them. Select a candidate or type
+   installation folders. Listing does not run them; versions are intentionally deferred until confirmation to avoid executing an unconfirmed candidate. Select a candidate or type
    an absolute path; Tab completes filesystem paths in the terminal, and web
    offers suggestions as you type. “Not found” offers install/login guidance.
    Confirmation uses the same engine pin route as recovery: `detect::confirm`
@@ -55,17 +55,15 @@ and MCP cannot enable seats; `SQUAD_SEATS_OFF=1` also prevents probes and saving
    or its git root. It records the actual version, binary/runtime digest and
    interpreter pin. The following screen displays the confirmed path/version.
 4. **Pick a model.** **CLI default (recommended)** clears any model override.
-   Help/docs-listed choices support filtering; “Type a model” accepts a CLI
+   Known models support filtering and Tab completion in the terminal, and suggestions in web. Muse’s recorded admission names `muse-wonder-1.0`; Gemini suggestions come from the admitted 0.73.0 `list-models` transcript, Claude from its native aliases, and agy from its admission model list. Qwen’s recorded help declares `--model` but supplies no IDs, so it offers CLI default (recommended) and “Type a model”; Qwen is not admitted in this release. On terminal input screens, arrow navigation makes Enter activate the highlighted option, including CLI default or Back; without arrow navigation, Enter submits the typed path/model. Number keys choose numbered entries on menu screens; digits remain text in path/model inputs. Filtering keeps the recommended choice and Back visible; “Type a model” accepts a CLI
    model identifier. OpenRouter IDs are separate. Dash-prefixed IDs, whitespace
    and control characters are rejected before Save; arbitrary flags are never
    accepted. The override applies to every seat using that CLI kind.
 5. **Check the login.** Only quota-free status/help checks run. Squad does not
    run login for you. A plan login must be ready before this draft can save a
-   CLI assignment. API billing offers **Sign in with your plan (shows the
-   command) (recommended)**, **Use this seat's OpenRouter model (price shown
-   next)**, and **Back**. Reading sign-in guidance starts no CLI. Login changes
+   CLI assignment. API billing offers **Check again (recommended after you sign in)**, **Sign in with your plan (shows the command)**, **Use this seat's OpenRouter model (price shown next)**, and **Back**. Sign in externally and then choose Check again to repeat health and reach Save. Reading sign-in guidance starts no CLI. Login changes
    that require new environment variables need a Squad restart.
-6. **Save.** Review the complete draft or assign another seat. Save writes all
+6. **Save.** Review the complete draft or assign another seat. Pin digests show a 12-character prefix with an ellipsis; Save persists the full digests. Save writes all
    selected seats, pins and models together, atomically and privately (0600),
    to `$XDG_CONFIG_HOME/squad/seats.env`, or `~/.config/squad/seats.env`.
    The saved screen shows the path. Terminal Save sends `Cmd::SeatsReload`;
@@ -74,20 +72,20 @@ and MCP cannot enable seats; `SQUAD_SEATS_OFF=1` also prevents probes and saving
    restarting. An existing price is never an approval for changed routing.
 
 **Esc / Back never writes.** After confirmation and health, Back from review
-discards the staged assignments. An existing `seats.env` remains byte-identical;
+clears the staged assignments and returns to the seat list. An existing `seats.env` remains byte-identical;
 a fresh setup leaves it absent. Save is the sole persistence action.
 
-If a seat line also exists in the launch folder's `./.env`, Save offers:
+If a staged seat setting also exists in the selected trusted file (the config-folder `.env` or an explicit `--env-file`), Save offers:
 
 1. **Show me the line to remove (recommended)** — display the copyable path and
    exact original line. Remove it yourself if desired.
 2. **Keep it** — return to Save with the shadow acknowledged; `seats.env` takes
-   precedence, subject to launch-file safety caps and the kill switch.
+   precedence. Launch-file safety caps and the kill switch remain in force.
 3. **Back / Esc** — go back without writing.
 
-Squad never edits the launch `.env` as part of seat assignment. Existing key
+Squad never edits any `.env` as part of seat assignment. Untrusted project `./.env` program-selection lines are ignored by the loader, so they do not trigger this shadow menu. Only the selected file is read; an unselected config file has no effect. Existing key
 setup retains its separate key-file behavior. Process environment can override
-saved choices; `squad doctor --seats` shows effective routing.
+saved choices; after Save the screen names conflicting exported setting names without their values. `squad doctor --seats` shows effective routing. Shift+S is listed in terminal menu hints and web keyboard shortcuts. Reopening an active walkthrough preserves the draft and shows a notice; an active web run, missing configuration path or seats-off surface explains why configuration is unavailable. Optional seat-setup errors after a saved key leave first-run launch available with OpenRouter.
 
 ### Data flow, approval and limits
 

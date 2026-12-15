@@ -388,6 +388,7 @@ pub const MENU_HINTS: &[(&str, &str)] = &[
     ("↑/↓", "Move"),
     ("Enter", "Choose"),
     ("1-8", "Jump"),
+    ("Shift+S", "CLI seats"),
     ("Esc", "Quit"),
 ];
 pub const PICKER_HINTS: &[(&str, &str)] = &[

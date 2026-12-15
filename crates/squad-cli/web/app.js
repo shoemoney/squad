@@ -195,7 +195,7 @@ function paintFooter() {
   }
 }
 
-const GLOBAL_KEYS = [['?', 'Show this list'], ['Y', 'Turn YOLO on or off'], ['Esc', 'Back, or close what is open']];
+const GLOBAL_KEYS = [['?', 'Show this list'], ['Shift+S', 'CLI seats'], ['Y', 'Turn YOLO on or off'], ['Esc', 'Back, or close what is open']];
 function showKeys() {
   let d = $('#keys');
   if (!d) {
@@ -318,7 +318,7 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (typing) return;
-  if (e.key === 'S') { e.preventDefault(); act({ type: 'seats_configure', command: { action: 'open' } }).catch(() => {}); return; }
+  if (e.key === 'S') { e.preventDefault(); if (store.state.seats_config) { toast('CLI seats is already open. Continue this draft (recommended), or Back / Esc without saving.'); return; } act({ type: 'seats_configure', command: { action: 'open' } }, { quiet: true }).catch((e) => toast(e.message, 'error')); return; }
   if (current && current.v.onKey && current.v.onKey(e)) { e.preventDefault(); return; }
   if (e.key === '?') { e.preventDefault(); showKeys(); }
   else if (e.key === 'Y' && store.state) { e.preventDefault(); act({ type: 'yolo', on: !store.state.yolo.on }).catch(() => {}); }

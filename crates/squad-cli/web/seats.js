@@ -7,7 +7,7 @@ export function mount() {
   const v = store.state.seats_config;
   let text = '';
   const send = (command) => {
-    act(command.action === 'save' ? { type: 'seats_reload' } : { type: 'seats_configure', command }).catch((e) => { toast(e.message, 'error'); detail.textContent = v.detail; paint(); });
+    act(command.action === 'save' ? { type: 'seats_reload' } : { type: 'seats_configure', command }, { quiet: true }).catch((e) => { toast(e.message, 'error'); detail.textContent = v.detail; paint(); });
     detail.textContent = 'Waiting for the engine. Nothing is sent to a model. Back returns after the current bounded check; no draft is saved.';
     list = optionList({ label: 'CLI seat choices', selected: 0, items: [
       { label: 'Keep waiting (recommended)', act: () => {} },
@@ -23,12 +23,13 @@ export function mount() {
   const listBox = h('div');
   let list;
   const paint = () => {
-    const choices = v.choices.filter((c) => v.input || !text || c.value === 'back' || c.label.includes('(recommended)') || c.label.toLowerCase().includes(text.toLowerCase()));
+    const choices = v.choices.filter((c) => !text || c.value === 'back' || c.label.includes('(recommended)') || c.label.toLowerCase().includes(text.toLowerCase()));
     list = optionList({ label: 'CLI seat choices', selected: 0,
       items: choices.map((c) => ({ label: c.label, act: () => pick(c.value) })) });
     listBox.replaceChildren(list);
   };
   paint();
+  const filterable = v.input || ['seats', 'backend'].includes(v.step);
   const input = combobox({ id: 'seat-input', label: v.input || 'Type to filter choices',
     placeholder: v.input || 'Search seats or backends',
     source: async (q) => {
@@ -45,7 +46,7 @@ export function mount() {
   const submit = v.input ? button({ label: v.input === 'Type a path' ? 'Confirm path' : 'Use typed model', onclick: () => send({ action: 'input', value: input.input.value }) }) : null;
   const el = h('section', { class: 'stack', 'aria-label': 'CLI seats walkthrough' },
     heading, h('p', { class: 'help' }, '1. Pick a seat. 2. Pick a CLI. 3. Confirm the path. 4. Pick a model. 5. Check the login. 6. Save.'),
-    detail, v.step === 'saved' ? null : input, submit, listBox);
+    detail, filterable ? input : null, submit, listBox);
   input.input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && input.input.getAttribute('aria-expanded') !== 'true') {
       e.preventDefault();
@@ -53,6 +54,6 @@ export function mount() {
       else list.pick(0);
     }
   });
-  return { el, back, escapeInInput: true, focus: () => list.focusSelected(),
+  return { el, back, keys: [['↑/↓ / Enter', 'Choose highlighted option'], ['1-9', 'Choose numbered option'], ['Esc', 'Back without saving']], escapeInInput: true, focus: () => list.focusSelected(),
     onKey: (e) => { if (/^[1-9]$/.test(e.key)) {list.pick(Number(e.key) - 1); return true;} return false; } };
 }

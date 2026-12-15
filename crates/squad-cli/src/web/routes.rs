@@ -289,7 +289,11 @@ struct Q {
 
 async fn seats_complete(State(app): State<Shared>, Query(q): Query<Q>) -> Json<Value> {
     let paths = if app.local {
-        crate::cli_seats::walkthrough::complete_paths(q.q.as_deref().unwrap_or_default())
+        tokio::task::spawn_blocking(move || {
+            crate::cli_seats::walkthrough::complete_paths(q.q.as_deref().unwrap_or_default())
+        })
+        .await
+        .unwrap_or_default()
     } else {
         Vec::new()
     };

@@ -116,7 +116,7 @@ function stageBody(stage, target, label) {
   const kids = [];
   if (stage.note) kids.push(h('p', { class: 'notice', role: 'status' }, stage.note));
   if (stage.via) kids.push(h('p', { class: 'notice', role: 'status' }, `The first model did not answer, so ${stage.via.replace(/^~/, '')} is answering instead.`));
-  if (stage.status === 'failed') kids.push(h('p', { class: 'error', role: 'alert' }, stage.reason || 'It failed.'));
+  if (stage.status === 'failed' && !(store.state.seat_recovery || []).some((p) => p.detail === stage.reason)) kids.push(h('p', { class: 'error', role: 'alert' }, stage.reason || 'It failed.'));
   if (stage.warning) kids.push(h('p', { class: 'warn' }, stage.warning));
   if (stage.status === 'done' && (stage.path || stage.text)) kids.push(docView(stage, label));
   else if (live(stage) || stage.text) {
@@ -270,7 +270,7 @@ function runView() {
         isLocal() && s.folder ? button({ label: 'Open folder', icon: 'external', onclick: () => api('/api/open-folder', { method: 'POST', body: { path: relPath(s.folder) } }).then((r) => toast(r.message || 'Opened.')).catch((e) => toast(e.message, 'error')) }) : null,
         s.yolo.run ? h('span', { class: 'chip running' }, icon('bolt'), 'YOLO is approving prices for this run') : null,
         s.yolo.paused ? h('span', { class: 'chip failed' }, 'YOLO paused') : null),
-      s.notice ? h('p', { class: 'notice', role: 'status', 'data-kind': /stopped|cannot|fail/i.test(s.notice) ? 'warn' : 'info' }, s.notice) : null,
+      s.notice && !(s.seat_recovery || []).some((p) => p.detail && s.notice.includes(p.detail)) ? h('p', { class: 'notice', role: 'status', 'data-kind': /stopped|cannot|fail/i.test(s.notice) ? 'warn' : 'info' }, s.notice) : null,
       ...(s.seat_recovery || []).map(seatRecovery),
       s.pack ? packLine(s.pack) : null];
   }
