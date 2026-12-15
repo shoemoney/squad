@@ -1,6 +1,6 @@
 # Phase 7b debate routing evidence
 
-The final implementation's native run completed on 2026-12-15 after the consent-key, alternative-chain and terminal approval guards. The receipt below names the measured code commit; this documentation-only receipt update follows it. A second run on final head `b5a4876fad36` completed with three native calls and zero OpenRouter micros. Local cache paths are not needed to assess this summary.
+The preceding implementation's native run completed on 2026-12-15 after the consent-key, alternative-chain and terminal approval guards. The receipt below names the measured code commit; this documentation-only receipt update follows it. A second run on final head `b5a4876fad36` completed with three native calls and zero OpenRouter micros. Local cache paths are not needed to assess this summary.
 
 | Measurement | Native run |
 |---|---|
@@ -65,3 +65,29 @@ Additional regression checks: `final_turn_end_decision_cannot_answer_later_judge
 | 7.7 real debate | Three admitted native plan calls, saved log and the commit/binary/counter summary above |
 
 The measured verification includes fmt, strict workspace Clippy, workspace Nextest, Python including real PTY checks, TypeScript and CI-style Playwright with no-seat DOM parity. The preceding closing head `b5a4876fad36` passed 1,199 Linux Nextest tests (13 existing skips), 1,156 macOS tests (11 existing skips), 47 Python tests (including 13 PTY tests), TypeScript, and 85 Chromium Playwright tests without retries. All four hosted jobs passed. Offline fixtures establish behavior; the native run above establishes real admission.
+
+
+## Closing review-fix verification
+
+The merged implementation `8d4364d49` includes phase 7a from main
+`bc8866579` and the later-turn consent, empty-log, no-seat event and menu fixes.
+All closing checks ran on dev3, one build at a time. This receipt-only update
+follows that measured implementation; its executable and test sources are unchanged.
+
+| Closing gate | Result |
+|---|---|
+| Formatting | `cargo fmt --all --check` passed |
+| Strict Clippy | Workspace/all targets, warnings denied: passed |
+| Workspace Nextest | 1,228 passed, 0 failed, 14 existing skips |
+| Python suites | 47 passed, including all 13 real PTY tests |
+| Release build / doctor | Passed |
+| TypeScript | Passed |
+| Chromium Playwright | 90 passed, no retries, including full no-seat DOM parity |
+| Frozen output | Eight goldens and index.html byte-identical to baseline `230329047` |
+
+The two-round paid-override regression fails with the old turn implementation
+and passes with the fix: round-1 quota, picked-model override, round-2 consent,
+Back to choices, Check again, ordered completion, no configured-alternative call.
+The existing preflight paid-failure regression also passes; the earlier-CLI note
+is rebuilt only for consent. Other new checks cover pre-turn refusal without an
+empty log, no-seat recovery frames, the alternatives title and one Back on Pick a seat.
