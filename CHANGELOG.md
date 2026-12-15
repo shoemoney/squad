@@ -8,7 +8,6 @@ All notable changes to Squad will be documented in this file, following
 
 ### Added
 
-- With the `fail` CLI policy, writer-only stage refusals offer terminal/web recovery choices recommending the priced paid OpenRouter model; no paid call starts without approval.
 - Add consented local stdio MCP CLI seats: `--allow-cli`, per-call `use_cli_seats` and `max_usd`, explicit priced fallback consent, seat/counterfactual quotes, pin-bound receipts and actionable CLI errors. HTTP refuses CLI enablement. Publish hardening evidence and admitted-kind release guidance; Muse Contributor-effect owner sign-off remains open.
 
 - Route Debate A, B and Judge through admitted plan CLI seats, and debate summaries through the leader seat. Show $0 routed lines, independent OpenRouter baselines and bounded fallback prices; keep ordered turns and blind judge prompts. Seat failures use current-debate recovery choices, same-step Check again and priced approval of the role's chosen OpenRouter model. Setup, terminal and local-web overlays now assign debate seats; Gemini and Antigravity retain PRD-writer-only admission. Record a real Muse 1.4.28 / Claude Code 2.1.346 one-round debate with a saved log, three plan calls and $0 OpenRouter spend.
@@ -16,6 +15,8 @@ All notable changes to Squad will be documented in this file, following
 - Add Muse qualification smoke receipts with compiled commit and binary hashes, private login copies, source-integrity checks, atomic output and cancellation cleanup. Honor custom login sources without changing output-directory permissions. Keep Grok and Codex deferred for unverified proofs; record the other deferred candidates in the CLI-seat guide.
 
 ### Changed
+
+- With the `fail` CLI policy, writer-only stage refusals offer terminal/web recovery choices recommending the priced paid OpenRouter model; no paid call starts without approval.
 
 - Failed MCP runs cancel and drain in-flight work; failed debates save their log folder.
 
@@ -30,6 +31,8 @@ All notable changes to Squad will be documented in this file, following
 - PLAN DEVIATION: Contributor-off effect verified only as flag acceptance; consent notice shown before first use; needs owner sign-off.
 
 ### Fixed
+
+- Preserve routed MCP debate turn and judge backends in saved logs/results. Deduplicate CLI quote notices, scope receipt integrity to used installations, and distinguish changed OpenRouter prices from CLI fallback consent.
 
 - Preselect the labelled recommended debate recovery option in terminal and browser. Back from configured alternatives accurately stops the debate without claiming a changed-price refusal.
 - Keep CLI-seat debate recovery across later paid turns: Back returns to Check again, and the role keeps its picked model. Return pre-turn spending failures to the prompt without an empty saved log. Preserve no-seat web event bytes, name configured-alternative approvals accurately, stop recommending a failed OpenRouter retry, and remove the dead seat-overview action with single-Back coverage.

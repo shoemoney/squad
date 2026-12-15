@@ -104,8 +104,9 @@ try:
    if b'type prove' in data and not sent:
     os.write(master,sys.argv[3].encode());sent=True
  status=p.wait()
- os.close(slave);slave=None
- # After exit all output is buffered; drain it before closing the master.
+ # Keep the slave open while draining: macOS may discard unread PTY output
+ # when the last slave closes. The nonblocking master stops at EAGAIN.
+ # After exit all output is buffered; drain it before closing either end.
  while True:
   try: chunk=os.read(master,65536)
   except BlockingIOError: break
@@ -114,12 +115,14 @@ try:
    raise
   if not chunk: break
   data+=chunk
+ os.close(slave);slave=None
 finally:
  if p.poll() is None: p.kill();p.wait()
  if slave is not None: os.close(slave)
  os.close(master)
 sys.stdout.buffer.write(data)
-
+if not data:
+ print('empty doctor PTY capture: child_status='+str(status)+'; interpreter='+sys.executable+'; PATH='+repr(os.environ.get('PATH'))+'; argv='+repr(sys.argv[1:3]),file=sys.stderr)
 sys.exit(status)
 "#,env!("CARGO_BIN_EXE_squad"),root.to_str().unwrap(),answer])
             .env_clear().envs(child_env).output().unwrap();
@@ -128,17 +131,28 @@ sys.exit(status)
             String::from_utf8_lossy(&output.stdout),
             String::from_utf8_lossy(&output.stderr)
         );
-        assert!(!text.contains("type prove"), "{text}");
+        let diagnostics = format!(
+            "fixture={mode:?}, answer={answer:?}, wrapper_status={:?}, interpreter={}, PATH={:?}, stdout={:?}, stderr={:?}",
+            output.status,
+            fakecli::interpreter().display(),
+            "/usr/bin:/bin",
+            output.stdout,
+            output.stderr,
+        );
+        assert!(!text.contains("type prove"), "{diagnostics}; {text}");
         assert_eq!(
             output.status.code(),
             Some(1),
-            "doctor must exit normally with a refusal: {text}"
+            "doctor must exit normally with a refusal: {diagnostics}; {text}"
         );
         assert!(
             text.contains("Local proof cannot change this refusal"),
-            "{text}"
+            "{diagnostics}; {text}"
         );
-        assert!(text.contains("Use OpenRouter (recommended)"), "{text}");
+        assert!(
+            text.contains("Use OpenRouter (recommended)"),
+            "{diagnostics}; {text}"
+        );
         assert_eq!(std::fs::read(&seat_file).unwrap(), before);
         assert!(!root.join("fixture/spawns").exists());
         assert!(workspace::check_private(&root.join("runtime")).is_ok());

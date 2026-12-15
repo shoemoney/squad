@@ -37,10 +37,15 @@ pub struct McpError {
 #[derive(Clone, Copy, Debug)]
 pub(super) enum CliError {
     ConsentRequired,
+    PriceChanged,
 }
 impl From<CliError> for McpError {
     fn from(error: CliError) -> Self {
         match error {
+            CliError::PriceChanged => Self::new(
+                "PRICE_CHANGED",
+                "The OpenRouter price grew beyond the approved quote. Next: call squad_quote again, inspect and approve the new price, then start with its new receipt_id (recommended).",
+            ),
             CliError::ConsentRequired => Self::new(
                 "CLI_CONSENT_REQUIRED",
                 "A new paid quote is required before recovery.",
@@ -79,10 +84,6 @@ pub fn default_next_step(code: &str) -> Option<&'static str> {
         "CLI_NOT_ALLOWED" => "call squad_quote with use_cli_seats: false.",
         "CLI_CONSENT_REQUIRED" => {
             "call squad_quote with allow_openrouter_fallback: true to price paid recovery (recommended)."
-        }
-        "CLI_UNHEALTHY" => "call squad_quote with use_cli_seats: false to price an OpenRouter run.",
-        "CLI_QUOTA" => {
-            "call squad_quote with allow_openrouter_fallback: true to price paid recovery."
         }
         "INVALID_ARGUMENT" => {
             "fix the argument named above and call again (squad_quote shows every tool's arguments)."
@@ -458,11 +459,34 @@ impl Backend {
         cfg
     }
 
+    fn uses_seat(req: &Req, cfg: &Config, seat: &str) -> bool {
+        match &req.spec {
+            Spec::Debate { summarize, .. } => {
+                matches!(seat, "debate_a" | "debate_b" | "debate_judge")
+                    || (*summarize && seat == "leader")
+            }
+            _ => {
+                seat == "leader"
+                    || cfg
+                        .members
+                        .iter()
+                        .any(|m| seat == format!("member:{}", m.nick))
+            }
+        }
+    }
+
     async fn fingerprint(&self, req: &Req) -> String {
-        let cfg = self.call_config(req);
+        let mut cfg = self.call_config(req);
+        // Only this roster's seats and installations can affect its receipt.
+        cfg.seats
+            .retain(|seat, _| Self::uses_seat(req, &self.cfg, seat));
+        let kinds: std::collections::HashSet<_> = cfg.seats.values().copied().collect();
+        cfg.cli.pins.retain(|kind, _| kinds.contains(kind));
+        cfg.cli.models.retain(|kind, _| kinds.contains(kind));
+        cfg.cli.proven.retain(|kind, _| kinds.contains(kind));
         let base = req.fingerprint();
         tokio::task::spawn_blocking(move || {
-            if cfg.cli.off {
+            if cfg.cli.off || cfg.seats.is_empty() {
                 return base;
             }
             format!(
@@ -1001,9 +1025,20 @@ impl Backend {
             }
             if req.use_cli_seats
                 && req.max_usd.is_none()
+                && !self.cfg.cli.off
+                && self
+                    .cfg
+                    .seats
+                    .keys()
+                    .any(|seat| Self::uses_seat(req, &self.cfg, seat))
                 && !matches!(req.spec, Spec::Design { .. })
             {
                 p.view["notes"].as_array_mut().unwrap().push(json!("CLI seats were not priced because max_usd is missing; this quote uses OpenRouter. Adding max_usd with use_cli_seats: true enables configured CLI seats and changes the plan. Next: request a fresh squad_quote with max_usd, inspect its cliSeats and Muse notices, then use that new receipt_id to start. This receipt cannot authorize the changed arguments."));
+            }
+            if req.use_cli_seats && matches!(req.spec, Spec::Design { .. }) {
+                p.view["notes"].as_array_mut().unwrap().push(json!(
+                    "Design Review uses OpenRouter; CLI seats are not supported for this tool."
+                ));
             }
             p.view["cliSeats"] = p.view.get("cliSeats").cloned().unwrap_or(json!([]));
             p.view["counterfactualUsd"] = Value::Null;
@@ -1032,6 +1067,28 @@ impl Backend {
                     lines.push(line.clone());
                 }
             }
+        }
+    }
+
+    fn merge_seat_notes(
+        notes: &mut Vec<String>,
+        lines: &Value,
+        seats: &crate::cli_seats::plan::SeatQuote,
+    ) {
+        notes.retain(|n| !n.contains("on your plans · $0 OpenRouter · spends plan quota"));
+        for note in seats.notes() {
+            if !note.contains("on your plans · $0 OpenRouter · spends plan quota")
+                && !notes.contains(&note)
+            {
+                notes.push(note);
+            }
+        }
+        let count = lines.as_array().map_or(0, Vec::len);
+        if count > 0 {
+            notes.push(format!(
+                "{count} {} on your plans · $0 OpenRouter · spends plan quota",
+                if count == 1 { "seat" } else { "seats" }
+            ));
         }
     }
 
@@ -1111,7 +1168,7 @@ impl Backend {
                 Ev::QuoteNote(n) => notes.extend(n),
                 Ev::Seats(seats) => {
                     cli_lines = Self::seat_lines(&seats);
-                    notes.extend(seats.notes());
+                    Self::merge_seat_notes(&mut notes, &cli_lines, &seats);
                 }
                 Ev::Pack(p) => pack = Some(p),
                 Ev::Quote {
@@ -1167,7 +1224,7 @@ impl Backend {
                 Ev::SeatIssue { problems, .. } => return Err(Self::seat_error(&problems)),
                 Ev::Seats(seats) => {
                     Self::merge_seat_lines(&mut cli_lines, &seats);
-                    notes.extend(seats.notes());
+                    Self::merge_seat_notes(&mut notes, &cli_lines, &seats);
                 }
                 Ev::Estimate {
                     combine,
@@ -1267,7 +1324,7 @@ impl Backend {
             {
                 Ev::Debate(DebateEv::Seats(seats)) => {
                     cli_lines = Self::seat_lines(&seats);
-                    notes.extend(seats.notes());
+                    Self::merge_seat_notes(&mut notes, &cli_lines, &seats);
                 }
                 Ev::Debate(DebateEv::SeatIssue { problems, .. }) => {
                     return Err(Self::seat_error(&problems));
@@ -1294,7 +1351,7 @@ impl Backend {
                 {
                     Ev::Debate(DebateEv::Seats(seats)) => {
                         Self::merge_seat_lines(&mut cli_lines, &seats);
-                        notes.extend(seats.notes());
+                        Self::merge_seat_notes(&mut notes, &cli_lines, &seats);
                     }
                     Ev::Debate(DebateEv::SeatIssue { problems, .. }) => {
                         return Err(Self::seat_error(&problems));
@@ -1694,6 +1751,10 @@ impl Backend {
                 let plan = DebateDrive {
                     setup,
                     summarize,
+                    routed: !priced.cfg.cli.off
+                        && priced.view["cliSeats"]
+                            .as_array()
+                            .is_some_and(|lines| !lines.is_empty()),
                     base: self.cwd.clone(),
                 };
                 tokio::spawn(runs::drive_debate(handle.clone(), priced.session, plan));
