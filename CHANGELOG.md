@@ -9,7 +9,6 @@ All notable changes to Squad will be documented in this file, following
 - Correct Muse pin recovery by failed field; safely reap smoke runs on interrupt, termination and hangup. Reject special-file credential sources.
 - PLAN DEVIATION (§7.2): Muse uses shipped-record admission only; local proof cannot enable changed pins. Bundled receipt provenance remains the qualifying candidate build; final-head smoke is separate acceptance evidence.
 
-
 - Record the paid Kimi owned-agent login and tool-denial probes; exclude Kimi after the 122,935-byte stdin probe under -p fails its stdin-only marker check. Remaining isolation, refresh and cancellation proof is recorded explicitly.
 - Default Antigravity seats to Gemini 4 Neon medium and suggest Neon presets first; verify availability and the Gemini quota bucket before dispatch.
 - Bind Muse 1.4.28 admission to its selected runtime manifest, launcher and interpreter; ignore unrelated old payloads. Refused pins offer install guidance and priced OpenRouter recovery before spending plan quota.

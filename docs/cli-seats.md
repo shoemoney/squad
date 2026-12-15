@@ -140,7 +140,7 @@ cannot override those fields. macOS and new pins need a new reviewed record.
 Claude likewise admits only its exact shipped Linux native digest. Engine and
 doctor share this predicate; integrity and plan health remain independent checks.
 Muse's combined prompt cap remains 60,000 tokens; overrides can only lower it.
-The combined limit uses Squad's conservative input estimate plus its reserved answer allowance, rather than Muse's native token count. A 138,433-byte prompt also passed with 64,960 reported input tokens and a complete 3,110-word leader answer (3,910 output tokens). See the [admission record](benchmarks/cli-seats-p3/muse-cap-admission.json). On 2026-12-13, guarded calls with Contributor mode off accepted a 197,041-byte prompt (84,492 reported input tokens) and a 246,433-byte prompt (100,963 reported input tokens). They returned complete 3,281/3,232-word leader answers (4,060/4,039 output tokens), including the requested completion marker and nonce end marker. A repeat of the larger input with a full combine-sized answer reported 100,955 input tokens and 15,809 output tokens: 13,040 words, complete structure, completion marker and valid nonce framing (`cap-100k-long-leader/`). The larger prompt estimates at 82,208 input tokens in Squad, leaving at least 22,208 estimated tokens of margin below that proof even before its answer is counted. Private evidence: the private qualification evidence and `cap-105k/`. Squad passes `--contributor-mode off`; the effect is verified only as flag acceptance (plan deviation needing owner sign-off).
+The combined limit uses Squad's conservative input estimate plus its reserved answer allowance, rather than Muse's native token count. A 138,433-byte prompt also passed with 64,960 reported input tokens and a complete 3,110-word leader answer (3,910 output tokens). See the [admission record](benchmarks/cli-seats-p3/muse-cap-admission.json). On 2026-12-13, guarded calls passing the Contributor-off flag accepted a 197,041-byte prompt (84,492 reported input tokens) and a 246,433-byte prompt (100,963 reported input tokens). They returned complete 3,281/3,232-word leader answers (4,060/4,039 output tokens), including the requested completion marker and nonce end marker. A repeat of the larger input with a full combine-sized answer reported 100,955 input tokens and 15,809 output tokens: 13,040 words, complete structure, completion marker and valid nonce framing (`cap-100k-long-leader/`). The larger prompt estimates at 82,208 input tokens in Squad, leaving at least 22,208 estimated tokens of margin below that proof even before its answer is counted. Private evidence: the private qualification evidence and `cap-105k/`. Squad passes `--contributor-mode off`; the effect is verified only as flag acceptance (plan deviation needing owner sign-off).
 
 
 ### Muse consent before use
@@ -179,7 +179,8 @@ again. The runtime digest binds the selector `.muse-version` and the selected
 The fixed model argv selects Meta, an empty preset, one model step, untrusted
 approvals, restricted sandbox networking, disabled write/shell/web/user-input,
 no foreign personal context, no retained session and no reminder agents.
-`--contributor-mode off` is mandatory on every model invocation. Quota-free
+`--contributor-mode off` is passed on every model invocation; the effect is
+verified only as flag acceptance (plan deviation needing owner sign-off). Quota-free
 subcommands omit it. The owned profile separately disables Contributor mode,
 web search/fetch, telemetry and feedback; `schema_version: 1` is required.
 No account setting is changed. API keys and provider/billing overrides are not
@@ -1364,7 +1365,7 @@ The smoke uses a disposable source and records its before/after hashes and wheth
 that write-back was observed. A separate read-only comparison protects the actual
 source login. Concurrent external refresh can conservatively fail that comparison.
 
-The command always includes `--contributor-mode off`. A real CLI echo-provider run Squad passes `--contributor-mode off`; the effect is verified only as flag acceptance (plan deviation needing owner sign-off).
+The command always includes `--contributor-mode off`. A real CLI echo-provider run
 accepts the flag and completes, but its configuration inventory and event stream
 provide no effective per-call Contributor field. This proves flag acceptance, not
 that data sharing is off. Neither effective sharing nor server-side training
