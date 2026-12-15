@@ -133,15 +133,16 @@ function stageBody(stage, target, label) {
 function writerPanel(i) {
   const m = members()[i];
   const w = m.writer;
+  const routed = (store.state.seat_routes || []).find((r) => r.who === m.nick);
   const head = h('div', { class: 'panel-head' },
     h('span', { class: 'swatch', 'data-sig': i, style: `--sig:${sigMark(i)}`, 'aria-hidden': 'true' }),
     h('h2', { id: `tab-title-${i}` }, `${display(m.nick)}`),
-    h('span', { class: 'dim' }, m.model.replace(/^~/, '')),
+    h('span', { class: 'dim' }, routed ? `${routed.kind} · ${routed.model}` : m.model.replace(/^~/, '')),
     h('span', { class: `chip ${w.status}` }, statusWord(w)),
     ui.retried[`member:${i}`] ? h('span', { class: 'chip retried' }, icon('retry'), ui.retried[`member:${i}`] === 1 ? 'retried once' : `retried ${ui.retried[`member:${i}`]} times`) : null,
     w.cost_micros || w.banked_micros ? h('span', { class: 'dim' }, `${money(w.cost_micros + w.banked_micros)}${w.cost_unknown ? ' (cost not reported)' : ''}`) : null,
     live(w) ? button({ label: 'Skip this writer', icon: 'skip', onclick: () => act({ type: 'skip_member', index: i }).catch(() => {}) }) : null,
-    w.status === 'failed' && !blowBusy() ? button({ label: 'Retry', icon: 'retry', key: 'r', onclick: () => act({ type: 'prepare_retry', index: i }).catch(() => {}) }) : null);
+    w.status === 'failed' && !(store.state.seat_recovery || []).length && !blowBusy() ? button({ label: 'Retry', icon: 'retry', key: 'r', onclick: () => act({ type: 'prepare_retry', index: i }).catch(() => {}) }) : null);
   return [head, ...stageBody(w, `member:${i}`, `${display(m.nick)}'s PRD`)];
 }
 

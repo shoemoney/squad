@@ -74,7 +74,7 @@ class WalkthroughPTY(unittest.TestCase):
         if not os.environ.get('SQUAD_BIN'):
             raise RuntimeError('SQUAD_BIN is required: build squad and set its absolute path; PTY proof cannot skip')
 
-    def run_session(self, setup=False, invalid=False, cancel=False, keep=False, auth_mode="oauth", shadow=False):
+    def run_session(self, setup=False, invalid=False, cancel=False, keep=False, auth_mode="oauth", shadow=False, paths=False, unsupported=False, disable=False):
         with tempfile.TemporaryDirectory(prefix='squad-seats-pty-') as root:
             root = Path(root)
             home, work, outside = (root / n for n in ('home', 'work', 'outside'))
@@ -95,10 +95,20 @@ sys.exit(17)
 ''')
             if cancel:
                 binary.write_text(binary.read_text().replace("import sys,json", "import sys,json,time").replace("if args==['--version']:", "if args==['--version']: time.sleep(60);"))
+            if unsupported:
+                binary.write_text(binary.read_text().replace('Muse Code 1.4.28 (1.4.28-R10562.1)', 'Muse Code 0.0.1'))
             binary.chmod(0o700)
+            if paths:
+                candidate = outside / 'muse'
+                candidate.write_bytes(binary.read_bytes()); candidate.chmod(0o700)
             (outside / '.muse-version').write_text('fixture')
             (outside / 'muse-bin-fixture').write_text('synthetic payload')
             env = {'PATH': '/usr/bin:/bin', 'HOME': str(home), 'XDG_CONFIG_HOME': str(home / '.config'), 'TERM': 'xterm-256color', 'NO_COLOR': '1'}
+            if paths: env['PATH'] = str(outside) + ':' + env['PATH']
+            if disable:
+                saved_file = home / '.config/squad/seats.env'
+                saved_file.parent.mkdir(parents=True, exist_ok=True)
+                saved_file.write_text('SQUAD_SEAT_GEMINI=muse\nSQUAD_DEBATE_SEAT_A=muse\n')
             if shadow:
                 config = home / '.config/squad/.env'
                 config.parent.mkdir(parents=True, exist_ok=True)
@@ -150,6 +160,11 @@ sys.exit(17)
                 else:
                     wait('Plan My Idea'); send(b'S')
                 wait('Optional CLI seats'); capture('tui-home')
+                if disable:
+                    before = file.read_bytes()
+                    send(b'2'); wait('Disable listed CLI seats and Save'); capture('tui-disable-confirm')
+                    send(b'\x1b'); wait('Optional CLI seats'); self.assertEqual(file.read_bytes(), before)
+                    return
                 if keep:
                     send(b'\r'); wait('All seats stay on OpenRouter. Nothing was written.')
                     self.assertFalse(file.exists())
@@ -159,13 +174,25 @@ sys.exit(17)
                     return
                 send(b'2')
                 wait('1. Pick a seat'); send(b'1')
-                wait('2. Pick a CLI'); capture('tui-backends'); send(b'2')
-                wait('3. Confirm the path'); send(str(binary).encode() + b'\r')
+                wait('2. Pick a CLI'); capture('tui-backends')
+                if paths:
+                    send(b'clau\r'); wait('3. Confirm the path'); capture('tui-path-missing')
+                    send(b'\r'); wait('Install the qualified'); capture('tui-install')
+                    send(b'\x1b'); wait('2. Pick a CLI')
+                send(b'muse\r')
+                wait('3. Confirm the path')
+                if paths: capture('tui-path-found')
+                send(str(binary).encode() + b'\r')
+                if unsupported:
+                    wait('3. Install an admitted version'); capture('tui-unsupported')
+                    send(b'1'); wait('6. Save'); send(b'\x1b'); wait('2. Pick a CLI')
+                    send(b'\x1b'); wait('1. Pick a seat'); self.assertFalse(file.exists())
+                    return
                 if cancel:
                     wait('Checking CLI seat'); send(b'\x1b'); wait('2. Pick a CLI')
                     self.assertFalse(file.exists())
                     return
-                wait('3. Confirm the interpreter'); send(b'\r'); wait('4. Pick a model'); capture('tui-model'); send(b'fixture-model\r')
+                wait('3. Confirm the interpreter'); capture('tui-interpreter'); send(b'\r'); wait('4. Pick a model'); capture('tui-model'); send(b'fixture-model\r')
                 wait('5. Check the login'); send(b'1')
                 if auth_mode != 'oauth':
                     wait('Sign in with your plan' if auth_mode == 'api_key' else 'Check again (after you sign in)')
@@ -179,7 +206,7 @@ sys.exit(17)
                 send(b'\x1b'); wait('5. Check the login'); self.assertFalse(file.exists())
                 send(b'1'); wait('6. Save'); send(b'1')
                 if shadow:
-                    wait('Show me the line to remove'); send(b'1'); wait('Keep it and return to Save')
+                    wait('Show me the line to remove'); capture('tui-shadow-first'); send(b'1'); wait('Keep it and return to Save')
                     capture('tui-shadow')
                     self.assertEqual(screen.text().count('Keep it and return to Save'), 1)
                     self.assertFalse(file.exists())
@@ -222,3 +249,12 @@ sys.exit(17)
 
     def test_terminal_logged_out_model_and_plan_recheck(self):
         self.run_session(auth_mode='missing')
+
+    def test_path_found_missing_and_install_decisions(self):
+        self.run_session(paths=True)
+
+    def test_unsupported_openrouter_escape_back_twice(self):
+        self.run_session(unsupported=True)
+
+    def test_disable_confirm_back_keeps_saved_debate_seats(self):
+        self.run_session(disable=True)

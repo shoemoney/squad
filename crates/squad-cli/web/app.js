@@ -215,7 +215,7 @@ function showKeys() {
 // ---------------------------------------------------------------- router
 
 function routeFor(s) {
-  if (s.seats_config) return { key: 'seats:' + JSON.stringify(s.seats_config), mod: seats, name: 'seats' };
+  if (s.seats_config) return { key: 'seats:' + (s.seats_revision || 0) + ':' + JSON.stringify(s.seats_config), mod: seats, name: 'seats' };
   if (ui.reader) return { key: 'reader:' + ui.reader.path, mod: run, name: 'reader' };
   if (ui.handoff) return { key: 'handoff:' + ui.handoff.path, mod: run, name: 'handoff' };
   if (s.screen === 'run') return { key: 'run', mod: run, name: 'run' };
@@ -318,7 +318,16 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (typing) return;
-  if (e.key === 'S') { e.preventDefault(); if (store.state.seats_config) { toast('CLI seats is already open. Continue this draft (recommended), or Back / Esc without saving.'); return; } act({ type: 'seats_configure', command: { action: 'open' } }, { quiet: true }).catch((e) => toast(e.message, 'error')); return; }
+  if (e.key === 'S') {
+    e.preventDefault();
+    if (store.state.seats_config) {
+      toast('CLI seats is already open. Continue this draft (recommended), or Back / Esc without saving.');
+      return;
+    }
+    act({ type: 'seats_configure', command: { action: 'open' } }, { quiet: true })
+      .catch((e) => toast(e.message, 'error'));
+    return;
+  }
   if (current && current.v.onKey && current.v.onKey(e)) { e.preventDefault(); return; }
   if (e.key === '?') { e.preventDefault(); showKeys(); }
   else if (e.key === 'Y' && store.state) { e.preventDefault(); act({ type: 'yolo', on: !store.state.yolo.on }).catch(() => {}); }

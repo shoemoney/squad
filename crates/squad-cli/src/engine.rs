@@ -598,13 +598,23 @@ pub fn spawn_tuned(
     let (ingress_tx, mut ingress_rx) = unbounded_channel::<Cmd>();
     let mut ingress_cancel = shared.run_cancel.lock().unwrap().clone();
     tokio::spawn(async move {
+        let mut seats_cancel = tokio_util::sync::CancellationToken::new();
         while let Some(cmd) = ingress_rx.recv().await {
-            if matches!(
-                cmd,
-                Cmd::Cancel
-                    | Cmd::Decline
-                    | Cmd::SeatsConfigure(cli_seats::walkthrough::Action::Back)
-            ) {
+            if matches!(&cmd, Cmd::SeatsConfigure(_) | Cmd::SeatsReload) {
+                if matches!(
+                    &cmd,
+                    Cmd::SeatsConfigure(cli_seats::walkthrough::Action::Back)
+                ) {
+                    seats_cancel.cancel();
+                } else if seats_cancel.is_cancelled() {
+                    seats_cancel = tokio_util::sync::CancellationToken::new();
+                }
+                if cmd_tx.send((cmd, seats_cancel.clone())).is_err() {
+                    break;
+                }
+                continue;
+            }
+            if matches!(cmd, Cmd::Cancel | Cmd::Decline) {
                 ingress_cancel.cancel();
             } else if ingress_cancel.is_cancelled() {
                 ingress_cancel = tokio_util::sync::CancellationToken::new();
@@ -616,6 +626,7 @@ pub fn spawn_tuned(
             }
         }
         ingress_cancel.cancel();
+        seats_cancel.cancel();
     });
     let debate_tx = crate::debate::runner::spawn(shared.clone());
     tokio::spawn(async move {

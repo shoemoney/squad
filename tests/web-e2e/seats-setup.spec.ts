@@ -43,15 +43,19 @@ async function pick(page: import('@playwright/test').Page, name: RegExp) {
 async function configure(page: import('@playwright/test').Page, bin: string, seat = 'gemini') {
   await page.keyboard.press('Shift+S');
   await expect(page.getByRole('heading', { name: 'Optional CLI seats' })).toBeVisible();
+  if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({path:path.join(process.env.SQUAD_P6_EVIDENCE,'web-first-home.png'),fullPage:true});
   await pick(page, /Assign seats/);
   await pick(page, new RegExp(seat));
   await expect(page.getByRole('button', { name: /OpenRouter \(recommended\)/ })).toHaveAttribute('data-selected', 'true');
   if(seat==='gemini') await expect(page.getByRole('button', { name: /agy.*personal Google.*Workspace unsupported/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /qwen.*not admitted/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'CLI seats walkthrough' })).toContainText('qwen — not available');
+  await expect(page.getByRole('button', { name: /qwen|codex/ })).toHaveCount(0);
+  if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({path:path.join(process.env.SQUAD_P6_EVIDENCE,'web-backends.png'),fullPage:true});
   await page.getByLabel('Type to filter choices', { exact: true }).fill('muse');
   await page.getByLabel('Type to filter choices', { exact: true }).press('Enter');
   await page.getByLabel('Type a path', { exact: true }).fill(bin);
   await page.getByRole('button', { name: 'Confirm path' }).click();
+  if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({path:path.join(process.env.SQUAD_P6_EVIDENCE,'web-interpreter.png'),fullPage:true});
   await pick(page, /Accept.*recommended/);
   await expect(page.getByRole('heading', { name: '4. Pick a model' })).toBeVisible();
 }
@@ -99,6 +103,7 @@ test('Phase 6 case 36: shared draft, health escape, D11, atomic save and live re
     writeFileSync(shadowFile, shadowSource);
     await pick(page, /Save \(recommended\)/);
     await expect(page.getByRole('button', { name: /Show me the line to remove \(recommended\)/ })).toHaveAttribute('data-selected', 'true');
+    if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({path:path.join(process.env.SQUAD_P6_EVIDENCE,'web-shadow-first.png'),fullPage:true});
     await pick(page, /Show me the line to remove/);
     await expect(page.getByRole('region', { name: 'CLI seats walkthrough' }).getByRole('status')).toContainText(shadow.trim());
     await page.mouse.move(0, 0);
@@ -170,6 +175,8 @@ test('Phase 6 web seat run exposes plan quota recovery and priced fallback', asy
     const recovery = page.getByRole('region', { name: 'CLI seat recovery' });
     await expect(recovery).toContainText(/quota|usage limit/i);
     await expect(page.locator('[aria-label="Next steps"]')).toHaveCount(0);
+    await expect(page.getByRole('button',{name:/Retry/})).toHaveCount(0);
+    await expect(page.locator('#tabpanel')).toContainText('muse · fixture-qa');
     await expect(page.locator('.opt[data-selected=true]:visible')).toHaveCount(1);
     await expect(page.getByText('This turn stopped because your usage limit was reached.', {exact:true})).toHaveCount(1);
     await expect(page.locator('#toasts')).not.toContainText('This turn stopped because your usage limit was reached.');
@@ -330,4 +337,85 @@ test('unrelated revision events preserve the in-progress path input node and tex
   await expect(input).toHaveValue('/a/custom/in-progress/path');
   await expect(input).toHaveAttribute('data-preserved-proof','present');
  } finally {await stack.stop();}
+});
+
+
+test('identical Save failures and invalid models always redraw the real walkthrough', async ({page}) => {
+  const f = fixture(); const stack = await startStack({env:{HOME:f.home}});
+  try {
+    await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible();
+    await configure(page, f.bin);
+    for (let i=0;i<2;i++) {
+      await page.getByLabel('Type a model',{exact:true}).fill('-bad');
+      await page.getByRole('button',{name:'Use typed model'}).click();
+      await expect(page.getByRole('region',{name:'CLI seats walkthrough'}).getByRole('status')).toContainText('Model must not start');
+      await expect(page.getByRole('button',{name:/CLI default.*recommended/})).toBeVisible();
+      await expect(page.getByRole('region',{name:'CLI seats walkthrough'})).not.toContainText('Waiting for the engine');
+    }
+    await page.getByLabel('Type a model',{exact:true}).fill('muse-w');
+    await expect(page.getByRole('option',{name:'muse-wonder-1.0',exact:true})).toHaveAttribute('aria-selected','false');
+    await page.getByLabel('Type a model',{exact:true}).press('Enter'); await pick(page,/Check the login/);
+    await expect(page.getByRole('heading',{name:'6. Save'})).toBeVisible();
+    await expect(page.getByRole('region',{name:'CLI seats walkthrough'})).toContainText('muse model: muse-w');
+    // An existing directory makes atomic rename fail deterministically on every Save.
+    mkdirSync(f.file,{recursive:true});
+    for(let i=0;i<2;i++) {
+      await pick(page,/Save \(recommended\)/);
+      await expect(page.getByRole('region',{name:'CLI seats walkthrough'}).getByRole('status')).toContainText('Cannot save');
+      await expect(page.getByRole('button',{name:/Save.*recommended/})).toBeVisible();
+      await expect(page.getByRole('region',{name:'CLI seats walkthrough'})).not.toContainText('Waiting for the engine');
+    }
+  } finally {await stack.stop();rmSync(f.root,{recursive:true,force:true});}
+});
+
+test('unmatched seat filter stays put and debate seats are read-only', async ({page}) => {
+  const f=fixture(); mkdirSync(path.dirname(f.file),{recursive:true}); writeFileSync(f.file,'SQUAD_DEBATE_SEAT_A=muse\n');
+  const stack=await startStack({env:{HOME:f.home}});
+  try {
+    await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible(); await page.keyboard.press('Shift+S'); await pick(page,/Review current seats/);
+    await expect(page.getByRole('region',{name:'CLI seats walkthrough'})).toContainText('CLI debate seats arrive in a later release');
+    await expect(page.getByRole('list',{name:'CLI seat choices'}).getByRole('button',{name:/Debater/})).toHaveCount(0);
+    const input=page.getByLabel('Type to filter choices',{exact:true}); await input.fill('zz-no-seat'); await input.press('Enter');
+    await expect(page.getByRole('heading',{name:'1. Pick a seat'})).toBeVisible(); await expect(page.getByRole('region',{name:'CLI seats walkthrough'})).toContainText('No match; Esc goes back');
+    await page.keyboard.press('Escape'); await expect(page.getByRole('heading',{name:'Optional CLI seats'})).toBeVisible();
+  } finally {await stack.stop();rmSync(f.root,{recursive:true,force:true});}
+});
+
+test('remote web refuses setup, save, shadow and host path completion', async ({browser}) => {
+  const stack=await startStack({all:true});
+  const context=await browser.newContext({ignoreHTTPSErrors:true});
+  const page=await context.newPage();
+  try {
+    await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible(); await page.keyboard.press('Shift+S');
+    await expect(page.locator('#toasts')).toContainText('Seat setup is only available on the machine running Squad');
+    const result=await page.evaluate(async () => {
+      const name='/assets/core.js'; const core=await import(name);
+      const errors=[];
+      for(const action of [{type:'seats_reload'},{type:'seats_configure',command:{action:'choose',value:'show'}}]) {
+        try {await core.act(action,{quiet:true});} catch(e) {errors.push((e as Error).message);}
+      }
+      const completion=await core.api('/api/seats/complete?q=/');
+      return {errors,completion};
+    });
+    expect(result.errors).toHaveLength(2); for(const error of result.errors) expect(error).toContain('Seat setup is only available on the machine running Squad');
+    expect(result.completion.paths).toEqual([]); await expect(page.getByRole('region',{name:'CLI seats walkthrough'})).toHaveCount(0);
+  } finally {await context.close();await stack.stop();}
+});
+
+test('capture path found, missing, install and Unsupported states', async ({page}) => {
+  const f=fixture(); const stack=await startStack({env:{HOME:f.home,PATH:path.dirname(f.bin)+':/usr/bin:/bin'}});
+  // The candidate name is muse; the payload and launcher digests stay local.
+  const muse=path.join(path.dirname(f.bin),'muse'); writeFileSync(muse,readFileSync(f.bin)); chmodSync(muse,0o700);
+  const capture=async(name:string)=>{if(process.env.SQUAD_P6_EVIDENCE) await page.screenshot({path:path.join(process.env.SQUAD_P6_EVIDENCE,name+'.png'),fullPage:true});};
+  try {
+    await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible(); await page.keyboard.press('Shift+S'); await pick(page,/Assign seats/); await pick(page,/gemini/); await pick(page,/muse/);
+    await expect(page.getByRole('button',{name:/Confirm.*muse.*recommended/})).toBeVisible(); await capture('web-path-found');
+    await page.keyboard.press('Escape'); await pick(page,/claude/); await expect(page.getByRole('button',{name:/Not found/})).toBeVisible(); await capture('web-path-missing');
+    await pick(page,/Not found/); await expect(page.getByRole('region',{name:'CLI seats walkthrough'})).toContainText('Install the qualified Linux native Claude Code'); await capture('web-install');
+    await page.keyboard.press('Escape'); await pick(page,/muse/);
+    writeFileSync(f.bin,readFileSync(f.bin,'utf8').replace('Muse Code 1.4.28 (1.4.28-R10562.1)','Muse Code 0.0.1'));
+    await page.getByLabel('Type a path',{exact:true}).fill(f.bin); await page.getByRole('button',{name:'Confirm path'}).click();
+    await expect(page.getByRole('heading',{name:'3. Install an admitted version'})).toBeVisible(); await capture('web-unsupported');
+    await pick(page,/OpenRouter.*recommended/); await page.keyboard.press('Escape'); await expect(page.getByRole('heading',{name:'2. Pick a CLI'})).toBeVisible(); await page.keyboard.press('Escape'); await expect(page.getByRole('heading',{name:'1. Pick a seat'})).toBeVisible();
+  } finally {await stack.stop();rmSync(f.root,{recursive:true,force:true});}
 });

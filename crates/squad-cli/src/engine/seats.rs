@@ -1202,7 +1202,10 @@ impl Shared {
                 state.settings.clone(),
             ));
         }
-        let Some(d) = draft else { return false };
+        let Some(d) = draft else {
+            let _ = self.tx.send(Ev::SeatsConfig(None));
+            return false;
+        };
         let mut saved = false;
         let result = if action == Action::Open {
             if already_open {
@@ -1252,9 +1255,15 @@ impl Shared {
         let before = match std::fs::read_to_string(path) {
             Ok(s) => Some(s),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-            Err(e) => return Err(e.to_string()),
+            Err(e) => {
+                return Err(format!(
+                    "Cannot save seats: {e}. Try Save again (recommended), or Back without saving."
+                ));
+            }
         };
-        crate::config::save_seat_lines(path, lines).map_err(|e| e.to_string())?;
+        crate::config::save_seat_lines(path, lines).map_err(|e| {
+            format!("Cannot save seats: {e}. Try Save again (recommended), or Back without saving.")
+        })?;
         let written = std::fs::read(path).map_err(|e| e.to_string())?;
         if let Err(error) = self.reload_seats() {
             if std::fs::read(path).ok().as_ref() != Some(&written) {

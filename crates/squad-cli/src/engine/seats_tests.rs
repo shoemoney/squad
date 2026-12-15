@@ -4947,3 +4947,20 @@ async fn phase6_disable_save_reloads_all_roles_and_keeps_launch_off() {
         assert!(text.contains(&format!("{key}=\"openrouter\"")));
     }
 }
+
+#[tokio::test]
+async fn stale_walkthrough_action_replies_with_closed_overlay() {
+    use crate::cli_seats::walkthrough::Action;
+    let t = workspace::test_dir();
+    let cfg = config(t.path(), "http://localhost/", "claude-ok");
+    let (cmd, mut rx) = spawn(
+        cfg,
+        t.path().into(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    for action in [Action::Back, Action::Choose("show".into()), Action::Save] {
+        cmd.send(Cmd::SeatsConfigure(action)).unwrap();
+        assert!(matches!(event(&mut rx).await, Ev::SeatsConfig(None)));
+    }
+}

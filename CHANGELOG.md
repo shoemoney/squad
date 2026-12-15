@@ -10,6 +10,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Repair CLI-seat path/model Enter so it preserves typed values unless a suggestion was explicitly selected. Keep rejected input editable, check version admission before login, and complete home/dot prefixes. Explain how to re-enable saved seats while off; disable all saved debate roles too. Give shadow and disable reviews one safe recommended option. Keep paths, digests and models visible in the compact Save review, with an explicit scroll cue for longer details.
 
+- Prevent OpenRouter escape/Back panics and repeated web replies leaving a waiting screen. Keep typed input and suggestion selection consistent, make unmatched filters stay put, list Qwen/Codex as unavailable, and restrict seat setup and host path details to local web. Saved debate roles are read-only until a later release; Disable all still clears them.
+
 ### Also changes
 
 - The terminal start-menu footer adds the Shift+S CLI-seats hint described above. Existing no-seat browser output, input keyboard behavior and failed-writer stage verbs stay unchanged.

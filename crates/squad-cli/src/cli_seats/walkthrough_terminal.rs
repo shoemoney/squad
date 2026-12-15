@@ -1,7 +1,7 @@
 use super::{Action, Choice, View};
 use std::path::Path;
 
-#[derive(Default)]
+#[derive(Clone, Debug, Default)]
 pub struct TerminalView {
     pub selected: usize,
     pub text: String,
@@ -28,6 +28,7 @@ impl TerminalView {
                 !filterable(view)
                     || self.text.is_empty()
                     || c.value == "back"
+                    || view.input.is_some() && c.label.contains("(recommended)")
                     || c.label.to_lowercase().contains(&self.text.to_lowercase())
             })
             .collect()
@@ -80,6 +81,12 @@ impl TerminalView {
             KeyCode::Enter => {
                 if view.input.is_some() && !self.text.is_empty() && !self.menu_focus {
                     return Some(Action::Input(self.text.clone()));
+                }
+                if view.input.is_none()
+                    && !self.text.is_empty()
+                    && self.choices(view).iter().all(|c| c.value == "back")
+                {
+                    return None;
                 }
                 if let Some(choice) = self.choices(view).get(self.selected) {
                     return choice_action(choice);
@@ -159,7 +166,14 @@ impl TerminalView {
             Paragraph::new(format!(
                 "{}{}: {}",
                 if typed { "› " } else { "" },
-                view.input.as_deref().unwrap_or("Type to filter"),
+                if view.input.is_none()
+                    && !self.text.is_empty()
+                    && choices.iter().all(|c| c.value == "back")
+                {
+                    "No match; Esc goes back"
+                } else {
+                    view.input.as_deref().unwrap_or("Type to filter")
+                },
                 self.text
             ))
             .render(rows[1], buf);
@@ -175,7 +189,7 @@ impl TerminalView {
             .map(|(i, c)| {
                 Line::styled(
                     format!(
-                        "{} {}{}",
+                        "{} {}{}{}",
                         if i == self.selected && !typed {
                             "›"
                         } else {
@@ -186,7 +200,12 @@ impl TerminalView {
                         } else {
                             format!("{}. ", i + 1)
                         },
-                        c.label
+                        c.label,
+                        if i == 0 && !choices.iter().any(|c| c.label.contains("(recommended")) {
+                            " (recommended)"
+                        } else {
+                            ""
+                        }
                     ),
                     if i == self.selected && !typed {
                         theme.chrome()

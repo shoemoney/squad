@@ -30,10 +30,10 @@ An OpenRouter key is still required. After the key screen, `squad setup` offers:
 Later, press **Shift+S** on the terminal start menu or in **local web**
 (`squad -w local`). The eight start-menu options remain unchanged. Finish or
 cancel the current quote/run before changing seats in web. Remote web (`-w all`)
-and MCP cannot enable seats; `SQUAD_SEATS_OFF=1` also prevents probes and saving.
+cannot open seat setup, complete host paths or show host shadow lines. MCP cannot enable seats. `SQUAD_SEATS_OFF=1` prevents CLI probes and assignments for this launch; reviewing, disabling and saving OpenRouter choices remain available for the next normal launch.
 
 1. **Pick a seat.** The list shows every configured writer and the Squad Leader,
-   with its current backend. Type to filter known choices; use arrows and Enter
+   with its current backend. Saved debate seats are read-only: CLI debate seats arrive in a later release. Disable all still covers these roles. Type to filter known choices; use arrows and Enter
    in the terminal, or labelled buttons in web.
 2. **Pick a CLI.** **OpenRouter (recommended)** is always preselected. Assigning
    a CLI is opt-in. The available kinds have different account requirements:
@@ -43,7 +43,8 @@ and MCP cannot enable seats; `SQUAD_SEATS_OFF=1` also prevents probes and saving
    | Muse | Meta Power plan; Contributor data-sharing terms disclosed before use |
    | Claude Code | Linux plan token from `claude setup-token`; writers and leader |
    | Gemini | Linux Code Assist Standard/Enterprise **Workspace** login; writers only |
-   | Qwen | **Not admitted**; a Token Plan key alone does not admit it |
+   | Codex | **Not available**; held because the patch tool cannot be disabled |
+   | Qwen | **Not available**; not admitted; a Token Plan key alone does not admit it |
    | Antigravity (`agy`) | Exact Linux 1.5.30 pin; personal Google plan via `agy login`; writers only; Workspace unsupported |
 
 3. **Confirm the path.** Candidates come from configuration, PATH and usual
@@ -55,13 +56,13 @@ and MCP cannot enable seats; `SQUAD_SEATS_OFF=1` also prevents probes and saving
    or its git root. It records the actual version, binary/runtime digest and
    interpreter pin. The following screen displays the confirmed path/version.
 4. **Pick a model.** **CLI default (recommended)** clears any model override.
-   Known models support filtering and Tab completion in the terminal, and suggestions in web. Muse’s recorded admission names `muse-wonder-1.0`; Gemini suggestions come from the admitted 0.73.0 `list-models` transcript, Claude from its native aliases, and agy from its admission model list. Qwen is not admitted in this release and cannot advance to path confirmation. On terminal input screens, arrow navigation makes Enter activate the highlighted option, including CLI default or Back; without arrow navigation, Enter submits the typed path/model. Number keys choose numbered entries on menu screens; digits remain text in path/model inputs. Filtering highlights the first matching choice, retaining Back as a way out; “Type a model” accepts a CLI
+   Known models support filtering and Tab completion in the terminal, and suggestions in web. Muse’s recorded admission names `muse-wonder-1.0`; Gemini suggestions come from the admitted 0.73.0 `list-models` transcript, Claude from its native aliases, and agy from its admission model list. Qwen is not admitted in this release and cannot advance to path confirmation. On terminal input screens, arrow navigation makes Enter activate the highlighted option, including CLI default or Back; without arrow navigation, Enter submits the typed path/model. Number keys choose numbered entries on menu screens; digits remain text in path/model inputs. Typed input has no highlighted suggestion until arrow navigation; Enter submits exactly what is typed. CLI default stays visible and recommended. A filter with no match stays on the screen with “No match; Esc goes back”; “Type a model” accepts a CLI
    model identifier. OpenRouter IDs are separate. Dash-prefixed IDs, whitespace
    and control characters are rejected before Save; arbitrary flags are never
    accepted. The override applies to every seat using that CLI kind.
 5. **Check the login.** Only quota-free status/help checks run. Squad does not
    run login for you. A plan login must be ready before this draft can save a
-   CLI assignment. API billing recommends **Sign in with your plan (shows the command)** until shown, then **Check again**; it also offers **Use this seat's OpenRouter model (priced at the next quote)**, and **Back**. Sign in externally and then choose Check again to repeat health and reach Save. Reading sign-in guidance starts no CLI. Login changes
+   CLI assignment. API billing recommends **Sign in with your plan (shows the command)** until shown, then **Check again**; it also offers **Use this seat's OpenRouter model (nothing is written until Save)**, and **Back**. Sign in externally and then choose Check again to repeat health and reach Save. Reading sign-in guidance starts no CLI. Login changes
    that require new environment variables need a Squad restart.
 6. **Save.** Review the complete draft or assign another seat. Pin digests show a 12-character prefix with an ellipsis; Save persists the full digests. Save writes all
    selected seats, pins and models together, atomically and privately (0600),
@@ -1312,3 +1313,5 @@ Script launchers offer accepting the detected interpreter or entering a replacem
 The path-completion endpoint is local-only and token-gated. It lists names, never file contents; absolute directories anywhere on the local machine are intentionally supported for custom installations. Dot entries (unless the typed filename prefix starts with a dot), control characters and parent traversals are excluded; non-directory paths return no suggestions. Results are sorted before the 40-entry limit. Model suggestions are static CLI-native names recorded in help/admission documentation; typing a custom valid model remains supported.
 
 Path completion expands a leading `~/` to your home directory. Dot directories and files are hidden by default and shown when the typed filename prefix starts with a dot. Enter submits the typed path/model; arrows explicitly select a suggestion, and Tab completes it. Rejected values remain editable. CLI version admission is checked immediately after confirming its path, before login checks. Saved seats remain reviewable while off for this launch; restart without the off switch to turn them back on. Disable all includes saved debate roles.
+
+On the first shadow screen, **Show me the line to remove (recommended)** is preselected. After showing it, **Keep it and return to Save (recommended)** is preselected; Show again and Back remain available. The saved screen has one **Return to Squad (recommended) / Esc** action. Qwen and Codex appear as unavailable information in Pick a CLI, without selectable numbers.

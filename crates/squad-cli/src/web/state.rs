@@ -320,6 +320,8 @@ pub struct YoloView {
 #[derive(Clone, Debug, Serialize)]
 pub struct WebState {
     pub revision: u64,
+    #[serde(skip_serializing_if = "is_zero")]
+    pub seats_revision: u64,
     /// `menu`, `idea`, `run` or `debate`.
     pub screen: String,
     pub mode: String,
@@ -329,6 +331,8 @@ pub struct WebState {
     pub notice: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub seat_recovery: Vec<Value>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub seat_routes: Vec<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seats_config: Option<crate::cli_seats::walkthrough::View>,
     pub members: Vec<MemberView>,
@@ -493,6 +497,10 @@ pub struct Subscription {
     pub live: broadcast::Receiver<Arc<SseEvent>>,
 }
 
+fn is_zero(value: &u64) -> bool {
+    *value == 0
+}
+
 fn fresh_members(members: &[Member]) -> Vec<MemberView> {
     members
         .iter()
@@ -518,6 +526,7 @@ impl WebHub {
         let (live, _) = broadcast::channel(4096);
         let state = WebState {
             revision: 0,
+            seats_revision: 0,
             screen: "menu".into(),
             mode: "plan".into(),
             idea: String::new(),
@@ -530,6 +539,7 @@ impl WebHub {
             },
             notice: None,
             seat_recovery: Vec::new(),
+            seat_routes: Vec::new(),
             seats_config: None,
             members: fresh_members(&cfg.members),
             combine: StageView::idle(),
@@ -754,6 +764,11 @@ impl WebHub {
         }
         match action {
             action @ (WebAction::SeatsConfigure { .. } | WebAction::SeatsReload) => {
+                if !self.persist_yolo {
+                    return Err(HubError::Conflict(
+                        "Seat setup is only available on the machine running Squad".into(),
+                    ));
+                }
                 if s.state.seats_config.is_some()
                     && matches!(
                         &action,
@@ -1182,6 +1197,9 @@ impl WebHub {
     // ---- engine events ----
 
     pub fn apply(&self, ev: Ev) {
+        if !self.persist_yolo && matches!(&ev, Ev::SeatsConfig(_)) {
+            return;
+        }
         let mut s = self.lock();
         s.apply(&self.cfg, ev);
         let spent = s.spent();
@@ -1805,10 +1823,22 @@ impl Inner {
             Ev::Debate(ev) => self.debate_ev(ev),
             Ev::Pack(info) => self.pack(info),
             Ev::SeatsConfig(view) => {
+                self.state.seats_revision += 1;
                 self.state.seats_config = view;
                 self.emit_state_changed("seat walkthrough");
             }
-            Ev::Seats(seats) => self.notes_pending.extend(seats.notes()),
+            Ev::Seats(seats) => {
+                self.state.seat_routes = seats
+                    .cli
+                    .iter()
+                    .map(|line| {
+                        json!({
+                            "who": line.who, "kind": line.kind.bin_name(), "model": line.model
+                        })
+                    })
+                    .collect();
+                self.notes_pending.extend(seats.notes());
+            }
             Ev::SeatIssue { kind, problems } => {
                 for problem in problems {
                     self.answered_seats.remove(&problem.seat);
@@ -2898,6 +2928,45 @@ mod seat_review_tests {
 mod seats_overlay_tests {
     use super::*;
     #[tokio::test]
+    async fn remote_seat_actions_never_reach_engine_or_expose_shadow_views() {
+        let (cmd, mut commands) = tokio::sync::mpsc::unbounded_channel();
+        let (_, events) = tokio::sync::mpsc::unbounded_channel();
+        let hub = WebHub::start(
+            HubConfig {
+                members: vec![],
+                base: PathBuf::new(),
+                cap_usd: 3.,
+                yolo_file: None,
+                env_file: None,
+                allow: vec![],
+            },
+            cmd,
+            events,
+            Arc::new(Mutex::new(crate::money::Ledger::in_memory())),
+            false,
+            false,
+        );
+        for action in [
+            WebAction::SeatsReload,
+            WebAction::SeatsConfigure {
+                command: crate::cli_seats::walkthrough::Action::Open,
+            },
+            WebAction::SeatsConfigure {
+                command: crate::cli_seats::walkthrough::Action::Choose("show".into()),
+            },
+        ] {
+            assert!(
+                matches!(hub.dispatch(ActionRequest { request_id: None, expected_revision: None, action }), Err(HubError::Conflict(s)) if s == "Seat setup is only available on the machine running Squad")
+            );
+        }
+        assert!(commands.try_recv().is_err());
+        hub.apply(Ev::SeatsConfig(Some(
+            crate::cli_seats::walkthrough::View::unavailable("private host path"),
+        )));
+        assert!(hub.snapshot().get("seats_config").is_none());
+    }
+
+    #[tokio::test]
     async fn web_walkthrough_forwards_typed_actions_and_omits_absent_overlay() {
         let (cmd, mut commands) = tokio::sync::mpsc::unbounded_channel();
         let (_, events) = tokio::sync::mpsc::unbounded_channel();
@@ -2914,7 +2983,7 @@ mod seats_overlay_tests {
             events,
             Arc::new(Mutex::new(crate::money::Ledger::in_memory())),
             false,
-            false,
+            true,
         );
         assert!(hub.snapshot().get("seats_config").is_none());
         for (action, save) in [
