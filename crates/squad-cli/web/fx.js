@@ -672,7 +672,7 @@ export function createRail(onPick) {
       else line = 'waiting';
       if (rec.meta.textContent !== line) rec.meta.textContent = line;
       if (rec.cell.dataset.st !== state) rec.cell.dataset.st = state;
-      const said = state === 'landed' ? (PAST[rec.verb] || rec.verb) : rec.verb; // a landed draft says what it did, not what it is doing
+      const said = state === 'failed' && (store.state.seat_recovery || []).some((p) => p.detail === st.reason) ? 'stopped' : state === 'landed' ? (PAST[rec.verb] || rec.verb) : rec.verb; // a landed draft says what it did, not what it is doing
       if (rec.verbEl.textContent !== said) rec.verbEl.textContent = said;
       // the label carries the state, never the ticking time: a screen reader is not read a new number every second
       const label = `${rec.nick}, ${rec.verb}: ${state}. Open its tab.`;

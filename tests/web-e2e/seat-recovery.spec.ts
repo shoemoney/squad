@@ -19,9 +19,10 @@ test('writer seat recovery renders on the idea screen and dispatches OpenRouter'
     await page.locator('#idea').press('Enter');
     await waitState(page, 'writer quote offers recovery before a run', (s) => s.screen === 'idea' && (s.seat_recovery || []).length > 0);
     await expect(page.getByRole('heading', { name: 'What do you want to plan?' })).toBeVisible();
-    await expect(page.getByRole('status').filter({ hasText: 'Choose a recovery option below.' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Choose a recovery option below.' })).not.toBeVisible();
     const recovery = page.getByRole('region', { name: 'CLI seat recovery' });
     await expect(recovery).toBeVisible();
+    await expect(recovery).toContainText('Choose a numbered button');
     const fallback = recovery.getByRole('button', { name: /OpenRouter/ });
     await expect(fallback).toBeVisible();
     const dispatched = page.waitForRequest((r) => r.url().endsWith('/api/cmd') && r.method() === 'POST'

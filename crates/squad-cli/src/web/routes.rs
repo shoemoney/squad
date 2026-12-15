@@ -31,6 +31,7 @@ const INDEX: &str = include_str!("../../web/index.html");
 const JS: &str = "text/javascript; charset=utf-8";
 /// Every embedded browser file, by the name the page asks for: one flat folder, no build step.
 const ASSETS: &[(&str, &str, &str)] = &[
+    ("seats.js", JS, include_str!("../../web/seats.js")),
     ("app.js", JS, include_str!("../../web/app.js")),
     ("core.js", JS, include_str!("../../web/core.js")),
     ("ui.js", JS, include_str!("../../web/ui.js")),
@@ -81,6 +82,7 @@ pub fn router(state: Shared) -> Router {
         .route("/api/cmd", post(command))
         .route("/api/saved", get(saved))
         .route("/api/repo/complete", get(repo_complete))
+        .route("/api/seats/complete", get(seats_complete))
         .route("/api/repo/scan", get(repo_scan))
         .route("/api/repo/files", get(repo_files))
         .route("/api/doc", get(doc))
@@ -283,6 +285,19 @@ async fn saved(State(app): State<Shared>) -> Json<Value> {
 struct Q {
     q: Option<String>,
     path: Option<String>,
+}
+
+async fn seats_complete(State(app): State<Shared>, Query(q): Query<Q>) -> Json<Value> {
+    let paths = if app.local {
+        tokio::task::spawn_blocking(move || {
+            crate::cli_seats::walkthrough::complete_paths(q.q.as_deref().unwrap_or_default())
+        })
+        .await
+        .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    Json(json!({"paths": paths}))
 }
 
 async fn repo_complete(State(app): State<Shared>, Query(q): Query<Q>) -> Json<Value> {

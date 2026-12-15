@@ -4761,3 +4761,206 @@ fn agy_settings_safety_can_skip_but_tool_tripwire_cannot() {
         }
     }
 }
+
+#[tokio::test]
+async fn phase6_tui_shared_draft_save_reloads_next_quote_model_argv_without_restart() {
+    use crate::{
+        app::{App, Look, Msg},
+        cli_seats::walkthrough::Action,
+    };
+    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+    let t = workspace::test_dir();
+    let launch = t.path().join("launch");
+    std::fs::create_dir(&launch).unwrap();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "claude-ok");
+    let bin = cfg.cli.pins[&CliKind::Codex].bin.clone();
+    cfg.seats.clear();
+    cfg.cli.pins.clear();
+    cfg.cli.fake_env.insert(
+        "CLAUDE_CODE_OAUTH_TOKEN".into(),
+        "synthetic-p6-token".into(),
+    );
+    let file = cfg.seats_file.clone().unwrap();
+    let members = cfg.members.clone();
+    let (cmd, mut rx) = spawn(
+        cfg,
+        launch,
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    let mut app = App::new(Look::plain(), members, cmd.clone());
+    app.update(Msg::Key(KeyEvent::new(
+        KeyCode::Char('S'),
+        KeyModifiers::SHIFT,
+    )));
+    let ev = event(&mut rx).await;
+    assert!(matches!(&ev,Ev::SeatsConfig(Some(v)) if v.choices[0].label.contains("recommended")));
+    app.update(Msg::Engine(ev));
+    assert!(screen_text(&mut app).contains("Keep every seat on OpenRouter (recommended)"));
+    for action in [
+        Action::Choose("assign".into()),
+        Action::Choose("member:fake".into()),
+        Action::Choose("claude".into()),
+        Action::Input(bin.display().to_string()),
+        Action::Choose("accept".into()),
+        Action::Choose("sonnet".into()),
+        Action::Choose("check".into()),
+    ] {
+        cmd.send(Cmd::SeatsConfigure(action)).unwrap();
+        loop {
+            let ev = event(&mut rx).await;
+            let waiting = matches!(&ev,Ev::SeatsConfig(Some(v)) if v.step=="waiting");
+            app.update(Msg::Engine(ev));
+            if !waiting {
+                break;
+            }
+        }
+    }
+    assert!(!file.exists());
+    assert!(screen_text(&mut app).contains("6. Save"));
+    cmd.send(Cmd::SeatsReload).unwrap();
+    assert!(matches!(event(&mut rx).await,Ev::SeatsConfig(Some(v)) if v.step=="saved"));
+    assert!(std::fs::read_to_string(&file).unwrap().contains("sonnet"));
+    // New quote and dispatch share the reloaded settings, in this same engine task.
+    cmd.send(Cmd::Submit("idea".into())).unwrap();
+    loop {
+        match event(&mut rx).await {
+            Ev::Quote { .. } => break,
+            Ev::SeatIssue { problems, .. } => panic!("Unexpected refusal: {problems:?}"),
+            _ => {}
+        }
+    }
+    cmd.send(Cmd::Approve).unwrap();
+    loop {
+        if matches!(event(&mut rx).await, Ev::Member(_, MemberEv::Done { .. })) {
+            break;
+        }
+    }
+    let record: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(t.path().join("fixture/assert.json")).unwrap(),
+    )
+    .unwrap();
+    let args = record["argv"].as_array().unwrap();
+    assert!(
+        args.windows(2)
+            .any(|w| w[0] == "--model" && w[1] == "sonnet")
+    );
+}
+
+#[tokio::test]
+async fn seats_missing_config_path_is_visible_and_back_closes_without_writing() {
+    use crate::cli_seats::walkthrough::Action;
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "claude-ok");
+    cfg.seats_file = None;
+    let (cmd, mut rx) = spawn(
+        cfg,
+        t.path().into(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    cmd.send(Cmd::SeatsConfigure(Action::Open)).unwrap();
+    assert!(
+        matches!(event(&mut rx).await, Ev::SeatsConfig(Some(v)) if v.title=="CLI seats unavailable" && v.choices[0].value=="back" && v.detail.contains("HOME"))
+    );
+    cmd.send(Cmd::SeatsConfigure(Action::Back)).unwrap();
+    assert!(matches!(event(&mut rx).await, Ev::SeatsConfig(None)));
+}
+
+#[tokio::test]
+async fn seats_reopen_preserves_draft_and_back_cancels_inflight_confirmation() {
+    use crate::cli_seats::walkthrough::Action;
+    let t = workspace::test_dir();
+    let launch = t.path().join("launch");
+    std::fs::create_dir(&launch).unwrap();
+    let mut cfg = config(t.path(), "http://localhost/", "claude-ok");
+    let bin = cfg.cli.pins[&CliKind::Codex].bin.clone();
+    let script = std::fs::read_to_string(&bin).unwrap().replace(
+        "if args == ['--version']:",
+        "if args == ['--version']:\n    time.sleep(60)",
+    );
+    std::fs::write(&bin, script).unwrap();
+    cfg.seats.clear();
+    cfg.cli.pins.clear();
+    let file = cfg.seats_file.clone().unwrap();
+    let (cmd, mut rx) = spawn(
+        cfg,
+        launch,
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    for action in [
+        Action::Open,
+        Action::Choose("assign".into()),
+        Action::Choose("member:fake".into()),
+        Action::Choose("claude".into()),
+    ] {
+        cmd.send(Cmd::SeatsConfigure(action)).unwrap();
+        loop {
+            if matches!(event(&mut rx).await, Ev::SeatsConfig(Some(v)) if v.step != "waiting") {
+                break;
+            }
+        }
+    }
+    cmd.send(Cmd::SeatsConfigure(Action::Open)).unwrap();
+    assert!(
+        matches!(event(&mut rx).await, Ev::SeatsConfig(Some(v)) if v.step == "path" && v.detail.contains("already open"))
+    );
+    cmd.send(Cmd::SeatsConfigure(Action::Input(
+        bin.display().to_string(),
+    )))
+    .unwrap();
+    assert!(matches!(event(&mut rx).await, Ev::SeatsConfig(Some(v)) if v.step == "waiting"));
+    let start = std::time::Instant::now();
+    cmd.send(Cmd::SeatsConfigure(Action::Back)).unwrap();
+    loop {
+        if matches!(event(&mut rx).await, Ev::SeatsConfig(Some(v)) if v.step == "backend") {
+            break;
+        }
+    }
+    assert!(start.elapsed() < Duration::from_secs(3));
+    assert!(!file.exists());
+}
+
+#[tokio::test]
+async fn phase6_disable_save_reloads_all_roles_and_keeps_launch_off() {
+    let t = workspace::test_dir();
+    let mut cfg = config(t.path(), "http://localhost/", "success");
+    cfg.cli.off = true;
+    let file = cfg.seats_file.clone().unwrap();
+    let (s, _) = shared_fixture(cfg, t.path());
+    let lines = [
+        "SQUAD_SEAT_FAKE",
+        "SQUAD_LEADER_SEAT",
+        "SQUAD_DEBATE_SEAT_A",
+        "SQUAD_DEBATE_SEAT_B",
+        "SQUAD_DEBATE_SEAT_JUDGE",
+    ]
+    .map(|k| (k.into(), "openrouter".into()));
+    s.persist_seat_lines(&lines).unwrap();
+    assert!(s.seats.read().unwrap().router.seats.is_empty());
+    assert!(s.seats.read().unwrap().settings.off);
+    let text = std::fs::read_to_string(file).unwrap();
+    for (key, _) in lines {
+        assert!(text.contains(&format!("{key}=\"openrouter\"")));
+    }
+}
+
+#[tokio::test]
+async fn stale_walkthrough_action_replies_with_closed_overlay() {
+    use crate::cli_seats::walkthrough::Action;
+    let t = workspace::test_dir();
+    let cfg = config(t.path(), "http://localhost/", "claude-ok");
+    let (cmd, mut rx) = spawn(
+        cfg,
+        t.path().into(),
+        Arc::new(Mutex::new(money::Ledger::in_memory())),
+    )
+    .unwrap();
+    for action in [Action::Back, Action::Choose("show".into()), Action::Save] {
+        cmd.send(Cmd::SeatsConfigure(action)).unwrap();
+        assert!(matches!(event(&mut rx).await, Ev::SeatsConfig(None)));
+    }
+}

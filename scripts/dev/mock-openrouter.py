@@ -14,6 +14,7 @@ Environment:
   MOCK_DUMP    folder; every request body is written there as JSON (to see what Squad really sends).
   MOCK_SMALL   comma list of model fragments given a 12,000 token window (shows the fit check on code runs).
   MOCK_LOG     file; one JSON line per chat request ({"model", "messages"}), so a test can read what was sent.
+  MOCK_FAIL_ALWAYS comma list of model fragments that fail every call (permanent failure control).
   MOCK_FAIL    comma list of model fragments whose first writer call returns HTTP 500 (to see retries).
 """
 import argparse, hashlib, json, os, re, sys, threading, time
@@ -25,6 +26,7 @@ DUMP = os.environ.get("MOCK_DUMP")
 LOG = os.environ.get("MOCK_LOG")
 SMALL = [f for f in os.environ.get("MOCK_SMALL", "").split(",") if f]
 FAIL = [f for f in os.environ.get("MOCK_FAIL", "").split(",") if f]
+FAIL_ALWAYS = [f for f in os.environ.get("MOCK_FAIL_ALWAYS", "").split(",") if f]
 HITS = {}
 TURN = [0]
 LOCK = threading.Lock()
@@ -243,7 +245,7 @@ class Handler(BaseHTTPRequestHandler):
         with LOCK:
             HITS[model] = HITS.get(model, 0) + 1
             first = HITS[model] == 1
-        if first and any(f in model for f in FAIL):
+        if (first and any(f in model for f in FAIL)) or any(f in model for f in FAIL_ALWAYS):
             raw = json.dumps({"error": {"message": "mock failure"}}).encode()
             self.send_response(500)
             self.send_header("content-type", "application/json")

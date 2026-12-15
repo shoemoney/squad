@@ -35,6 +35,8 @@ export type Stack = {
   certFile?: string;
   /** The folder squad runs in. It is a git repository with a few files. */
   work: string;
+  /** Selected trusted --env-file, for precedence and no-edit proofs. */
+  envFile: string;
   /** Saved runs live here: squad-prds, squad-debates. */
   dataDir: string;
   /** Every chat request the model got: {model, messages}. */
@@ -167,7 +169,7 @@ export async function startStack(opts: StackOptions = {}): Promise<Stack> {
     return {
       holdStreams: () => writeFileSync(streamHold, ''),
       releaseStreams: () => rmSync(streamHold, { force: true }),
-      url, origin: u.origin, token, certFile, work, dataDir, requests,
+      url, origin: u.origin, token, certFile, work, envFile, dataDir, requests,
       sentText: () => requests().flatMap((r) => r.messages.map((m: { content: unknown }) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content)))),
       stderr: () => stderrText,
       stop,

@@ -131,6 +131,7 @@ pub enum Screen {
     /// Some model cannot hold the code pack: pick a way out.
     Fit,
     SeatIssue,
+    Seats,
     /// Fetching prices; nothing is spent yet.
     Pricing(Kind),
     /// The worst-case price is on screen and nothing is sent until the user agrees.
@@ -396,6 +397,9 @@ struct Reader {
 pub struct App {
     inconclusive_retries: std::collections::BTreeMap<String, Kind>,
     seat_issue: Option<(Kind, crate::engine::SeatProblem)>,
+    seats_view: Option<crate::cli_seats::walkthrough::View>,
+    seats_cursor: crate::cli_seats::walkthrough::TerminalView,
+    seats_back: Option<Screen>,
     seat_selected: usize,
     seat_detail_scroll: u16,
     seat_proving: bool,
@@ -601,6 +605,9 @@ impl App {
             fit: None,
             inconclusive_retries: Default::default(),
             seat_issue: None,
+            seats_view: None,
+            seats_cursor: Default::default(),
+            seats_back: None,
             seat_selected: 0,
             seat_detail_scroll: 0,
             seat_proving: false,
@@ -803,6 +810,8 @@ impl App {
             Msg::Paste(text) => {
                 if let (Screen::Debate, Some(debate)) = (&self.screen, &mut self.debate) {
                     debate.paste(&text);
+                } else if self.screen == Screen::Seats {
+                    self.seats_cursor.paste(&text);
                 } else if self.screen == Screen::Repo {
                     if let Some(repo) = &mut self.repo {
                         repo.paste(&text);
@@ -1352,6 +1361,21 @@ impl App {
 
     fn engine(&mut self, ev: Ev) {
         match ev {
+            Ev::SeatsConfig(view) => {
+                self.seats_cursor.reset();
+                if let Some(v) = &view {
+                    self.seats_cursor.text = v.input_value.clone();
+                }
+                if view.is_some() {
+                    if self.screen != Screen::Seats {
+                        self.seats_back = Some(self.screen.clone());
+                    }
+                    self.screen = Screen::Seats;
+                } else {
+                    self.screen = self.seats_back.take().unwrap_or(Screen::Menu);
+                }
+                self.seats_view = view;
+            }
             Ev::Debate(ev) => {
                 if let Some(debate) = &mut self.debate {
                     debate.event(ev, self.clock);
@@ -2265,6 +2289,17 @@ impl App {
             Screen::Idea => self.key_idea(key),
             Screen::Repo => self.key_repo(key),
             Screen::Fit => self.key_fit(key),
+            Screen::Seats => {
+                if let Some(view) = &self.seats_view
+                    && let Some(action) = self.seats_cursor.key(view, key)
+                {
+                    self.send(if action == crate::cli_seats::walkthrough::Action::Save {
+                        Cmd::SeatsReload
+                    } else {
+                        Cmd::SeatsConfigure(action)
+                    });
+                }
+            }
             Screen::SeatIssue => self.key_seat(key),
             Screen::Pricing(_) => {
                 // Enter and 1 keep waiting (the recommended step); Esc and 2 cancel.
@@ -2917,6 +2952,9 @@ impl App {
     fn start_act(&mut self, act: start::Act) {
         match act {
             start::Act::None => {}
+            start::Act::Seats => self.send(Cmd::SeatsConfigure(
+                crate::cli_seats::walkthrough::Action::Open,
+            )),
             start::Act::Plan => {
                 self.mode = Mode::Plan;
                 self.repo = None;
@@ -3648,6 +3686,11 @@ impl App {
             Screen::Idea => self.draw_idea(area, buf),
             Screen::Repo => self.draw_repo(area, buf),
             Screen::Fit => self.draw_fit(area, buf),
+            Screen::Seats => {
+                if let Some(view) = &self.seats_view {
+                    self.seats_cursor.render(view, &self.look.theme, area, buf);
+                }
+            }
             Screen::SeatIssue => self.draw_seat(area, buf),
             Screen::Pricing(kind) => self.draw_pricing(area, buf, kind),
             Screen::Consent(_) => self.draw_consent(area, buf),
@@ -8206,4 +8249,30 @@ fn seat_path_completions(input: &str) -> Vec<String> {
     found.sort();
     found.truncate(20);
     found
+}
+
+#[cfg(test)]
+mod seats_keyboard_regression {
+    use super::*;
+    #[test]
+    fn seats_screen_routes_paste_enter_and_escape_to_typed_commands() {
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        let mut view = crate::cli_seats::walkthrough::View::unavailable("test");
+        view.input = Some("Type a model".into());
+        app.update(Msg::Engine(Ev::SeatsConfig(Some(view))));
+        assert_eq!(app.screen, Screen::Seats);
+        app.update(Msg::Paste("example-model".into()));
+        app.key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
+        assert!(matches!(
+            rx.try_recv().unwrap(),
+            Cmd::SeatsConfigure(crate::cli_seats::walkthrough::Action::Back)
+        ));
+        app.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert!(
+            matches!(rx.try_recv().unwrap(),Cmd::SeatsConfigure(crate::cli_seats::walkthrough::Action::Input(v)) if v=="example-model")
+        );
+        app.update(Msg::Engine(Ev::SeatsConfig(None)));
+        assert_eq!(app.screen, Screen::Menu);
+    }
 }

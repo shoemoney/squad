@@ -471,3 +471,9 @@ h1 > .icon, h2 > .icon, h3 > .icon, h4 > .icon, .winner > .icon { margin-right: 
 :root[data-motion="full"] .tabpanel[data-alive="true"]::before { background: linear-gradient(90deg, transparent 0 35%, var(--sig) 50%, transparent 65% 100%); background-size: 300% 100%; opacity: 1; animation: scan 2.2s ease-in-out infinite; }
 @keyframes scan { from { background-position: 100% 0; } to { background-position: 0 0; } }
 :root[data-motion="full"] .tabpanel[data-alive="true"] .stream:not([hidden]) { border-color: color-mix(in srgb, var(--sig) 60%, var(--line)); }
+
+/* Pointer hover must not mimic the recovery list's single selection. */
+[aria-label="CLI seat recovery"] .opt:hover:not([data-selected="true"]) { border-color: var(--line-strong); background: transparent; text-decoration: underline; }
+
+/* Pointer position must not impersonate the safe preselected walkthrough choice. */
+[aria-label="CLI seat choices"] .opt:hover:not([data-selected="true"]) { background: transparent; border-color: var(--line-strong); text-decoration: underline; }

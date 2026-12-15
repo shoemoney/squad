@@ -318,12 +318,154 @@ pub fn run(
         println!("{note}");
     }
     println!("Saved {} (mode 600). Run `squad` to start.", path.display());
+    if let Err(error) = run_seats(options, env) {
+        println!(
+            "Optional CLI seat setup skipped: {error}\nNext: run squad with OpenRouter; Shift+S opens seat setup."
+        );
+    }
     Ok(Some(path))
+}
+
+/// Optional post-key walkthrough. The legacy key screen remains byte-identical.
+fn run_seats(options: &LoadOptions, env: &BTreeMap<String, String>) -> Result<(), String> {
+    use crate::cli_seats::walkthrough::{Action, Context, Draft, TerminalView};
+    let cfg = config::load(options, env).map_err(|e| {
+        e.iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("; ")
+    })?;
+    let file = cfg
+        .seats_file
+        .ok_or("No seats.env path; configure HOME first")?;
+    let cx = Context {
+        env,
+        launch: &options.working_dir,
+        file: &file,
+        shadow_file: (cfg.env_trust == config::EnvTrust::Trusted)
+            .then_some(cfg.env_file.as_deref())
+            .flatten(),
+    };
+    let mut draft = Draft::new(
+        cfg.members.iter().map(|m| m.nick.clone()).collect(),
+        cfg.seats,
+        cfg.cli,
+    );
+    let mut cursor = TerminalView::default();
+    let mut saved = false;
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| e.to_string())?;
+    enable_raw_mode().map_err(|e| e.to_string())?;
+    let raw = Raw;
+    execute!(stdout(), EnterAlternateScreen).map_err(|e| e.to_string())?;
+    let mut terminal = Terminal::new(CrosstermBackend::new(stdout())).map_err(|e| e.to_string())?;
+    loop {
+        let view = draft.view(&cx);
+        terminal
+            .draw(|f| cursor.render(&view, &setup_theme(None), f.area(), f.buffer_mut()))
+            .map_err(|e| e.to_string())?;
+        let key = match event::read().map_err(|e| e.to_string())? {
+            Event::Key(key) => key,
+            Event::Paste(text) => {
+                cursor.paste(&text);
+                continue;
+            }
+            _ => continue,
+        };
+        if key.kind == KeyEventKind::Release {
+            continue;
+        }
+        if key.modifiers.contains(KeyModifiers::CONTROL)
+            && matches!(key.code, KeyCode::Char('c' | 'd'))
+        {
+            break;
+        }
+        let Some(action) = cursor.key(&view, key) else {
+            continue;
+        };
+        let result = if action == Action::Save {
+            draft.save_lines(&cx).and_then(|lines| {
+                if let Some(lines) = lines {
+                    config::save_seat_lines(&file, &lines).map_err(|e| e.to_string())?;
+                    draft.saved_with_env(&file, &lines, env);
+                    saved = true;
+                }
+                Ok(true)
+            })
+        } else {
+            terminal
+                .draw(|f| {
+                    cursor.render(
+                        &crate::cli_seats::walkthrough::View::waiting(),
+                        &setup_theme(None),
+                        f.area(),
+                        f.buffer_mut(),
+                    )
+                })
+                .map_err(|e| e.to_string())?;
+            let cancel = tokio_util::sync::CancellationToken::new();
+            let mut back = false;
+            let result = rt.block_on(async {
+                let pending = draft.apply_with(action, &cx, &cancel);
+                tokio::pin!(pending);
+                loop {
+                    tokio::select! {
+                        result = &mut pending => break result,
+                        () = tokio::time::sleep(std::time::Duration::from_millis(30)) => {
+                            if event::poll(std::time::Duration::ZERO).map_err(|e| e.to_string())?
+                                && let Event::Key(key) = event::read().map_err(|e| e.to_string())?
+                                && key.kind != KeyEventKind::Release
+                                && (matches!(key.code, KeyCode::Esc | KeyCode::Char('2')) || (key.modifiers.contains(KeyModifiers::CONTROL) && matches!(key.code, KeyCode::Char('c' | 'd'))))
+                            {
+                                back = true;
+                                cancel.cancel();
+                            }
+                        }
+                    }
+                }
+            });
+            if back {
+                rt.block_on(draft.apply(Action::Back, &cx))
+            } else {
+                result
+            }
+        };
+        match result {
+            Ok(false) => break,
+            Ok(true) => {}
+            Err(e) => draft.problem(e),
+        }
+        cursor.reset();
+        cursor.text = draft.view(&cx).input_value;
+    }
+    drop(terminal);
+    drop(raw);
+    if saved {
+        println!(
+            "Saved CLI seats: {}. Next: run squad, or squad doctor --seats to inspect the saved configuration.",
+            file.display()
+        );
+    }
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn run_seats_rejects_unloadable_config_before_opening_terminal() {
+        let root = crate::cli_seats::workspace::test_dir();
+        let options = LoadOptions {
+            working_dir: root.path().to_path_buf(),
+            env_file: None,
+        };
+        let result = run_seats(&options, &BTreeMap::new());
+        assert!(result.is_err());
+        assert!(!root.path().join("seats.env").exists());
+    }
 
     #[test]
     fn key_screen_render_matches_main_text_and_quit_footer() {

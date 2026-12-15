@@ -17,6 +17,103 @@ Next choices:
 2. **Inspect configuration:** run `squad doctor --seats`.
 3. **Exit:** the diagnostic command finishes by itself; no additional input is needed.
 
+## Guided setup and the Seats overlay
+
+An OpenRouter key is still required. After the key screen, `squad setup` offers:
+
+1. **Keep every seat on OpenRouter (recommended, preselected)** — finish fresh setup.
+   If CLI seats already exist, review the OpenRouter assignments and explicitly
+   Save to disable them; Back leaves them unchanged.
+2. **Assign seats** — open the numbered walkthrough below.
+3. **Back / Esc** — leave without changing `seats.env`.
+
+Later, press **Shift+S** on the terminal start menu or in **local web**
+(`squad -w local`). The eight start-menu options remain unchanged. Finish or
+cancel the current quote/run before changing seats in web. Remote web (`-w all`)
+cannot open seat setup, complete host paths or show host shadow lines. MCP cannot enable seats. `SQUAD_SEATS_OFF=1` prevents CLI probes and assignments for this launch; reviewing, disabling and saving OpenRouter choices remain available for the next normal launch.
+
+1. **Pick a seat.** The list shows every configured writer and the Squad Leader,
+   with its current backend. Saved debate seats are read-only: CLI debate seats arrive in a later release. Disable all still covers these roles. Type to filter known choices; use arrows and Enter
+   in the terminal, or labelled buttons in web.
+2. **Pick a CLI.** **OpenRouter (recommended)** is always preselected. Assigning
+   a CLI is opt-in. The available kinds have different account requirements:
+
+   | CLI | Account and stage boundaries |
+   | --- | --- |
+   | Muse | Meta Power plan; Contributor data-sharing terms disclosed before use |
+   | Claude Code | Linux plan token from `claude setup-token`; writers and leader |
+   | Gemini | Linux Code Assist Standard/Enterprise **Workspace** login; writers only |
+   | Codex | **Not available**; held because the patch tool cannot be disabled |
+   | Qwen | **Not available**; not admitted; a Token Plan key alone does not admit it |
+   | Antigravity (`agy`) | Exact Linux 1.5.30 pin; personal Google plan via `agy login`; writers only; Workspace unsupported |
+
+3. **Confirm the path.** Candidates come from configuration, PATH and usual
+   installation folders. Listing does not run them; versions are intentionally deferred until confirmation to avoid executing an unconfirmed candidate. Select a candidate or type
+   an absolute path; Tab completes filesystem paths in the terminal, and web
+   offers suggestions as you type. “Not found” offers install/login guidance.
+   Confirmation uses `detect::confirm_with` directly, without persistence; it
+   and `check_path` reject binaries and interpreters inside the launch folder
+   or its git root. It records the actual version, binary/runtime digest and
+   interpreter pin. The following screen displays the confirmed path/version.
+4. **Pick a model.** **CLI default (recommended)** clears any model override.
+   Known models support filtering and Tab completion in the terminal, and suggestions in web. Muse’s recorded admission names `muse-wonder-1.0`; Gemini suggestions come from the admitted 0.73.0 `list-models` transcript, Claude from its native aliases, and agy from its admission model list. Qwen is not admitted in this release and cannot advance to path confirmation. On terminal input screens, arrow navigation makes Enter activate the highlighted option, including CLI default or Back; without arrow navigation, Enter submits the typed path/model. Number keys choose numbered entries on menu screens; digits remain text in path/model inputs. Typed input has no highlighted suggestion until arrow navigation; Enter submits exactly what is typed. CLI default stays visible and recommended. A filter with no match stays on the screen with “No match; Esc goes back”; “Type a model” accepts a CLI
+   model identifier. OpenRouter IDs are separate. Dash-prefixed IDs, whitespace
+   and control characters are rejected before Save; arbitrary flags are never
+   accepted. The override applies to every seat using that CLI kind.
+5. **Check the login.** Only quota-free status/help checks run. Squad does not
+   run login for you. A plan login must be ready before this draft can save a
+   CLI assignment. API billing recommends **Sign in with your plan (shows the command)** until shown, then **Check again**; it also offers **Use this seat's OpenRouter model (nothing is written until Save)**, and **Back**. Sign in externally and then choose Check again to repeat health and reach Save. Reading sign-in guidance starts no CLI. Login changes
+   that require new environment variables need a Squad restart.
+6. **Save.** Review the complete draft or assign another seat. Pin digests show a 12-character prefix with an ellipsis; Save persists the full digests. Save writes all
+   selected seats, pins and models together, atomically and privately (0600),
+   to `$XDG_CONFIG_HOME/squad/seats.env`, or `~/.config/squad/seats.env`.
+   The saved screen shows the path. Terminal Save sends `Cmd::SeatsReload`;
+   local web sends the same typed command. The engine clears cached health and
+   reloads routing, so the **next quote and CLI argv** use the new model without
+   restarting. An existing price is never an approval for changed routing.
+
+**Esc / Back never writes.** After confirmation and health, Back from review
+returns one step and retains the staged assignments. An existing `seats.env` remains byte-identical;
+a fresh setup leaves it absent. Save is the sole persistence action.
+
+If a staged seat setting also exists in the selected trusted file (the config-folder `.env` or an explicit `--env-file`), Save offers:
+
+1. **Show me the line to remove (recommended)** — display the copyable path and
+   exact original line. Remove it yourself if desired.
+2. **Keep it** — return to Save with the shadow acknowledged; `seats.env` takes
+   precedence. Launch-file safety caps and the kill switch remain in force.
+3. **Back / Esc** — go back without writing.
+
+Squad never edits any `.env` as part of seat assignment. Untrusted project `./.env` program-selection lines are ignored by the loader, so they do not trigger this shadow menu. Only the selected file is read; an unselected config file has no effect. Existing key
+setup retains its separate key-file behavior. Process environment can override
+saved choices; after Save the screen names conflicting exported setting names without their values. `squad doctor --seats` shows effective routing. Shift+S is listed in terminal menu hints and web keyboard shortcuts. Reopening an active walkthrough preserves the draft and shows a notice; an active web run, missing configuration path or seats-off surface explains why configuration is unavailable. Optional seat-setup errors after a saved key leave first-run launch available with OpenRouter.
+
+### Data flow, approval and limits
+
+Assigning a seat sends that seat's prompts and copied context directly to the
+CLI provider under its plan's data and quota terms. Other writers and paid
+stages may receive those answers through OpenRouter. Do not send material the
+providers should not receive. Muse defaults to Contributor mode outside Squad;
+Squad discloses its terms and forces `--contributor-mode off` for model calls.
+Private per-call homes, fixed arguments, pinned executables, denied tools and
+cleanup limit customization; these are not a claim of an OS security sandbox.
+
+CLI quota and OpenRouter dollars are counted separately. The default
+`SQUAD_CLI_DAILY_MAX_CALLS=200` limits attempts; lowering it bounds plan use.
+`SQUAD_CLI_ON_FAILURE=ask` pauses on typed recovery choices. `fail` stops;
+explicit `openrouter` or `fallbacks` policies require the quote's paid bound.
+YOLO never chooses a seat recovery option. A paid fallback, Google-seat attack,
+combine or ruling still shows prices and requires approval even with YOLO on.
+An absent/logged-out/unproven leader cannot be skipped; choose repair, priced
+OpenRouter or Back. Quota wording describes plan use, not free OpenRouter calls.
+
+To roll back, choose **OpenRouter (recommended)** for a seat and Save; to
+turn every seat off for one run use `SQUAD_SEATS_OFF=1 squad`. To remove saved
+assignments permanently, remove your private `seats.env` yourself. Existing
+launch or process seat settings may still apply; inspect with `squad doctor
+--seats`. Next choices are **run Squad (recommended)**, **inspect with doctor**,
+or **Back / Esc** to exit.
+
 ## Admission inspection
 
 **Muse is the first admitted kind**, qualified on 2026-12-13 under D7. The
@@ -189,7 +286,7 @@ BIN/INTERP must be absolute. Models cannot begin with `-` or contain whitespace 
 control characters. Incomplete pins are not usable. Script pins include a canonical
 interpreter and its hash. Listing does not run programs; confirmation is explicit,
 returns a draft pin and does not save it. Interpreter replacement is supported by
-the confirmation API; interactive acceptance belongs to the later seat picker.
+the confirmation API; interactive acceptance belongs to the seat picker.
 
 Global defaults:
 
@@ -322,7 +419,7 @@ admission; macOS currently requires local proof. See Admission proof scope above
 - Call-cap refusal offers priced OpenRouter and Back, without a CLI retry.
 - Seat lines identify the kind, version and model and say plan quota is consumed.
 
-Complete setup/overlay path and model pickers and debate routing remain later work. Phase 3 adds member attacks, leader routing, persisted measurements and priced paid failure policies.
+Setup, terminal and local-web overlays now include path, interpreter and model pickers. Debate routing remains later work. Phase 3 adds member attacks, leader routing, persisted measurements and priced paid failure policies.
 Web and MCP remain gated as documented above. Measured complete-run results for the small and default rosters are reported separately in the [Phase 3 benchmark](benchmarks/cli-seats-p3/README.md); they do not establish quality equivalence.
 
 ## Rollback and retained data
@@ -340,7 +437,7 @@ workspaces may contain repository context; login copies must always be removed.
 
 - **Enterprise inventory timing:** Muse inventory runs before the counter lock and is re-run after any contended interprocess wait. Pins, runtime files, workspace/system paths and ancestors are rechecked after the lock, immediately before count/spawn. Local dispatches queue on an async mutex, so only cross-process contention consumes the three-check budget.
 
-Muse, Claude Code and Gemini CLI are admitted on their qualified operating systems; Qwen remains held. Debate routing and the full setup/seat overlay remain later-phase work. Phase 3 adds leader/attack routing, paid failure policies and run measurements. A quote is an estimate, not measured
+Muse, Claude Code and Gemini CLI are admitted on their qualified operating systems; Qwen remains held. Debate routing remains later work. The setup/seat overlay is available in the terminal and local web. Phase 3 adds leader/attack routing, paid failure policies and run measurements. A quote is an estimate, not measured
 savings. No default-path golden was regenerated for this phase.
 
 Process groups use in-process rustix TERM/KILL and non-reaping exit checks rather
@@ -458,8 +555,9 @@ shuffle stable; only the temporary repository path in review/feature is normaliz
   Retry the proof / Keep this seat on OpenRouter / Back.
 - Multiple seat problems are retained: Tab/Shift+Tab cycles the labelled “N of M”
   list; 1–9 performs the numbered option, as does Enter on the highlighted row. Esc returns.
-- Local web reports every failure in plain words and explicitly directs seat
-  recovery to the terminal app. The full web seat picker remains a later phase.
+- Phase 2 initially directed local-web seat recovery to the terminal. Phase 6
+  now shares typed recovery and the complete Save-only seat walkthrough between
+  terminal and local web; use Shift+S to open the picker.
 - Counter-lock waits are cancellable and bounded at two seconds. After acquiring
   the lock, workspace/system and all pin checks run again before counting and
   spawning; see Enterprise inventory timing for the inventory refresh. The lock is released immediately after spawn.
@@ -1205,3 +1303,15 @@ SUCCESS suppresses them, and a stdout tool event wins as Safety. A held diagnost
 timeout or the leader-exit grace; cancellation remains prompt. A settings symlink
 remains refused; replace it with a bounded regular settings.json file and choose Check again.
 Mid-run sign-in recovery in both interfaces uses the same private-HOME login command.
+
+### Walkthrough defaults and local completion
+
+First setup recommends keeping OpenRouter and confirms that nothing was written. With existing seats, Review current seats is recommended. Disabling all CLI seats lists the changes and recommends Back before an explicit disabling Save. Back moves one step and retains the draft. Only Save writes. The Save review labels its destination `Will write to:`.
+
+Script launchers offer accepting the detected interpreter or entering a replacement before the model picker. Confirmation calls `detect::confirm_with` directly, without persistence. Saved pins are included in discovery after path validation. Qwen is unavailable in this release; choosing it explains that nothing needs setting up. Versions outside admission cannot advance to Save: they still need isolation proof. API billing recommends the sign-in command until it has been shown, then Check again.
+
+The path-completion endpoint is local-only and token-gated. It lists names, never file contents; absolute directories anywhere on the local machine are intentionally supported for custom installations. Dot entries (unless the typed filename prefix starts with a dot), control characters and parent traversals are excluded; non-directory paths return no suggestions. Results are sorted before the 40-entry limit. Model suggestions are static CLI-native names recorded in help/admission documentation; typing a custom valid model remains supported.
+
+Path completion expands a leading `~/` to your home directory. Dot directories and files are hidden by default and shown when the typed filename prefix starts with a dot. Enter submits the typed path/model; arrows explicitly select a suggestion, and Tab completes it. Rejected values remain editable. CLI version admission is checked immediately after confirming its path, before login checks. Saved seats remain reviewable while off for this launch; restart without the off switch to turn them back on. Disable all includes saved debate roles.
+
+On the first shadow screen, **Show me the line to remove (recommended)** is preselected. After showing it, **Keep it and return to Save (recommended)** is preselected; Show again and Back remain available. The saved screen has one **Return to Squad (recommended) / Esc** action. Qwen and Codex appear as unavailable information in Pick a CLI, without selectable numbers.

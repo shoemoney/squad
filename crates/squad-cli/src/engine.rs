@@ -64,6 +64,9 @@ impl Kind {
 /// From the screen to the engine.
 #[derive(Debug)]
 pub enum Cmd {
+    SeatsConfigure(cli_seats::walkthrough::Action),
+    /// Persist the completed shared draft, then reload routing for the next quote.
+    SeatsReload,
     Seat(SeatCommand),
     /// The idea, exactly as typed.
     Submit(String),
@@ -336,6 +339,7 @@ pub enum RuleEv {
 /// From the engine to the screen.
 #[derive(Clone, Debug)]
 pub enum Ev {
+    SeatsConfig(Option<cli_seats::walkthrough::View>),
     /// Pricing was cancelled by the user; no recovery decision is needed.
     PricingCancelled(Kind),
     Seats(cli_seats::plan::SeatQuote),
@@ -594,9 +598,25 @@ pub fn spawn_tuned(
     let (ingress_tx, mut ingress_rx) = unbounded_channel::<Cmd>();
     let mut ingress_cancel = shared.run_cancel.lock().unwrap().clone();
     tokio::spawn(async move {
+        let mut seats_cancel = tokio_util::sync::CancellationToken::new();
         while let Some(cmd) = ingress_rx.recv().await {
+            if matches!(&cmd, Cmd::SeatsConfigure(_) | Cmd::SeatsReload) {
+                if matches!(
+                    &cmd,
+                    Cmd::SeatsConfigure(cli_seats::walkthrough::Action::Back)
+                ) {
+                    seats_cancel.cancel();
+                } else if seats_cancel.is_cancelled() {
+                    seats_cancel = tokio_util::sync::CancellationToken::new();
+                }
+                if cmd_tx.send((cmd, seats_cancel.clone())).is_err() {
+                    break;
+                }
+                continue;
+            }
             if matches!(cmd, Cmd::Cancel | Cmd::Decline) {
                 ingress_cancel.cancel();
+                seats_cancel.cancel();
             } else if ingress_cancel.is_cancelled() {
                 ingress_cancel = tokio_util::sync::CancellationToken::new();
             }
@@ -607,6 +627,7 @@ pub fn spawn_tuned(
             }
         }
         ingress_cancel.cancel();
+        seats_cancel.cancel();
     });
     let debate_tx = crate::debate::runner::spawn(shared.clone());
     tokio::spawn(async move {
@@ -620,6 +641,7 @@ pub fn spawn_tuned(
         let mut fit: Option<Kind> = None;
         let mut dir: Option<OutputDir> = None;
         let mut writers_started = false;
+        let mut seats_draft: Option<cli_seats::walkthrough::Draft> = None;
         let mut plans: Vec<Option<String>> = Vec::new();
         // PRDs finish on their own tasks; this channel carries them back for combining.
         let (done_tx, mut done_rx) = unbounded_channel::<(usize, String)>();
@@ -637,16 +659,28 @@ pub fn spawn_tuned(
                 }
                 cmd = async { match queued.pop_front() { Some(cmd) => Some(cmd), None => cmd_rx.recv().await } } => {
                     let Some((cmd, cancel)) = cmd else { break };
-                    *shared.run_cancel.lock().unwrap() = cancel;
                     let cmd = match cmd {
+                        Cmd::SeatsConfigure(action) if action != cli_seats::walkthrough::Action::Save => {
+                            shared.configure_seats(action, &mut seats_draft, &cancel).await;
+                            continue;
+                        }
+                        Cmd::SeatsReload | Cmd::SeatsConfigure(_) => {
+                            if shared.configure_seats(cli_seats::walkthrough::Action::Save, &mut seats_draft, &cancel).await {
+                                // Only a successful save invalidates previous routing.
+                                pending = None; combine = None; retry = None; blow = None;
+                            }
+                            continue;
+                        }
                         Cmd::Seat(cmd) => {
+                            *shared.run_cancel.lock().unwrap() = cancel;
                             shared.handle_seat_command(cmd, &idea, writers_started, &mut pending, &mut retry, &mut fit, &mut cmd_rx, &mut queued).await;
                             continue;
                         }
                         cmd => cmd,
                     };
+                    *shared.run_cancel.lock().unwrap() = cancel;
                     match cmd {
-                        Cmd::Seat(_) => continue,
+                        Cmd::Seat(_) | Cmd::SeatsConfigure(_) | Cmd::SeatsReload => continue,
                         Cmd::Submit(text) => {
                             idea = text;
                             writers_started = false;

@@ -1174,6 +1174,75 @@ impl Shared {
         }
         Some(money::usd_up(usd))
     }
+    pub(super) async fn configure_seats(
+        &self,
+        action: cli_seats::walkthrough::Action,
+        draft: &mut Option<cli_seats::walkthrough::Draft>,
+        cancel: &tokio_util::sync::CancellationToken,
+    ) -> bool {
+        use cli_seats::walkthrough::{Action, Context, Draft};
+        let env = self.seat_env();
+        let Some(file) = self.cfg.seats_file.as_ref() else {
+            let _ = self.tx.send(Ev::SeatsConfig(if action == Action::Back { None } else { Some(cli_seats::walkthrough::View::unavailable("No configuration path is available. Set HOME and restart Squad to configure CLI seats. OpenRouter remains available.")) }));
+            return false;
+        };
+        let cx = Context {
+            env: &env,
+            launch: &self.cwd,
+            file,
+            shadow_file: (self.cfg.env_trust == crate::config::EnvTrust::Trusted)
+                .then_some(self.cfg.env_file.as_deref())
+                .flatten(),
+        };
+        let already_open = draft.is_some();
+        if action == Action::Open && !already_open {
+            let state = self.seats.read().unwrap();
+            *draft = Some(Draft::new(
+                self.cfg.members.iter().map(|m| m.nick.clone()).collect(),
+                state.router.seats.clone(),
+                state.settings.clone(),
+            ));
+        }
+        let Some(d) = draft else {
+            let _ = self.tx.send(Ev::SeatsConfig(None));
+            return false;
+        };
+        let mut saved = false;
+        let result = if action == Action::Open {
+            if already_open {
+                d.problem("CLI seats walkthrough is already open. Continue this draft (recommended), or Back / Esc without saving.".into());
+            }
+            Ok(true)
+        } else if action == Action::Save {
+            d.save_lines(&cx).and_then(|lines| {
+                if let Some(lines) = lines {
+                    self.persist_seat_lines(&lines)?;
+                    self.seat_off.lock().unwrap().clear();
+                    d.saved_with_env(file, &lines, &env);
+                    saved = true;
+                }
+                Ok(true)
+            })
+        } else {
+            let _ = self.tx.send(Ev::SeatsConfig(Some(
+                cli_seats::walkthrough::View::waiting(),
+            )));
+            d.apply_with(action, &cx, cancel).await
+        };
+        match result {
+            Ok(false) => {
+                *draft = None;
+                let _ = self.tx.send(Ev::SeatsConfig(None));
+            }
+            result => {
+                if let Err(error) = result {
+                    d.problem(error);
+                }
+                let _ = self.tx.send(Ev::SeatsConfig(Some(d.view(&cx))));
+            }
+        }
+        saved
+    }
     pub(super) fn persist_pin(&self, cli: CliKind, pin: &cli_seats::Pin) -> Result<(), String> {
         self.persist_seat_lines(&cli_seats::detect::pin_lines(cli, pin))
     }
@@ -1186,9 +1255,15 @@ impl Shared {
         let before = match std::fs::read_to_string(path) {
             Ok(s) => Some(s),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-            Err(e) => return Err(e.to_string()),
+            Err(e) => {
+                return Err(format!(
+                    "Cannot save seats: {e}. Try Save again (recommended), or Back without saving."
+                ));
+            }
         };
-        crate::config::save_seat_lines(path, lines).map_err(|e| e.to_string())?;
+        crate::config::save_seat_lines(path, lines).map_err(|e| {
+            format!("Cannot save seats: {e}. Try Save again (recommended), or Back without saving.")
+        })?;
         let written = std::fs::read(path).map_err(|e| e.to_string())?;
         if let Err(error) = self.reload_seats() {
             if std::fs::read(path).ok().as_ref() != Some(&written) {
@@ -1214,10 +1289,7 @@ impl Shared {
     }
     pub(super) fn reload_seats(&self) -> Result<(), String> {
         self.cli_health.lock().unwrap().clear();
-        if self.seats.read().unwrap().settings.off {
-            return Err("CLI seats are off; no file was read or changed".into());
-        }
-        let cfg = crate::config::load(
+        let mut cfg = crate::config::load(
             &crate::config::LoadOptions {
                 working_dir: self.cwd.clone(),
                 env_file: self.cfg.env_file.clone(),
@@ -1231,6 +1303,7 @@ impl Shared {
                 .collect::<Vec<_>>()
                 .join("; ")
         })?;
+        cfg.cli.off |= self.seats.read().unwrap().settings.off;
         #[cfg(test)]
         let cfg = {
             let mut cfg = cfg;

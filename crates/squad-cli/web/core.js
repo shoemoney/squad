@@ -142,7 +142,7 @@ export function connect() {
         if (name === 'stage' && /^(member|combine|blow)/.test(data.target) && data.stage.status === 'done') syncPaths(3);
         if (name === 'blow' || name === 'finale') syncPaths(3);
       }
-      if (name === 'failed') toast(data.message, 'error');
+      if (name === 'failed' && !data.seat_recovery && !(store.state?.seat_recovery || []).length) toast(data.message, 'error');
       emit('event', { name, data });
     });
   }
