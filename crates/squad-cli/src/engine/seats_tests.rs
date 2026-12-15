@@ -725,7 +725,7 @@ async fn case_26a_all_three_pins_swapped_after_quote_refuse_before_execution() {
     }
 }
 #[tokio::test]
-async fn case_27_complete_reproof_cannot_expand_shipped_muse_admission() {
+async fn case_27_complete_reproof_updates_live_state_without_restart() {
     let t = workspace::test_dir();
     let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
     let mut cfg = config(t.path(), &server.base_url, "muse-proof");
@@ -773,11 +773,8 @@ async fn case_27_complete_reproof_cannot_expand_shipped_muse_admission() {
     .unwrap();
     loop {
         match event(&mut rx).await {
-            Ev::SeatIssue { problems, .. } => {
-                assert_eq!(problems[0].outcome, CliOutcome::Unproven);
-                break;
-            }
-            Ev::Quote { .. } => panic!("local proof cannot admit a different digest"),
+            Ev::Quote { .. } => break,
+            Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
             Ev::Failed { message, .. } => panic!("{message}"),
             _ => {}
         }
@@ -790,16 +787,68 @@ async fn case_27_complete_reproof_cannot_expand_shipped_muse_admission() {
                 cli_seats::prove::binding(&pin)
             ))
     );
+    // The next generation executes on the newly proven live state.
+    std::fs::write(
+        t.path().join("fixture/answer"),
+        support::full_prd("Proven", 2600),
+    )
+    .unwrap();
+    cmd.send(Cmd::Approve).unwrap();
+    loop {
+        match event(&mut rx).await {
+            Ev::Member(0, MemberEv::Done { .. }) => break,
+            Ev::Member(0, MemberEv::Failed { reason, .. }) => panic!("{reason}"),
+            _ => {}
+        }
+    }
     assert_eq!(
         std::fs::read_to_string(t.path().join("fixture/spawns"))
             .unwrap()
             .lines()
             .count(),
-        4
+        5
     );
+    // Reconfirmation binds a new hash, so the old successful proof cannot
+    // authorize it. A subsequent failed smoke leaves the file unchanged.
+    use std::io::Write;
+    std::fs::OpenOptions::new()
+        .append(true)
+        .open(&pin.bin)
+        .unwrap()
+        .write_all(b"\n# upgraded\n")
+        .unwrap();
+    cmd.send(Cmd::Seat(crate::engine::SeatCommand::Pin {
+        kind: Kind::Retry(0),
+        cli: CliKind::Muse,
+        path: pin.bin.clone(),
+    }))
+    .unwrap();
+    loop {
+        match event(&mut rx).await {
+            Ev::SeatIssue { problems, .. } => {
+                assert_eq!(problems[0].outcome, CliOutcome::Unproven);
+                break;
+            }
+            Ev::Failed { message, .. } => panic!("{message}"),
+            _ => {}
+        }
+    }
+    let before_failed = std::fs::read(&seat_file).unwrap();
+    cmd.send(Cmd::Seat(crate::engine::SeatCommand::Prove {
+        seat: "member:fake".into(),
+        kind: Kind::Retry(0),
+        cli: CliKind::Muse,
+    }))
+    .unwrap();
+    loop {
+        if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
+            assert!(problems[0].detail.contains("Proof stage 0 failed"));
+            break;
+        }
+    }
+    assert_eq!(before_failed, std::fs::read(&seat_file).unwrap());
     assert!(server.chat_bodies().is_empty());
 }
-
 #[tokio::test]
 async fn fake_writer_streams_saves_and_never_uses_openrouter_for_generation() {
     let t = workspace::test_dir();

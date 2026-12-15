@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "qualified_on": "2026-12-14",
+  "qualified_on": "2026-12-15",
   "platform": "linux",
   "admitted": true,
   "binary_sha256": "ffb95b823e2a71f49ce98f9ddcb7cd7c731b77615aae9f5f253819c69453079f",
   "interp": "/usr/bin/bash",
   "interp_sha256": "3efccc187bafa75ff1e37d246270ab3e7aa559f242c7a52bf3ec2a1b5450bdbd",
-  "runtime_sha256": "1990a080f23eecd1a791ec7176f951e03be7ced2b3debc6bbfeb4c919c6caca6",
+  "runtime_sha256": "2834dbc4179bbf2e67cb66b78f6d86ef500cafd02e084a8ffa233d9c2f726c36",
   "version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
   "five_step_smoke": {
     "plan_login_copy": "pass",
@@ -17,5 +17,9 @@
   },
   "model_spawns": 4,
   "source_login_unchanged": true,
-  "scope": "Reverification of existing Linux admission. macOS and changed pins require a new reviewed admission record. All recorded digests are enforced at dispatch."
+  "scope": "Reverification of existing Linux admission. macOS and changed pins require a new reviewed admission record. All recorded digests are enforced at dispatch.",
+  "runtime_manifest": [
+    ".muse-version",
+    "muse-bin-1.4.28-R10562.1"
+  ]
 }

@@ -213,3 +213,31 @@ pub const GEMINI_PERSONAL_ACCOUNT_RECOVERY: &str = "Google no longer serves this
 pub const WRITER_ONLY_POLICY: &str = "Google CLI seats, when selected, are offered for writers only. Attacks, combine and ruling use the configured OpenRouter models under the seat failure policy, with price approval even in YOLO.";
 
 pub mod walkthrough;
+
+/// Browser integration host exists only in the Rust test executable. The shipped
+/// binary cannot load test records or enter this host.
+#[cfg(test)]
+#[test]
+#[ignore = "explicit Playwright host; blocks until the browser harness stops it"]
+fn browser_admission_test_host() {
+    use clap::Parser;
+    let Ok(args) = std::env::var("SQUAD_TEST_WEB_ARGS") else {
+        return;
+    };
+    let args: Vec<String> = serde_json::from_str(&args).unwrap();
+    let cli = crate::cli::Cli::parse_from(args);
+    let env = crate::config::process_env();
+    let options = crate::config::LoadOptions {
+        working_dir: std::env::current_dir().unwrap(),
+        env_file: cli.env_file.clone(),
+    };
+    let merged = crate::web::web_env(&options, &env);
+    let validated = crate::web::validate_options(&cli.web_options(), &merged).unwrap();
+    let cfg = crate::config::load(&options, &env).unwrap();
+    tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(crate::web::run(cfg, validated, cli.open.clone()))
+        .unwrap();
+}

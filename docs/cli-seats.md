@@ -7,7 +7,7 @@ Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and 
 yourself before configuring it. No synthetic-admission switch ships in the binary.
 
 Run `squad doctor --seats` to inspect configured backends, pin integrity, versions,
-flag/auth state and today's CLI count. An active writer routed to an unadmitted kind is blocked, so remove its seat line to use OpenRouter or wait for admission. Doctor and the engine share the OS-scoped admission rule below. When needed, run `squad doctor --seats --prove muse`; it spends up to four plan model turns.
+flag/auth state and today's CLI count. An active writer routed to an unadmitted kind is blocked, so remove its seat line to use OpenRouter or wait for admission. Doctor and the engine share the OS-scoped admission rule below. For a refused Muse pin, follow Pinned Muse installation below; it spends up to four plan model turns.
 No seats configured is PASS. Unprobed flags and unknown auth are explicit: they are
 not a claim that a plan login works. Doctor never executes an unadmitted binary.
 
@@ -240,16 +240,11 @@ Meta's [configuration guide](https://dev.meta.ai/docs/muse-code/configuration)
 and [extension guide](https://dev.meta.ai/docs/muse-code/extending), installed
 help, real plugin installation and syscall traces supplied the fixture inventory.
 
-### Other admission verdicts
+### Admission decisions
 
-| Candidate | Verdict |
-| --- | --- |
-| Codex 0.177.3 | Held: removed patch-feature switch does not remove file-change tools |
-| Qwen 0.29.10 | Inherited Token Plan key mode built; live admission pending the key (not admitted); see [Phase 5](#phase-5-gemini-and-qwen) |
-| Grok 1.0.106 | Held: copied-login inspection reports logged out |
-| Claude Code 2.1.346 | Linux inherited-token seats admitted; stored-login copy and macOS held |
-| Gemini CLI 0.73.0 | Linux admitted with a stored Gemini Code Assist Standard/Enterprise (Workspace) login whose admin controls cannot inject MCP servers ([Phase 5](#phase-5-gemini-and-qwen)); macOS held |
-| Kimi, opencode | Held: their remaining D7 proofs are not established here |
+The [Phase 7a decision table](#phase-7a-qualification-and-decisions) below is the
+current verdict for excluded and deferred candidates. Claude and Workspace
+Gemini retain their recorded Linux admission; Qwen remains unadmitted.
 
 Muse’s committed logged-out fixture comes from `usage --json` in an empty private
 home/config with no copied login. Its quota fixture is synthetic, using the exact
@@ -391,19 +386,14 @@ works before approval on every run. Reloading a lower concurrency limit retains
 in-flight accounting and blocks new calls until the running count falls below it.
 See Enterprise inventory timing below for dispatch ordering and contention.
 
-`doctor --seats --prove muse` and the TUI's **Prove this version now** use the same
-complete proof entry point. Before consent they show about four plan model turns,
-process counts, login-copy/write-back effects, private fixture cleanup, counter
-writes and the `seats.env` save. The suite checks private OAuth/Power login, a
-framed benign answer, hostile tool/file/web denial, user/project customization
-isolation, absent enterprise inventory, an unchanged outside canary and streamed
-cancellation with group reaping. Failure or cancellation saves nothing. Pass
-atomically writes `_PROVEN=<version>:<binary hash>:<runtime hash>:<interpreter hash>`
-and updates the live engine without restart. Inspection alone still saves no proof.
-The proof always removes its private homes, including with KEEP_WORKSPACE enabled.
-Local proof is required for versions outside `admitted_versions`, and on an OS
-without recorded admission proof for the shipped version. Muse 1.4.28 has Linux
-admission; macOS remains unqualified. See Admission proof scope above.
+Muse admission requires the exact shipped Linux record. A local proof cannot
+unlock a different version, launcher, selected payload, interpreter or OS.
+Doctor and recovery refuse impossible proofs before consent or model dispatch.
+Options are labelled: Use OpenRouter (recommended), Install the pinned Muse
+1.4.28 (shows instructions), and Back. A diagnostic proof on an already qualified
+pin spends about four plan turns and checks login, file input and nonce framing,
+tool denial, customization isolation and cancellation. Its PROVEN value cannot
+expand the shipped record. Other kinds retain their own record requirements.
 
 ### TUI choice checklist
 
@@ -1232,7 +1222,7 @@ permissions. A tool step immediately becomes `Safety`, kills/reaps the process g
 discards the answer. Unknown event/step kinds fail closed. Exactly one strict init matching the requested model, followed by ordered body events and exactly one successful single-turn result with strict nonce framing, is required. Repeated init/results, missing init and output after the result refuse as Protocol; init-free startup errors remain failures. Prompts use one NDJSON user message on stdin, with
 `--input-format stream-json --output-format stream-json`; 1.5.30 rejects combining this mode
 with `-p`, and plain stdin beside `-p` is not prompt transport. No prompt is put in argv.
-Default model: `gemini-4-hydrogen-medium`; other Gemini 4 slugs or explicitly selected Claude
+Default model: `gemini-4-neon-medium` (fixed Neon medium preset); other Gemini 4 slugs or explicitly selected Claude
 slugs are allowed. Claude is never the default. Preflight selects Gemini Models for Gemini and Claude and GPT models for Claude; doctor verifies SQUAD_CLI_AGY_MODEL against `agy models` without a paid generation. Other listed model streams have not each been live-qualified; silent model fallback is refused. Prompt-only token estimate cap: 32,000 (or the configured override); answer allowance is separate and is never added at planning, combine-fit or dispatch. agy has no output-token-limit flag; Squad does not claim to enforce an output-token cap;
 whole-process cap: 240 seconds. Timeouts are terminal for this adapter.
 
@@ -1324,9 +1314,9 @@ are checked against the table and shipped diagnostics by tests.
 
 | CLI | Verdict | Missing proof / action |
 | --- | --- | --- |
-| `grok` | excluded | Grok is excluded: usage --json in a logged-out private home cannot show plan usage; logged-in behaviour and isolation remain unverified. Needs a login or paid plan for Grok; nothing else is blocked. |
+| `grok` | excluded | Grok is excluded: usage --json in a logged-out private home cannot show plan usage; logged-in behaviour and isolation remain unverified. |
 | `codex` | excluded | Codex is excluded: preventing all file changes and command execution remains unverified. |
-| `kimi` | excluded | Kimi is excluded: the copied login could not complete a model request; plan authentication, prompt input and tool isolation remain unverified. Needs a login or paid plan for Kimi; nothing else is blocked. |
+| `kimi` | excluded | Kimi is excluded: the copied login could not complete a model request; plan authentication, prompt input and tool isolation remain unverified. The cause of the authentication failure is undetermined. |
 | `opencode` | deferred | OpenCode is deferred: plan login, prompt input, tool denial and isolation remain unverified. |
 | `copilot` | deferred | Not installed on the checked Linux installations. Official CLI documentation exists; no local help/version/pin, copied plan login, prompt transport, immediate tool denial, isolation or five-step smokes. |
 | `cursor-agent` | deferred | Neither cursor-agent nor agent installed on the checked Linux installations. The requested official Cursor installation URL now resolves to Grok Build documentation; no distinct Cursor artifact was qualified. No local version/pin, copied plan login, prompt transport, immediate tool denial, isolation or five-step smokes. |
@@ -1337,19 +1327,26 @@ are checked against the table and shipped diagnostics by tests.
 Muse Code is admitted on Linux only for the launcher, runtime inventory and interpreter
 bound by [the parsed admission record](../crates/squad-cli/src/cli_seats/admission/muse-1.4.28-reverification.json).
 A local PROVEN string cannot override a changed digest or platform. A new installation
-needs a new reviewed record; macOS remains unqualified.
+with different loaded code needs a new reviewed record; macOS remains unqualified.
 
 ### Runtime inventory and update control
 
 The earlier `fae2062fb8494b8382718531b2af6e0c42974a17a46a8d53cba673d15b9e08d8`
-and current `1990a080f23eecd1a791ec7176f951e03be7ced2b3debc6bbfeb4c919c6caca6`
+and later `1990a080f23eecd1a791ec7176f951e03be7ced2b3debc6bbfeb4c919c6caca6`
 runtime digests describe different adjacent payload inventories. The first contains
 `.muse-version`, `muse-bin-1.4.25-R9361.1` and `muse-bin-1.4.28-R10562.1`;
 the second also contains `muse-bin-1.4.23-R8977.1`. Recomputing the digest over
 these exact file sets reproduces both values. The active 1.4.28 payload SHA-256
 is `987080744b3928c3dd9b6ad1165632991b089c044609af7daec1efcd303d4202`
 on both checked installations. This is an inventory difference, not evidence of a
-rebuilt active binary. The current record deliberately refuses the smaller inventory.
+rebuilt active binary. Both inventories were incorrectly bound to unrelated leftover versions. The
+current manifest hashes only `.muse-version` and the selected
+`muse-bin-1.4.28-R10562.1`, yielding
+`2834dbc4179bbf2e67cb66b78f6d86ef500cafd02e084a8ffa233d9c2f726c36`
+on dev3 and dev4. The pinned launcher active_binary() reads the selector and execs
+that payload with updates disabled. Release-info and update notices are metadata,
+not loaded code; neither selects an executable. Leftover payloads are ignored.
+The launcher and Bash interpreter remain independently pinned.
 
 The launcher can update itself and payloads in a background subprocess. Squad forces
 `MUSE_NO_AUTO_UPDATE=1` and `MUSE_LOGIN=0` for every supervised invocation and
@@ -1371,6 +1368,11 @@ provide no effective per-call Contributor field. This proves flag acceptance, no
 that data sharing is off. Neither effective sharing nor server-side training
 exclusion can be independently verified by Squad. The consent notice states that
 limit. The echo control uses no account or model quota.
+
+**PLAN DEVIATION (plan §4.5 / §7.2): Contributor-off effect verified only as flag
+acceptance; consent notice shown before first use; needs owner sign-off.** Muse
+remains admitted under the supplied decision. The effective per-call sharing
+state and server-side training exclusion are unverified.
 The two non-fixture skills in the positive inventory use `plugin://threejs` and
 `plugin://meta-3d-generation` virtual paths. Both appear when the native payload is run directly with fresh empty HOME and XDG
 directories and no copied login or plugin tree. They are payload-provided virtual
@@ -1406,17 +1408,38 @@ whose provenance matches the reviewed commit and binary.
 
 Grok's usage failure was measured only in an empty logged-out home. A receipt
 records the restricted environment and post-exit process-group/socket/`.daemon`
-checks; logged-in behaviour is untested. Needs a login or paid plan for Grok;
-nothing else is blocked.
+checks; logged-in behaviour is untested. Authentication and isolation still need qualification.
 
-The Kimi retry uses the installed configured default with no `--model` flag,
-then the documented `kimi-code/kimi-for-coding` model. The managed credential
-filename differs from Squad's held allow-list, so a refusal cannot distinguish
-subscription entitlement from an incomplete login copy. Stdin consumption,
-tool-less loading and refresh/write-back remain unproven. Needs a login or paid
-plan for Kimi; nothing else is blocked. No login flow or purchase is started.
+The round-2 Kimi retry copies the installed managed credential file
+`credentials/kimi-code-env-0e4f99c69cc27850.json` (now in the allow-list), the
+managed provider configuration and registered models into a private home. It
+records separate attempts for the configured default (no model flag) and
+`kimi-code/kimi-for-coding-highspeed`. A private-copy authentication failure does
+not establish that a paid plan is missing. Prompt transport, tool-less loading,
+refresh/write-back and complete admission remain unverified. No login flow or
+purchase is started. See the external round-2 receipts for the measured outcome.
+
+### Pinned Muse installation
+
+1. **Use OpenRouter (recommended):** remove the Muse seat assignment or choose
+   OpenRouter in CLI seats. The price is shown before approval.
+2. **Install the pinned Muse 1.4.28:** obtain the official Linux launcher and
+   `1.4.28-R10562.1` payload through the Meta Muse Code installer at
+   https://dev.meta.ai/ and select that release with `.muse-version`. Compare
+   launcher, selected runtime manifest and `/usr/bin/bash` hashes to the shipped
+   admission JSON, then confirm the path in CLI seats. If the installer no longer
+   offers this release, use OpenRouter while a new release is qualified. Do not
+   run local proof to bypass a mismatch.
+3. **Back:** keep the current configuration without sending a model request.
 
 The confirmation screen shows the Contributor notice before path confirmation,
 including Meta training, repository packs, the per-run override, account-setting
 preservation, Zero Data Retention limits and Meta subscription versus API billing.
 The MCP pre-use surface remains blocked pending Phase 8.
+
+The Antigravity default stays fixed at `gemini-4-neon-medium`. `agy models`
+validates availability before dispatch; low/medium/high/xhigh are effort presets,
+not an ordered release version. Squad does not guess a newest preset. Neon
+suggestions come first; other listed `gemini-4-*` and `claude-*` models can be
+entered explicitly and must pass the same CLI model check. Neon uses the Gemini
+quota bucket; selecting Claude uses the Claude bucket.

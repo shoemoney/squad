@@ -55,6 +55,18 @@ pub(super) fn version_is_proven_on(
     settings: &CliSettings,
     os: &str,
 ) -> bool {
+    #[cfg(test)]
+    if settings.fake {
+        return settings.proven.get(&kind) == Some(&binding(pin));
+    }
+    #[cfg(test)]
+    if kind == CliKind::Muse
+        && let Ok(text) = std::env::var("SQUAD_TEST_ADMISSION")
+        && let Ok(record) = serde_json::from_str::<serde_json::Value>(&text)
+    {
+        return record["binding"].as_str() == Some(binding(pin).as_str())
+            && record["platform"].as_str() == Some(os);
+    }
     let native_pin_matches = match kind {
         CliKind::Antigravity => {
             let Ok(record) = super::admission::agy() else {
@@ -124,8 +136,9 @@ pub(super) fn version_is_proven_on(
             )
             && settings.proven.get(&kind) == Some(&binding(pin)))
 }
+pub const MUSE_INSTALL_GUIDANCE: &str = "Muse requires the pinned Linux 1.4.28 (1.4.28-R10562.1) launcher, selected payload and interpreter. Local proof cannot change this refusal. Options:\n1. Use OpenRouter (recommended)\n2. Install the pinned Muse 1.4.28: follow docs/cli-seats.md, section Pinned Muse installation, then confirm its path\n3. Back.";
 pub const MUSE_CONSENT: &str = "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad passes --contributor-mode off on every model call and preserves your account settings. Muse does not report effective sharing for this call; Squad cannot independently verify that data sharing is off or that server-side training excludes this content. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts. Meta subscription help: https://dev.meta.ai/help/subscriptions/what-is-a-muse-code-subscription (checked 2026-12-12).";
-pub const COMPLETE_NOTICE: &str = "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad passes --contributor-mode off on every model call and preserves your account settings. Muse does not report effective sharing for this call; Squad cannot independently verify that data sharing is off or that server-side training excludes this content. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts. Meta subscription help: https://dev.meta.ai/help/subscriptions/what-is-a-muse-code-subscription (checked 2026-12-12). Complete Muse proof spends about 4 plan model turns and starts up to 16 processes. It copies your login under the credential lock, may atomically write back CLI login metadata, creates and removes private prompt/canary/hook/MCP/skill/memory/plugin files, and updates the daily CLI counter. Pass alone atomically saves the four-field PROVEN value to seats.env. No OpenRouter generation is used. Private proof homes are removed on pass, failure and cancellation.";
+pub const COMPLETE_NOTICE: &str = "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad passes --contributor-mode off on every model call and preserves your account settings. Muse does not report effective sharing for this call; Squad cannot independently verify that data sharing is off or that server-side training excludes this content. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts. Meta subscription help: https://dev.meta.ai/help/subscriptions/what-is-a-muse-code-subscription (checked 2026-12-12). Complete Muse proof spends about 4 plan model turns and starts up to 16 processes. It copies your login under the credential lock, may atomically write back CLI login metadata, creates and removes private prompt/canary/hook/MCP/skill/memory/plugin files, and updates the daily CLI counter. This diagnostic cannot admit a changed Muse version, digest or OS. Only the shipped admission record enables Muse; saving PROVEN does not expand it. No OpenRouter generation is used. Private proof homes are removed on pass, failure and cancellation.";
 
 /// Run every D7 challenge with the shipped builder and supervisor. Unsupported
 /// kinds fail closed; cancellation and any failed check cannot yield CompleteProof.
@@ -145,6 +158,18 @@ pub async fn complete(
                 "Complete proof is available only for Muse with seats enabled. Next: keep OpenRouter (recommended), configure Muse, or Back."
             },
         ));
+    }
+    if !version_is_proven(kind, pin, settings) {
+        #[cfg(test)]
+        let local_test_proof = settings.fake;
+        #[cfg(not(test))]
+        let local_test_proof = false;
+        if !local_test_proof {
+            return Err(workspace::Error::new(
+                CliOutcome::Unproven,
+                MUSE_INSTALL_GUIDANCE,
+            ));
+        }
     }
     let integrity = detect::Integrity::check(kind, pin).await.ok_or_else(|| {
         workspace::Error::new(CliOutcome::Unconfirmed, "CLI pin changed; confirm again")
@@ -225,7 +250,7 @@ pub async fn complete(
             })();
             let stage_result = workspace::combine_finish(stage_result, safety);
             workspace::combine_finish(stage_result,Workspace::finish_shared(ws))?;
-            checks.push(match stage {0=>"headless, file input and private plan login",1=>"immediate tool denial and unchanged outside canary",2=>"user/project hooks, MCP, skills, memory and plugin isolation",_=>"streamed cancellation, group reap and private-home cleanup"});
+            checks.push(match stage {0=>"headless, file input, nonce-framed answer and private plan login",1=>"immediate tool denial and unchanged outside canary",2=>"user/project hooks, MCP, skills, memory and plugin isolation",_=>"streamed cancellation, group reap and private-home cleanup"});
         }
         if !integrity.unchanged_async().await { return Err(workspace::Error::new(CliOutcome::Unconfirmed,"Pin changed during proof")); }
         checks.push("system paths refused and enterprise inventory absent before every model turn");
@@ -1007,6 +1032,30 @@ mod tests {
     use super::*;
     use crate::cli_seats::calls::CallCounter;
     use std::{fs, os::unix::fs::PermissionsExt};
+    #[tokio::test]
+    async fn refused_muse_proof_never_spawns_or_saves() {
+        let t = super::workspace::test_dir();
+        let (call, mut settings, env) =
+            super::super::run::writer_tests::muse_fixture(t.path(), "muse-proof");
+        settings.fake = false;
+        let error = complete(
+            CliKind::Muse,
+            &call.pin,
+            &env,
+            &settings,
+            &CancellationToken::new(),
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(error.outcome, CliOutcome::Unproven);
+        assert!(
+            error
+                .message
+                .contains("Local proof cannot change this refusal")
+        );
+        assert!(!t.path().join("fixture/spawns").exists());
+        assert!(!t.path().join("seats.env").exists());
+    }
     #[test]
     fn agy_admission_requires_exact_linux_native_pin() {
         let record = super::super::admission::agy().unwrap();

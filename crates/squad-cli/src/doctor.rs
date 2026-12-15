@@ -379,10 +379,7 @@ fn seat_recovery(
     } else if ready {
         "No action needed; keep this plan seat, or remove the seat line to use OpenRouter".into()
     } else if *kind == CliKind::Muse {
-        format!(
-            "squad doctor --seats --prove {} (recommended; spends about 4 plan model turns); repair any pin/login failure first, or remove the seat line to use OpenRouter",
-            kind.bin_name()
-        )
+        crate::cli_seats::prove::MUSE_INSTALL_GUIDANCE.into()
     } else {
         "1. Keep OpenRouter (recommended; remove the seat line); 2. Repair the reported cause and run squad doctor --seats; 3. Exit doctor".into()
     }
@@ -626,6 +623,7 @@ pub async fn run_with_proof(
         let kind=crate::cli_seats::CliKind::parse(name).ok_or_else(||format!("Unknown CLI kind: {name}"))?;
         if kind!=crate::cli_seats::CliKind::Muse { return Err(if kind == crate::cli_seats::CliKind::Claude { "No complete prover for Claude. Options: 1. Keep OpenRouter (recommended): run squad normally. 2. Read docs/cli-seats.md for qualification requirements. 3. Exit doctor: this command has finished.".to_owned() } else { "No complete proof suite for this kind. Next: keep OpenRouter (recommended), configure Muse, or Exit doctor.".to_owned() }); }
         let pin=cfg.cli.pins.get(&kind).ok_or_else(||"Confirm the CLI path first".to_owned())?;
+        if !crate::cli_seats::prove::version_is_proven(kind,pin,&cfg.cli) { return Err(crate::cli_seats::prove::MUSE_INSTALL_GUIDANCE.into()); }
         let path=cfg.seats_file.as_ref().ok_or_else(||"No seats.env path".to_owned())?;
         use std::io::{IsTerminal,Write};
         eprintln!("{}\nSave location: {}\n1. Keep OpenRouter (recommended; Enter)\n2. Prove this version (type prove)\n3. Exit (Ctrl-D, or any other text then Enter)",crate::cli_seats::prove::COMPLETE_NOTICE,path.display());
@@ -1306,6 +1304,40 @@ mod seat_tests {
                     assert!(!t.path().join("fixture/spawns").exists());
                 }
             }
+        }
+    }
+    #[test]
+    fn phase3_doctor_warns_when_ready_leader_cap_cannot_fit_default_combine() {
+        use crate::cli_seats::CliKind;
+        let t = tempfile::tempdir().unwrap();
+        let env = BTreeMap::from([
+            ("HOME".into(), t.path().display().to_string()),
+            ("OPENROUTER_API_KEY".into(), "synthetic".into()),
+        ]);
+        let mut cfg = config::load(
+            &LoadOptions {
+                working_dir: t.path().into(),
+                env_file: None,
+            },
+            &env,
+        )
+        .unwrap();
+        cfg.cli.pins.insert(
+            CliKind::Muse,
+            crate::cli_seats::Pin {
+                bin: "/synthetic".into(),
+                sha256: String::new(),
+                version: "test".into(),
+                runtime_sha256: None,
+                interp: None,
+                interp_sha256: None,
+            },
+        );
+        cfg.cli.token_limits.insert(CliKind::Muse, 1);
+        let advice = seat_recovery(&cfg, "leader", &CliKind::Muse, "fixture", true, None);
+        assert!(advice.contains("Squad Leader cap cannot fit"), "{advice}");
+        for text in ["1.", "2.", "3.", "recommended", "exit doctor"] {
+            assert!(advice.contains(text), "{advice}");
         }
     }
     #[tokio::test]

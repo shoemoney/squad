@@ -54,7 +54,7 @@ pub(crate) fn assert_recovery_label_action(choice: &RecoveryOption) {
         Recheck
     } else if label.starts_with("Sign in") {
         LoginGuide
-    } else if label.starts_with("Reinstall") {
+    } else if label.starts_with("Reinstall") || label.starts_with("Install the pinned Muse") {
         Reinstall
     } else if label.starts_with("Show the file") {
         RemoveMarker
@@ -175,7 +175,13 @@ impl SeatProblem {
                     )
                 });
             }
-            Reinstall => return R::Notice(cli_seats::antigravity::reinstall_guidance()),
+            Reinstall => {
+                return R::Notice(if self.kind == CliKind::Muse {
+                    cli_seats::prove::MUSE_INSTALL_GUIDANCE.into()
+                } else {
+                    cli_seats::antigravity::reinstall_guidance()
+                });
+            }
             RemoveMarker => {
                 return R::Notice(format!(
                     "{} Remove the named file yourself, then check again; OpenRouter and Back remain available.",
@@ -375,8 +381,7 @@ impl SeatProblem {
             ],
             CliOutcome::Unproven if self.kind == CliKind::Muse => vec![
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
-                RecoveryOption::new("Prove this version now (spends about 4 plan model turns)", RecoveryAction::Prove),
-                RecoveryOption::new("Confirm another binary", RecoveryAction::EnterPath),
+                RecoveryOption::new("Install the pinned Muse 1.4.28 (shows instructions)", RecoveryAction::Reinstall),
             ],
             CliOutcome::Unproven if self.kind == CliKind::Antigravity => vec![
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),

@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { startStack } from './support/stack';
 import { menuHeading, openPlan, waitState, planToWriters, combine, approve } from './support/ui';
 
@@ -423,4 +424,143 @@ test('capture path found, missing, install and Unsupported states', async ({page
     await expect(page.getByRole('heading',{name:'3. Install an admitted version'})).toBeVisible(); await capture('web-unsupported');
     await pick(page,/OpenRouter.*recommended/); await page.keyboard.press('Escape'); await expect(page.getByRole('heading',{name:'2. Pick a CLI'})).toBeVisible(); await page.keyboard.press('Escape'); await expect(page.getByRole('heading',{name:'1. Pick a seat'})).toBeVisible();
   } finally {await stack.stop();rmSync(f.root,{recursive:true,force:true});}
+});
+
+function testAdmission(f: ReturnType<typeof fixture>) {
+  const sha = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex');
+  const h = createHash('sha256').update('squad-runtime-v2');
+  for (const name of ['.muse-version', 'muse-bin-fixture']) {
+    const size = Buffer.alloc(8); size.writeBigUInt64LE(BigInt(Buffer.byteLength(name)));
+    h.update(size).update(name).update(sha(path.join(path.dirname(f.bin),name)));
+  }
+  return JSON.stringify({platform:process.platform==='darwin'?'macos':'linux', binding:`Muse Code 1.4.28 (1.4.28-R10562.1):${sha(f.bin)}:${h.digest('hex')}:${sha('/usr/bin/python3')}`});
+}
+
+test('Phase 6 case 36: shared draft, health escape, D11, atomic save and live reload', async ({ page }) => {
+  const f = fixture();
+  const stack = await startStack({ env: { HOME: f.home, SQUAD_TEST_ADMISSION:testAdmission(f) } });
+  try {
+    await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible();
+    await configure(page, f.bin);
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    const unsafe = path.join(stack.work, 'fake-in-project');
+    writeFileSync(unsafe, '#!/bin/sh\nprintf "must not execute\\n"\n'); chmodSync(unsafe, 0o700);
+    await page.getByLabel('Type a path', { exact: true }).fill(unsafe);
+    await page.getByRole('button', { name: 'Confirm path' }).click();
+    await expect(page.getByRole('region', { name: 'CLI seats walkthrough' }).getByRole('status')).toContainText('git root');
+    expect(existsSync(f.file)).toBe(false);
+    await expect(page.getByLabel('Type a path', {exact:true})).toHaveValue(unsafe);
+    await page.getByLabel('Type a path', { exact: true }).fill(f.bin.slice(0, -2));
+    await page.getByRole('option', { name: f.bin, exact: true }).click();
+    await page.getByRole('button', { name: 'Confirm path' }).click();
+    await pick(page, /Accept.*recommended/);
+    await expect(page.getByRole('heading', { name: '4. Pick a model' })).toBeVisible();
+    await page.getByLabel('Type a model', { exact: true }).fill('-unsafe');
+    await page.getByRole('button', { name: 'Use typed model' }).click();
+    await expect(page.getByRole('region', { name: 'CLI seats walkthrough' }).getByRole('status')).toContainText('Model must not start with a dash');
+    expect(existsSync(f.file)).toBe(false);
+    await expect(page.getByLabel('Type a model', {exact:true})).toHaveValue('-unsafe');
+    await page.getByLabel('Type a model', { exact: true }).fill('fixture-model');
+    await page.getByRole('button', { name: 'Use typed model' }).click();
+    await pick(page, /Check the login/);
+    await expect(page.getByRole('heading', { name: '6. Save' })).toBeVisible();
+    expect(existsSync(f.file)).toBe(false);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('heading', { name: '5. Check the login' })).toBeVisible();
+    expect(existsSync(f.file)).toBe(false);
+    await pick(page, /Check the login/);
+    await expect(page.getByRole('heading', { name: '6. Save' })).toBeVisible();
+    await page.mouse.move(0, 0);
+    if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({ path: path.join(process.env.SQUAD_P6_EVIDENCE, 'web-save.png'), fullPage: true });
+    const shadowFile = stack.envFile;
+    mkdirSync(path.dirname(shadowFile), {recursive:true});
+    const shadow = 'export SQUAD_SEAT_GEMINI=openrouter # fixture line to remove\n';
+    const shadowSource = readFileSync(shadowFile, 'utf8') + shadow;
+    writeFileSync(shadowFile, shadowSource);
+    await pick(page, /Save \(recommended\)/);
+    await expect(page.getByRole('button', { name: /Show me the line to remove \(recommended\)/ })).toHaveAttribute('data-selected', 'true');
+    if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({path:path.join(process.env.SQUAD_P6_EVIDENCE,'web-shadow-first.png'),fullPage:true});
+    await pick(page, /Show me the line to remove/);
+    await expect(page.getByRole('region', { name: 'CLI seats walkthrough' }).getByRole('status')).toContainText(shadow.trim());
+    await page.mouse.move(0, 0);
+    if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({ path: path.join(process.env.SQUAD_P6_EVIDENCE, 'web-shadow.png'), fullPage: true });
+    await pick(page, /Keep it/); await pick(page, /Save \(recommended\)/);
+    await expect(page.getByRole('heading', { name: 'Seats saved' })).toBeVisible();
+    expect(readFileSync(shadowFile, 'utf8')).toBe(shadowSource);
+    await expect(page.getByRole('region', { name: 'CLI seats walkthrough' }).getByRole('status')).toContainText(f.file);
+    if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({ path: path.join(process.env.SQUAD_P6_EVIDENCE, 'web-saved.png'), fullPage: true });
+    const saved = readFileSync(f.file, 'utf8');
+    expect(saved).toContain('SQUAD_SEAT_GEMINI="muse"'); expect(saved).toContain('SQUAD_CLI_MUSE_MODEL="fixture-model"');
+    expect(saved).toContain('SQUAD_CLI_MUSE_SHA256='); expect(saved).toContain('SQUAD_CLI_MUSE_RUNTIME_SHA256=');
+    await pick(page, /Return to Squad/);
+    await expect(menuHeading(page)).toBeVisible();
+    await openPlan(page); await page.locator('#idea').fill('A tiny optional seat plan'); await page.locator('#idea').press('Enter');
+    await expect(page.locator('#consent-title')).toBeVisible();
+    await expect(page.locator('#view')).toContainText('plan quota');
+    await page.getByRole('button', { name: /Approve this price and start/ }).click();
+    await waitState(page, 'browser assigned CLI finishes without restart', (s) => s.members.every((m: { writer: { status: string } }) => m.writer.status === 'done'));
+    expect(readFileSync(path.join(f.root, 'probes'), 'utf8')).toContain('--model fixture-model');
+    expect(stack.requests().filter((r) => r.model.includes('gemini')).length).toBe(0);
+    expect(stack.requests()).toHaveLength(5); // Six writers: exactly five OpenRouter calls, no seat repair/fallback.
+    await expect(page.locator('#tabpanel')).toContainText('Browser CLI plan');
+    await page.mouse.move(0, 0);
+    if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({ path: path.join(process.env.SQUAD_P6_EVIDENCE, 'web-finished.png'), fullPage: true });
+    expect(readFileSync(f.file, 'utf8')).toBe(saved);
+  } finally { await stack.stop(); rmSync(f.root, { recursive: true, force: true }); }
+});
+
+
+test('Phase 6 web seat run exposes plan quota recovery and priced fallback', async ({ page }) => {
+  const f = fixture(false, true); let stack = await startStack({ env: { HOME: f.home, SQUAD_TEST_ADMISSION:testAdmission(f) } });
+  try {
+    await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible();
+    await configure(page, f.bin);
+    await page.getByLabel('Type a model', { exact: true }).fill('fixture-qa');
+    await page.getByRole('button', { name: 'Use typed model' }).click(); await pick(page, /Check the login/);
+    await expect(page.getByRole('heading', { name: '6. Save' })).toBeVisible(); await pick(page, /Save \(recommended\)/);
+    await pick(page, /Return to Squad/); await expect(menuHeading(page)).toBeVisible();
+    await openPlan(page);
+    await page.locator('#idea').fill('A tiny plan to exercise quota recovery'); await page.locator('#idea').press('Enter');
+    await expect(page.locator('#consent-title')).toBeVisible();
+    await expect(page.locator('#view')).toContainText('plan quota');
+    await page.getByRole('button', { name: /Approve this price and start/ }).click();
+    await waitState(page, 'quota failure has recovery options', (s) => (s.seat_recovery || []).some((p: { detail: string }) => /quota|usage limit/i.test(p.detail)));
+    const recovery = page.getByRole('region', { name: 'CLI seat recovery' });
+    await expect(recovery).toContainText(/quota|usage limit/i);
+    await expect(page.locator('[aria-label="Next steps"]')).toHaveCount(0);
+    await expect(page.getByRole('button',{name:/Retry/})).toHaveCount(0);
+    await expect(page.locator('#tabpanel')).toContainText('muse · fixture-qa');
+    await expect(page.locator('.opt[data-selected=true]:visible')).toHaveCount(1);
+    await expect(page.getByText('This turn stopped because your usage limit was reached.', {exact:true})).toHaveCount(1);
+    await expect(page.locator('#toasts')).not.toContainText('This turn stopped because your usage limit was reached.');
+    expect(readFileSync(path.join(f.root, 'probes'), 'utf8')).toContain('--model fixture-qa');
+    await page.mouse.move(0, 0);
+    if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({ path: path.join(process.env.SQUAD_P6_EVIDENCE, 'web-quota.png'), fullPage: true });
+    await recovery.getByRole('button', { name: /OpenRouter/ }).click();
+    await expect(page.locator('#consent-title')).toBeVisible();
+    await page.getByRole('button', { name: /Approve this price and call it again/ }).click();
+    await waitState(page, 'quota fallback completes the writer run', (s) => s.members.every((m: { writer: { status: string } }) => m.writer.status === 'done'));
+    await page.mouse.move(0, 0);
+    if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({ path: path.join(process.env.SQUAD_P6_EVIDENCE, 'web-quota-finished.png'), fullPage: true });
+  } finally { await stack.stop(); rmSync(f.root, { recursive: true, force: true }); }
+});
+
+
+
+for(const phase of ['combine','ruling']) test(`admitted case 34: web ${phase} leader list has priced OpenRouter, no leave-out, and Back`, async ({page}) => {
+ const f=fixture(false,true); const stack=await startStack({env:{HOME:f.home,SQUAD_TEST_ADMISSION:testAdmission(f)}});
+ try {
+  await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible();
+  await planToWriters(page,'A tiny leader recovery plan');
+  if(phase==='ruling') await combine(page);
+  await configure(page,f.bin,'Squad Leader'); await pick(page,/CLI default/); await pick(page,/Check the login/);
+  await expect(page.getByRole('heading',{name:'6. Save'})).toBeVisible(); await pick(page,/Save \(recommended\)/); await pick(page,/Return to Squad/);
+  const next=page.getByRole('button',{name:phase==='ruling'?/Blow it up, price first/:/Combine into the Ultimate PRD/});
+  await expect(next).toBeVisible(); await next.click(); await expect(page.locator('#consent-title')).toBeVisible(); await approve(page);
+  await waitState(page,'leader recovery list',(s)=>(s.seat_recovery||[]).some((p:{seat:string})=>p.seat==='leader'));
+  const region=page.getByRole('region',{name:'CLI seat recovery'});
+  await expect(region.getByRole('button',{name:/Leave this seat out/})).toHaveCount(0);
+  await expect(region.getByRole('button').first()).toContainText(/OpenRouter/); await expect(region.getByRole('button').first()).toContainText(/price shown next/); await expect(region.getByRole('button').first()).toContainText(/recommended/);
+  await expect(region.getByRole('button').first()).toHaveAttribute('data-selected','true'); await expect(region.getByRole('button',{name:/Back/})).toBeVisible();
+ } finally {await stack.stop();rmSync(f.root,{recursive:true,force:true});}
 });

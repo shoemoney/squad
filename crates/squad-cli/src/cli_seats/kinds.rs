@@ -94,7 +94,7 @@ impl CliKind {
     fn record_admitted(self, record: Result<&serde_json::Value, &str>) -> bool {
         matches!(
             self,
-            Self::Muse | Self::Claude | Self::Gemini | Self::Antigravity | Self::Qwen
+            Self::Claude | Self::Gemini | Self::Antigravity | Self::Qwen
         ) && cfg!(target_os = "linux")
             && record.is_ok_and(|r| r["admitted"] == true)
     }
@@ -133,10 +133,10 @@ impl CliKind {
                 "Claude is unavailable without the qualified Linux native binary, a plan token and a successful managed-settings check."
             }
             Self::Grok => {
-                "Grok is excluded: usage --json in a logged-out private home cannot show plan usage; logged-in behaviour and isolation remain unverified. Needs a login or paid plan for Grok; nothing else is blocked."
+                "Grok is excluded: usage --json in a logged-out private home cannot show plan usage; logged-in behaviour and isolation remain unverified."
             }
             Self::Kimi => {
-                "Kimi is excluded: the copied login could not complete a model request; plan authentication, prompt input and tool isolation remain unverified. Needs a login or paid plan for Kimi; nothing else is blocked."
+                "Kimi is excluded: the copied login could not complete a model request; plan authentication, prompt input and tool isolation remain unverified. The cause of the authentication failure is undetermined."
             }
             Self::Codex => {
                 "Codex is excluded: preventing all file changes and command execution remains unverified."
@@ -228,25 +228,18 @@ impl CliKind {
                 return Vec::new();
             }
             let mut files = vec![parent.join(".muse-version")];
-            // Inventory all adjacent versioned payloads rather than trusting the
-            // mutable selector. Missing/linked/unreadable files fail pin checks.
-            match std::fs::read_dir(parent) {
-                Ok(entries) => {
-                    for entry in entries {
-                        match entry {
-                            Ok(entry)
-                                if entry.file_name().to_string_lossy().starts_with("muse-bin-") =>
-                            {
-                                files.push(entry.path())
-                            }
-                            Ok(_) => {}
-                            Err(_) => files.push(parent.to_owned()),
-                        }
-                    }
-                }
-                Err(_) => files.push(parent.to_owned()),
-            }
-            if files.len() == 1 {
+            // The pinned launcher active_binary() reads this selector and execs
+            // exactly muse-bin-$version with updates disabled. Old payloads
+            // cannot be selected, so they are not part of the loaded manifest.
+            let version = std::fs::read_to_string(parent.join(".muse-version")).unwrap_or_default();
+            let version = version.trim_end_matches('\n');
+            if !version.is_empty()
+                && version
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b".-".contains(&b))
+            {
+                files.push(parent.join(format!("muse-bin-{version}")));
+            } else {
                 files.push(parent.to_owned());
             }
             validate_required_files(parent, &mut files);
@@ -485,7 +478,7 @@ impl CliKind {
     /// independent admission and supervisor guards bar production generation.
     pub fn prompt_token_limit(self) -> u64 {
         match self {
-            Self::Muse => 60_000,
+            Self::Muse if self.admitted() => 60_000,
             Self::Claude => 120_000,
             Self::Antigravity => 32_000,
             Self::Gemini if self.admitted() => GEMINI_PROMPT_TOKEN_LIMIT,
@@ -600,7 +593,10 @@ impl CliKind {
                 Self::Kimi => (
                     "KIMI_CODE_HOME",
                     home.join(".kimi-code"),
-                    &["credentials/kimi-code.json"],
+                    &[
+                        "credentials/kimi-code.json",
+                        "credentials/kimi-code-env-0e4f99c69cc27850.json",
+                    ],
                 ),
                 Self::Muse => {
                     let config = env
@@ -1142,7 +1138,15 @@ mod tests {
         ] {
             let path = root.join(name);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::write(path, name).unwrap();
+            std::fs::write(
+                path,
+                if name == ".muse-version" {
+                    "1.4.28-R10562.1"
+                } else {
+                    name
+                },
+            )
+            .unwrap();
         }
         std::fs::write(root.join("muse"), "https://api.meta.ai/muse-launcher.sh").unwrap();
         assert_eq!(
@@ -1636,5 +1640,158 @@ mod record_gate_tests {
                 "{kind:?}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod phase7_tests {
+    use crate::cli_seats::{CliKind, CliSettings, Pin};
+    use serde_json::Value;
+
+    #[test]
+    fn every_missing_proof_names_its_cli_without_interactive_keys() {
+        for kind in CliKind::ALL {
+            let reason = kind.missing_proof().to_ascii_lowercase();
+            assert!(reason.contains(kind.bin_name()), "{kind:?}: {reason}");
+            assert!(!reason.contains("; enter"));
+            assert!(!reason.contains("(esc)"));
+            assert!(!reason.contains("recommended"));
+        }
+    }
+    #[test]
+    fn phase7_captures_assert_flag_contracts_and_failure_scope() {
+        let muse = include_str!("../../tests/fixtures/cli/phase7/muse-exec-help.txt");
+        for arg in
+            crate::cli_seats::prove::muse_model_args(std::path::Path::new("/private/prompt"), None)
+                .unwrap()
+                .iter()
+                .filter(|a| a.starts_with("--"))
+        {
+            assert!(muse.contains(arg), "{arg}");
+        }
+        assert!(muse.contains("this run only; never persisted"));
+        for (help, flags) in [
+            (
+                include_str!("../../tests/fixtures/cli/phase7/grok-help.txt"),
+                &["--prompt-file", "--json"] as &[&str],
+            ),
+            (
+                include_str!("../../tests/fixtures/cli/phase7/kimi-help.txt"),
+                &["--agent-file", "--skills-dir", "--output-format"],
+            ),
+            (
+                include_str!("../../tests/fixtures/cli/phase7/codex-exec-help.txt"),
+                &["--json", "--sandbox"],
+            ),
+            (
+                include_str!("../../tests/fixtures/cli/phase7/opencode-run-help.txt"),
+                &["--format", "--model"],
+            ),
+        ] {
+            for flag in flags {
+                assert!(help.contains(flag), "{flag}");
+            }
+        }
+        let grok = include_str!("../../tests/fixtures/cli/phase7/grok-usage.txt");
+        assert!(grok.contains("can't show your plan's usage here yet"));
+        assert!(grok.contains("/usage"));
+        let kimi = include_str!("../../tests/fixtures/cli/phase7/kimi-subscription-failure.txt");
+        assert!(kimi.contains("Prompt turn ended with reason: failed"));
+        assert!(kimi.contains("subscription does not have access"));
+        assert!(!kimi.contains("quota_exhausted"));
+    }
+    #[test]
+    fn phase7_exclusions_have_exact_missing_proofs_and_cannot_enable_a_seat() {
+        let record: Value =
+            serde_json::from_str(include_str!("admission/phase7-exclusions.json")).unwrap();
+        assert_eq!(record["schema_version"], 1);
+        let records = record["records"].as_array().unwrap();
+        assert_eq!(records.len(), 9);
+        let mut names = std::collections::BTreeSet::new();
+        for entry in records {
+            let name = entry["kind"].as_str().unwrap();
+            assert!(names.insert(name));
+            assert_eq!(entry["admitted"], false);
+            let docs = include_str!("../../../../docs/cli-seats.md");
+            let row = docs
+                .lines()
+                .find(|line| line.starts_with(&format!("| `{name}` |")))
+                .expect("decision table row");
+            assert!(row.contains(entry["verdict"].as_str().unwrap()));
+            if let Some(kind) = CliKind::parse(name) {
+                assert!(row.contains(kind.missing_proof()));
+            }
+
+            assert!(matches!(
+                entry["verdict"].as_str(),
+                Some("excluded" | "deferred")
+            ));
+            assert!(!entry["missing_proof"].as_array().unwrap().is_empty());
+            assert!(
+                entry["missing_proof"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .all(|v| v.as_str().is_some_and(|s| !s.trim().is_empty()))
+            );
+            if let Some(kind) = CliKind::parse(name) {
+                assert!(!kind.admitted());
+                assert!(kind.admitted_versions().is_empty());
+                assert!(kind.admission_platforms().is_empty());
+                // An invented local proof must not turn an excluded kind on.
+                let mut settings = CliSettings::default();
+
+                assert!(!crate::cli_seats::admitted(kind, &settings));
+                let pin = Pin {
+                    bin: "/not/run".into(),
+                    sha256: String::new(),
+                    version: entry["version"].as_str().unwrap().into(),
+                    runtime_sha256: None,
+                    interp: None,
+                    interp_sha256: None,
+                };
+                settings
+                    .proven
+                    .insert(kind, crate::cli_seats::prove::binding(&pin));
+                assert!(!crate::cli_seats::prove::version_is_proven_on(
+                    kind, &pin, &settings, "linux"
+                ));
+                assert!(!crate::cli_seats::prove::version_is_proven_on(
+                    kind, &pin, &settings, "macos"
+                ));
+                let call = crate::cli_seats::CliCall {
+                    kind,
+                    seat: "member:gpt".into(),
+                    bin: pin.bin.clone(),
+                    pin,
+                    model: None,
+                    budget: std::time::Duration::from_secs(60),
+                    flags_ok: true,
+                    auth: crate::cli_seats::health::Auth::Plan,
+                    on_failure: crate::cli_seats::FailurePolicy::Fail,
+                    openrouter_model: String::new(),
+                };
+                assert!(
+                    kind.argv(&call, std::path::Path::new("/private/ws"))
+                        .is_err()
+                );
+            }
+        }
+        assert_eq!(
+            names,
+            [
+                "grok",
+                "codex",
+                "kimi",
+                "opencode",
+                "copilot",
+                "cursor-agent",
+                "droid",
+                "vibe",
+                "iflow"
+            ]
+            .into_iter()
+            .collect()
+        );
     }
 }

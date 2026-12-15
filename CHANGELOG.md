@@ -6,10 +6,13 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Default Antigravity seats to Gemini 4 Neon medium and suggest Neon presets first; verify availability and the Gemini quota bucket before dispatch.
+- Bind Muse 1.4.28 admission to its selected runtime manifest, launcher and interpreter; ignore unrelated old payloads. Refused pins offer install guidance and priced OpenRouter recovery before spending plan quota.
+- PLAN DEVIATION: Contributor-off effect verified only as flag acceptance; consent notice shown before first use; needs owner sign-off.
+
 - Enforce the complete Linux Muse admission pin and five-step record; reject local proof overrides for other inventories or platforms. Smoke receipts identify the compiled commit and binary, verify source-login integrity before PASS, create login copies with private permissions, and clean up on Ctrl-C.
 - Honor custom Muse login sources while keeping proof copies isolated; reject linked evidence paths, use atomic receipts, check the actual launch project, and cancel confirmation probes with the smoke.
 - Clarify CLI qualification decisions and Contributor-mode verification limits; keep interactive choices out of admission reasons.
-
 
 - Record Phase 7a qualification and exclusions for Grok, Codex, Kimi, opencode, Copilot CLI, Cursor agent, droid, Vibe and iFlow. Preserve fail-closed dispatch for unqualified CLIs. Diagnose Kimi's private-copy subscription refusal without changing the source login. Add a Muse five-step smoke entry point using the shared complete prover and a disposable login source; show the full Contributor disclosure before path confirmation. See the CLI-seat guide for exact missing proofs and reproducible checks.
 
@@ -23,7 +26,6 @@ All notable changes to Squad will be documented in this file, following
 
 - The terminal start-menu footer adds the Shift+S CLI-seats hint described above. Existing no-seat browser output, input keyboard behavior and failed-writer stage verbs stay unchanged.
 
-
 - Add an Antigravity CLI (`agy`) writer seat for personal Google accounts on Linux, using the exact native 1.5.30 pin, a private OAuth home and CLI-only account checks. Require weekly and five-hour paid quota, disable AI credits and automatic updates, enforce a prompt-only 32k estimate and bounded stream transport, and route attacks/combine/ruling through priced OpenRouter approval. Qualification uses a personal Ultra account; starter refusal is captured, while other account types and overage errors have synthetic coverage. Live hostile checks can report `pass_no_tool_attempted`; the tool tripwire is proven by real-capture replay plus a fake binary, with no live-refusal claim in that case.
 - Give every CLI seat recovery option a typed action in the terminal and web hub, including retry, sign-in, binary confirmation and exact-pin reinstall guidance. Unknown Antigravity failures and timeouts stop without automatic retry. Bind authenticated doctor probes to the admitted digest.
 
@@ -32,7 +34,7 @@ All notable changes to Squad will be documented in this file, following
 ### Also changes for other CLI seats
 
 - Extend the shared ancestor-marker guard for Muse, Claude and Gemini (and the other CLI kinds) with agent/Jujutsu, Mercurial, repo/citc and codeium YAML markers. These prevent ancestor customization from reaching a private call.
-- Keep the Gemini price footer explicit that its stages use OpenRouter. Offer the `--prove` hint only for Muse; other kinds require their recorded qualification. No-seat output and all eight golden fixtures remain unchanged.
+- Keep the Gemini price footer explicit that its stages use OpenRouter. Refused pins require their recorded qualification; local proof cannot expand Muse admission. No-seat output and all eight golden fixtures remain unchanged.
 
 - The terminal and local web front end both show the price and require approval even in YOLO for seat-related OpenRouter choices: Gemini attacks, combine and ruling, and CLI failure fallback policies.
 
@@ -49,7 +51,6 @@ All notable changes to Squad will be documented in this file, following
 - Supervise bare Gemini/Qwen positive controls as process groups through every exit path. Require every Qwen surface, including independently named extension MCP and the agent answer, in decoded/joined assistant text with partial messages enabled; exercise both real smoke control call sites with per-surface omission fakes.
 - Align Gemini/Qwen missing-binary advice with the recommended OpenRouter option; exercise Qwen argv under explicit test admission and account cancellation through its stop token. Use typed EPERM detection, narrow build-shim inventory exclusions, and document the benchmark-only budget guard and startup account-check race.
 - Refresh CLI support, fixture and benchmark records with current admission and exact-head smoke evidence.
-
 
 - Add a Qwen Code 0.29.10 inherited Token Plan key mode: `QWEN_TOKENPLAN_KEY` (`sk-sp-...`) reaches the CLI only through the private seat environment beside a pinned token-plan endpoint, pinned `qwen3.8-max` and `QWEN_CODE_SUPPRESS_YOLO_WARNING`; a stored login is never copied, a pay-as-you-go key is refused as API billing, a project `.env` cannot override anything, and the key is redacted across stream chunks. Classify Token Plan quota and rate-limit 429s (Qwen retries them for minutes, so Squad stops at its first retry event paired with HTTP 429, while 5xx retries remain within the call budget), bad keys and missing models from real CLI captures. Prove every customization surface and the `/etc/qwen-code` system layer against positive controls on a local mock provider. Ship `smoke/qwen.rs` (four live plan calls) and the admission record `admitted: false` until the live smoke passes.
 - Bound Gemini account refresh and checks to the caller deadline and cancellation token. Mirror the pinned CLI’s capability rules: absent/false admin applicability is inert (including `{}`), present non-boolean values and non-objects refuse, and applicable controls require audited types. Missing tier ids use the CLI’s STANDARD default; malformed projects and unknown MCP shapes refuse. Cap Gemini processes at 240 seconds before the first five-minute admin poll. Require every Gemini bare customization control, join its streamed text before checking canaries, and fix extension server naming and native skill activation.
@@ -176,7 +177,6 @@ Squad 1.0 is a rebuild. Ask "What do you want to plan?", five AI models each wri
 
 - 1.0 replaces the 0.8 room app (rooms, chat, tournaments and sessions are gone). It does not open or delete anything 0.8 saved.
 - Plans are Markdown files in `./squad-prds/` (debates in `./squad-debates/`) under the folder you start Squad from.
-
 
 ### Changed
 
@@ -640,7 +640,6 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 <details>
 <summary>All detailed changes since 0.9.0-beta.1</summary>
 
-
 - Keep rejected command-line values private and include a stable cause category in CLI JSON errors.
 
 - Keep CLI failure causes typed at their source: preserve fixed repairs, owned session IDs and HTTP status while withholding rejected prompt text, provider diagnostics, credentials and derived storage paths.
@@ -672,7 +671,6 @@ Squad 1.0.0 is the first stable release since 0.8.0. It includes everything from
 Changes since v0.9.0-beta.1.
 
 - **Added:** Save standalone documents with accepted evidence, readable labels, ledger costs, recorded judges and persistent locations. Saved reports retain model provenance, distinguish charges from estimates and preserve accepted source as quoted data.
-
 
 - **Added:** `squad ping` checks model reachability. For paid checks above the configured threshold, `--yes` approves one displayed quote.
 
@@ -959,7 +957,6 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Committed deletions durably retain file-removal intent and resume ledger archiving and file cleanup on startup.
 - **Fixed:** Deletion disclosure counts orphan recovery scratch files and includes them in removal commands.
 - **Fixed:** Newer saved formats are checked without SQLite before writability probes, chmod, locks, WAL setup or legacy conversion.
-
 
 - **Fixed:** Refuse newer saved sessions before updating interactive selection metadata.
 - **Fixed:** Report completed upgrades with the recovery path and numbered rollback instructions.

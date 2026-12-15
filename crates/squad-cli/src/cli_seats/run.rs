@@ -3277,7 +3277,7 @@ pub(crate) mod writer_tests {
         std::fs::rename(&c.bin, &bin).unwrap();
         c.bin = bin.clone();
         c.pin.bin = bin;
-        let runtime = c.bin.with_file_name("muse-bin-synthetic");
+        let runtime = c.bin.with_file_name("muse-bin-synthetic-1");
         std::fs::write(&runtime, "synthetic payload").unwrap();
         std::fs::write(c.bin.with_file_name(".muse-version"), "synthetic-1").unwrap();
         let interp = c.bin.with_file_name("pinned-python");
@@ -3493,10 +3493,10 @@ pub(crate) mod writer_tests {
         s.proven
             .insert(c.kind, super::super::prove::binding(&c.pin));
         assert_eq!(
-            invoke(&c, &s, &e, None).await.unwrap_err().cli,
-            Some(CliOutcome::Unproven)
+            invoke(&c, &s, &e, None).await.unwrap().text,
+            "A synthetic PRD with Unicode: café."
         );
-        assert!(!t.path().join("fixture/spawns").exists());
+        assert_eq!(spawns(t.path()), 1);
         use std::io::Write;
         std::fs::OpenOptions::new()
             .append(true)
@@ -3508,7 +3508,7 @@ pub(crate) mod writer_tests {
             invoke(&c, &s, &e, None).await.unwrap_err().cli,
             Some(CliOutcome::Unconfirmed)
         );
-        assert!(!t.path().join("fixture/spawns").exists());
+        assert_eq!(spawns(t.path()), 1);
     }
     #[tokio::test]
     async fn muse_login_switch_after_health_refuses_api_billing_before_count() {

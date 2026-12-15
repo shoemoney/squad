@@ -339,3 +339,11 @@ cargo nextest run --workspace
 Earlier versions had many more features (modes, `run plan`, sessions). The MCP server is back, rebuilt on this engine. They were removed on purpose and live in git history on the branch `archive/full-squad-1.0`; `docs/steps/parked.md` lists what to bring back. The plan for this version is in `docs/steps/step-1.md`.
 
 License: Apache-2.0.
+
+Muse 1.4.28 on Linux requires the recorded launcher, selected payload and Bash
+interpreter. Old unselected payloads do not affect admission. A refused pin offers
+**Use OpenRouter (recommended)**, **Install the pinned Muse**, and **Back**;
+local proof cannot unlock it. Contributor-off is verified only as flag acceptance;
+read the consent limits and plan deviation in [CLI seats](docs/cli-seats.md).
+
+Antigravity defaults to `gemini-4-neon-medium`, validated by `agy models`; other listed Gemini 4 or Claude models can be entered explicitly.

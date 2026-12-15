@@ -31,13 +31,13 @@
       "version": "2.10.0",
       "verdict": "excluded",
       "missing_proof": [
-        "Copied managed login cannot complete a tiny request with either the configured default (no model flag) or the documented standard model. Both report subscription access denial; entitlement versus login-copy completeness remains undetermined.",
+        "Round-2 private-copy probes with the configured default (no model flag) and kimi-code/kimi-for-coding-highspeed both failed with subscription access diagnostics, despite copying the installed managed credential file and managed config. Entitlement versus other authentication causes remains undetermined.",
         "doctor validates configuration only; it does not prove plan authentication.",
         "Large stdin under -p, actual tool-less profile loading, immediate tool denial, customization/system isolation and five smokes not proven.",
         "Installed OAuth credential uses a managed env-derived filename absent from the shipped login-file allow-list. Forced refresh/write-back and interprocess login proof remain unverified."
       ],
       "admitted": false,
-      "needs_login": "login/plan"
+      "needs_login": "undetermined; copied managed login refused"
     },
     {
       "kind": "opencode",
