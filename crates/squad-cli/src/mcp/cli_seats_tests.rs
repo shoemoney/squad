@@ -272,3 +272,16 @@ async fn consented_mcp_debate_runs_turns_judge_and_summary_without_paid_calls() 
     assert_eq!(server.chat_requests("vendor/own"), 0);
     assert_eq!(server.chat_requests("vendor/repair"), 0);
 }
+
+#[tokio::test]
+async fn roster_hides_operator_seats_unless_stdio_cli_is_enabled() {
+    for allow in [false, true] {
+        let (_t, _server, b) = fixture("ok", allow).await;
+        let roster = b.roster().await.unwrap();
+        assert_eq!(roster["cliAllowed"], json!(allow));
+        assert_eq!(
+            roster["cliSeats"].as_array().unwrap().len(),
+            if allow { 6 } else { 0 }
+        );
+    }
+}

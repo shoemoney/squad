@@ -1785,7 +1785,7 @@ impl Backend {
             "confirmThresholdUsd": self.opts.confirm_usd,
             "selfConfirmEnabled": self.opts.allow_self_confirm,
             "cliAllowed": self.opts.allow_cli && !self.cfg.cli.off,
-            "cliSeats": self.cfg.seats.iter().map(|(seat, kind)| json!({"seat":seat,"kind":kind.bin_name()})).collect::<Vec<_>>(),
+            "cliSeats": self.cfg.seats.iter().filter(|_| self.opts.allow_cli && !self.cfg.cli.off).map(|(seat, kind)| json!({"seat":seat,"kind":kind.bin_name()})).collect::<Vec<_>>(),
             "allowedPaths": self.allow.iter().map(|p| p.display().to_string()).collect::<Vec<_>>(),
             "tools": ["squad_plan_idea", "squad_plan_feature", "squad_code_review", "squad_design_review", "squad_debate"],
             "notYetBuilt": [],
