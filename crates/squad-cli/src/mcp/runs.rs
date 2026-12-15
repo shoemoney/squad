@@ -440,6 +440,7 @@ async fn drain_after_cancel(
             _ => return false,
         };
         match ev {
+            Ev::Saved { index, path } if index < n => found.member_paths[index] = Some(path),
             Ev::Member(i, MemberEv::Done { cost, .. } | MemberEv::Failed { cost, .. })
                 if i < n && !found.member_ended[i] =>
             {

@@ -3,7 +3,7 @@ use super::*;
 use crate::{
     cli_seats::{self, CliKind, Pin, fakecli, workspace},
     config,
-    engine::cli_test_support::{OfflineServer, full_prd},
+    engine::cli_test_support::{OfflineServer, Reply, full_prd, price_entry},
     money::Ledger,
 };
 use serde_json::{Value, json};
@@ -15,6 +15,8 @@ use std::{
 async fn fixture(mode: &str, allow: bool) -> (tempfile::TempDir, OfflineServer, Backend) {
     let t = workspace::test_dir();
     let server = OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    // Cheap format repair makes the all-CLI remainder strictly below the baseline.
+    server.set_listing(json!({"data":[price_entry("vendor/own","0.000001","0.000004"),price_entry("vendor/repair","0.00000001","0.00000004")]}));
     let bin = fakecli::write(&t.path().join("fixture"), mode);
     let interp = fakecli::interpreter();
     let mut env = fakecli::env(t.path());
@@ -111,7 +113,7 @@ async fn missing_required_gate_routes_openrouter_and_all_three_run_fake_cli() {
         let q = quote(&b, a.clone()).await;
         assert_eq!(
             q["cliSeats"].as_array().unwrap().len(),
-            if missing == "none" { 2 } else { 0 }
+            if missing == "none" { 3 } else { 0 }
         );
         assert!(
             !t.path().join("fixture/spawns").exists(),
@@ -196,4 +198,23 @@ fn cli_errors_have_next_lines() {
     for code in ["CLI_NOT_ALLOWED", "CLI_UNHEALTHY", "CLI_QUOTA"] {
         assert!(McpError::new(code, "test").message.contains("Next:"));
     }
+}
+
+#[tokio::test]
+async fn explicit_fallback_is_priced_and_does_not_grant_the_next_call_consent() {
+    let (_t, server, b) = fixture("quota", true).await;
+    server.behave(
+        "vendor/own",
+        Reply::Text(full_prd("Paid recovery", 2600)),
+        0,
+        None,
+    );
+    let mut a = args();
+    a["allow_openrouter_fallback"] = json!(true);
+    let paid = quote(&b, a.clone()).await;
+    let fail = quote(&b, args()).await;
+    assert!(paid["worstCaseUsd"].as_f64().unwrap() > fail["worstCaseUsd"].as_f64().unwrap());
+    let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+    terminal(&run.unwrap()).await;
+    assert!(server.chat_requests("vendor/own") > 0);
 }

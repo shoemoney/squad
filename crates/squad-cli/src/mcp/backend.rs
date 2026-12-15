@@ -949,6 +949,16 @@ impl Backend {
         Ok(priced)
     }
 
+    fn merge_seat_lines(lines: &mut Value, seats: &crate::cli_seats::plan::SeatQuote) {
+        if let Some(lines) = lines.as_array_mut() {
+            for line in Self::seat_lines(seats).as_array().into_iter().flatten() {
+                if !lines.iter().any(|old| old["who"] == line["who"]) {
+                    lines.push(line.clone());
+                }
+            }
+        }
+    }
+
     fn seat_lines(seats: &crate::cli_seats::plan::SeatQuote) -> Value {
         json!(seats.cli.iter().map(|line| json!({"who":line.who,"kind":line.kind.bin_name(),"model":line.model,"version":line.version})).collect::<Vec<_>>())
     }
@@ -1079,6 +1089,7 @@ impl Backend {
                 .map_err(|e| McpError::new("PRICING_FAILED", e))?
             {
                 Ev::SeatIssue { problems, .. } => return Err(Self::seat_error(&problems)),
+                Ev::Seats(seats) => Self::merge_seat_lines(&mut cli_lines, &seats),
                 Ev::Estimate {
                     combine,
                     blow,
@@ -1197,6 +1208,9 @@ impl Backend {
                     .await
                     .map_err(|e| McpError::new("PRICING_FAILED", e))?
                 {
+                    Ev::Debate(DebateEv::Seats(seats)) => {
+                        Self::merge_seat_lines(&mut cli_lines, &seats)
+                    }
                     Ev::Debate(DebateEv::SeatIssue { problems, .. }) => {
                         return Err(Self::seat_error(&problems));
                     }
