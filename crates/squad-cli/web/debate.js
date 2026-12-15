@@ -14,6 +14,8 @@ export function mount() {
   const root = h('section', { class: 'screen wide' });
   let consent = null;
   let panelKey = '';
+  let recoveryKey = '';
+  let recoveryAt = 0;
   const reveal = { at: 0, beat: 99, timer: 0, seenJudge: false, started: 0 };
   let peek = false;
   let saved = null;
@@ -190,7 +192,10 @@ export function mount() {
     let body;
     if (d.recovery) {
       const r = d.recovery;
-      const list = optionList({ label: r.title, items: r.choices.map((label, i) => ({ label, act: () => act({ type: 'debate_decide', decision: r.decisions[i] }).catch(() => {}) })) });
+      const question = JSON.stringify(r.key);
+      if (question !== recoveryKey) { recoveryKey = question; recoveryAt = performance.now(); if (r.decisions.includes('consent')) setTimeout(() => { if (recoveryKey === question) paint(); }, 705); }
+      const list = optionList({ label: r.title, items: r.choices.map((label, i) => ({ label, disabled: r.decisions[i] === 'consent' && performance.now() - recoveryAt < 700, act: () => { if (r.decisions[i] === 'consent' && performance.now() - recoveryAt < 700) return; act({ type: 'debate_decide', decision: r.decisions[i], key: r.key }).catch(() => {}); } })) });
+      list.buttons.forEach((button) => button.addEventListener('keydown', (e) => { if (e.repeat) e.preventDefault(); }));
       pick.list = list;
       body = [h('h2', null, r.title), h('p', { role: 'alert' }, r.note), list];
     } else if (s.quote && s.quote.scope === 'debate') {
@@ -230,6 +235,7 @@ export function mount() {
       if (s.quote && consent && consent.onKey) return consent.onKey(e);
       if (e.key === 't') { peek = !peek; paint(); return true; }
       if (e.key === 'Enter' && reveal.beat < 4 && document.activeElement === document.body) { skipReveal(); return true; }
+      if (s.debate.recovery && e.repeat) return true;
       if (pick.list && /^[1-9]$/.test(e.key)) { pick.list.pick(+e.key - 1); return true; }
       if (pick.list && e.key === 'Enter' && !e.repeat && document.activeElement === document.body) { pick.list.pick(0); return true; }
       if (e.key === 's' && (s.debate.status === 'finished' || s.debate.status === 'stopped')) { save(); return true; }
@@ -238,7 +244,7 @@ export function mount() {
     back() {
       const s = store.state;
       if (s.quote && consent) { consent.decline(); return true; }
-      if (s.debate.recovery) { act({ type: 'debate_decide', decision: s.debate.recovery.decisions.includes('back') ? 'back' : 'stop' }).catch(() => {}); return true; }
+      if (s.debate.recovery) { act({ type: 'debate_decide', decision: s.debate.recovery.decisions.includes('back') ? 'back' : 'stop', key: s.debate.recovery.key }).catch(() => {}); return true; }
       const st = s.debate.status;
       if (st === 'running') { act({ type: 'debate_stop' }).catch(() => {}); return true; }
       if (st === 'idle' || st === 'finished' || st === 'stopped') { act({ type: 'reset' }).then(() => go('menu')).catch(() => {}); return true; }

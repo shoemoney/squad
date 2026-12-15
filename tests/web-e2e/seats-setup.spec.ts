@@ -496,11 +496,20 @@ for (const [seat,role,model] of [['Debater A','A',debateModels.a],['Debater B','
       await expect(page.getByRole('heading',{name:label,exact:true})).toBeVisible();
       expect(stack.requests().filter((r)=>r.model===model)).toHaveLength(before);
       if(process.env.SQUAD_P7B_EVIDENCE) await page.screenshot({path:path.join(process.env.SQUAD_P7B_EVIDENCE,`web-${role.toLowerCase()}-quota.png`),fullPage:true});
-      await page.getByRole('list',{name:label,exact:true}).getByRole('button').first().click();
+      if(role==='A') await page.keyboard.down('1');
+      else await page.getByRole('list',{name:label,exact:true}).getByRole('button').first().click();
       await expect(page.getByRole('button',{name:/Approve OpenRouter price and continue/})).toBeVisible();
+      if(role==='A') {
+        await page.keyboard.down('1');
+        await page.waitForTimeout(800);
+        await page.keyboard.down('1');
+        expect(stack.requests().filter((r)=>r.model===model)).toHaveLength(before);
+        await page.keyboard.up('1');
+      }
       await expect(page.locator('#view')).toContainText(model);
       expect(stack.requests().filter((r)=>r.model===model)).toHaveLength(before);
-      await page.getByRole('button',{name:/Approve OpenRouter price and continue/}).click();
+      if(role==='A') await page.keyboard.press('1');
+      else await page.getByRole('button',{name:/Approve OpenRouter price and continue/}).click();
       await waitState(page,'consented role finishes',(s)=>role==='Summary'?s.debate.summary.status==='done':s.debate.status==='finished');
       expect(stack.requests().filter((r)=>r.model===model)).toHaveLength(before+1);
       if(role==='Judge') {

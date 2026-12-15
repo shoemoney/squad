@@ -732,10 +732,19 @@ pub fn parse_log(md: &str) -> Option<SavedLog> {
             && let Some(side) = debater_heading(line)
         {
             close(&mut open, &mut transcript);
-            let backend = line
-                .split_once("; `")
-                .and_then(|(_, tail)| tail.split_once('`'))
-                .map(|(model, _)| model.to_owned());
+            let backend = if let Some((_, tail)) = line.rsplit_once("; backend-v1 `") {
+                tail.split_once('`').map(|(model, _)| {
+                    model
+                        .replace("%60", "`")
+                        .replace("%0A", "\n")
+                        .replace("%0D", "\r")
+                        .replace("%25", "%")
+                })
+            } else {
+                line.split_once("; `")
+                    .and_then(|(_, tail)| tail.split_once('`'))
+                    .map(|(model, _)| model.to_owned())
+            };
             open = Some((round, side, backend, String::new()));
         } else if let Some((_, _, _, text)) = &mut open {
             text.push_str(unesc_line(line));
@@ -884,7 +893,19 @@ pub fn log_markdown(
             let turn_name = t
                 .backend
                 .as_deref()
-                .map(|model| format!("{}; `{model}`", label(model)))
+                .map(|model| {
+                    let name = label(model).replace(['\r', '\n'], " ");
+                    if model.contains(['`', '%', '\r', '\n']) {
+                        let encoded = model
+                            .replace('%', "%25")
+                            .replace('`', "%60")
+                            .replace('\n', "%0A")
+                            .replace('\r', "%0D");
+                        format!("{name}; backend-v1 `{encoded}`")
+                    } else {
+                        format!("{name}; `{model}`")
+                    }
+                })
                 .unwrap_or_else(|| who(t.side).clone());
             out.push_str(&format!(
                 "### Debater {} ({}) {role}\n\n{}\n\n",
@@ -924,6 +945,42 @@ pub fn log_markdown(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn routed_backend_ids_with_delimiters_roundtrip_on_one_heading_line() {
+        for backend in [
+            "vendor/we`ird",
+            "vendor/%60",
+            "vendor/line\nnext\rrow",
+            "vendor/; backend-v1 `fake`",
+        ] {
+            let turns = vec![Turn {
+                round: 1,
+                side: Side::A,
+                text: "An argument".into(),
+                backend: Some(backend.into()),
+            }];
+            let log = log_markdown(
+                "Tea or coffee?",
+                ["a", "b"],
+                &positions("Tea or coffee?"),
+                "judge",
+                1,
+                &turns,
+                None,
+            );
+            assert_eq!(
+                parse_log(&log).unwrap().transcript[0].backend.as_deref(),
+                Some(backend)
+            );
+            assert_eq!(
+                log.lines()
+                    .filter(|line| line.starts_with("### Debater A"))
+                    .count(),
+                1
+            );
+        }
+    }
 
     #[test]
     fn routed_log_roundtrips_each_turn_backend_without_changing_plain_logs() {

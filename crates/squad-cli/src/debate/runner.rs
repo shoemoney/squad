@@ -197,6 +197,23 @@ pub(crate) fn spawn(shared: Arc<Shared>) -> UnboundedSender<DebateCmd> {
         let mut pending: Option<Pending> = None;
         let mut run: Option<Run> = None;
         while let Some(cmd) = rx.recv().await {
+            if matches!(
+                cmd,
+                DebateCmd::Prepare(_, _) | DebateCmd::PrepareSummary(_, _)
+            ) {
+                let next_seat =
+                    super::seats::enabled(&shared, matches!(cmd, DebateCmd::PrepareSummary(_, _)));
+                if next_seat != seat_active {
+                    pending = None;
+                    if let Some(old) = run.take() {
+                        let _ = old.stop.send(true);
+                        release_pool(&shared, &old.pool);
+                    }
+                    if seat_active {
+                        let _ = seat_tx.send(DebateCmd::Stop);
+                    }
+                }
+            }
             match &cmd {
                 DebateCmd::Prepare(_, _) => seat_active = super::seats::enabled(&shared, false),
                 DebateCmd::PrepareSummary(_, _) => {

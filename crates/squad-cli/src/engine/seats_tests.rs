@@ -5087,6 +5087,7 @@ mod debate_phase7 {
             }
             assert_eq!(server.chat_requests(A), 0);
             assert_eq!(server.chat_requests(J), 0);
+            assert!(server.chat_bodies().is_empty());
             tx.send(D::Stop).unwrap();
         }
     }
@@ -5447,6 +5448,113 @@ mod debate_phase7 {
     }
 
     #[tokio::test]
+    async fn changed_price_alternatives_require_their_own_capped_chain_approval() {
+        for available in [true, false] {
+            let t = workspace::test_dir();
+            let server = server().await;
+            let mut cfg = cfg(t.path(), &server.base_url, "ok", Some("debate_a"));
+            cfg.fallback_models = vec![
+                if available {
+                    "vendor/fallback"
+                } else {
+                    "retired/model"
+                }
+                .into(),
+            ];
+            std::fs::write(t.path().join("fixture/answer"), "x".repeat(12000)).unwrap();
+            server.behave(
+                "vendor/fallback",
+                support::Reply::Text("Alternative B".into()),
+                0,
+                Some(0.001),
+            );
+            let (s, mut rx) = shared_fixture(cfg, t.path());
+            let tx = debate::runner::spawn(s);
+            let id = next_id();
+            tx.send(D::Prepare(setup(), id)).unwrap();
+            priced(&mut rx, id).await;
+            tx.send(D::Approve).unwrap();
+            loop {
+                if let E::SeatConsent {
+                    role: Role::B,
+                    can_fallback,
+                    ..
+                } = next(&mut rx, id).await
+                {
+                    assert_eq!(can_fallback, available);
+                    break;
+                }
+            }
+            if !available {
+                tx.send(D::Stop).unwrap();
+                continue;
+            }
+            tx.send(D::Decide(Decision::Fallback)).unwrap();
+            let q = loop {
+                match next(&mut rx, id).await {
+                    E::SeatConsent {
+                        quote,
+                        can_fallback,
+                        ..
+                    } => {
+                        assert!(!can_fallback);
+                        break quote;
+                    }
+                    E::Turn(1, TurnEv::Running) => {
+                        panic!("alternative dispatched before its price approval")
+                    }
+                    _ => {}
+                }
+            };
+            assert_eq!(q.lines[0].model, "vendor/fallback");
+            assert!(q.total() > 0);
+            assert!(server.chat_bodies().is_empty());
+            tx.send(D::Decide(Decision::Consent)).unwrap();
+            while !matches!(next(&mut rx, id).await, E::Turn(1, TurnEv::Done { .. })) {}
+            let bodies = server.chat_bodies();
+            let body = bodies
+                .iter()
+                .find(|b| b["model"] == "vendor/fallback")
+                .unwrap();
+            assert!(body["max_tokens"].as_u64().unwrap() <= rules::TURN_TOKENS);
+            tx.send(D::Stop).unwrap();
+        }
+    }
+
+    #[tokio::test]
+    async fn routed_summary_handoff_releases_the_previous_legacy_hold() {
+        let t = workspace::test_dir();
+        let server = server().await;
+        server.behave(B, support::Reply::Status(400), 0, None);
+        let (s, mut rx) = shared_fixture(
+            cfg(t.path(), &server.base_url, "ok", Some("leader")),
+            t.path(),
+        );
+        let tx = debate::runner::spawn(s.clone());
+        let id = next_id();
+        tx.send(D::Prepare(setup(), id)).unwrap();
+        priced(&mut rx, id).await;
+        tx.send(D::Approve).unwrap();
+        while !matches!(next(&mut rx, id).await, E::Turn(1, TurnEv::Failed { .. })) {}
+        assert!(s.ledger.lock().unwrap().held() > 0);
+        let summary_id = next_id();
+        tx.send(D::PrepareSummary(
+            debate::runner::SummaryJob {
+                prompt: QUESTION.into(),
+                rounds: 1,
+                transcript: vec![],
+                ruling: String::new(),
+            },
+            summary_id,
+        ))
+        .unwrap();
+        priced(&mut rx, summary_id).await;
+        assert_eq!(s.ledger.lock().unwrap().held(), 0);
+        tx.send(D::Stop).unwrap();
+        assert_eq!(server.chat_requests(J), 0);
+    }
+
+    #[tokio::test]
     async fn initial_quote_ignores_stale_recovery_answers() {
         let t = workspace::test_dir();
         let server = server().await;
@@ -5528,7 +5636,7 @@ mod debate_phase7 {
         assert_eq!(live.transcript[0].text, answer.trim());
         assert_eq!(live.states[1], debate::TurnState::Failed);
         assert!(terminal.log_saved);
-        let log = std::fs::read_to_string(terminal.save_log().unwrap()).unwrap();
+        let log = std::fs::read_to_string(terminal.saved.first().unwrap()).unwrap();
         assert_eq!(
             rules::parse_log(&log).unwrap().transcript[0].text,
             answer.trim()
@@ -6177,8 +6285,11 @@ mod debate_phase7 {
                         assert_eq!(model, "vendor/fallback");
                         recovered = true;
                     }
-                    E::SeatConsent { .. } => {
-                        panic!("OpenRouter roles retain the original fallback behavior")
+                    E::SeatConsent { quote, .. } => {
+                        assert!(configured);
+                        assert_eq!(quote.lines[0].model, "vendor/fallback");
+                        assert_eq!(server.chat_requests("vendor/fallback"), 0);
+                        tx.send(D::Decide(Decision::Consent)).unwrap();
                     }
                     E::Finished => break,
                     E::Failed(e) => panic!("{e}"),

@@ -118,6 +118,8 @@ pub enum WebAction {
         key: QuoteKey,
     },
     DebateDecide {
+        #[serde(default)]
+        key: Option<QuoteKey>,
         /// `retry`, `fallback` or `end`.
         decision: String,
     },
@@ -1142,8 +1144,15 @@ impl WebHub {
                 s.emit_state_changed("debate");
                 ok()
             }
-            WebAction::DebateDecide { decision } => {
+            WebAction::DebateDecide { decision, key } => {
                 if let Some(recovery) = &s.state.debate.recovery {
+                    if decision != "stop"
+                        && key.map(|key| json!(key)).as_ref() != Some(&recovery["key"])
+                    {
+                        return Err(HubError::Conflict(
+                            "This debate question changed. Review the current choices.".into(),
+                        ));
+                    }
                     if !recovery["decisions"]
                         .as_array()
                         .is_some_and(|a| a.iter().any(|v| v.as_str() == Some(decision.as_str())))
@@ -2189,6 +2198,11 @@ impl Inner {
                 );
             }
             DebateEv::SeatIssue { role, problems } => {
+                self.quote_seq += 1;
+                let recovery_key = QuoteKey {
+                    generation: self.state.generation,
+                    seq: self.quote_seq,
+                };
                 let models = self
                     .state
                     .debate
@@ -2208,7 +2222,7 @@ impl Inner {
                 self.state.debate.recovery_pending = false;
                 self.debate_yolo_run = false;
                 self.state.debate.recovery = Some(
-                    json!({"role":role, "title":role.title(), "note":problems.iter().map(|p|p.detail.as_str()).collect::<Vec<_>>().join("; "), "choices":role.choices(), "decisions":["fallback","recheck","stop"]}),
+                    json!({"key":recovery_key,"role":role, "title":role.title(), "note":problems.iter().map(|p|p.detail.as_str()).collect::<Vec<_>>().join("; "), "choices":role.choices(), "decisions":["fallback","recheck","stop"]}),
                 );
                 self.push(
                     "debate",
@@ -2221,10 +2235,15 @@ impl Inner {
                 recovery,
                 can_fallback,
             } => {
+                self.quote_seq += 1;
+                let recovery_key = QuoteKey {
+                    generation: self.state.generation,
+                    seq: self.quote_seq,
+                };
                 self.state.debate.recovery_pending = false;
                 self.debate_yolo_run = false;
                 self.state.debate.recovery = Some(
-                    json!({"role":role, "title":if recovery { role.title() } else { "Debate price changed" }, "note":format!("{} · {} · up to {} including retries. Nothing is sent until approval.", quote.title,quote.lines.iter().map(|l|l.model.as_str()).collect::<Vec<_>>().join(", "),crate::money::fmt_usd(quote.total())), "choices":if recovery { vec!["Approve OpenRouter price and continue (recommended)","Back to the choices","Stop"] } else { if can_fallback { vec!["Approve OpenRouter price and continue (recommended)","Use another configured model","Stop"] } else { vec!["Approve OpenRouter price and continue (recommended)","Stop"] } }, "decisions":if recovery { vec!["consent","back","stop"] } else { if can_fallback { vec!["consent","fallback","stop"] } else { vec!["consent","stop"] } }}),
+                    json!({"key":recovery_key,"role":role, "title":if recovery { role.title() } else { "Debate price changed" }, "note":format!("{} · {} · up to {} including retries. Nothing is sent until approval.", quote.title,quote.lines.iter().map(|l|l.model.as_str()).collect::<Vec<_>>().join(", "),crate::money::fmt_usd(quote.total())), "choices":if recovery { vec!["Approve OpenRouter price and continue (recommended)","Back to the choices","Stop"] } else { if can_fallback { vec!["Approve OpenRouter price and continue (recommended)","Use another configured model","Stop"] } else { vec!["Approve OpenRouter price and continue (recommended)","Stop"] } }, "decisions":if recovery { vec!["consent","back","stop"] } else { if can_fallback { vec!["consent","fallback","stop"] } else { vec!["consent","stop"] } }}),
                 );
                 self.push(
                     "debate",
@@ -2286,7 +2305,9 @@ impl Inner {
                 self.push("debate", json!({"status": "running"}));
             }
             DebateEv::Turn(i, ev) => {
-                if matches!(ev, TurnEv::Running) && self.state.debate.recovery_pending {
+                if matches!(ev, TurnEv::Running | TurnEv::Failed { .. })
+                    && self.state.debate.recovery_pending
+                {
                     self.state.debate.recovery_pending = false;
                     self.push("debate", json!({"recovery_pending":false}));
                 }
@@ -2696,6 +2717,8 @@ mod seat_review_tests {
             request_id: Some(id.into()),
             expected_revision: None,
             action: WebAction::DebateDecide {
+                key: serde_json::from_value(hub.snapshot()["debate"]["recovery"]["key"].clone())
+                    .ok(),
                 decision: "fallback".into(),
             },
         };
@@ -2728,6 +2751,8 @@ mod seat_review_tests {
             request_id: None,
             expected_revision: None,
             action: WebAction::DebateDecide {
+                key: serde_json::from_value(hub.snapshot()["debate"]["recovery"]["key"].clone())
+                    .ok(),
                 decision: "stop".into(),
             },
         })
@@ -2748,6 +2773,46 @@ mod seat_review_tests {
         assert!(rx.try_recv().is_err());
         assert!(hub.lock().state.quote.is_none());
     }
+    #[tokio::test]
+    async fn stale_tab_cannot_approve_a_later_debate_recovery_price() {
+        let (hub, mut rx) = yolo_quote_hub();
+        let ask = |role| {
+            Ev::Debate(DebateEv::SeatConsent {
+                role,
+                quote: Quote::default(),
+                recovery: true,
+                can_fallback: false,
+            })
+        };
+        hub.apply(ask(crate::debate::runner::Role::A));
+        let old: QuoteKey =
+            serde_json::from_value(hub.snapshot()["debate"]["recovery"]["key"].clone()).unwrap();
+        hub.apply(ask(crate::debate::runner::Role::B));
+        let current: QuoteKey =
+            serde_json::from_value(hub.snapshot()["debate"]["recovery"]["key"].clone()).unwrap();
+        assert_ne!(old, current);
+        let action = |key| ActionRequest {
+            request_id: None,
+            expected_revision: None,
+            action: WebAction::DebateDecide {
+                key: Some(key),
+                decision: "consent".into(),
+            },
+        };
+        assert!(matches!(
+            hub.dispatch(action(old)),
+            Err(HubError::Conflict(_))
+        ));
+        assert!(rx.try_recv().is_err());
+        assert!(!hub.lock().state.debate.recovery_pending);
+        assert_eq!(hub.snapshot()["debate"]["recovery"]["role"], "b");
+        hub.dispatch(action(current)).unwrap();
+        assert!(matches!(
+            rx.try_recv().unwrap(),
+            Cmd::Debate(DebateCmd::Decide(Decision::Consent))
+        ));
+    }
+
     #[tokio::test]
     async fn clean_zero_routed_web_quote_requires_yolo_consent() {
         let (hub, mut rx) = yolo_quote_hub();
@@ -2805,6 +2870,15 @@ mod seat_review_tests {
     #[tokio::test]
     async fn judge_summary_and_terminal_events_clear_web_recovery_pending() {
         for ev in [
+            DebateEv::Turn(
+                1,
+                TurnEv::Failed {
+                    reason: "No priced alternative".into(),
+                    cost: Default::default(),
+                    can_fallback: false,
+                    seat: None,
+                },
+            ),
             DebateEv::Judge(TurnEv::Running),
             DebateEv::Summary(TurnEv::Running),
             DebateEv::Pricing,
@@ -2991,6 +3065,10 @@ mod seat_review_tests {
                     request_id: None,
                     expected_revision: None,
                     action: WebAction::DebateDecide {
+                        key: serde_json::from_value(
+                            hub.snapshot()["debate"]["recovery"]["key"].clone(),
+                        )
+                        .ok(),
                         decision: choice.into(),
                     },
                 })

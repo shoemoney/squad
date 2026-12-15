@@ -637,6 +637,7 @@ async fn step(
     // the pool still holds money for a different role.
     let mut consent = off.contains(role.seat()) && !preapproved.contains(role.seat());
     let mut fallback = false;
+    let mut approved_fallback = None;
     let mut recovery = Vec::new();
     loop {
         if *stop.borrow() {
@@ -677,32 +678,71 @@ async fn step(
                 return None;
             }
         };
+        // Alternatives are debate calls too: cap them for this role, then price
+        // the entire selected retry chain before granting any paid authority.
+        let alternatives: Vec<Step> = if matches!(role, Role::A | Role::B) {
+            s.cfg
+                .fallback_models
+                .iter()
+                .filter_map(|model| {
+                    paid(catalog, model, system, user, role)
+                        .ok()
+                        .map(|plan| Step {
+                            model: model.clone(),
+                            plan,
+                        })
+                })
+                .collect()
+        } else {
+            vec![]
+        };
+        let alternative_bound: u64 = alternatives
+            .iter()
+            .map(|step| step.plan.max_micros * 3)
+            .sum();
         if consent
+            || (fallback
+                && !alternatives.is_empty()
+                && approved_fallback.is_none_or(|bound| alternative_bound > bound))
             || (!fallback
                 && p.cli.is_none()
                 && p.max_micros > approval.paid.get(label).copied().unwrap_or(0))
         {
-            let quote = Quote {
-                title: if recovery.is_empty() {
-                    "Debate price changed".into()
-                } else {
-                    role.consent_title().into()
-                },
-                lines: vec![QuoteLine {
-                    label: role.label().into(),
-                    model: model.into(),
-                    micros: p.max_micros,
-                }],
-                contingent: vec![],
-                extra: Some(QuoteLine {
-                    label: "Up to 3 tries, same picked model".into(),
-                    model: String::new(),
-                    micros: p.max_micros * 2,
-                }),
+            let quote = if fallback {
+                Quote {
+                    title: "Run the configured debate alternatives".into(),
+                    lines: alternatives
+                        .iter()
+                        .map(|step| QuoteLine {
+                            label: format!("{}: up to 3 tries", role.label()),
+                            model: step.model.clone(),
+                            micros: step.plan.max_micros * 3,
+                        })
+                        .collect(),
+                    contingent: vec![],
+                    extra: None,
+                }
+            } else {
+                Quote {
+                    title: if recovery.is_empty() {
+                        "Debate price changed".into()
+                    } else {
+                        role.consent_title().into()
+                    },
+                    lines: vec![QuoteLine {
+                        label: role.label().into(),
+                        model: model.into(),
+                        micros: p.max_micros,
+                    }],
+                    contingent: vec![],
+                    extra: Some(QuoteLine {
+                        label: "Up to 3 tries, same picked model".into(),
+                        model: String::new(),
+                        micros: p.max_micros * 2,
+                    }),
+                }
             };
-            let can_fallback = recovery.is_empty()
-                && matches!(role, Role::A | Role::B)
-                && !s.cfg.fallback_models.is_empty();
+            let can_fallback = !fallback && recovery.is_empty() && !alternatives.is_empty();
             emit(
                 s,
                 id,
@@ -720,10 +760,16 @@ async fn step(
             .await
             {
                 Some(DebateCmd::Decide(Decision::Consent)) => {
-                    approval.paid.insert(label.into(), p.max_micros);
+                    if fallback {
+                        approved_fallback = Some(alternative_bound);
+                    } else {
+                        approval.paid.insert(label.into(), p.max_micros);
+                    }
                 }
                 Some(DebateCmd::Decide(Decision::Fallback)) if can_fallback => {
                     fallback = true;
+                    consent = false;
+                    continue;
                 }
                 Some(DebateCmd::Decide(Decision::Back)) => {
                     if recovery.is_empty() {
@@ -764,9 +810,9 @@ async fn step(
             }
             consent = false;
         }
+        let has_alternatives = !alternatives.is_empty();
         let mut steps = if fallback {
-            s.fallback_steps(system.chars().count() + user.chars().count())
-                .await
+            alternatives
         } else {
             vec![Step {
                 model: p.model.clone(),
@@ -908,8 +954,7 @@ async fn step(
                 turn(TurnEv::Failed {
                     reason,
                     cost: chain.cost,
-                    can_fallback: problem.is_some()
-                        || (matches!(role, Role::A | Role::B) && !s.cfg.fallback_models.is_empty()),
+                    can_fallback: problem.is_some() || has_alternatives,
                     seat: problem.clone().map(Box::new),
                 });
                 if problem.is_none() && role == Role::Summary {

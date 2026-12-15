@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Bind routed debate recovery answers to their displayed question, require a fresh approval keypress, and price configured alternatives with the debate role's output cap before dispatch. Hide unpriced alternatives and restore recovery after failed alternate planning. Settle the previous actor when switching routes and encode unusual saved backend IDs reversibly.
+
 - Retain and save completed debate turns when a later prompt cannot be planned; show the failed row and end choices without calling the judge. Record expanded paid approval bounds, ignore stale initial-price replies, separate preparation cancellation, and clear web judge/summary recovery state.
 - Show actual CLI names before the first answer. A grown OpenRouter prompt shows **Debate price changed** with Approve (recommended), Use another configured model when available, and Stop; Esc stops. Paid recovery failures show the OpenRouter error. Pick a seat recommends the first seat and has one Back/Esc exit.
 - Fix two races for debates with **no CLI seats** too: the terminal ignores a current-id quote received outside its pricing phase instead of sending Decline, which could cancel pending work; web Stop assigns a new debate id so late events cannot reopen the stopped run. Frozen goldens and no-seat web DOM bytes remain unchanged.
