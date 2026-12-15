@@ -136,7 +136,7 @@ pub(super) fn version_is_proven_on(
             )
             && settings.proven.get(&kind) == Some(&binding(pin)))
 }
-/// Explain the first admission mismatch without suggesting an ineffective reinstall.
+/// Explain every admission mismatch without suggesting an ineffective reinstall.
 pub fn muse_refusal(pin: Option<&Pin>) -> String {
     muse_refusal_on(pin, std::env::consts::OS)
 }
@@ -144,32 +144,53 @@ fn muse_refusal_on(pin: Option<&Pin>, os: &str) -> String {
     let Ok(record) = super::admission::muse() else {
         return "Muse admission record is invalid. Use OpenRouter (recommended), inspect docs/cli-seats.md, or Back.".into();
     };
-    let (field, reinstall) = if record["platform"] != os {
-        ("OS", false)
-    } else if let Some(pin) = pin {
+    let mut fields = Vec::new();
+    if record["platform"] != os {
+        fields.push("OS");
+    }
+    if let Some(pin) = pin {
         if record["version"].as_str() != Some(pin.version.as_str()) {
-            ("version", true)
-        } else if record["binary_sha256"].as_str() != Some(pin.sha256.as_str()) {
-            ("launcher digest", true)
-        } else if record["runtime_sha256"].as_str() != pin.runtime_sha256.as_deref() {
-            ("runtime digest", true)
-        } else if record["interp"].as_str().map(std::path::Path::new) != pin.interp.as_deref()
+            fields.push("version");
+        }
+        if record["binary_sha256"].as_str() != Some(pin.sha256.as_str()) {
+            fields.push("launcher digest");
+        }
+        if record["runtime_sha256"].as_str() != pin.runtime_sha256.as_deref() {
+            fields.push("runtime digest");
+        }
+        if record["interp"].as_str().map(std::path::Path::new) != pin.interp.as_deref()
             || record["interp_sha256"].as_str() != pin.interp_sha256.as_deref()
         {
-            ("interpreter digest", false)
-        } else {
-            ("local proof override", false)
+            fields.push("interpreter digest");
+        }
+        if fields.is_empty() {
+            return format!(
+                "Muse {} is already admitted by the shipped record; nothing to prove. Next: run squad doctor --seats (recommended), keep OpenRouter, or exit doctor.",
+                pin.version
+            );
         }
     } else {
-        ("unconfirmed installation", true)
-    };
-    let action = if reinstall {
-        "Install the pinned Muse 1.4.28: follow docs/cli-seats.md, section Pinned Muse installation, then confirm its path"
-    } else {
-        "This machine's bash/OS is not covered yet; a new reviewed record is needed. Inspect docs/cli-seats.md for qualification requirements"
-    };
+        fields.push("unconfirmed installation");
+    }
+    let mut actions = Vec::new();
+    if fields.iter().any(|f| {
+        matches!(
+            *f,
+            "version" | "launcher digest" | "runtime digest" | "unconfirmed installation"
+        )
+    }) {
+        actions.push("Install the pinned Muse 1.4.28: follow docs/cli-seats.md, section Pinned Muse installation, then confirm its path");
+    }
+    if fields
+        .iter()
+        .any(|f| matches!(*f, "OS" | "interpreter digest"))
+    {
+        actions.push("This machine's bash/OS is not covered yet; a new reviewed record is needed. Inspect docs/cli-seats.md for qualification requirements");
+    }
     format!(
-        "Muse admission failed: {field} differs from the qualified record. Local proof cannot change this refusal. Options:\n1. Use OpenRouter (recommended)\n2. {action}\n3. Back."
+        "Muse admission failed: {} differs from the qualified record. Local proof cannot change this refusal. Options:\n1. Use OpenRouter (recommended)\n2. {}\n3. Back.",
+        fields.join(", "),
+        actions.join(". ")
     )
 }
 macro_rules! muse_consent {
@@ -2358,6 +2379,22 @@ mod local_admission_tests {
         assert!(text.contains("failed: OS"));
         assert!(text.contains("machine's bash/OS is not covered yet"));
         assert!(!text.contains("Install the pinned Muse"));
+        let mut bad = pin.clone();
+        bad.version.push('x');
+        bad.interp_sha256 = None;
+        let text = muse_refusal_on(Some(&bad), "macos");
+        for field in ["OS", "version", "interpreter digest"] {
+            assert!(text.contains(field), "{text}");
+        }
+        assert!(text.contains("Install the pinned Muse"));
+        assert!(text.contains("new reviewed record"));
+        let text = muse_refusal_on(Some(&pin), "linux");
+        assert!(
+            text.contains("already admitted by the shipped record; nothing to prove"),
+            "{text}"
+        );
+        assert!(!text.contains("admission failed"));
+        assert!(include_str!("../../../../docs/cli-seats.md").contains(MUSE_CONSENT));
         assert!(COMPLETE_NOTICE.starts_with(MUSE_CONSENT));
     }
     #[test]

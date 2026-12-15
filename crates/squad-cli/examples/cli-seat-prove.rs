@@ -58,9 +58,7 @@ async fn execute(cancel: &CancellationToken) -> Result<(), String> {
         usize::from(generation)
     );
     if kind == CliKind::Muse {
-        println!(
-            "Muse subscriptions default to Contributor mode: Meta may train on prompts, code, context and responses. Squad's proof passes --contributor-mode off for the model call; this is under test and never changes account settings. Subscription login is required; API keys bill separately."
-        );
+        println!("{}", prove::MUSE_CONSENT);
     }
     let pin = detect::confirm_with(
         kind,

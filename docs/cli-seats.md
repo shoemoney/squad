@@ -145,17 +145,11 @@ The combined limit uses Squad's conservative input estimate plus its reserved an
 
 ### Muse consent before use
 
-Muse subscriptions default to Contributor mode: Meta may train future models on
-sent prompts, code, files, context and responses. Packs may contain whole
-repositories. Squad passes `--contributor-mode off` on every model call and
-preserves your account settings. The effect is verified only as flag acceptance
-(plan deviation needing owner sign-off). Muse does not report effective sharing
-for this call; Squad cannot independently verify that data sharing is off or that
-server-side training excludes this content. You can disable Contributor mode in Muse Code
-settings to exclude future content; it is unavailable for Zero Data Retention
-accounts. Use Muse's Meta-account plan login; other API keys bill per token and
-Squad refuses that CLI billing path. This disclosure appears before proof and
-on the quote before you approve a Muse seat.
+Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad passes --contributor-mode off on every model call and preserves your account settings. The effect is verified only as flag acceptance (plan deviation needing owner sign-off). Muse does not report effective sharing for this call; Squad cannot independently verify that data sharing is off or that server-side training excludes this content. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts. Meta subscription help: https://dev.meta.ai/help/subscriptions/what-is-a-muse-code-subscription (checked 2026-12-12).
+
+Use Muse's Meta-account plan login; other API keys bill per token and Squad
+refuses that CLI billing path. This disclosure appears before proof and on the
+quote before you approve a Muse seat.
 
 ### Verified Muse version and pins
 
@@ -1313,7 +1307,7 @@ On the first shadow screen, **Show me the line to remove (recommended)** is pres
 
 ## Phase 7a qualification and decisions
 
-Checked 2026-12-14. A help capture establishes a command surface, not authentication or isolation.
+Checked 2026-12-15. A help capture establishes a command surface, not authentication or isolation.
 **Deferred** means not installed, not tried, or not yet completable with a live qualification request.
 **Excluded** means tried and failed a stated proof. Neither status permits dispatch.
 The [decision records](../crates/squad-cli/src/cli_seats/admission/phase7-exclusions.json)
@@ -1347,11 +1341,11 @@ current manifest hashes only `.muse-version` and the selected
 `2834dbc4179bbf2e67cb66b78f6d86ef500cafd02e084a8ffa233d9c2f726c36`
 on dev3 and dev4. The pinned launcher active_binary() reads the selector and execs
 that payload with updates disabled. Release-info does not select the executable, but is exported to the payload.
-It is hashed and stamped for integrity across each invocation, including absence;
-replacement, modification or creation during a call refuses integrity. Update notices do not select loaded code. Leftover payloads are ignored.
+It is stamped within each call, including absence; a change during a call fails
+that call, fail-closed. Its hash is not compared with a qualified recorded value. Update notices do not select loaded code. Leftover payloads are ignored.
 The launcher and Bash interpreter remain independently pinned.
 
-The launcher can update itself and payloads in a background subprocess. Squad forces
+The launcher can update itself and payloads in a background subprocess. Squad sets
 `MUSE_NO_AUTO_UPDATE=1` and `MUSE_LOGIN=0` for every supervised invocation and
 rechecks the inventory before dispatch. The launcher control uses an isolated fake
 payload and downloader: updates enabled must reach the downloader, while the same
@@ -1452,10 +1446,12 @@ suggestions come first; other listed `gemini-4-*` and `claude-*` models can be
 entered explicitly and must pass the same CLI model check. Neon uses the Gemini
 quota bucket; selecting Claude uses the Claude bucket.
 
-The Muse qualification fields are generated from the bundled completed receipt
-with `python3 scripts/dev/update_muse_record.py
+The Muse qualification fields can be generated from a new completed receipt
+containing `qualified_on` with `python3 scripts/dev/update_muse_record.py
 /path/to/smoke.json`. The parser checks its SHA-256, five check strings, binding,
-source-login hashes, call count and compiled provenance. That qualification
+source-login hashes, call count and compiled provenance. The bundled historical
+candidate receipt predates `qualified_on` and cannot be fed directly to this
+generator; the reviewed record supplies its qualification date. That qualification
 receipt identifies its source commit; the final acceptance smoke is separately
 rerun on the pushed head. Native collector receipts stamp their source commit and
 binary hash when generated; earlier associated provenance is superseded.

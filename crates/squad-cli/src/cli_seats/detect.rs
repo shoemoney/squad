@@ -250,6 +250,8 @@ impl Integrity {
             let mut paths = kind.runtime_files(&pin.bin);
             paths.push(pin.bin.clone());
             paths.extend(pin.interp.iter().cloned());
+            // Release metadata is stamped within a call; a change fails that call,
+            // fail-closed. Its hash is not compared with a qualified record value.
             let muse_release_info = (kind == CliKind::Muse).then(|| {
                 pin.bin
                     .parent()

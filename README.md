@@ -350,4 +350,4 @@ read the consent limits and plan deviation in [CLI seats](docs/cli-seats.md).
 
 Antigravity defaults to `gemini-4-neon-medium`, validated by `agy models`; other listed Gemini 4 or Claude models can be entered explicitly.
 
-Kimi paid login and owned-agent controls work; the large-stdin transport proof failed. Kimi remains unavailable as a seat until transport and isolation proof pass.
+Kimi paid login and owned-agent harness probes passed (not production admission); the large-stdin transport proof failed. Kimi remains unavailable as a seat until transport and isolation proof pass.
