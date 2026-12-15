@@ -556,8 +556,9 @@ shuffle stable; only the temporary repository path in review/feature is normaliz
   Retry the proof / Keep this seat on OpenRouter / Back.
 - Multiple seat problems are retained: Tab/Shift+Tab cycles the labelled “N of M”
   list; 1–9 performs the numbered option, as does Enter on the highlighted row. Esc returns.
-- Local web reports every failure in plain words and explicitly directs seat
-  recovery to the terminal app. The full web seat picker remains a later phase.
+- Phase 2 initially directed local-web seat recovery to the terminal. Phase 6
+  now shares typed recovery and the complete Save-only seat walkthrough between
+  terminal and local web; use Shift+S to open the picker.
 - Counter-lock waits are cancellable and bounded at two seconds. After acquiring
   the lock, workspace/system and all pin checks run again before counting and
   spawning; see Enterprise inventory timing for the inventory refresh. The lock is released immediately after spawn.
