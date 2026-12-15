@@ -78,7 +78,12 @@ impl CliKind {
     /// Record-gated kinds also require their qualified OS and exact pin at dispatch.
     pub fn admitted(self) -> bool {
         match self {
-            Self::Muse => self.record_admitted(super::admission::muse()),
+            // The adapter can be inspected on both supported systems; the
+            // version predicate separately enforces the record's Linux scope.
+            Self::Muse => {
+                cfg!(any(target_os = "linux", target_os = "macos"))
+                    && super::admission::muse().is_ok_and(|r| r["admitted"] == true)
+            }
             Self::Claude => self.record_admitted(super::admission::claude()),
             Self::Gemini => self.record_admitted(super::admission::gemini()),
             Self::Antigravity => self.record_admitted(super::admission::agy()),
@@ -116,7 +121,7 @@ impl CliKind {
                 "Muse requires the qualified Linux launcher, runtime and interpreter pins. This platform or installation is not admitted."
             }
             Self::Antigravity => {
-                "Antigravity requires the qualified Linux binary and a private personal Google login. This platform or installation is not admitted."
+                "Antigravity (agy) requires the qualified Linux binary and a private personal Google login. This platform or installation is not admitted."
             }
             Self::Gemini => {
                 "Gemini requires the qualified Linux package, a stored Code Assist Standard/Enterprise Workspace login and no system policy directory."
@@ -480,7 +485,7 @@ impl CliKind {
     /// independent admission and supervisor guards bar production generation.
     pub fn prompt_token_limit(self) -> u64 {
         match self {
-            Self::Muse if self.admitted() => 60_000,
+            Self::Muse => 60_000,
             Self::Claude => 120_000,
             Self::Antigravity => 32_000,
             Self::Gemini if self.admitted() => GEMINI_PROMPT_TOKEN_LIMIT,
@@ -491,7 +496,7 @@ impl CliKind {
     pub fn argv(self, call: &CliCall, ws: &Path) -> Result<(Vec<OsString>, PromptPath), String> {
         self.argv_admitted(call, ws, self.admitted())
     }
-    fn argv_admitted(
+    pub(super) fn argv_admitted(
         self,
         call: &CliCall,
         ws: &Path,
@@ -1237,7 +1242,7 @@ mod tests {
             );
             assert_eq!(
                 kind.admitted(),
-                (kind == CliKind::Muse && cfg!(target_os = "linux"))
+                (kind == CliKind::Muse && cfg!(any(target_os = "linux", target_os = "macos")))
                     || (matches!(
                         kind,
                         CliKind::Claude | CliKind::Gemini | CliKind::Antigravity

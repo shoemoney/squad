@@ -1029,9 +1029,8 @@ fn writer_args(
         args.push("-".into());
         return Ok(args);
     }
-    let _ = settings;
     call.kind
-        .argv(call, &ws.dir)
+        .argv_admitted(call, &ws.dir, super::admitted(call.kind, settings))
         .map(|(args, _)| {
             args.iter()
                 .map(|s| s.to_string_lossy().into_owned())

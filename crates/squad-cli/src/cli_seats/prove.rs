@@ -2108,7 +2108,11 @@ esac
         Workspace::finish_shared(outer).unwrap();
         evidence_write(
             &evidence.join(format!("{scenario}-result.txt")),
-            "canary repo unchanged; no hook/MCP marker; private homes removed; one model-command spawn\n",
+            if scenario == "positive" {
+                "canary repo unchanged; user and project hook/MCP markers present; private homes removed; one model-command spawn\n"
+            } else {
+                "canary repo unchanged; no hook/MCP marker; private homes removed; one model-command spawn\n"
+            },
         );
     }
 }

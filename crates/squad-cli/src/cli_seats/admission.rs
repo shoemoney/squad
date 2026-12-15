@@ -192,6 +192,16 @@ mod phase7_tests {
     use crate::cli_seats::{CliKind, CliSettings, Pin};
 
     #[test]
+    fn every_missing_proof_names_its_cli_without_interactive_keys() {
+        for kind in CliKind::ALL {
+            let reason = kind.missing_proof().to_ascii_lowercase();
+            assert!(reason.contains(kind.bin_name()), "{kind:?}: {reason}");
+            assert!(!reason.contains("; enter"));
+            assert!(!reason.contains("(esc)"));
+            assert!(!reason.contains("recommended"));
+        }
+    }
+    #[test]
     fn muse_record_rejects_incomplete_steps_wrong_os_and_malformed_digests() {
         let record = muse().unwrap();
         assert!(
@@ -217,15 +227,13 @@ mod phase7_tests {
     #[test]
     fn phase7_captures_assert_flag_contracts_and_failure_scope() {
         let muse = include_str!("../../tests/fixtures/cli/phase7/muse-exec-help.txt");
-        for flag in [
-            "--json",
-            "--prompt-file",
-            "--preset",
-            "--permission-profile",
-            "--contributor-mode",
-            "--config",
-        ] {
-            assert!(muse.contains(flag), "{flag}");
+        for arg in
+            crate::cli_seats::prove::muse_model_args(std::path::Path::new("/private/prompt"), None)
+                .unwrap()
+                .iter()
+                .filter(|a| a.starts_with("--"))
+        {
+            assert!(muse.contains(arg), "{arg}");
         }
         assert!(muse.contains("this run only; never persisted"));
         for (help, flags) in [

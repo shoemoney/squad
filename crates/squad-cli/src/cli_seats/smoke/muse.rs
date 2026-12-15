@@ -39,6 +39,9 @@ fn publish(
 ) -> Result<(), String> {
     // Enforce every invariant before a success artifact can exist.
     unchanged(source, original)?;
+    if output.join("seats.env").exists() {
+        return Err("Smoke output already contains seats.env. Next: use a fresh output directory (recommended), inspect the existing file, or exit.".into());
+    }
     crate::config::write_private(&output.join("smoke.json"), &receipt.to_string())
         .map_err(io_error)?;
     println!(
@@ -95,10 +98,14 @@ pub(super) async fn run(
         let proof = prove::complete(CliKind::Muse, &pin, &env, &settings, &cancel).await.map_err(|e| e.message)?;
         let model_spawns=counter.today(&cancel).await.map_err(|e| e.to_string())?.checked_sub(before).ok_or("Smoke call counter moved backwards")?;
         if model_spawns != 4 { return Err("Muse smoke did not count exactly four model calls. Next: inspect the isolated counter (recommended), keep OpenRouter, or exit.".into()); }
+        let login_after=super::super::health::check_with(CliKind::Muse, &pin, &env, &settings, &cancel).await;
+        if login_after.outcome.is_some() || login_after.auth != super::super::health::Auth::Plan {
+            return Err("Disposable Muse login failed its post-write-back plan check. Next: inspect the login copy receipt (recommended), keep OpenRouter, or exit.".into());
+        }
         let after = std::fs::read(&target).map_err(io_error)?;
         use sha2::{Digest, Sha256};
         let hash = |bytes: &[u8]| format!("{:x}", Sha256::digest(bytes));
-        let receipt = serde_json::json!({"provenance":provenance,"checks":proof.checks,"model_spawns":model_spawns,"binding":proof.binding(),"source_login_unchanged":true,"disposable_source_before_sha256":hash(&original),"disposable_source_after_sha256":hash(&after),"login_writeback_observed":after != original,"saved_seats_file_exists":output.join("seats.env").exists()});
+        let receipt = serde_json::json!({"provenance":provenance,"checks":proof.checks,"model_spawns":model_spawns,"binding":proof.binding(),"invoker_login_untouched":true,"post_writeback_plan_login_valid":true,"disposable_source_before_sha256":hash(&original),"disposable_source_after_sha256":hash(&after),"login_writeback_observed":after != original,"saved_seats_file_exists":output.join("seats.env").exists()});
         Ok(Some(receipt))
     }.await;
     signal.abort();
