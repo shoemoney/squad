@@ -122,7 +122,7 @@ test('shared draft, atomic save and live reload reject an unqualified Muse diges
     await expect(menuHeading(page)).toBeVisible();
     await openPlan(page); await page.locator('#idea').fill('A tiny optional seat plan'); await page.locator('#idea').press('Enter');
     const recovery = page.getByRole('region', { name: 'CLI seat recovery' });
-    await expect(recovery).toContainText('This version needs complete isolation proof');
+    await expect(recovery).toContainText('Muse admission failed: launcher digest differs from the qualified record');
     await expect(page.locator('#consent-title')).toHaveCount(0);
     expect(readFileSync(path.join(f.root, 'probes'), 'utf8')).not.toContain('--model fixture-model');
     expect(stack.requests()).toHaveLength(0);
@@ -175,7 +175,7 @@ test('unqualified Muse digest stops before a quota command and offers priced rec
     await openPlan(page);
     await page.locator('#idea').fill('A tiny plan to exercise pin recovery'); await page.locator('#idea').press('Enter');
     const recovery = page.getByRole('region', { name: 'CLI seat recovery' });
-    await expect(recovery).toContainText('This version needs complete isolation proof');
+    await expect(recovery).toContainText('Muse admission failed: launcher digest differs from the qualified record');
     await expect(page.locator('#consent-title')).toHaveCount(0);
     await expect(recovery.getByRole('button', {name: /Retry/})).toHaveCount(0);
     await expect(recovery.getByRole('button', {name: /^Back$/})).toBeVisible();
@@ -302,7 +302,7 @@ for(const phase of ['combine','ruling']) test(`case 34: web ${phase} leader list
   await expect(region.getByRole('button',{name:/Leave this seat out/})).toHaveCount(0);
   await expect(region.getByRole('button').first()).toContainText(/OpenRouter/); await expect(region.getByRole('button').first()).toContainText(/price shown next/); await expect(region.getByRole('button').first()).toContainText(/recommended/);
   await expect(region.getByRole('button').first()).toHaveAttribute('data-selected','true'); await expect(region.getByRole('button',{name:/Back/})).toBeVisible();
-  await expect(region).toContainText('This version needs complete isolation proof');
+  await expect(region).toContainText('Muse admission failed: launcher digest differs from the qualified record');
   expect(readFileSync(path.join(f.root,'probes'),'utf8')).not.toContain('--prompt-file');
   await region.getByRole('button').first().click(); await expect(page.locator('#consent-title')).toBeVisible();
  } finally {await stack.stop();rmSync(f.root,{recursive:true,force:true});}

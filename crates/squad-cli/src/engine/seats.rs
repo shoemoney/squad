@@ -54,7 +54,10 @@ pub(crate) fn assert_recovery_label_action(choice: &RecoveryOption) {
         Recheck
     } else if label.starts_with("Sign in") {
         LoginGuide
-    } else if label.starts_with("Reinstall") || label.starts_with("Install the pinned Muse") {
+    } else if label.starts_with("Reinstall")
+        || label.starts_with("Install the pinned Muse")
+        || label.starts_with("Why this machine needs a reviewed record")
+    {
         Reinstall
     } else if label.starts_with("Show the file") {
         RemoveMarker
