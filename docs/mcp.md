@@ -140,7 +140,7 @@ These are the rules the old server proved, applied to the new engine.
 8. **Local CLI seats need three gates:** stdio `--allow-cli`, `use_cli_seats: true`, and `max_usd`. Each call requires its own fallback consent. See [local CLI seat consent](#local-cli-seat-consent).
 
 Error codes: `INVALID_ARGUMENT`, `MISSING_ARGUMENT` (a required field was left out), `NOT_FOUND`, `PATH_NOT_ALLOWED`, `PRICING_FAILED`, `FIT_PROBLEM`,
-`CLI_NOT_ALLOWED`, `CLI_UNHEALTHY`, `CLI_QUOTA`, `OVER_MAX_USD`, `NEEDS_SELF_CONFIRM`, `DAILY_CAP`, `RECEIPT_INVALID`, `REQUEST_ID_REUSED`,
+`CLI_NOT_ALLOWED`, `CLI_UNHEALTHY`, `CLI_QUOTA`, `CLI_CONSENT_REQUIRED`, `OVER_MAX_USD`, `NEEDS_SELF_CONFIRM`, `DAILY_CAP`, `RECEIPT_INVALID`, `REQUEST_ID_REUSED`,
 `REQUEST_IN_PROGRESS`, `TOO_MANY_RUNS` (8 at once), `NOT_READY`. A refusal is a tool result with
 `isError: true`, `code`, `message` and, where useful, the quote. Every `message` ends with `Next: ...`, the step that
 fixes it. `NEEDS_SELF_CONFIRM` says whether lowering `max_usd` can help (only when the worst case already fits under `SQUAD_CONFIRM_USD`); otherwise it asks for a human confirmation or `--allow-self-confirm` and a smaller scope. In `squad_quote`, the notes label the writers' typical cost ("Writers: typical about $X") and give the whole run's ("Total typical ...", the same as `typicalUsd`). After `squad_run_cancel`, `squad_run_status` shows `cancelling` until the drain ends, then `cancelled` (for a missing or bad `repo_path`, the allowed folders; for an unknown run id, `squad_runs_list`).
@@ -205,7 +205,7 @@ For example, call `squad_quote` with:
 ```
 
 With `--allow-cli`, inspect `cliSeats` (who, kind, model and pinned version), `worstCaseUsd` (the
-OpenRouter remainder), `counterfactualUsd` (all-OpenRouter typical estimate, null
+OpenRouter remainder), `counterfactualUsd` (all-OpenRouter typical estimate for PRD/review runs and worst-case estimate for debates, null
 when unavailable), and the existing blockers. Without `--allow-cli`, quote/start and roster replies retain their original fields. Quote inspection does not start a
 model call. Plan quota is separate from USD. Muse notices disclose its
 Contributor-mode limitation before use. Start with the same arguments and the
@@ -214,16 +214,22 @@ minutes, and bind consent, fallback policy, seat map, models, proof and full
 installation pins/integrity. A changed seat map/pin or raised price returns
 `RECEIPT_INVALID`; get a fresh quote before starting.
 
-| Code | Next choices |
+| Code | MCP recovery |
 | --- | --- |
-| `CLI_NOT_ALLOWED` | Repair the operator's seats-off setting; use OpenRouter; or stop. |
-| `CLI_UNHEALTHY` | Run `squad doctor --seats` and repair/confirm locally; use OpenRouter; or stop. |
-| `CLI_QUOTA` | Follow the stated cause: wait for Squad's daily call cap or the vendor plan quota to reset; make a new explicitly consented, priced fallback call; or stop. |
-| `CLI_CONSENT_REQUIRED` | Request a fresh paid quote and consent; change the roster; or stop. |
+| `CLI_NOT_ALLOWED` | Call `squad_quote` with `use_cli_seats: false`. |
+| `CLI_UNHEALTHY` | Call `squad_quote` with `use_cli_seats: false`; for a writer-only attack refusal, set `blow_it_up: false` instead. |
+| `CLI_QUOTA` | The message identifies Squad's daily call cap or vendor plan quota; call `squad_quote` with `use_cli_seats: false` to price an OpenRouter run. |
+| `CLI_CONSENT_REQUIRED` | Call `squad_quote` with `allow_openrouter_fallback: true` to price paid recovery (recommended). |
 | `OVER_MAX_USD` | Raise the ceiling to the remainder; narrow scope; or stop. |
 | `RECEIPT_INVALID` | Request a new quote; start with fresh explicit arguments; or stop. |
 
-Every CLI error includes `Next:`. Unconfirmed/changed binaries cannot be pinned
+When `max_usd` is missing, CLI seats are not priced and the quote uses OpenRouter.
+Adding the ceiling with `use_cli_seats: true` enables configured seats: request a
+fresh quote, inspect its seat plan and notices, and start with its new receipt.
+The earlier receipt cannot authorize the changed arguments. Design Review always
+uses OpenRouter, regardless of saved seats or per-call CLI consent.
+
+Every CLI error includes one client-actionable `Next:` step. Unconfirmed/changed binaries cannot be pinned
 by MCP. Quota failures without fallback consent terminate as `failed` and retain
 run files and any completed documents/turns. Read `squad_run_status` and
 `squad_run_result`; retry with a new request ID after choosing a recovery path.

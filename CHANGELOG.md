@@ -8,6 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Added
 
+- With the `fail` CLI policy, writer-only stage refusals offer terminal/web recovery choices recommending the priced paid OpenRouter model; no paid call starts without approval.
 - Add consented local stdio MCP CLI seats: `--allow-cli`, per-call `use_cli_seats` and `max_usd`, explicit priced fallback consent, seat/counterfactual quotes, pin-bound receipts and actionable CLI errors. HTTP refuses CLI enablement. Publish hardening evidence and admitted-kind release guidance; Muse Contributor-effect owner sign-off remains open.
 
 - Route Debate A, B and Judge through admitted plan CLI seats, and debate summaries through the leader seat. Show $0 routed lines, independent OpenRouter baselines and bounded fallback prices; keep ordered turns and blind judge prompts. Seat failures use current-debate recovery choices, same-step Check again and priced approval of the role's chosen OpenRouter model. Setup, terminal and local-web overlays now assign debate seats; Gemini and Antigravity retain PRD-writer-only admission. Record a real Muse 1.4.28 / Claude Code 2.1.346 one-round debate with a saved log, three plan calls and $0 OpenRouter spend.

@@ -33,6 +33,28 @@ pub struct McpError {
     pub message: String,
     pub data: Option<Value>,
 }
+/// A CLI refusal with a stable MCP code and recovery, shared by all run stages.
+#[derive(Clone, Copy, Debug)]
+pub(super) enum CliError {
+    ConsentRequired,
+}
+impl From<CliError> for McpError {
+    fn from(error: CliError) -> Self {
+        match error {
+            CliError::ConsentRequired => Self::new(
+                "CLI_CONSENT_REQUIRED",
+                "A new paid quote is required before recovery.",
+            ),
+        }
+    }
+}
+impl std::fmt::Display for CliError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let error = McpError::from(*self);
+        write!(f, "{}: {}", error.code, error.message)
+    }
+}
+
 /// The next step for a run held at the confirm threshold, from the real numbers. Lowering
 /// max_usd only helps when the worst case already fits under the threshold.
 pub fn self_confirm_advice(worst: Micros, threshold: Micros) -> String {
@@ -54,17 +76,13 @@ pub fn self_confirm_advice(worst: Micros, threshold: Micros) -> String {
 /// What to do after an error of this code. `REPLAY` carries a run id, not a sentence.
 pub fn default_next_step(code: &str) -> Option<&'static str> {
     Some(match code {
-        "CLI_NOT_ALLOWED" => {
-            "enable seats in local operator configuration (recommended), use OpenRouter with use_cli_seats: false, or stop."
-        }
+        "CLI_NOT_ALLOWED" => "call squad_quote with use_cli_seats: false.",
         "CLI_CONSENT_REQUIRED" => {
-            "request a fresh quote with allow_openrouter_fallback: true (recommended), change the roster, or stop."
+            "call squad_quote with allow_openrouter_fallback: true to price paid recovery (recommended)."
         }
-        "CLI_UNHEALTHY" => {
-            "run squad doctor --seats and repair the seat locally (recommended), make a new call with allow_openrouter_fallback: true or change the roster, or stop."
-        }
+        "CLI_UNHEALTHY" => "call squad_quote with use_cli_seats: false to price an OpenRouter run.",
         "CLI_QUOTA" => {
-            "wait for the daily call cap or plan quota to reset (recommended), consent to priced OpenRouter fallback on a new call, or stop."
+            "call squad_quote with allow_openrouter_fallback: true to price paid recovery."
         }
         "INVALID_ARGUMENT" => {
             "fix the argument named above and call again (squad_quote shows every tool's arguments)."
@@ -421,10 +439,17 @@ impl Backend {
         })
     }
 
+    pub(super) fn cli_allowed(&self) -> bool {
+        self.opts.allow_cli
+    }
+
     /// Every call starts from the server settings; no prior call can grant consent.
     fn call_config(&self, req: &Req) -> Config {
         let mut cfg = self.cfg.clone();
-        cfg.cli.off |= !self.opts.allow_cli || !req.use_cli_seats || req.max_usd.is_none();
+        cfg.cli.off |= !self.opts.allow_cli
+            || !req.use_cli_seats
+            || req.max_usd.is_none()
+            || matches!(req.spec, Spec::Design { .. });
         cfg.cli.on_failure = if req.allow_openrouter_fallback {
             crate::cli_seats::FailurePolicy::OpenRouter
         } else {
@@ -473,22 +498,41 @@ impl Backend {
         } else {
             "CLI_UNHEALTHY"
         };
-        let next = if problems.iter().any(|p| p.outcome == CliOutcome::CallCap) {
-            "Next: wait for Squad daily CLI call cap to reset or raise the daily CLI call limit locally (recommended), consent to priced OpenRouter fallback on a new call, or stop."
+        let writer_only = problems.iter().any(|p| {
+            p.outcome == CliOutcome::NotAdmitted
+                && matches!(
+                    p.kind,
+                    crate::cli_seats::CliKind::Gemini | crate::cli_seats::CliKind::Antigravity
+                )
+                && p.seat.starts_with("member:")
+                && p.detail.contains("is not offered for this stage")
+        });
+        // Engine details are written for interactive recovery lists. MCP clients get
+        // stable factual outcomes and one action they can express in a tool call.
+        let cause = if problems.iter().any(|p| p.outcome == CliOutcome::CallCap) {
+            "Squad daily CLI call cap reached. "
         } else if problems.iter().any(|p| p.outcome == CliOutcome::Quota) {
-            "Next: wait for plan quota to reset (recommended), consent to priced OpenRouter fallback on a new call, or stop."
+            "Vendor plan quota unavailable. "
+        } else if writer_only {
+            "Gemini and Antigravity CLI seats support writers only; Blow it up requires paid OpenRouter. "
         } else {
-            "Next: run squad doctor --seats and repair the seat locally (recommended), make a new call with allow_openrouter_fallback: true or change the roster, or stop."
+            ""
+        };
+        let next = if writer_only {
+            "Next: call squad_quote with blow_it_up: false to omit the unsupported attack stage."
+        } else {
+            "Next: call squad_quote with use_cli_seats: false to price an OpenRouter run."
         };
         McpError::new(
             code,
-            problems
-                .iter()
-                .map(|p| format!("{}: {} ({})", p.who, p.outcome.label(), p.detail))
-                .collect::<Vec<_>>()
-                .join("; ")
-                + "\n"
-                + next,
+            format!(
+                "{}; {cause}{next}",
+                problems
+                    .iter()
+                    .map(|p| format!("{} ({}): {}", p.who, p.kind.bin_name(), p.outcome.label()))
+                    .collect::<Vec<_>>()
+                    .join("; ")
+            ),
         )
     }
 
@@ -929,10 +973,15 @@ impl Backend {
     /// Price a request without spending anything. For a fit problem that was not answered the
     /// error carries the report.
     async fn price(&self, req: &Req) -> Result<Result<Priced, Value>, McpError> {
-        if self.opts.allow_cli && self.cfg.cli.off && req.use_cli_seats && req.max_usd.is_some() {
+        if self.opts.allow_cli
+            && self.cfg.cli.off
+            && req.use_cli_seats
+            && req.max_usd.is_some()
+            && !matches!(req.spec, Spec::Design { .. })
+        {
             return Err(McpError::new(
                 "CLI_NOT_ALLOWED",
-                "CLI seats are disabled by the operator. Next: enable seats in local configuration (recommended), call with use_cli_seats: false, or stop.",
+                "CLI seats are disabled by the operator. Next: call squad_quote with use_cli_seats: false.",
             ));
         }
         let mut priced = match &req.spec {
@@ -950,8 +999,11 @@ impl Backend {
                 }
                 return Ok(priced);
             }
-            if req.use_cli_seats && p.cfg.cli.off {
-                p.view["notes"].as_array_mut().unwrap().push(json!("CLI seats were dropped: use_cli_seats: true and max_usd are both required; this quote uses OpenRouter."));
+            if req.use_cli_seats
+                && req.max_usd.is_none()
+                && !matches!(req.spec, Spec::Design { .. })
+            {
+                p.view["notes"].as_array_mut().unwrap().push(json!("CLI seats were not priced because max_usd is missing; this quote uses OpenRouter. Adding max_usd with use_cli_seats: true enables configured CLI seats and changes the plan. Next: request a fresh squad_quote with max_usd, inspect its cliSeats and Muse notices, then use that new receipt_id to start. This receipt cannot authorize the changed arguments."));
             }
             p.view["cliSeats"] = p.view.get("cliSeats").cloned().unwrap_or(json!([]));
             p.view["counterfactualUsd"] = Value::Null;
@@ -1102,22 +1154,6 @@ impl Backend {
                 _ => {}
             }
         };
-        if !cfg.cli.off
-            && let Some(kind) = cfg.seats.get(crate::cli_seats::LEADER)
-        {
-            let confirmed = match cfg.cli.pins.get(kind) {
-                Some(pin) => crate::cli_seats::detect::Integrity::check(*kind, pin)
-                    .await
-                    .is_some(),
-                None => false,
-            };
-            if !confirmed {
-                return Err(McpError::new(
-                    "CLI_UNHEALTHY",
-                    "The Squad Leader binary needs local confirmation.",
-                ));
-            }
-        }
         s.send(Cmd::Estimate {
             blow: req.blow(),
             swap: req.fit() == FitChoice::Swap,
@@ -1149,26 +1185,6 @@ impl Backend {
                 _ => {}
             }
         };
-        // Estimate events suppress UI seat notices, so include the successfully priced
-        // leader explicitly in the complete MCP roster.
-        if !cfg.cli.off
-            && let Some(kind) = cfg.seats.get(crate::cli_seats::LEADER)
-            && !matches!(
-                kind,
-                crate::cli_seats::CliKind::Gemini | crate::cli_seats::CliKind::Antigravity
-            )
-            && let Some(pin) = cfg.cli.pins.get(kind)
-            && let Some(lines) = cli_lines.as_array_mut()
-        {
-            if *kind == crate::cli_seats::CliKind::Muse
-                && !notes
-                    .iter()
-                    .any(|n| n == crate::cli_seats::prove::MUSE_CONSENT)
-            {
-                notes.push(crate::cli_seats::prove::MUSE_CONSENT.into());
-            }
-            lines.push(json!({"who":"Squad Leader","kind":kind.bin_name(),"model":cfg.cli.models.get(kind).map_or("CLI default", String::as_str),"version":pin.version}));
-        }
         // CLI writers have no paid quote line; count every prepared writer.
         let expected = cfg.members.len().saturating_sub(skipped.len());
         let writers_total = writers.total();

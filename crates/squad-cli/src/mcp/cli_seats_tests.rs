@@ -173,7 +173,14 @@ async fn max_usd_below_remainder_refuses_above_remainder_below_baseline_starts()
     a["max_usd"] = json!((remainder + baseline) / 2.0);
     let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
     assert!(run.is_some());
-    terminal(&run.unwrap()).await;
+    let run = run.unwrap();
+    terminal(&run).await;
+    assert_eq!(
+        run.status().word(),
+        "completed",
+        "{:?}",
+        run.status_json(false)
+    );
 }
 #[tokio::test]
 async fn changed_seat_map_or_pin_invalidates_receipt() {
@@ -386,15 +393,34 @@ async fn muse_notices_in_quote_and_start_for_debate_summary_and_leader() {
         );
         assert!(!t.path().join("fixture/spawns").exists());
         assert_eq!(server.chat_requests("vendor/own"), 0);
+        server.behave(
+            "vendor/own",
+            Reply::Text(full_prd("Paid writer", 2600)),
+            0,
+            None,
+        );
         let (view, run) = b.start(tool, a).await.unwrap();
         assert!(
             view.to_string()
                 .contains(crate::cli_seats::prove::MUSE_CONSENT),
             "{view}"
         );
-        assert_eq!(server.chat_requests("vendor/own"), 0);
-        assert!(!t.path().join("fixture/spawns").exists());
-        run.unwrap().request_cancel();
+        let run = run.unwrap();
+        terminal(&run).await;
+        assert!(
+            t.path().join("fixture/spawns").exists(),
+            "run must reach dispatch"
+        );
+        assert_eq!(
+            run.status().word(),
+            "completed",
+            "{:?}",
+            run.status_json(false)
+        );
+        if role == "debate" || role == "leader" {
+            // Writers use OpenRouter for leader-only, while a full CLI debate uses none.
+            assert_eq!(server.chat_requests("vendor/repair"), 0);
+        }
         b.shutdown().await;
     }
 }
@@ -448,11 +474,11 @@ async fn writer_only_stage_refusal_has_mcp_recovery() {
         a["blow_it_up"] = json!(true);
         let e = b.start(Tool::PlanIdea, a).await.err().unwrap();
         assert_eq!(e.code, "CLI_UNHEALTHY");
-        assert!(
-            e.message.contains("allow_openrouter_fallback"),
-            "{}",
-            e.message
-        );
+        assert!(e.message.contains("blow_it_up: false"), "{}", e.message);
+        assert_eq!(e.message.matches("Next:").count(), 1);
+        for unwanted in ["Back", "recommended", "doctor", "1."] {
+            assert!(!e.message.contains(unwanted), "{}", e.message);
+        }
     }
 }
 
@@ -512,7 +538,7 @@ fn quota_guidance_distinguishes_own_cap_from_plan_quota() {
             "Squad daily CLI call cap",
             "wait for plan quota",
         ),
-        (CliOutcome::Quota, "wait for plan quota", "raise the daily"),
+        (CliOutcome::Quota, "Vendor plan quota", "raise the daily"),
     ] {
         let e = Backend::seat_error(&[engine::SeatProblem {
             who: "a".into(),
@@ -534,7 +560,7 @@ fn quota_guidance_distinguishes_own_cap_from_plan_quota() {
 
 #[tokio::test]
 async fn debate_missing_gates_start_paid_or_quote_only_without_cli() {
-    for missing in ["server", "call", "ceiling"] {
+    for missing in ["server", "call", "ceiling", "default"] {
         let (t, server, b) = fixture("ok", missing != "server").await;
         for model in ["vendor/own", "vendor/repair"] {
             server.behave(model, Reply::Text("A reasoned answer.".into()), 0, None);
@@ -545,6 +571,12 @@ async fn debate_missing_gates_start_paid_or_quote_only_without_cli() {
         }
         if missing == "ceiling" {
             a.as_object_mut().unwrap().remove("max_usd");
+        }
+        if missing == "default" {
+            a.as_object_mut().unwrap().remove("use_cli_seats");
+            a.as_object_mut()
+                .unwrap()
+                .remove("allow_openrouter_fallback");
         }
         let (view, run) = b.start(Tool::Debate, a).await.unwrap();
         if missing == "ceiling" {
@@ -564,4 +596,165 @@ async fn debate_missing_gates_start_paid_or_quote_only_without_cli() {
         assert!(!t.path().join("fixture/spawns").exists());
         b.shutdown().await;
     }
+}
+
+#[tokio::test]
+async fn design_consent_ignores_unpinned_or_pinned_muse_leader() {
+    use std::os::unix::fs::PermissionsExt;
+    let (t, server, mut b) = fixture("ok", true).await;
+    let chrome = t.path().join("chrome");
+    std::fs::write(
+        &chrome,
+        r#"#!/bin/bash
+for a in "$@"; do case "$a" in --screenshot=*) f="${a#--screenshot=}";; esac; done
+printf '\x89PNG\r\n\x1a\n' > "$f"
+head -c 400 /dev/zero >> "$f"
+"#,
+    )
+    .unwrap();
+    std::fs::set_permissions(&chrome, std::fs::Permissions::from_mode(0o755)).unwrap();
+    b.cfg.chrome = Some(chrome.display().to_string());
+    let mut listing = json!({"data":[price_entry("vendor/own","0.000001","0.000004"),price_entry("vendor/repair","0.00000001","0.00000004")]});
+    for entry in listing["data"].as_array_mut().unwrap() {
+        entry["architecture"] = json!({"input_modalities":["text","image"]});
+    }
+    server.set_listing(listing);
+    b.cfg.seats.retain(|s, _| s == "leader");
+    let pin = b.cfg.cli.pins[&CliKind::Muse].clone();
+    let mut baseline: Option<Value> = None;
+    for pinned in [false, true] {
+        if pinned {
+            b.cfg.cli.pins.insert(CliKind::Muse, pin.clone());
+        } else {
+            b.cfg.cli.pins.clear();
+        }
+        for consent in [false, true] {
+            let q = b.quote(crate::mcp::types::QuoteArgs { tool: Tool::DesignReview.name().into(), args: json!({"url":"localhost:3000","blow_it_up":false,"max_usd":100,"use_cli_seats":consent}) }).await.unwrap();
+            assert_eq!(q["cliSeats"], json!([]), "{q}");
+            assert!(
+                !q.to_string()
+                    .contains(crate::cli_seats::prove::MUSE_CONSENT)
+            );
+            assert_eq!(q["counterfactualUsd"], Value::Null);
+            if let Some(cost) = &baseline {
+                assert_eq!(&q["worstCaseUsd"], cost);
+            } else {
+                baseline = Some(q["worstCaseUsd"].clone());
+            }
+        }
+    }
+    assert!(!t.path().join("fixture/spawns").exists());
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+}
+
+#[tokio::test]
+async fn missing_ceiling_explains_requote_and_uses_new_receipt() {
+    let (t, server, b) = fixture("ok", true).await;
+    let mut a = args();
+    a.as_object_mut().unwrap().remove("max_usd");
+    let q = quote(&b, a.clone()).await;
+    assert_eq!(q["cliSeats"], json!([]));
+    let notes = q["notes"].to_string();
+    for text in [
+        "not priced because max_usd is missing",
+        "enables configured CLI seats",
+        "fresh squad_quote",
+        "This receipt cannot authorize",
+    ] {
+        assert!(notes.contains(text), "{notes}");
+    }
+    a["max_usd"] = json!(100);
+    a["receipt_id"] = q["receiptId"].clone();
+    assert_eq!(
+        b.start(Tool::PlanIdea, a.clone()).await.err().unwrap().code,
+        "RECEIPT_INVALID"
+    );
+    a.as_object_mut().unwrap().remove("receipt_id");
+    let q = quote(&b, a.clone()).await;
+    assert_eq!(q["cliSeats"].as_array().unwrap().len(), 3);
+    a["receipt_id"] = q["receiptId"].clone();
+    let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    assert_eq!(run.status().word(), "completed");
+    assert!(t.path().join("fixture/spawns").exists());
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+}
+
+#[tokio::test]
+async fn receipt_binds_each_consent_toggle_in_both_directions() {
+    for toggle in ["use_cli_seats", "allow_openrouter_fallback"] {
+        for initial in [false, true] {
+            let (t, server, b) = fixture("ok", true).await;
+            let mut a = args();
+            a[toggle] = json!(initial);
+            let q = quote(&b, a.clone()).await;
+            a["receipt_id"] = q["receiptId"].clone();
+            a[toggle] = json!(!initial);
+            assert_eq!(
+                b.start(Tool::PlanIdea, a).await.err().unwrap().code,
+                "RECEIPT_INVALID"
+            );
+            assert!(!t.path().join("fixture/spawns").exists());
+            assert_eq!(server.chat_requests("vendor/own"), 0);
+        }
+    }
+}
+
+#[tokio::test]
+async fn tool_schemas_expose_cli_args_only_with_server_consent() {
+    for allow in [false, true] {
+        let (_t, _server, b) = fixture("ok", allow).await;
+        let mcp = crate::mcp::SquadMcp::new(Arc::new(b));
+        for route in mcp.tool_router.map.values() {
+            let name = route.attr.name.as_ref();
+            if [
+                "squad_plan_idea",
+                "squad_plan_feature",
+                "squad_code_review",
+                "squad_design_review",
+                "squad_debate",
+            ]
+            .contains(&name)
+            {
+                for arg in ["use_cli_seats", "allow_openrouter_fallback"] {
+                    assert_eq!(
+                        route.attr.input_schema["properties"].get(arg).is_some(),
+                        allow,
+                        "{name} {arg}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn cli_failures_do_not_leak_interactive_recovery_lists() {
+    for outcome in cli_seats::health::all_test_outcomes() {
+        let e = Backend::seat_error(&[engine::SeatProblem {
+            who: "a".into(),
+            seat: "member:a".into(),
+            kind: CliKind::Muse,
+            openrouter_model: "vendor/own".into(),
+            leader_capacity_writers: None,
+            during_run: true,
+            proof: false,
+            candidate: None,
+            outcome,
+            detail:
+                "Refused. Next: 1. Keep OpenRouter (recommended); 2. Retry (recommended); 3. Back."
+                    .into(),
+        }]);
+        assert_eq!(e.message.matches("Next:").count(), 1);
+        assert!(e.message.contains("call squad_quote with"));
+        for unwanted in ["Back", "recommended", "doctor", "1.", "2."] {
+            assert!(!e.message.contains(unwanted), "{}", e.message);
+        }
+    }
+    let e = McpError::from(super::CliError::ConsentRequired);
+    assert_eq!(e.code, "CLI_CONSENT_REQUIRED");
+    assert_eq!(e.message.matches("(recommended)").count(), 1);
+    assert_eq!(e.message.matches("Next:").count(), 1);
+    assert!(e.message.contains("allow_openrouter_fallback: true"));
 }

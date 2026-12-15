@@ -1389,6 +1389,10 @@ const TOOLS: [&str; 11] = [
 ];
 
 fn check_tools(list: &Value) {
+    // Captured from main 19274acfe; both default stdio and HTTP must match.
+    let expected: Value =
+        serde_json::from_str(include_str!("fixtures/mcp-default-tools.json")).unwrap();
+    assert_eq!(list["result"], expected);
     let tools = list["result"]["tools"]
         .as_array()
         .unwrap_or_else(|| panic!("{list}"));
@@ -2590,4 +2594,38 @@ async fn default_mcp_wire_matches_main_baseline() {
     let expected: Value =
         serde_json::from_str(include_str!("fixtures/mcp-default-wire.json")).unwrap();
     assert_eq!(actual, expected);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn design_cli_consent_does_not_require_or_advertise_a_saved_leader() {
+    let bin = tempfile::tempdir().unwrap();
+    let chrome = fake_chrome(bin.path());
+    let rig = rig_with(
+        &[
+            ("SQUAD_CHROME", chrome.as_str()),
+            ("SQUAD_LEADER_SEAT", "muse"),
+        ],
+        |opts| opts.allow_cli = true,
+    )
+    .await;
+    let mut a =
+        json!({"url":"localhost:3000","blow_it_up":false,"max_usd":100,"use_cli_seats":false});
+    let base = rig.quote("squad_design_review", a.clone()).await;
+    a["use_cli_seats"] = json!(true);
+    let q = rig
+        .backend
+        .quote(squad::mcp::types::QuoteArgs {
+            tool: "squad_design_review".into(),
+            args: a,
+        })
+        .await
+        .expect("Design Review must ignore the unpinned saved CLI leader");
+    assert_eq!(q["worstCaseUsd"], base["worstCaseUsd"]);
+    assert_eq!(q["cliSeats"], json!([]));
+    assert!(
+        !q.to_string()
+            .contains(squad::cli_seats::prove::MUSE_CONSENT)
+    );
+    assert_eq!(rig.server.chat_requests(LEADER), 0);
 }

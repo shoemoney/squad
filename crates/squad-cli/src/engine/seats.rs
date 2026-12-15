@@ -928,18 +928,18 @@ impl Shared {
         openrouter_typical: Micros,
         cli_typical: Option<Micros>,
     ) {
-        if self.estimating.load(std::sync::atomic::Ordering::Relaxed) {
-            return;
-        }
+        let estimating = self.estimating.load(std::sync::atomic::Ordering::Relaxed);
         let key = stage.record_key();
-        self.seat_baseline.lock().unwrap().insert(
-            key.clone(),
-            cli_seats::record::StageEstimate {
-                stage: key,
-                counterfactual: typical,
-                openrouter_typical,
-            },
-        );
+        if !estimating {
+            self.seat_baseline.lock().unwrap().insert(
+                key.clone(),
+                cli_seats::record::StageEstimate {
+                    stage: key,
+                    counterfactual: typical,
+                    openrouter_typical,
+                },
+            );
+        }
         if cli.is_empty() {
             return;
         }
@@ -958,6 +958,9 @@ impl Shared {
                 cli_typical,
             },
         }));
+        if estimating {
+            return;
+        }
         let cap = self.seats.read().unwrap().settings.daily_max_calls;
         let count = cli_seats::calls::CallCounter::open(&self.cfg.data_dir)
             .today(&tokio_util::sync::CancellationToken::new())

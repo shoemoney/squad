@@ -1,0 +1,583 @@
+{
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Code review of a real repository: every writer writes a staff-engineer review (wasted and missed tests, speed, architecture, bugs, security; each finding has path:line, an exact quote, severity, fix and payoff), the leader merges them against the code, and Blow it up checks it, including NOT IN CODE findings. focus limits the review to repo-relative files or folders. fit works as for squad_plan_feature.",
+      "inputSchema": {
+        "$defs": {
+          "FitChoice": {
+            "description": "What a start call does when a model's context window cannot hold the code pack.",
+            "oneOf": [
+              {
+                "const": "swap",
+                "description": "Swap in models whose window holds the pack (the problem and the swap are in `squad_quote`).",
+                "type": "string"
+              },
+              {
+                "const": "no_tests",
+                "description": "Leave the tests out of the pack and price again.",
+                "type": "string"
+              },
+              {
+                "const": "fail",
+                "description": "Refuse with a clear error (default).",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "blow_it_up": {
+            "description": "Check the merged review against the code (default true).",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "fit": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/FitChoice"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What to do when a model's window cannot hold the pack or a model cannot take the input: \"swap\" (use models that can), \"no_tests\" (leave tests out of the pack, code tools only) or \"fail\" (default; stop with an error)."
+          },
+          "focus": {
+            "description": "Optional repo-relative files or folders; only these are read.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "max_usd": {
+            "default": null,
+            "description": "Hard ceiling in USD for the complete worst case (retries included). Omit it to get a quote only; the run starts only if its worst case is at or below this.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "receipt_id": {
+            "description": "A receiptId from squad_quote for these exact arguments (optional; one use, valid 15 minutes).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "repo_path": {
+            "description": "The repository folder (inside the server's allowed paths).",
+            "type": "string"
+          },
+          "request_id": {
+            "description": "A stable id (for example a UUID, 1 to 128 characters of letters, digits and . _ : -) so a retry never starts a second run.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "wait": {
+            "description": "Hold the call open, sending progress notifications, until the run ends (default false); otherwise a runId returns at once.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "repo_path"
+        ],
+        "type": "object"
+      },
+      "name": "squad_code_review"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Model Debate: two models argue a question for 1 to 10 rounds, a third judges (seeing only Debater A and Debater B), and the Squad Leader writes a summary when summarize is true (default). Models default to the TUI's defaults (SQUAD_DEBATE_MODEL_A, SQUAD_DEBATE_MODEL_B, SQUAD_DEBATE_JUDGE, SQUAD_DEBATE_ROUNDS). The log and summary are saved under ./squad-debates/<question>/.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "judge": {
+            "description": "Model that judges.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "max_usd": {
+            "default": null,
+            "description": "Hard ceiling in USD for the complete worst case (retries included). Omit it to get a quote only; the run starts only if its worst case is at or below this.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "model_a": {
+            "description": "Model for Debater A (default: the TUI's default, or SQUAD_DEBATE_MODEL_A).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "model_b": {
+            "description": "Model for Debater B.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "question": {
+            "description": "The question to argue. \"X or Y\" gives each side one option; otherwise A argues for, B against.",
+            "type": "string"
+          },
+          "receipt_id": {
+            "description": "A receiptId from squad_quote for these exact arguments (optional; one use, valid 15 minutes).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "request_id": {
+            "description": "A stable id (for example a UUID, 1 to 128 characters of letters, digits and . _ : -) so a retry never starts a second run.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rounds": {
+            "description": "Rounds, 1 to 10 (default 3, or SQUAD_DEBATE_ROUNDS).",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "summarize": {
+            "description": "Have the Squad Leader write a summary after the ruling (default true).",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "wait": {
+            "description": "Hold the call open, sending progress notifications, until the run ends (default false); otherwise a runId returns at once.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "type": "object"
+      },
+      "name": "squad_debate"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Design review of a live page (or localhost) from screenshots: Squad drives a headless Chrome to capture the desktop (1440x900) and narrow (390x844) first screens and a tall desktop shot, every vision-capable writer scores Picaso's eight design criteria with findings tied to a screenshot region, the leader merges them, and Blow it up checks them, including NOT IN EVIDENCE findings (anything the stills cannot show: motion, hover, WebGPU state). Pass repo_path (optional) and each fix also cites path:line. Needs Chrome or Chromium on the server (SQUAD_CHROME sets the path). Models that cannot take images are swapped (fit: \"swap\") or the quote reports the problem. The final PRD is saved with the screenshots in design-evidence/ beside it.",
+      "inputSchema": {
+        "$defs": {
+          "FitChoice": {
+            "description": "What a start call does when a model's context window cannot hold the code pack.",
+            "oneOf": [
+              {
+                "const": "swap",
+                "description": "Swap in models whose window holds the pack (the problem and the swap are in `squad_quote`).",
+                "type": "string"
+              },
+              {
+                "const": "no_tests",
+                "description": "Leave the tests out of the pack and price again.",
+                "type": "string"
+              },
+              {
+                "const": "fail",
+                "description": "Refuse with a clear error (default).",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "blow_it_up": {
+            "description": "Check the merged review against the screenshots (default true).",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "fit": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/FitChoice"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What to do when a model's window cannot hold the pack or a model cannot take the input: \"swap\" (use models that can), \"no_tests\" (leave tests out of the pack, code tools only) or \"fail\" (default; stop with an error)."
+          },
+          "max_usd": {
+            "default": null,
+            "description": "Hard ceiling in USD for the complete worst case (retries included). Omit it to get a quote only; the run starts only if its worst case is at or below this.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "receipt_id": {
+            "description": "A receiptId from squad_quote for these exact arguments (optional; one use, valid 15 minutes).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "repo_path": {
+            "description": "Optional repository folder (inside the server's allowed paths); findings then cite `path:line`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "request_id": {
+            "description": "A stable id (for example a UUID, 1 to 128 characters of letters, digits and . _ : -) so a retry never starts a second run.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "description": "The page to review: an http or https address, or localhost (for example `localhost:3000`).",
+            "type": "string"
+          },
+          "wait": {
+            "description": "Hold the call open, sending progress notifications, until the run ends (default false); otherwise a runId returns at once.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
+      "name": "squad_design_review"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Plan a new feature against a real repository: Squad reads the whole repo by default, or with focus only the repo-relative files or folders named there (secrets, binaries and symlinks are never read); every writer plans the feature against the real code labelling everything NEW, the leader combines, and Blow it up checks the result against the code. Use focus for a repo too big for the models' windows. include_review offers the newest earlier code review as context. If a model's window cannot hold the code, squad_quote shows the problem and the proposed swap; pass fit: \"swap\" or \"no_tests\" to resolve it (default \"fail\" stops with an error).",
+      "inputSchema": {
+        "$defs": {
+          "FitChoice": {
+            "description": "What a start call does when a model's context window cannot hold the code pack.",
+            "oneOf": [
+              {
+                "const": "swap",
+                "description": "Swap in models whose window holds the pack (the problem and the swap are in `squad_quote`).",
+                "type": "string"
+              },
+              {
+                "const": "no_tests",
+                "description": "Leave the tests out of the pack and price again.",
+                "type": "string"
+              },
+              {
+                "const": "fail",
+                "description": "Refuse with a clear error (default).",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "blow_it_up": {
+            "description": "Attack and rule on the result (default true).",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "feature": {
+            "description": "The feature to plan, in plain words.",
+            "type": "string"
+          },
+          "fit": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/FitChoice"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What to do when a model's window cannot hold the pack or a model cannot take the input: \"swap\" (use models that can), \"no_tests\" (leave tests out of the pack, code tools only) or \"fail\" (default; stop with an error)."
+          },
+          "focus": {
+            "description": "Optional repo-relative files or folders; only these are read.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "include_review": {
+            "description": "Offer the writers the newest earlier code review of this repo as context (default false).",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "max_usd": {
+            "default": null,
+            "description": "Hard ceiling in USD for the complete worst case (retries included). Omit it to get a quote only; the run starts only if its worst case is at or below this.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "receipt_id": {
+            "description": "A receiptId from squad_quote for these exact arguments (optional; one use, valid 15 minutes).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "repo_path": {
+            "description": "The repository folder (inside the server's allowed paths).",
+            "type": "string"
+          },
+          "request_id": {
+            "description": "A stable id (for example a UUID, 1 to 128 characters of letters, digits and . _ : -) so a retry never starts a second run.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "wait": {
+            "description": "Hold the call open, sending progress notifications, until the run ends (default false); otherwise a runId returns at once.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "repo_path",
+          "feature"
+        ],
+        "type": "object"
+      },
+      "name": "squad_plan_feature"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Plan an idea: every model on the squad writes a complete PRD, the Squad Leader combines them into one Ultimate PRD, then (blow_it_up, default true) every writer attacks it and the leader rules and writes v2. ",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "blow_it_up": {
+            "description": "Have every writer attack the Ultimate PRD, then rule and write v2 (default true).",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "idea": {
+            "description": "What to plan, exactly as you would type it in the TUI.",
+            "type": "string"
+          },
+          "max_usd": {
+            "default": null,
+            "description": "Hard ceiling in USD for the complete worst case (retries included). Omit it to get a quote only; the run starts only if its worst case is at or below this.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "receipt_id": {
+            "description": "A receiptId from squad_quote for these exact arguments (optional; one use, valid 15 minutes).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "request_id": {
+            "description": "A stable id (for example a UUID, 1 to 128 characters of letters, digits and . _ : -) so a retry never starts a second run.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "wait": {
+            "description": "Hold the call open, sending progress notifications, until the run ends (default false); otherwise a runId returns at once.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "idea"
+        ],
+        "type": "object"
+      },
+      "name": "squad_plan_idea"
+    },
+    {
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Price a tool call without spending anything or writing anything. Pass tool (squad_plan_idea, squad_plan_feature, squad_code_review, squad_design_review or squad_debate) and its args. Returns the complete worst case (an upper bound, not a price) (writers, combine, Blow it up, retries), the 'with caching, likely' figure, pack stats, the fit check with any proposed swap, the money gates, wouldStart, and a one-use receiptId (15 minutes) you may pass as receipt_id to the start call.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "args": {
+            "description": "That tool's arguments (max_usd is optional here; it only changes `wouldStart`)."
+          },
+          "tool": {
+            "description": "Which tool to price: squad_plan_idea, squad_plan_feature, squad_code_review, squad_design_review or squad_debate.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "args"
+        ],
+        "type": "object"
+      },
+      "name": "squad_quote"
+    },
+    {
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Read Squad's configured models with prices, context sizes and vision support, the debate defaults, the daily budget left, the confirmation threshold and the folders this server may read.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "name": "squad_roster"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Cancel a run: writers still running are stopped, unstarted stages never start and their reservations are released. A call already in flight finishes and is billed.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "run_id": {
+            "description": "The runId a start call returned.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id"
+        ],
+        "type": "object"
+      },
+      "name": "squad_run_cancel"
+    },
+    {
+      "annotations": {
+        "idempotentHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Read a finished run: the final PRD path and full text (or the debate log, ruling and summary), the findings summary, cost and warnings. Results are proposals written by models, not proof that anything was built or tested.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "run_id": {
+            "description": "The runId a start call returned.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id"
+        ],
+        "type": "object"
+      },
+      "name": "squad_run_result"
+    },
+    {
+      "annotations": {
+        "idempotentHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Read a run's phase, per-model progress, spend so far and recent progress lines by runId.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "run_id": {
+            "description": "The runId a start call returned.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id"
+        ],
+        "type": "object"
+      },
+      "name": "squad_run_status"
+    },
+    {
+      "annotations": {
+        "idempotentHint": true,
+        "readOnlyHint": true
+      },
+      "description": "List runs started by this server, newest first, then plans, reviews and debates saved on disk (./squad-prds, ./squad-debates).",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "name": "squad_runs_list"
+    }
+  ]
+}

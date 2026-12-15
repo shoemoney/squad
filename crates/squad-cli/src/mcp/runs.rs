@@ -941,7 +941,11 @@ async fn debate_phases(
             Wait::Closed => return Err(Stop::Failed("The engine stopped unexpectedly.".into())),
             Wait::Got(Ev::Debate(ev)) => match ev {
                 DebateEv::SeatIssue { problems, .. } => return Err(seat_failure(&problems)),
-                DebateEv::SeatConsent { .. } => return Err(Stop::Failed("CLI_CONSENT_REQUIRED: a new paid quote is required. Next: request a fresh quote, use OpenRouter, or stop.".into())),
+                DebateEv::SeatConsent { .. } => {
+                    return Err(Stop::Failed(
+                        super::backend::CliError::ConsentRequired.to_string(),
+                    ));
+                }
                 DebateEv::Failed(message) => return Err(Stop::Failed(message)),
                 DebateEv::Turn(i, ev) => {
                     let side = rules::speaker(i);
@@ -1053,8 +1057,14 @@ async fn debate_phases(
                     quote,
                     summary: true,
                 })) => break quote.total(),
-                Wait::Got(Ev::Debate(DebateEv::SeatIssue { problems, .. })) => return Err(seat_failure(&problems)),
-                Wait::Got(Ev::Debate(DebateEv::SeatConsent { .. })) => return Err(Stop::Failed("CLI_CONSENT_REQUIRED: summary needs a fresh paid quote. Next: request a new quote, use OpenRouter, or stop.".into())),
+                Wait::Got(Ev::Debate(DebateEv::SeatIssue { problems, .. })) => {
+                    return Err(seat_failure(&problems));
+                }
+                Wait::Got(Ev::Debate(DebateEv::SeatConsent { .. })) => {
+                    return Err(Stop::Failed(
+                        super::backend::CliError::ConsentRequired.to_string(),
+                    ));
+                }
                 Wait::Got(Ev::Debate(DebateEv::Failed(m))) => {
                     run.warn(format!("The summary could not be priced: {m}"));
                     return finish_debate_files(run, plan, out);
@@ -1086,8 +1096,14 @@ async fn debate_phases(
                     }
                     _ => {}
                 },
-                Wait::Got(Ev::Debate(DebateEv::SeatIssue { problems, .. })) => return Err(seat_failure(&problems)),
-                Wait::Got(Ev::Debate(DebateEv::SeatConsent { .. })) => return Err(Stop::Failed("CLI_CONSENT_REQUIRED: summary needs a fresh paid quote. Next: request a new quote, use OpenRouter, or stop.".into())),
+                Wait::Got(Ev::Debate(DebateEv::SeatIssue { problems, .. })) => {
+                    return Err(seat_failure(&problems));
+                }
+                Wait::Got(Ev::Debate(DebateEv::SeatConsent { .. })) => {
+                    return Err(Stop::Failed(
+                        super::backend::CliError::ConsentRequired.to_string(),
+                    ));
+                }
                 Wait::Got(Ev::Debate(DebateEv::Failed(m))) => {
                     run.warn(format!("The summary could not start: {m}"));
                     break;

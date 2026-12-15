@@ -79,6 +79,10 @@ impl SquadMcp {
                 .get_mut("properties")
                 .and_then(Value::as_object_mut)
             {
+                if !backend.cli_allowed() {
+                    properties.remove("use_cli_seats");
+                    properties.remove("allow_openrouter_fallback");
+                }
                 for property in properties.values_mut().filter_map(Value::as_object_mut) {
                     if property
                         .get("format")

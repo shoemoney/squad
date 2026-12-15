@@ -87,23 +87,39 @@ fn case_23b_doctor_refuses_muse_proof_before_consent_spend_or_save() {
 import os,sys,subprocess,select,time,errno
 master,slave=os.openpty()
 p=subprocess.Popen([sys.argv[1],'doctor','--seats','--prove','muse'],stdin=slave,stdout=slave,stderr=slave,cwd=sys.argv[2])
-os.close(slave)
-data=b'';sent=False;deadline=time.monotonic()+20
-while time.monotonic()<deadline:
- if select.select([master],[],[],.1)[0]:
+# Keep our slave descriptor alive until the child exits. A transient master
+# EOF must never close the terminal on a live child or discard buffered output.
+# Process completion, not platform-specific PTY readiness/EOF, owns teardown.
+os.set_blocking(master,False)
+data=b'';sent=False;deadline=time.monotonic()+60
+try:
+ while p.poll() is None:
+  if time.monotonic()>=deadline:
+   p.kill();p.wait()
+   raise RuntimeError('doctor proof timed out before exit; output='+repr(data))
+  if select.select([master],[],[],.05)[0]:
+   try: chunk=os.read(master,65536)
+   except BlockingIOError: continue
+   if chunk: data+=chunk
+   if b'type prove' in data and not sent:
+    os.write(master,sys.argv[3].encode());sent=True
+ status=p.wait()
+ os.close(slave);slave=None
+ # After exit all output is buffered; drain it before closing the master.
+ while True:
   try: chunk=os.read(master,65536)
+  except BlockingIOError: break
   except OSError as e:
    if e.errno==errno.EIO: break
    raise
   if not chunk: break
   data+=chunk
-  if b'type prove' in data and not sent:
-   os.write(master,sys.argv[3].encode());sent=True
-os.close(master)
+finally:
+ if p.poll() is None: p.kill();p.wait()
+ if slave is not None: os.close(slave)
+ os.close(master)
 sys.stdout.buffer.write(data)
-try: status=p.wait(timeout=2)
-except subprocess.TimeoutExpired:
- p.kill();p.wait();raise RuntimeError('doctor proof timed out')
+
 sys.exit(status)
 "#,env!("CARGO_BIN_EXE_squad"),root.to_str().unwrap(),answer])
             .env_clear().envs(child_env).output().unwrap();
@@ -113,7 +129,11 @@ sys.exit(status)
             String::from_utf8_lossy(&output.stderr)
         );
         assert!(!text.contains("type prove"), "{text}");
-        assert!(!output.status.success(), "{text}");
+        assert_eq!(
+            output.status.code(),
+            Some(1),
+            "doctor must exit normally with a refusal: {text}"
+        );
         assert!(
             text.contains("Local proof cannot change this refusal"),
             "{text}"
