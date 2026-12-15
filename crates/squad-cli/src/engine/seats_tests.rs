@@ -5321,6 +5321,73 @@ mod debate_phase7 {
             send(&cmd, D::Stop);
         }
     }
+
+    #[tokio::test]
+    async fn debate_preflight_fallback_is_priced_once_and_recheck_spawns_once() {
+        for recheck in [false, true] {
+            let t = workspace::test_dir();
+            let server = server().await;
+            let cfg = cfg(t.path(), &server.base_url, "ok", Some("debate_a"));
+            let bin = cfg.cli.pins[&CliKind::Codex].bin.clone();
+            let bytes = std::fs::read(&bin).unwrap();
+            std::fs::remove_file(&bin).unwrap();
+            let (cmd, mut rx) = spawn(
+                cfg,
+                t.path().into(),
+                Arc::new(Mutex::new(money::Ledger::in_memory())),
+            )
+            .unwrap();
+            let id = next_id();
+            send(&cmd, D::Prepare(setup(), id));
+            loop {
+                if let E::SeatIssue { role, problems } = next(&mut rx, id).await {
+                    assert_eq!(role, Role::A);
+                    assert_eq!(problems[0].outcome, cli_seats::health::CliOutcome::Missing);
+                    break;
+                }
+            }
+            for model in [A, B, J] {
+                assert_eq!(server.chat_requests(model), 0);
+            }
+            if recheck {
+                std::fs::write(&bin, bytes).unwrap();
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o700)).unwrap();
+            }
+            send(
+                &cmd,
+                D::Decide(if recheck {
+                    Decision::Recheck
+                } else {
+                    Decision::Fallback
+                }),
+            );
+            let quote = priced(&mut rx, id).await;
+            assert_eq!(quote.lines[0].micros == 0, recheck);
+            assert!(!t.path().join("fixture/spawns").exists());
+            send(&cmd, D::Approve);
+            loop {
+                match next(&mut rx, id).await {
+                    E::SeatConsent { .. } => {
+                        panic!("initial fallback was already priced and approved")
+                    }
+                    E::Finished => break,
+                    E::Failed(e) => panic!("{e}"),
+                    _ => {}
+                }
+            }
+            assert_eq!(server.chat_requests(A), usize::from(!recheck));
+            if recheck {
+                assert_eq!(
+                    std::fs::read_to_string(t.path().join("fixture/spawns"))
+                        .unwrap()
+                        .lines()
+                        .count(),
+                    1
+                );
+            }
+        }
+    }
     fn cfg_for_plain(t: &std::path::Path, base: &str) -> Config {
         let mut c = cfg(t, base, "ok", None);
         c.seats.clear();

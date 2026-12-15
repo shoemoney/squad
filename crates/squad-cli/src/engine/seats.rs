@@ -687,6 +687,29 @@ impl Shared {
         user: &str,
         attack: Option<Arc<crate::prompts::CliAttack>>,
     ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
+        self.plan_seat_capped(
+            seat,
+            model,
+            info,
+            system,
+            user,
+            attack,
+            openrouter::MAX_OUTPUT_TOKENS,
+        )
+        .await
+    }
+    /// Debate uses its role's output allowance and never adds a repository pack.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) async fn plan_seat_capped(
+        &self,
+        seat: &str,
+        model: &str,
+        info: Option<&ModelInfo>,
+        system: &str,
+        user: &str,
+        attack: Option<Arc<crate::prompts::CliAttack>>,
+        cap: u64,
+    ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
         let chars = system.chars().count() + user.chars().count();
         if self.run_cancel.lock().unwrap().is_cancelled() {
             return Err(QuoteErr::Msg("Pricing cancelled; nothing sent".into()));
@@ -779,13 +802,7 @@ impl Shared {
                 return Err(problem(outcome, h.detail));
             }
         }
-        let size = self.seat_size_for(
-            kind,
-            system,
-            user,
-            openrouter::MAX_OUTPUT_TOKENS,
-            attack.as_deref(),
-        );
+        let size = self.seat_size_for(kind, system, user, cap, attack.as_deref());
         let overflow = self
             .cli_overflowed
             .lock()
@@ -831,11 +848,7 @@ impl Shared {
             model: call.model.clone().unwrap_or_else(|| "CLI default".into()),
             version: pin.version.clone(),
         };
-        let mut plan = cli_seats::plan::cli_plan(
-            call,
-            self.ctx().map(|c| c.text.clone()),
-            openrouter::MAX_OUTPUT_TOKENS,
-        );
+        let mut plan = cli_seats::plan::cli_plan(call, self.ctx().map(|c| c.text.clone()), cap);
         plan.cli_attack = attack;
         Ok((plan, Some(line)))
     }

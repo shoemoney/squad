@@ -190,7 +190,19 @@ async fn plan(
             return Err(QuoteErr::Seat(vec![s.seat_problem(role.seat(),model,kind,cli_seats::health::CliOutcome::NotAdmitted,"This CLI is admitted for PRD writers only; debate roles require separate admission. Choose priced OpenRouter, check again after changing seats, or stop.")]));
         }
         let (mut p, line) = s
-            .plan_seat(role.seat(), model, catalog.0.get(model), system, user)
+            .plan_seat_capped(
+                role.seat(),
+                model,
+                catalog.0.get(model),
+                system,
+                user,
+                None,
+                match role {
+                    Role::Summary => rules::SUMMARY_TOKENS,
+                    Role::Judge => rules::JUDGE_TOKENS,
+                    _ => rules::TURN_TOKENS,
+                },
+            )
             .await?;
         // A debate never inherits a repository pack from a preceding code run.
         p.prefix = None;
@@ -358,11 +370,17 @@ async fn session(
         }
     };
     let mut off = BTreeSet::new();
-    let total = loop {
+    let (total, approved_paid) = loop {
         emit(&s, id, DebateEv::Pricing);
         match quote(&s, &catalog, &job, &off).await {
             Ok((quote, seats)) => {
                 let total = quote.base_total();
+                let approved_paid: BTreeSet<String> = quote
+                    .lines
+                    .iter()
+                    .filter(|l| l.micros > 0)
+                    .map(|l| l.label.clone())
+                    .collect();
                 if let Some(seats) = seats {
                     emit(&s, id, DebateEv::Seats(seats));
                 }
@@ -378,7 +396,7 @@ async fn session(
                     return;
                 }
                 match input(&mut rx, &mut stop).await {
-                    Some(DebateCmd::Approve) => break total,
+                    Some(DebateCmd::Approve) => break (total, approved_paid),
                     Some(DebateCmd::Decide(Decision::Recheck)) => s.clear_debate_health(),
                     _ => return,
                 }
@@ -404,11 +422,17 @@ async fn session(
         return;
     }
     let pool = Mutex::new(total);
+    let preapproved = off.clone();
     if let Job::Debate(setup) = &job {
         emit(&s, id, DebateEv::Started);
         let positions = rules::positions(&setup.prompt);
         let mut transcript = Vec::new();
-        for t in 0..setup.rounds * 2 {
+        'turns: for t in 0..setup.rounds * 2 {
+            while let Ok(cmd) = rx.try_recv() {
+                if matches!(cmd, DebateCmd::Decide(Decision::EndAndJudge)) {
+                    break 'turns;
+                }
+            }
             let side = rules::speaker(t);
             let role = if side == Side::A { Role::A } else { Role::B };
             let model = if side == Side::A { &setup.a } else { &setup.b };
@@ -416,7 +440,19 @@ async fn session(
             let user = rules::debater_user(&setup.prompt, t, setup.rounds, &transcript);
             let turn = |ev| emit(&s, id, DebateEv::Turn(t, ev));
             if let Some(text) = step(
-                &s, id, &catalog, role, model, &system, &user, &mut off, &pool, &mut rx, &mut stop,
+                &s,
+                id,
+                &catalog,
+                role,
+                model,
+                &system,
+                &user,
+                &mut off,
+                &preapproved,
+                &approved_paid,
+                &pool,
+                &mut rx,
+                &mut stop,
                 turn,
             )
             .await
@@ -442,6 +478,8 @@ async fn session(
                 &rules::judge_system(),
                 &user,
                 &mut off,
+                &preapproved,
+                &approved_paid,
                 &pool,
                 &mut rx,
                 &mut stop,
@@ -463,6 +501,8 @@ async fn session(
             &system,
             &user,
             &mut off,
+            &preapproved,
+            &approved_paid,
             &pool,
             &mut rx,
             &mut stop,
@@ -496,6 +536,8 @@ async fn step(
     system: &str,
     user: &str,
     off: &mut BTreeSet<&'static str>,
+    preapproved: &BTreeSet<&'static str>,
+    approved_paid: &BTreeSet<String>,
     pool: &Mutex<u64>,
     rx: &mut UnboundedReceiver<DebateCmd>,
     stop: &mut watch::Receiver<bool>,
@@ -503,7 +545,7 @@ async fn step(
 ) -> Option<String> {
     // Explicit overrides remain priced decisions on every later call, even when
     // the pool still holds money for a different role.
-    let mut consent = off.contains(role.seat());
+    let mut consent = off.contains(role.seat()) && !preapproved.contains(role.seat());
     loop {
         if *stop.borrow() {
             return None;
@@ -531,7 +573,8 @@ async fn step(
                 return None;
             }
         };
-        if consent {
+        if consent || (p.cli.is_none() && p.max_micros > 0 && !approved_paid.contains(role.seat()))
+        {
             let quote = Quote {
                 title: format!("{} on OpenRouter", role.title()),
                 lines: vec![QuoteLine {

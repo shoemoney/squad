@@ -1357,3 +1357,5 @@ choices and paid approvals. CLI turns run in order; judge prompts label only A/B
 and contain no inserted model or CLI identity. Logs preserve the actual backend
 that answered. With no debate seats, the existing OpenRouter engine and screens
 remain in use.
+
+The [Phase 7b evidence record](benchmarks/cli-seats-p7b/README.md) names the real debate and acceptance checks.

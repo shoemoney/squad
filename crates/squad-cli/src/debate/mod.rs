@@ -158,6 +158,7 @@ pub struct Debate {
     pub notice: Option<String>,
     pub recovery: Option<Overlay>,
     pub seat_notes: Vec<String>,
+    pub seat_price_scroll: u16,
     catalog: Vec<ModelRow>,
     pub catalog_error: Option<String>,
     /// What a debate starts with: the built-in models, or the `.env` overrides.
@@ -315,6 +316,7 @@ impl Debate {
             notice: None,
             recovery: None,
             seat_notes: vec![],
+            seat_price_scroll: 0,
             catalog: Vec::new(),
             catalog_error: None,
             rounds: defaults.rounds,
@@ -578,6 +580,7 @@ impl Debate {
             DebateEv::Seats(seats) => {
                 self.yolo_run = false;
                 self.seat_notes = seats.notes();
+                self.seat_price_scroll = 0;
             }
             DebateEv::SeatIssue { role, problems } => {
                 self.yolo_run = false;
@@ -973,6 +976,8 @@ impl Debate {
         self.log_saved = false;
         self.summary_saved = false;
         self.summary_cost = Cost::default();
+        self.seat_notes.clear();
+        self.recovery = None;
         self.id = runner::next_id();
         self.yolo_run = self.yolo;
         self.send(DebateCmd::Prepare(setup, self.id));
@@ -1070,6 +1075,19 @@ impl Debate {
                 }
             }
             Phase::Consent { summary } => match key.code {
+                KeyCode::Char('1') if !self.seat_notes.is_empty() => self.approve(summary),
+                KeyCode::Char('2') if !self.seat_notes.is_empty() => {
+                    self.decline();
+                    self.quote = None;
+                    self.back_from_price(summary);
+                }
+                KeyCode::Up | KeyCode::PageUp if !self.seat_notes.is_empty() => {
+                    self.seat_price_scroll = self.seat_price_scroll.saturating_sub(5)
+                }
+                KeyCode::Down | KeyCode::PageDown if !self.seat_notes.is_empty() => {
+                    self.seat_price_scroll = self.seat_price_scroll.saturating_add(5)
+                }
+                KeyCode::Home if !self.seat_notes.is_empty() => self.seat_price_scroll = 0,
                 KeyCode::Enter | KeyCode::Char('y' | 'a') => self.approve(summary),
                 KeyCode::Esc | KeyCode::Char('n' | 'q') => {
                     self.decline();
@@ -1163,6 +1181,8 @@ impl Debate {
                     transcript: log.transcript,
                     ruling: log.ruling,
                 };
+                self.seat_notes.clear();
+                self.recovery = None;
                 self.id = runner::next_id();
                 self.yolo_run = self.yolo;
                 self.send(DebateCmd::PrepareSummary(job, self.id));
@@ -1415,8 +1435,10 @@ impl Debate {
                 self.send(DebateCmd::Stop);
                 self.phase = if self.live.is_some() {
                     Phase::End
+                } else if self.saved_view.is_some() {
+                    Phase::Saved
                 } else {
-                    self.after_summary()
+                    Phase::Prompt
                 };
                 return Out::None;
             }
@@ -1544,6 +1566,8 @@ impl Debate {
                 .map(|v| v.raw.clone())
                 .unwrap_or_default(),
         };
+        self.seat_notes.clear();
+        self.recovery = None;
         self.id = runner::next_id();
         self.yolo_run = self.yolo;
         self.send(DebateCmd::PrepareSummary(job, self.id));
@@ -1778,6 +1802,7 @@ mod review_tests {
                         Debate::open(tx, std::env::temp_dir(), true, Default::default(), true);
                     rx.try_recv().unwrap(); // catalog
                     d.id = 71;
+                    d.yolo_run = true;
                     let issue = || DebateEv::SeatIssue {
                         role,
                         problems: vec![crate::engine::SeatProblem {
@@ -1801,6 +1826,30 @@ mod review_tests {
                     assert_eq!(overlay.labels().collect::<Vec<_>>(), role.choices());
                     assert!(!overlay.labels().any(|s| s.contains("Leave this seat out")));
                     assert!(!d.auto_approves());
+                    let mut buffer =
+                        ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+                    d.render(&Look::plain(), Duration::ZERO, buffer.area, &mut buffer);
+                    let text = buffer
+                        .content
+                        .chunks(80)
+                        .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    assert!(
+                        text.contains("3 Stop the debate") || text.contains("3 Back"),
+                        "{text}"
+                    );
+                    if outcome == CliOutcome::Quota
+                        && pick == 1
+                        && let Ok(root) = std::env::var("SQUAD_P7B_CAPTURE")
+                    {
+                        std::fs::create_dir_all(&root).unwrap();
+                        std::fs::write(
+                            std::path::Path::new(&root).join(format!("tui-{role:?}-quota.txt")),
+                            text,
+                        )
+                        .unwrap();
+                    }
                     d.key(
                         KeyEvent::new(
                             KeyCode::Char(char::from_digit(pick, 10).unwrap()),
@@ -1812,6 +1861,48 @@ mod review_tests {
                         matches!(rx.try_recv().unwrap(),Cmd::Debate(DebateCmd::Decide(got)) if got==decision)
                     );
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn debate_seat_price_keeps_total_and_choices_visible_while_notices_scroll() {
+        let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+        let mut d = Debate::open(tx, std::env::temp_dir(), false, Default::default(), true);
+        d.phase = Phase::Consent { summary: false };
+        d.quote = Some(Quote {
+            title: "Routed debate".into(),
+            lines: vec![],
+            contingent: vec![],
+            extra: None,
+        });
+        d.seat_notes = vec![
+            crate::cli_seats::prove::MUSE_CONSENT.into(),
+            "Long version and model details. ".repeat(100),
+        ];
+        for scroll in [0, 5, 10] {
+            d.seat_price_scroll = scroll;
+            let mut buffer =
+                ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+            d.render(&Look::plain(), Duration::ZERO, buffer.area, &mut buffer);
+            let text = buffer
+                .content
+                .chunks(80)
+                .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+                .collect::<Vec<_>>()
+                .join("\n");
+            for required in [
+                "Worst-case total including retries: $0.00",
+                "1 [Enter] Approve this price and start (recommended)",
+                "2 [Esc] Cancel; nothing is sent",
+            ] {
+                assert!(text.contains(required), "{text}");
+            }
+            if scroll == 0
+                && let Ok(root) = std::env::var("SQUAD_P7B_CAPTURE")
+            {
+                std::fs::write(std::path::Path::new(&root).join("tui-seat-price.txt"), text)
+                    .unwrap();
             }
         }
     }

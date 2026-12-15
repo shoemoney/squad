@@ -74,7 +74,7 @@ class WalkthroughPTY(unittest.TestCase):
         if not os.environ.get('SQUAD_BIN'):
             raise RuntimeError('SQUAD_BIN is required: build squad and set its absolute path; PTY proof cannot skip')
 
-    def run_session(self, setup=False, invalid=False, cancel=False, keep=False, auth_mode="oauth", shadow=False, paths=False, unsupported=False, disable=False):
+    def run_session(self, setup=False, invalid=False, cancel=False, keep=False, auth_mode="oauth", shadow=False, paths=False, unsupported=False, disable=False, debate=None):
         with tempfile.TemporaryDirectory(prefix='squad-seats-pty-') as root:
             root = Path(root)
             home, work, outside = (root / n for n in ('home', 'work', 'outside'))
@@ -173,7 +173,7 @@ sys.exit(17)
                     self.assertTrue((home / '.config/squad/.env').exists())
                     return
                 send(b'2')
-                wait('1. Pick a seat'); capture('tui-seats'); send(b'1')
+                wait('1. Pick a seat'); capture('tui-seats'); send((debate.encode() + b'\r') if debate else b'1')
                 wait('2. Pick a CLI'); capture('tui-backends')
                 if paths:
                     send(b'clau\r'); wait('3. Confirm the path'); capture('tui-path-missing')
@@ -216,6 +216,9 @@ sys.exit(17)
                 saved = file.read_text()
                 self.assertIn('SQUAD_CLI_MUSE_MODEL="fixture-model"', saved)
                 self.assertIn('SQUAD_CLI_MUSE_SHA256=', saved)
+                if debate:
+                    role = {'Debater A':'A','Debater B':'B','Debate judge':'JUDGE'}[debate]
+                    self.assertIn('SQUAD_DEBATE_SEAT_' + role + '="muse"', saved)
                 send(b'\x1b')
                 if setup: self.assertEqual(proc.wait(timeout=10), 0)
                 else: wait('Plan My Idea')
@@ -258,3 +261,12 @@ sys.exit(17)
 
     def test_disable_confirm_back_keeps_saved_debate_seats(self):
         self.run_session(disable=True)
+
+
+    def test_terminal_debate_seats_assign_save_and_keep_escape_atomic(self):
+        for role in ['Debater A', 'Debater B', 'Debate judge']:
+            with self.subTest(role=role):
+                self.run_session(debate=role)
+
+    def test_setup_debate_judge_assigns_after_key_setup(self):
+        self.run_session(setup=True, debate='Debate judge')

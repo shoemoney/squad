@@ -579,6 +579,9 @@ fn money_or_free(micros: Micros) -> String {
 }
 
 fn consent(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, summary: bool) {
+    if !d.seat_notes.is_empty() {
+        return seat_consent(d, theme, area, buf);
+    }
     let Some(quote) = d.quote.clone() else {
         return;
     };
@@ -680,6 +683,73 @@ fn consent(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, summary: boo
     Paragraph::new(lines)
         .wrap(Wrap { trim: false })
         .render(body, buf);
+}
+
+fn seat_consent(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
+    let Some(quote) = &d.quote else {
+        return;
+    };
+    let body = frame(
+        theme,
+        area,
+        buf,
+        "Squad · Before the debate seat is spent",
+        &[
+            ("PgUp/PgDn", "Read details"),
+            ("Enter/1", "Approve"),
+            ("Esc/2", "Cancel"),
+        ],
+    );
+    if body.height < 5 {
+        return;
+    }
+    let total = format!(
+        "Worst-case total including retries: {}",
+        fmt_usd(quote.total())
+    );
+    Paragraph::new(total)
+        .style(theme.chrome())
+        .render(Rect::new(body.x, body.y, body.width, 1), buf);
+    let mut rows = Vec::new();
+    for line in &quote.lines {
+        rows.push(format!(
+            "{} · {} · {}",
+            line.label,
+            line.model,
+            fmt_usd(line.micros)
+        ));
+    }
+    if let Some(extra) = &quote.extra {
+        rows.push(format!(
+            "{}: {} extra (included above)",
+            extra.label,
+            fmt_usd(extra.micros)
+        ));
+    }
+    rows.extend(d.seat_notes.clone());
+    let width = body.width.max(1) as usize;
+    let lines: Vec<Line> = rows
+        .iter()
+        .flat_map(|s| wrap_words(s, width))
+        .map(Line::raw)
+        .collect();
+    Paragraph::new(lines)
+        .scroll((d.seat_price_scroll, 0))
+        .render(
+            Rect::new(
+                body.x,
+                body.y + 2,
+                body.width,
+                body.height.saturating_sub(5),
+            ),
+            buf,
+        );
+    Paragraph::new("▸ 1 [Enter] Approve this price and start (recommended)")
+        .style(theme.chrome())
+        .render(Rect::new(body.x, body.bottom() - 2, body.width, 1), buf);
+    Paragraph::new("  2 [Esc] Cancel; nothing is sent")
+        .style(theme.body())
+        .render(Rect::new(body.x, body.bottom() - 1, body.width, 1), buf);
 }
 
 // ---- the live debate ----
