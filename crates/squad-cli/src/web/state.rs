@@ -1421,6 +1421,8 @@ impl Inner {
         self.state.idea = idea;
         self.state.folder = None;
         self.state.notice = None;
+        // Routes describe the run being started; a stale list would label OpenRouter writers as CLI seats.
+        self.state.seat_routes.clear();
         self.state.members = fresh_members(&cfg.members);
         self.state.combine = StageView::idle();
         self.state.blow = BlowView {
