@@ -500,12 +500,14 @@ impl Draft {
             .iter()
             .filter(|(k, _)| super::configure::is_seat_key(k) && !k.starts_with("SQUAD_CLI_"))
             .map(|(k, v)| {
-                format!(
-                    "{} → {v}",
-                    k.trim_start_matches("SQUAD_SEAT_")
-                        .trim_start_matches("SQUAD_")
-                        .to_ascii_lowercase()
-                )
+                let label = match k.as_str() {
+                    "SQUAD_LEADER_SEAT" => "Squad Leader".into(),
+                    "SQUAD_DEBATE_SEAT_A" => "Debater A".into(),
+                    "SQUAD_DEBATE_SEAT_B" => "Debater B".into(),
+                    "SQUAD_DEBATE_SEAT_JUDGE" => "Debate judge".into(),
+                    _ => k.trim_start_matches("SQUAD_SEAT_").to_ascii_lowercase(),
+                };
+                format!("{label} → {v}")
             })
             .collect::<Vec<_>>();
         rows.push(seats.join("; "));
@@ -1405,6 +1407,8 @@ mod tests {
         d.apply(Action::Back, &cx).await.unwrap();
         d.apply(choose("keep"), &cx).await.unwrap();
         let view = d.view(&cx);
+        assert!(view.detail.contains("Squad Leader → openrouter"));
+        assert!(view.detail.contains("Debater A → openrouter"));
         assert_eq!(view.choices.iter().filter(|c| c.value == "back").count(), 1);
         let lines = d.save_lines(&cx).unwrap().unwrap();
         for key in [
