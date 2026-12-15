@@ -21,6 +21,7 @@ Setup recipes for each client are in [mcp-clients.md](mcp-clients.md).
 | `--public-url URL` | The client-facing HTTPS `/mcp` URL when a TLS proxy fronts the server. Needed with `--allow-remote`. |
 | `--allow-remote` | Permit a non-loopback listener. Only behind a TLS proxy, with `--public-url`. |
 | `--allow-path DIR` | A folder clients may read with `repo_path` (repeatable). Default: the folder you start the server in, and nothing else. |
+| `--allow-cli` | Enable saved CLI seats for local stdio only; each call also needs use_cli_seats: true and max_usd. HTTP refuses this flag. |
 | `--allow-self-confirm` | Let clients start runs above `SQUAD_CONFIRM_USD` (see Money). |
 
 Bearer tokens only. OAuth from the earlier Squad was not ported.
@@ -203,9 +204,9 @@ For example, call `squad_quote` with:
 {"tool":"squad_plan_idea","args":{"idea":"A scheduling app","use_cli_seats":true,"max_usd":1.0,"allow_openrouter_fallback":false}}
 ```
 
-Inspect `cliSeats` (who, kind, model and pinned version), `worstCaseUsd` (the
+With `--allow-cli`, inspect `cliSeats` (who, kind, model and pinned version), `worstCaseUsd` (the
 OpenRouter remainder), `counterfactualUsd` (all-OpenRouter typical estimate, null
-when unavailable), and the existing blockers. Quote inspection does not start a
+when unavailable), and the existing blockers. Without `--allow-cli`, quote/start and roster replies retain their original fields. Quote inspection does not start a
 model call. Plan quota is separate from USD. Muse notices disclose its
 Contributor-mode limitation before use. Start with the same arguments and the
 returned `receiptId` as `receipt_id`. Receipts are one-use, expire after 15
@@ -217,7 +218,8 @@ installation pins/integrity. A changed seat map/pin or raised price returns
 | --- | --- |
 | `CLI_NOT_ALLOWED` | Repair the operator's seats-off setting; use OpenRouter; or stop. |
 | `CLI_UNHEALTHY` | Run `squad doctor --seats` and repair/confirm locally; use OpenRouter; or stop. |
-| `CLI_QUOTA` | Wait for plan quota; make a new explicitly consented, priced fallback call; or stop. |
+| `CLI_QUOTA` | Follow the stated cause: wait for Squad's daily call cap or the vendor plan quota to reset; make a new explicitly consented, priced fallback call; or stop. |
+| `CLI_CONSENT_REQUIRED` | Request a fresh paid quote and consent; change the roster; or stop. |
 | `OVER_MAX_USD` | Raise the ceiling to the remainder; narrow scope; or stop. |
 | `RECEIPT_INVALID` | Request a new quote; start with fresh explicit arguments; or stop. |
 

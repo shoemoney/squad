@@ -14,8 +14,11 @@ checks must pass before the MCP change is pushed.
 | Repository paths are never child arguments | `writer_large_pack_argv_env_stream_and_cleanup`, `gemini_argv_uses_stdin_and_requires_a_gemini_call`, `admitted_muse_uses_only_the_verified_file_command_and_model` | Packed text travels through stdin or a private prompt file; cwd/private policy paths are owned scratch paths, not the source repository. |
 | Child environments exclude billing keys and injection | `child_env_has_no_keys`, `reviewed_environment_reaches_child_without_unreviewed_values`, `fixed_child_environment_wins_over_reviewed_pass_through`, `parent_system_override_is_refused_and_never_inherited` | OpenRouter/Anthropic API keys and runtime injection variables cannot enter the child; HOME/PATH stay private/fixed. |
 | Admitted kinds cannot load user customization | `owned_profiles_match_the_matrix`, `every_kind_refuses_each_system_path_at_use_time`, `root_and_every_ancestor_marker_refuse`, `claude_owned_settings_disable_hooks_mcp_and_each_observed_builtin_plugin`, `claude_native_cancellation_and_system_guard` | Owned profiles disable customization; unsafe system/ancestor/remote settings refuse before dispatch. |
-| Cancellation leaves no supervised processes | `exit_timeout_cancel_and_drop_kill_grandchildren`, `bare_control_cancellation_kills_the_whole_group`, `agy_stream_cancellation_reaps_process_group`, `gemini_call_and_health_preflight_cancel_release_home_guard_and_permit` | Child and TERM-ignoring descendant are reaped; cancellation releases private home and permit. |
-| MCP cannot inherit consent from another call | `missing_required_gate_routes_openrouter_and_all_three_run_fake_cli`, `allow_cli_with_http_is_a_parse_refusal`, `changed_seat_map_or_pin_invalidates_receipt`, `unconfirmed_binary_returns_cli_unhealthy_with_next` | Any missing dispatch gate uses OpenRouter; HTTP refuses enablement; changed pins/seat maps invalidate receipts; MCP cannot confirm binaries. |
+| Cancellation leaves no supervised processes | `exit_timeout_cancel_and_drop_kill_grandchildren`, `bare_control_cancellation_kills_the_whole_group`, `agy_stream_cancellation_reaps_process_group`, `gemini_call_and_health_preflight_cancel_release_home_guard_and_permit`, `cancelling_live_mcp_cli_reaps_process` | Child and TERM-ignoring descendant are reaped; cancellation releases private home and permit. |
+| MCP cannot inherit consent from another call | `missing_required_gate_routes_openrouter_and_all_three_run_fake_cli`, `allow_cli_with_http_is_a_parse_refusal`, `changed_seat_map_or_pin_invalidates_receipt`, `unconfirmed_binary_returns_cli_unhealthy_with_next`, `explicit_fallback_is_priced_and_does_not_grant_the_next_call_consent`, `debate_missing_gates_start_paid_or_quote_only_without_cli` | Any missing dispatch gate uses OpenRouter; HTTP refuses enablement; changed pins/seat maps invalidate receipts; MCP cannot confirm binaries. |
+| Muse limitation is disclosed before dispatch | `muse_notices_in_quote_and_start_for_debate_summary_and_leader` | Debate, summary-only and leader-only quotes and starts include the Contributor limitation before model calls. |
+| Estimate refusals retain CLI recovery | `leader_integrity_passes_but_size_refusal_keeps_cli_code`, `writer_only_stage_refusal_has_mcp_recovery`, `quota_guidance_distinguishes_own_cap_from_plan_quota`, `mid_debate_paid_consent_is_not_a_health_failure` | Typed later-stage refusals have CLI codes and applicable Next steps; paid consent is distinct from unhealthy seats. |
+| Default MCP wire replies retain the original contract | `default_mcp_wire_matches_main_baseline`, `default_wire_matches_normalized_no_seat_baseline` | Quote, roster, quote-only start and started responses match normalized main snapshots; disabled operator seats do not change replies. |
 | No silent paid fallback | `max_usd_below_remainder_refuses_above_remainder_below_baseline_starts`, `quota_without_fallback_consent_fails_and_saves_files` | Only the routed OpenRouter remainder gates spend; quota failure retains files without making paid model requests. |
 
 The environment rule excludes API-billing keys, not the explicitly qualified
@@ -32,6 +35,7 @@ cannot change admission, load a custom executable through request arguments, or
 relax isolation. USD ceilings bound OpenRouter money, not vendor plan quota;
 the existing daily call cap also applies.
 
-Acceptance evidence is kept outside the public repository at
-`/data/cache/cli-seats/evidence-p8/report.md`, with test-to-DONE mapping, gate logs
-and a base-relative patch. No credentials or raw login data belong in evidence.
+The Phase 8 baseline gate passed 1,240 Rust tests, 47 Python tests (including
+13 PTY cases), and 91 browser cases. The eight frozen goldens and default DOM
+were unchanged. These counts describe that baseline; run the checks above for
+current changes. No credentials or raw login data belong in evidence.

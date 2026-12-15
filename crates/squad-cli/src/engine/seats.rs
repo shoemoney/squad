@@ -601,10 +601,7 @@ impl Shared {
             return Ok(());
         };
         match self.seats.read().unwrap().settings.on_failure {
-            cli_seats::FailurePolicy::Fail => Err(QuoteErr::Msg(
-                format!("{} cannot run this stage locally and the seat policy is fail. No paid OpenRouter call was sent. Next: change the seat policy (recommended), choose OpenRouter explicitly, or Back.", kind.bin_name())
-            )),
-            cli_seats::FailurePolicy::Ask => Err(QuoteErr::Seat(vec![self.seat_problem(
+            cli_seats::FailurePolicy::Ask | cli_seats::FailurePolicy::Fail => Err(QuoteErr::Seat(vec![self.seat_problem(
                 seat, model, kind, CliOutcome::NotAdmitted,
                 format!("{} is not offered for this stage. Choose this seat's priced OpenRouter model (recommended), change seats.env, or Back; nothing sent.", kind.bin_name()),
             )])),

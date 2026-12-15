@@ -55,13 +55,16 @@ pub fn self_confirm_advice(worst: Micros, threshold: Micros) -> String {
 pub fn default_next_step(code: &str) -> Option<&'static str> {
     Some(match code {
         "CLI_NOT_ALLOWED" => {
-            "enable seats in the operator configuration and restart local stdio with --allow-cli (recommended), or call with use_cli_seats: false for OpenRouter, or stop."
+            "enable seats in local operator configuration (recommended), use OpenRouter with use_cli_seats: false, or stop."
+        }
+        "CLI_CONSENT_REQUIRED" => {
+            "request a fresh quote with allow_openrouter_fallback: true (recommended), change the roster, or stop."
         }
         "CLI_UNHEALTHY" => {
-            "run squad doctor --seats and confirm or repair the seat in local setup; use OpenRouter or stop."
+            "run squad doctor --seats and repair the seat locally (recommended), make a new call with allow_openrouter_fallback: true or change the roster, or stop."
         }
         "CLI_QUOTA" => {
-            "wait for plan quota, consent to priced OpenRouter fallback on a new call, or stop."
+            "wait for the daily call cap or plan quota to reset (recommended), consent to priced OpenRouter fallback on a new call, or stop."
         }
         "INVALID_ARGUMENT" => {
             "fix the argument named above and call again (squad_quote shows every tool's arguments)."
@@ -430,33 +433,34 @@ impl Backend {
         cfg
     }
 
-    fn fingerprint(&self, req: &Req) -> String {
+    async fn fingerprint(&self, req: &Req) -> String {
         let cfg = self.call_config(req);
-        if cfg.cli.off {
-            return req.fingerprint();
-        }
-        format!(
-            "{}:{:?}:{:?}:{:?}:{:?}",
-            req.fingerprint(),
-            cfg.seats,
-            cfg.cli.pins,
-            cfg.cli.models,
-            cfg.cli.proven
-        ) + &format!(
-            "{:?}",
-            cfg.cli
-                .pins
-                .iter()
-                .map(|(kind, pin)| (
-                    kind,
-                    crate::cli_seats::detect::hash(&pin.bin),
-                    crate::cli_seats::detect::runtime_hash(*kind, &pin.bin),
-                    pin.interp
-                        .as_ref()
-                        .and_then(|p| crate::cli_seats::detect::hash(p))
-                ))
-                .collect::<Vec<_>>()
-        )
+        let base = req.fingerprint();
+        tokio::task::spawn_blocking(move || {
+            if cfg.cli.off {
+                return base;
+            }
+            format!(
+                "{}:{:?}:{:?}:{:?}:{:?}",
+                base, cfg.seats, cfg.cli.pins, cfg.cli.models, cfg.cli.proven
+            ) + &format!(
+                "{:?}",
+                cfg.cli
+                    .pins
+                    .iter()
+                    .map(|(kind, pin)| (
+                        kind,
+                        crate::cli_seats::detect::hash(&pin.bin),
+                        crate::cli_seats::detect::runtime_hash(*kind, &pin.bin),
+                        pin.interp
+                            .as_ref()
+                            .and_then(|p| crate::cli_seats::detect::hash(p))
+                    ))
+                    .collect::<Vec<_>>()
+            )
+        })
+        .await
+        .expect("fingerprint worker")
     }
 
     pub(super) fn seat_error(problems: &[engine::SeatProblem]) -> McpError {
@@ -469,13 +473,22 @@ impl Backend {
         } else {
             "CLI_UNHEALTHY"
         };
+        let next = if problems.iter().any(|p| p.outcome == CliOutcome::CallCap) {
+            "Next: wait for Squad daily CLI call cap to reset or raise the daily CLI call limit locally (recommended), consent to priced OpenRouter fallback on a new call, or stop."
+        } else if problems.iter().any(|p| p.outcome == CliOutcome::Quota) {
+            "Next: wait for plan quota to reset (recommended), consent to priced OpenRouter fallback on a new call, or stop."
+        } else {
+            "Next: run squad doctor --seats and repair the seat locally (recommended), make a new call with allow_openrouter_fallback: true or change the roster, or stop."
+        };
         McpError::new(
             code,
             problems
                 .iter()
                 .map(|p| format!("{}: {} ({})", p.who, p.outcome.label(), p.detail))
                 .collect::<Vec<_>>()
-                .join("; "),
+                .join("; ")
+                + "\n"
+                + next,
         )
     }
 
@@ -919,7 +932,7 @@ impl Backend {
         if self.opts.allow_cli && self.cfg.cli.off && req.use_cli_seats && req.max_usd.is_some() {
             return Err(McpError::new(
                 "CLI_NOT_ALLOWED",
-                "CLI seats are disabled by the operator.",
+                "CLI seats are disabled by the operator. Next: enable seats in local configuration (recommended), call with use_cli_seats: false, or stop.",
             ));
         }
         let mut priced = match &req.spec {
@@ -929,6 +942,17 @@ impl Backend {
             _ => self.price_prd(req).await?,
         };
         if let Ok(p) = &mut priced {
+            if !self.opts.allow_cli {
+                p.view.as_object_mut().unwrap().remove("cliSeats");
+                p.view.as_object_mut().unwrap().remove("counterfactualUsd");
+                if req.use_cli_seats {
+                    p.view["notes"].as_array_mut().unwrap().push(json!("CLI seats were dropped because the server was started without --allow-cli; this quote uses OpenRouter."));
+                }
+                return Ok(priced);
+            }
+            if req.use_cli_seats && p.cfg.cli.off {
+                p.view["notes"].as_array_mut().unwrap().push(json!("CLI seats were dropped: use_cli_seats: true and max_usd are both required; this quote uses OpenRouter."));
+            }
             p.view["cliSeats"] = p.view.get("cliSeats").cloned().unwrap_or(json!([]));
             p.view["counterfactualUsd"] = Value::Null;
             if !p.cfg.cli.off && !p.cfg.seats.is_empty() {
@@ -1105,7 +1129,10 @@ impl Backend {
                 .map_err(|e| McpError::new("PRICING_FAILED", e))?
             {
                 Ev::SeatIssue { problems, .. } => return Err(Self::seat_error(&problems)),
-                Ev::Seats(seats) => Self::merge_seat_lines(&mut cli_lines, &seats),
+                Ev::Seats(seats) => {
+                    Self::merge_seat_lines(&mut cli_lines, &seats);
+                    notes.extend(seats.notes());
+                }
                 Ev::Estimate {
                     combine,
                     blow,
@@ -1133,6 +1160,13 @@ impl Backend {
             && let Some(pin) = cfg.cli.pins.get(kind)
             && let Some(lines) = cli_lines.as_array_mut()
         {
+            if *kind == crate::cli_seats::CliKind::Muse
+                && !notes
+                    .iter()
+                    .any(|n| n == crate::cli_seats::prove::MUSE_CONSENT)
+            {
+                notes.push(crate::cli_seats::prove::MUSE_CONSENT.into());
+            }
             lines.push(json!({"who":"Squad Leader","kind":kind.bin_name(),"model":cfg.cli.models.get(kind).map_or("CLI default", String::as_str),"version":pin.version}));
         }
         // CLI writers have no paid quote line; count every prepared writer.
@@ -1208,13 +1242,17 @@ impl Backend {
         let id = crate::debate::runner::next_id();
         s.debate(DebateCmd::Prepare(setup.clone(), id));
         let mut cli_lines = json!([]);
+        let mut notes = Vec::new();
         let quote = loop {
             match s
                 .next()
                 .await
                 .map_err(|e| McpError::new("PRICING_FAILED", e))?
             {
-                Ev::Debate(DebateEv::Seats(seats)) => cli_lines = Self::seat_lines(&seats),
+                Ev::Debate(DebateEv::Seats(seats)) => {
+                    cli_lines = Self::seat_lines(&seats);
+                    notes.extend(seats.notes());
+                }
                 Ev::Debate(DebateEv::SeatIssue { problems, .. }) => {
                     return Err(Self::seat_error(&problems));
                 }
@@ -1239,7 +1277,8 @@ impl Backend {
                     .map_err(|e| McpError::new("PRICING_FAILED", e))?
                 {
                     Ev::Debate(DebateEv::Seats(seats)) => {
-                        Self::merge_seat_lines(&mut cli_lines, &seats)
+                        Self::merge_seat_lines(&mut cli_lines, &seats);
+                        notes.extend(seats.notes());
                     }
                     Ev::Debate(DebateEv::SeatIssue { problems, .. }) => {
                         return Err(Self::seat_error(&problems));
@@ -1255,6 +1294,8 @@ impl Backend {
                 }
             };
         }
+        notes.sort();
+        notes.dedup();
         let worst = quote.total() + summary_total;
         let view = json!({
             "tool": req.tool.name(),
@@ -1267,7 +1308,7 @@ impl Backend {
                 "debate": Self::quote_lines(&quote),
                 "summaryWorstCaseUsd": usd(summary_total),
             },
-            "notes": [],
+            "notes": notes,
             "pack": null,
             "fit": {"ok": true, "applied": null},
             "debaterA": setup.a, "debaterB": setup.b, "judge": setup.judge, "rounds": setup.rounds,
@@ -1390,7 +1431,7 @@ impl Backend {
     }
 
     /// Validate and mark a receipt used under one lock.
-    fn take_receipt(&self, id: &str, req: &Req, worst: Micros) -> Result<(), McpError> {
+    fn take_receipt(&self, id: &str, fingerprint: &str, worst: Micros) -> Result<(), McpError> {
         let mut receipts = lock(&self.receipts);
         let bad = |why: &str| {
             McpError::new(
@@ -1407,7 +1448,7 @@ impl Backend {
         if r.made.elapsed() >= RECEIPT_TTL {
             return Err(bad("expired"));
         }
-        if r.fingerprint != self.fingerprint(req) {
+        if r.fingerprint != fingerprint {
             return Err(bad("it was issued for different arguments"));
         }
         if worst > r.worst {
@@ -1425,7 +1466,7 @@ impl Backend {
         }
     }
 
-    fn check_receipt(&self, id: &str, req: &Req, worst: Micros) -> Result<(), McpError> {
+    fn check_receipt(&self, id: &str, fingerprint: &str, worst: Micros) -> Result<(), McpError> {
         let receipts = lock(&self.receipts);
         let bad = |why: &str| {
             McpError::new(
@@ -1440,7 +1481,7 @@ impl Backend {
         if r.made.elapsed() >= RECEIPT_TTL {
             return Err(bad("expired"));
         }
-        if r.fingerprint != self.fingerprint(req) {
+        if r.fingerprint != fingerprint {
             return Err(bad("it was issued for different arguments"));
         }
         if worst > r.worst {
@@ -1477,7 +1518,7 @@ impl Backend {
                 let only_ceiling = blockers.iter().all(|(c, _)| *c == "MAX_USD_REQUIRED");
                 view["wouldStart"] = json!(blockers.is_empty());
                 view["startWith"] = json!({"max_usd": usd(worst.max(1)), "needsSelfConfirm": worst > money::usd_up(self.opts.confirm_usd) && !self.opts.allow_self_confirm, "onlyMissingCeiling": only_ceiling && worst > 0});
-                view["receiptId"] = json!(self.new_receipt(self.fingerprint(&req), worst));
+                view["receiptId"] = json!(self.new_receipt(self.fingerprint(&req).await, worst));
                 view["receiptNote"] = json!(
                     "One use, 15 minutes, bound to these exact arguments. Pass it as receipt_id on the start call."
                 );
@@ -1486,12 +1527,11 @@ impl Backend {
         }
     }
 
-    fn claim(&self, req: &Req) -> Result<Option<RequestGuard<'_>>, McpError> {
+    fn claim(&self, req: &Req, fp: String) -> Result<Option<RequestGuard<'_>>, McpError> {
         let Some(id) = &req.request_id else {
             return Ok(None);
         };
         let mut requests = lock(&self.requests);
-        let fp = self.fingerprint(req);
         match requests.get(id) {
             Some(RequestSlot::Started(f, _)) | Some(RequestSlot::Starting(f)) if *f != fp => {
                 Err(McpError::new(
@@ -1526,7 +1566,8 @@ impl Backend {
         args: Value,
     ) -> Result<(Value, Option<Arc<RunHandle>>), McpError> {
         let req = self.parse(tool, args)?;
-        let mut guard = match self.claim(&req) {
+        let fingerprint = self.fingerprint(&req).await;
+        let mut guard = match self.claim(&req, fingerprint.clone()) {
             Ok(g) => g,
             Err(e) if e.code == "REPLAY" => {
                 let run = self.find_run(&e.message).ok_or_else(|| {
@@ -1545,7 +1586,7 @@ impl Backend {
         };
         self.check_slots()?;
         if let Some(id) = &req.receipt_id {
-            self.check_receipt(id, &req, 0)?;
+            self.check_receipt(id, &fingerprint, 0)?;
         }
         let priced = match self.price(&req).await? {
             Err(view) => {
@@ -1569,7 +1610,7 @@ impl Backend {
         };
         let worst = priced.worst;
         if let Some(id) = &req.receipt_id {
-            self.check_receipt(id, &req, worst)?;
+            self.check_receipt(id, &fingerprint, worst)?;
         }
         let mut view = priced.view.clone();
         let blockers = self.blockers(&req, worst);
@@ -1581,7 +1622,7 @@ impl Backend {
         if blockers.len() == 1 && blockers[0].0 == "MAX_USD_REQUIRED" {
             view["started"] = json!(false);
             view["wouldStart"] = json!(false);
-            view["receiptId"] = json!(self.new_receipt(self.fingerprint(&req), worst));
+            view["receiptId"] = json!(self.new_receipt(fingerprint.clone(), worst));
             view["message"] = json!(blockers[0].1);
             return Ok((view, None));
         }
@@ -1591,7 +1632,7 @@ impl Backend {
         }
         // Check and mark the receipt under one lock, so two starts cannot both use it.
         if let Some(id) = &req.receipt_id {
-            self.take_receipt(id, &req, worst)?;
+            self.take_receipt(id, &fingerprint, worst)?;
         }
         // The run's ceiling: max_usd, else the quote itself (never none), and without
         // --allow-self-confirm never above SQUAD_CONFIRM_USD, which stages priced at run time
@@ -1777,7 +1818,7 @@ impl Backend {
         }
         let d = rules::Defaults::resolve(|k| setting(&self.cfg, k));
         let (spent, cap) = self.daily();
-        Ok(json!({
+        let mut view = json!({
             "models": models,
             "catalogError": catalog.as_ref().err(),
             "debateDefaults": {"modelA": d.ids[0], "modelB": d.ids[1], "judge": d.ids[2], "rounds": d.rounds},
@@ -1789,7 +1830,12 @@ impl Backend {
             "allowedPaths": self.allow.iter().map(|p| p.display().to_string()).collect::<Vec<_>>(),
             "tools": ["squad_plan_idea", "squad_plan_feature", "squad_code_review", "squad_design_review", "squad_debate"],
             "notYetBuilt": [],
-        }))
+        });
+        if !self.opts.allow_cli {
+            view.as_object_mut().unwrap().remove("cliAllowed");
+            view.as_object_mut().unwrap().remove("cliSeats");
+        }
+        Ok(view)
     }
 
     /// Stop every run that is still going (the server is shutting down).

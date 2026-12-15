@@ -831,7 +831,11 @@ pub fn spawn_tuned(
                                     let plan_counterfactual = shared.baseline_later(with_blow).await;
                                     let _ = shared.tx.send(Ev::Estimate { combine, blow, typical, plan_counterfactual, swapped });
                                 }
-                                Err(message) => {
+                                Err(QuoteErr::Seat(problems)) => {
+                                    let _ = shared.tx.send(Ev::SeatIssue { kind: Kind::Combine, problems });
+                                }
+                                Err(error) => {
+                                    let message = match error { QuoteErr::Msg(m) => m, QuoteErr::Fit(r) => format!("A model's context window cannot hold the later stages (about {} tokens needed).", r.needed), QuoteErr::Seat(_) => unreachable!() };
                                     let _ = shared.tx.send(Ev::Failed { kind: Kind::Combine, message });
                                 }
                             }
@@ -3197,7 +3201,7 @@ impl Shared {
         idea: &str,
         with_blow: bool,
         swap: bool,
-    ) -> Result<(Micros, Micros, Vec<(String, String)>), String> {
+    ) -> Result<(Micros, Micros, Vec<(String, String)>), QuoteErr> {
         // The estimate prices a proposed swap, it never puts one into effect: the session's
         // swaps and the proposal are put back whatever happens, and the real stage swaps (or
         // asks) from the real PRDs.
@@ -3316,7 +3320,7 @@ impl Shared {
         idea: &str,
         with_blow: bool,
         swap: bool,
-    ) -> Result<(Micros, Micros, Vec<(String, String)>), String> {
+    ) -> Result<(Micros, Micros, Vec<(String, String)>), QuoteErr> {
         let text = "x".repeat(ESTIMATE_PRD_TOKENS * PRD_CHARS_PER_TOKEN);
         let finished: Vec<(String, String)> = self
             .cfg
@@ -3325,25 +3329,6 @@ impl Shared {
             .filter(|m| !self.writer_skipped(m))
             .map(|m| (format!("{} ({})", m.nick, m.model), text.clone()))
             .collect();
-        let says = |e: QuoteErr| match e {
-            QuoteErr::Seat(problems) => problems
-                .iter()
-                .map(|p| {
-                    format!(
-                        "{} on {}: {}; open the seat list",
-                        p.who,
-                        p.kind.bin_name(),
-                        p.outcome.label()
-                    )
-                })
-                .collect::<Vec<_>>()
-                .join("; "),
-            QuoteErr::Msg(message) => message,
-            QuoteErr::Fit(report) => format!(
-                "A model's context window cannot hold the later stages (about {} tokens needed).",
-                report.needed
-            ),
-        };
         let mut swapped: Vec<(String, String)> = Vec::new();
         let mut combine = None;
         for _ in 0..3 {
@@ -3355,14 +3340,17 @@ impl Shared {
                 Err(QuoteErr::Fit(report)) if swap && !report.swap_to.is_empty() => {
                     swapped.extend(report.swap_to.clone());
                     if !self.apply_swaps() {
-                        return Err(says(QuoteErr::Fit(report)));
+                        return Err(QuoteErr::Fit(report));
                     }
                 }
-                Err(e) => return Err(says(e)),
+                Err(e) => return Err(e),
             }
         }
         let combine = combine.ok_or_else(|| {
-            "A model's context window cannot hold the later stages even after swapping.".to_owned()
+            QuoteErr::Msg(
+                "A model's context window cannot hold the later stages even after swapping."
+                    .to_owned(),
+            )
         })?;
         let mut blow = 0;
         let mut blow_done = false;
@@ -3379,17 +3367,17 @@ impl Shared {
                     Err(QuoteErr::Fit(report)) if swap && !report.swap_to.is_empty() => {
                         swapped.extend(report.swap_to.clone());
                         if !self.apply_swaps() {
-                            return Err(says(QuoteErr::Fit(report)));
+                            return Err(QuoteErr::Fit(report));
                         }
                     }
-                    Err(e) => return Err(says(e)),
+                    Err(e) => return Err(e),
                 }
             }
             if !blow_done {
-                return Err(
+                return Err(QuoteErr::Msg(
                     "A model's context window cannot hold the later stages even after swapping."
                         .to_owned(),
-                );
+                ));
             }
         }
         Ok((combine, blow, swapped))

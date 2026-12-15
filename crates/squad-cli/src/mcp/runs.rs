@@ -941,7 +941,7 @@ async fn debate_phases(
             Wait::Closed => return Err(Stop::Failed("The engine stopped unexpectedly.".into())),
             Wait::Got(Ev::Debate(ev)) => match ev {
                 DebateEv::SeatIssue { problems, .. } => return Err(seat_failure(&problems)),
-                DebateEv::SeatConsent { .. } => return Err(Stop::Failed("CLI_UNHEALTHY: a new paid quote is required. Next: request a fresh quote, use OpenRouter, or stop.".into())),
+                DebateEv::SeatConsent { .. } => return Err(Stop::Failed("CLI_CONSENT_REQUIRED: a new paid quote is required. Next: request a fresh quote, use OpenRouter, or stop.".into())),
                 DebateEv::Failed(message) => return Err(Stop::Failed(message)),
                 DebateEv::Turn(i, ev) => {
                     let side = rules::speaker(i);
@@ -1054,7 +1054,7 @@ async fn debate_phases(
                     summary: true,
                 })) => break quote.total(),
                 Wait::Got(Ev::Debate(DebateEv::SeatIssue { problems, .. })) => return Err(seat_failure(&problems)),
-                Wait::Got(Ev::Debate(DebateEv::SeatConsent { .. })) => return Err(Stop::Failed("CLI_UNHEALTHY: summary needs a fresh paid quote. Next: request a new quote, use OpenRouter, or stop.".into())),
+                Wait::Got(Ev::Debate(DebateEv::SeatConsent { .. })) => return Err(Stop::Failed("CLI_CONSENT_REQUIRED: summary needs a fresh paid quote. Next: request a new quote, use OpenRouter, or stop.".into())),
                 Wait::Got(Ev::Debate(DebateEv::Failed(m))) => {
                     run.warn(format!("The summary could not be priced: {m}"));
                     return finish_debate_files(run, plan, out);
@@ -1087,7 +1087,7 @@ async fn debate_phases(
                     _ => {}
                 },
                 Wait::Got(Ev::Debate(DebateEv::SeatIssue { problems, .. })) => return Err(seat_failure(&problems)),
-                Wait::Got(Ev::Debate(DebateEv::SeatConsent { .. })) => return Err(Stop::Failed("CLI_UNHEALTHY: summary needs a fresh paid quote. Next: request a new quote, use OpenRouter, or stop.".into())),
+                Wait::Got(Ev::Debate(DebateEv::SeatConsent { .. })) => return Err(Stop::Failed("CLI_CONSENT_REQUIRED: summary needs a fresh paid quote. Next: request a new quote, use OpenRouter, or stop.".into())),
                 Wait::Got(Ev::Debate(DebateEv::Failed(m))) => {
                     run.warn(format!("The summary could not start: {m}"));
                     break;
@@ -1231,4 +1231,41 @@ fn debate_result(
         "costUsd": usd(run.spent()),
         "warnings": run.with(|i| i.warnings.clone()),
     })
+}
+
+#[cfg(test)]
+mod consent_regression {
+    use super::*;
+    #[tokio::test]
+    async fn mid_debate_paid_consent_is_not_a_health_failure() {
+        let root = tempfile::tempdir().unwrap();
+        let (cmd, _commands) = tokio::sync::mpsc::unbounded_channel();
+        let (events, ev) = tokio::sync::mpsc::unbounded_channel();
+        let session = Session { cmd, ev };
+        let run = RunHandle::new("test-consent".into(), "squad_debate", Some(100), 0, vec![]);
+        events
+            .send(Ev::Debate(DebateEv::SeatConsent {
+                recovery: false,
+                can_fallback: true,
+                role: crate::debate::runner::Role::A,
+                quote: crate::money::Quote::default(),
+            }))
+            .unwrap();
+        let plan = DebateDrive {
+            setup: crate::debate::runner::Setup {
+                prompt: "Question".into(),
+                a: "a".into(),
+                b: "b".into(),
+                judge: "judge".into(),
+                rounds: 1,
+            },
+            summarize: false,
+            base: root.path().into(),
+        };
+        drive_debate(run.clone(), session, plan).await;
+        let status = run.status_json(false);
+        let error = status["error"].as_str().unwrap();
+        assert!(error.starts_with("CLI_CONSENT_REQUIRED:"), "{error}");
+        assert!(error.contains("Next:"));
+    }
 }

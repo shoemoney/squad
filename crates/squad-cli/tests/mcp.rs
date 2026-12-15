@@ -2543,3 +2543,51 @@ async fn seats_forced_off_quote_omits_later_counterfactual_field() {
     );
     assert!(rig.server.chat_bodies().is_empty());
 }
+
+#[tokio::test]
+async fn default_mcp_wire_matches_main_baseline() {
+    let rig = rig().await;
+    plan_server(&rig.server, 0);
+    let a = json!({"idea":"A habit tracker","blow_it_up":false});
+    let quote = rig.quote("squad_plan_idea", a.clone()).await;
+    let roster = rig.backend.roster().await.unwrap();
+    let (quote_only, run) = rig.start(Tool::PlanIdea, a).await.unwrap();
+    assert!(run.is_none());
+    let (started, run) = rig
+        .start(
+            Tool::PlanIdea,
+            json!({"idea":"A habit tracker","blow_it_up":false,"max_usd":100}),
+        )
+        .await
+        .unwrap();
+    let run = run.unwrap();
+    rig.finished(&run.id).await;
+    fn normalize(v: &mut Value) {
+        match v {
+            Value::Object(map) => {
+                for (k, v) in map.iter_mut() {
+                    if k == "receiptId" || k == "runId" {
+                        *v = json!("<id>");
+                    } else if k == "allowedPaths" {
+                        *v = json!(["<cwd>"]);
+                    } else {
+                        normalize(v);
+                    }
+                }
+            }
+            Value::Array(values) => {
+                for v in values {
+                    normalize(v)
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut actual =
+        json!({"quote":quote,"roster":roster,"quoteOnlyStart":quote_only,"started":started});
+    normalize(&mut actual);
+    // Baseline captured with this fixture on main 19274acfec6879a6e17ac54888e9f82ca491a7ee.
+    let expected: Value =
+        serde_json::from_str(include_str!("fixtures/mcp-default-wire.json")).unwrap();
+    assert_eq!(actual, expected);
+}

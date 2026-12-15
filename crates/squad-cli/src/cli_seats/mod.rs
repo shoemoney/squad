@@ -166,7 +166,7 @@ pub enum Surface {
     Mcp,
 }
 pub fn gate(settings: &mut CliSettings, surface: Surface) {
-    settings.off |= matches!(surface, Surface::RemoteWeb | Surface::Mcp);
+    settings.off |= matches!(surface, Surface::RemoteWeb);
 }
 #[cfg(test)]
 mod tests {
@@ -181,7 +181,7 @@ mod tests {
         ] {
             let mut s = CliSettings::default();
             gate(&mut s, surface);
-            assert_eq!(s.off, matches!(surface, Surface::RemoteWeb | Surface::Mcp));
+            assert_eq!(s.off, matches!(surface, Surface::RemoteWeb));
         }
     }
 }

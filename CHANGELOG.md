@@ -16,6 +16,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Changed
 
+- Failed MCP runs cancel and drain in-flight work; failed debates save their log folder.
+
 - PLAN DEVIATION (§7.2): Muse uses shipped-record admission only; local proof cannot enable changed pins. Bundled receipt provenance remains the qualifying candidate build; final-head smoke is separate acceptance evidence.
 
 - Record the paid Kimi owned-agent login and tool-denial probes; exclude Kimi after the 122,935-byte stdin probe under -p fails its stdin-only marker check. Remaining isolation, refresh and cancellation proof is recorded explicitly.

@@ -334,7 +334,7 @@ Details: [docs/mcp.md](docs/mcp.md), setups: [docs/mcp-clients.md](docs/mcp-clie
 
 ## Other commands
 
-- `squad mcp [--http ADDR] [--allow-path DIR] [--allow-self-confirm]`: the MCP server above.
+- `squad mcp [--http ADDR] [--allow-path DIR] [--allow-self-confirm] [--allow-cli]`: the MCP server above.
 
 - `squad doctor [--online]`: show the configuration; with `--online`, check every model is listed with a price.
 - `squad setup`: enter your key and write the configuration file.

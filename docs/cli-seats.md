@@ -30,7 +30,7 @@ An OpenRouter key is still required. After the key screen, `squad setup` offers:
 Later, press **Shift+S** on the terminal start menu or in **local web**
 (`squad -w local`). The eight start-menu options remain unchanged. Finish or
 cancel the current quote/run before changing seats in web. Remote web (`-w all`)
-cannot open seat setup, complete host paths or show host shadow lines. MCP cannot enable seats. `SQUAD_SEATS_OFF=1` prevents CLI probes and assignments for this launch; reviewing, disabling and saving OpenRouter choices remain available for the next normal launch.
+cannot open seat setup, complete host paths or show host shadow lines. Local stdio MCP may use saved seats with --allow-cli, per-call use_cli_seats: true and max_usd; HTTP cannot enable seats. `SQUAD_SEATS_OFF=1` prevents CLI probes and assignments for this launch; reviewing, disabling and saving OpenRouter choices remain available for the next normal launch.
 
 1. **Pick a seat.** The list shows every configured writer and the Squad Leader,
    with its current backend. Debate A, B and Judge are assignable to admitted Muse and Claude Code. Disable all covers these roles. Type to filter known choices; use arrows and Enter
@@ -432,8 +432,7 @@ Process groups use in-process rustix TERM/KILL and non-reaping exit checks rathe
 than a `kill` executable. macOS zombie-group EPERM is accepted only after positive
 leader-exit evidence; canonical temp paths retain `/private/var`. Locks use Rust's
 file-lock API, and hashes run on the blocking pool. Known runtime inventories bind
-filenames, links and bytes; unknown layouts fail closed. Remote web and MCP force
-seats off; TUI and local web retain the user's off switch.
+filenames, links and bytes; unknown layouts fail closed. Remote web forces seats off; consented stdio MCP, TUI and local web retain the user's off switch.
 
 Muse uses its proven 60,000-token combined cap and reserves 4096 tokens for the
 writer answer. Muse has no OpenRouter `max_tokens` argument. The 64,000-token
@@ -677,9 +676,9 @@ plan calls record `auth: "plan"`. Fake-CLI tests explicitly supply synthetic
 health results. Per-turn dispatch, outcome and nonce framing are recorded
 separately. Muse input/output/cache-read usage is retained; absent cache-write
 data stays null. Supervisors finish turn records after cleanup, including
-cancellation; destructors perform no record I/O. MCP forces seats off and omits
-`stages.laterCounterfactualTypicalUsd`; the engine's estimate event then carries
-no plan counterfactual. Skipped writers are excluded from later-stage prices.
+cancellation; destructors perform no record I/O. Default MCP keeps seats off and omits
+`stages.laterCounterfactualTypicalUsd`. Consented stdio MCP includes that later-stage
+all-OpenRouter typical estimate when seats are active (null if unavailable). Skipped writers are excluded from later-stage prices.
 
 A longer-answer repeat at 64,959 native input tokens returned 9,217 output tokens and valid markers, but its 6,851 words were below the requested 8,800-word minimum. That length check is recorded as failed and is not used to qualify the raised cap. Eight real capacity calls, including short-answer repeats, are retained in the benchmark evidence.
 
