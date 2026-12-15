@@ -17,6 +17,8 @@ use crate::cli_seats;
 use rand::seq::SliceRandom;
 #[cfg(test)]
 pub(crate) use seats::assert_recovery_label_action;
+#[cfg(all(test, unix))]
+pub(crate) use seats::support as cli_test_support;
 pub use seats::{RecoveryAction, RecoveryOption, RecoveryResolution, SeatProblem, SeatSize};
 use std::{
     path::PathBuf,
@@ -435,7 +437,7 @@ pub(crate) struct AttemptInfo {
     pub(crate) label: String,
 }
 pub(crate) struct Chain {
-    cli: Option<cli_seats::health::CliOutcome>,
+    pub(crate) cli: Option<cli_seats::health::CliOutcome>,
     pub(crate) result: Result<(Completion, usize), String>,
     pub(crate) cost: Cost,
 }
@@ -537,8 +539,9 @@ impl Default for Tuning {
 }
 
 pub(crate) struct Shared {
+    pub(crate) debate_prepare_cancel: Mutex<tokio_util::sync::CancellationToken>,
     run_cancel: Mutex<tokio_util::sync::CancellationToken>,
-    seats: std::sync::RwLock<cli_seats::SeatState>,
+    pub(crate) seats: std::sync::RwLock<cli_seats::SeatState>,
     cli_health: Mutex<cli_seats::health::Cache>,
     run_folder: Mutex<Option<PathBuf>>,
     seat_baseline: Mutex<std::collections::BTreeMap<String, cli_seats::record::StageEstimate>>,
@@ -834,6 +837,7 @@ pub fn spawn_tuned(
                             }
                         }
                         Cmd::Debate(command) => {
+                            shared.prepare_debate(&command);
                             let _ = debate_tx.send(command);
                         }
                         Cmd::SkipMember(index) => {
@@ -938,6 +942,7 @@ fn make_shared(
     tx: UnboundedSender<Ev>,
 ) -> Result<Arc<Shared>, String> {
     Ok(Arc::new(Shared {
+        debate_prepare_cancel: Mutex::new(tokio_util::sync::CancellationToken::new()),
         run_cancel: Mutex::new(tokio_util::sync::CancellationToken::new()),
         cli_health: Mutex::new(cli_seats::health::Cache::default()),
         run_folder: Mutex::new(None),
@@ -1195,6 +1200,34 @@ impl Shared {
                     }
                 }
             }
+        }
+    }
+
+    /// Reset code context only for an admitted, currently enabled debate route.
+    /// An in-run OpenRouter choice continues to apply to every later stage.
+    fn prepare_debate(&self, command: &crate::debate::runner::DebateCmd) {
+        use crate::debate::{runner::DebateCmd, seats};
+        let routed = match command {
+            DebateCmd::Prepare(_, _) => seats::enabled(self, false),
+            DebateCmd::PrepareSummary(_, _) => seats::enabled(self, true),
+            _ => false,
+        };
+        if matches!(command, DebateCmd::Stop | DebateCmd::Decline)
+            && (seats::enabled(self, false) || seats::enabled(self, true))
+        {
+            self.debate_prepare_cancel.lock().unwrap().cancel();
+        }
+        if routed {
+            let off = self.seat_off.lock().unwrap().clone();
+            let skip = self.seat_skip.lock().unwrap().clone();
+            let overflow = self.cli_overflowed.lock().unwrap().clone();
+            self.forget_code();
+            *self.seat_off.lock().unwrap() = off;
+            *self.seat_skip.lock().unwrap() = skip;
+            *self.cli_overflowed.lock().unwrap() = overflow;
+            self.debate_prepare_cancel.lock().unwrap().cancel();
+            *self.debate_prepare_cancel.lock().unwrap() =
+                tokio_util::sync::CancellationToken::new();
         }
     }
 
@@ -2770,7 +2803,9 @@ impl Shared {
                     }
                     Err(error) => error,
                 };
-                cli_error = error.cli.clone();
+                if error.cli.is_some() {
+                    cli_error = error.cli.clone();
+                }
                 if error.cli == Some(cli_seats::health::CliOutcome::Overflow)
                     && let Some(call) = &step.plan.cli
                 {

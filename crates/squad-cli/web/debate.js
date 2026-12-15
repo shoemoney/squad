@@ -8,12 +8,14 @@ import { bindLive, clearLive, queueLive } from './run.js';
 import { motion } from './ui.js';
 
 const live = (st) => ['pricing', 'running', 'repairing'].includes(st.status);
-const friendly = (id) => (id || '').replace(/^~/, '');
+const friendly = (id) => ({ 'cli:muse': 'Muse (Meta plan)', 'cli:claude': 'Claude Code (plan)', 'cli:codex': 'Codex (plan)' }[id] || (id || '').replace(/^~/, ''));
 
 export function mount() {
   const root = h('section', { class: 'screen wide' });
   let consent = null;
   let panelKey = '';
+  let recoveryKey = '';
+  let recoveryAt = 0;
   const reveal = { at: 0, beat: 99, timer: 0, seenJudge: false, started: 0 };
   let peek = false;
   let saved = null;
@@ -25,7 +27,7 @@ export function mount() {
     const d = store.state.debate;
     const turn = d.turns.find((t) => t.side === side && t.model);
     const setup = d.setup || {};
-    return friendly(turn ? turn.model : side === 'A' ? setup.a : setup.b);
+    return friendly(turn ? turn.model : d.seat_models?.[side.toLowerCase()] || (side === 'A' ? setup.a : setup.b));
   }
 
   function head() {
@@ -37,7 +39,7 @@ export function mount() {
       h('div', { class: 'sides' },
         h('p', null, h('strong', { class: 'sideA' }, 'Debater A'), ` defends: ${pos.a || ''}`, h('span', { class: 'dim' }, ` · ${sideModel('A')}`)),
         h('p', null, h('strong', { class: 'sideB' }, 'Debater B'), ` defends: ${pos.b || ''}`, h('span', { class: 'dim' }, ` · ${sideModel('B')}`)),
-        h('p', { class: 'dim' }, `Judge: ${friendly(setup.judge)} · ${setup.rounds} round${setup.rounds === 1 ? '' : 's'}`)),
+        h('p', { class: 'dim' }, `Judge: ${friendly(d.judge.model || (d.judge.status === 'done' ? setup.judge : d.seat_models?.judge || setup.judge))} · ${setup.rounds} round${setup.rounds === 1 ? '' : 's'}`)),
       store.state.notice ? h('p', { class: 'notice', role: 'status' }, store.state.notice) : null,
       store.state.debate.failure ? h('p', { class: 'error', role: 'alert' }, store.state.debate.failure) : null);
   }
@@ -81,7 +83,7 @@ export function mount() {
     if (t.via) kids.push(h('p', { class: 'notice' }, `Answering through ${friendly(t.via)}.`));
     if (t.status === 'failed') {
       kids.push(h('p', { class: 'error', role: 'alert' }, t.reason || 'This turn failed.'));
-      if (d.status === 'running') kids.push(decisionBox(t));
+      if (d.status === 'running' && !d.recovery_pending) kids.push(decisionBox(t));
     }
     if (t.text || live(t)) {
       const box = h('div', { class: 'turn-text', tabindex: '0', 'aria-label': `Debater ${side}, round ${round}` });
@@ -188,7 +190,15 @@ export function mount() {
     const keptFocus = pick.list ? pick.list.buttons.indexOf(document.activeElement) : -1;
     pick.list = null;
     let body;
-    if (s.quote && s.quote.scope === 'debate') {
+    if (d.recovery) {
+      const r = d.recovery;
+      const question = JSON.stringify(r.key);
+      if (question !== recoveryKey) { recoveryKey = question; recoveryAt = performance.now(); if (r.decisions.includes('consent')) setTimeout(() => { if (recoveryKey === question) paint(); }, 705); }
+      const list = optionList({ label: r.title, items: r.choices.map((label, i) => ({ label, disabled: r.decisions[i] === 'consent' && performance.now() - recoveryAt < 700, act: () => { if (r.decisions[i] === 'consent' && performance.now() - recoveryAt < 700) return; act({ type: 'debate_decide', decision: r.decisions[i], key: r.key }).catch(() => {}); } })) });
+      list.buttons.forEach((button) => button.addEventListener('keydown', (e) => { if (e.repeat) e.preventDefault(); }));
+      pick.list = list;
+      body = [h('h2', null, r.title), h('p', { role: 'alert' }, r.note), list];
+    } else if (s.quote && s.quote.scope === 'debate') {
       const key = 'q' + s.quote.key.seq;
       if (panelKey !== key) { consent = consentPanel(s.quote); panelKey = key; }
       body = [consent.el];
@@ -225,6 +235,7 @@ export function mount() {
       if (s.quote && consent && consent.onKey) return consent.onKey(e);
       if (e.key === 't') { peek = !peek; paint(); return true; }
       if (e.key === 'Enter' && reveal.beat < 4 && document.activeElement === document.body) { skipReveal(); return true; }
+      if (s.debate.recovery && e.repeat) return true;
       if (pick.list && /^[1-9]$/.test(e.key)) { pick.list.pick(+e.key - 1); return true; }
       if (pick.list && e.key === 'Enter' && !e.repeat && document.activeElement === document.body) { pick.list.pick(0); return true; }
       if (e.key === 's' && (s.debate.status === 'finished' || s.debate.status === 'stopped')) { save(); return true; }
@@ -233,6 +244,7 @@ export function mount() {
     back() {
       const s = store.state;
       if (s.quote && consent) { consent.decline(); return true; }
+      if (s.debate.recovery) { act({ type: 'debate_decide', decision: s.debate.recovery.decisions.includes('back') ? 'back' : 'stop', key: s.debate.recovery.key }).catch(() => {}); return true; }
       const st = s.debate.status;
       if (st === 'running') { act({ type: 'debate_stop' }).catch(() => {}); return true; }
       if (st === 'idle' || st === 'finished' || st === 'stopped') { act({ type: 'reset' }).then(() => go('menu')).catch(() => {}); return true; }

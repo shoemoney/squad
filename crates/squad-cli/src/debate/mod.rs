@@ -5,6 +5,7 @@
 pub mod rules;
 pub mod runner;
 pub mod saved;
+pub(crate) mod seats;
 mod view;
 
 use crate::{
@@ -78,6 +79,10 @@ pub struct Pane {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Act {
     Keep,
+    Recheck,
+    Consent,
+    SeatBack,
+    ConsentBack,
     FinishAndJudge,
     Leave,
     Retry,
@@ -152,6 +157,12 @@ pub struct Debate {
     /// The id of the price and run the screen is waiting on; 0 when none.
     id: u64,
     pub notice: Option<String>,
+    pub recovery: Option<Overlay>,
+    recovery_key_at: Duration,
+    pub seat_notes: Vec<String>,
+    pub routed: bool,
+    pub seat_price_scroll: u16,
+    pub seat_price_max_scroll: std::cell::Cell<u16>,
     catalog: Vec<ModelRow>,
     pub catalog_error: Option<String>,
     /// What a debate starts with: the built-in models, or the `.env` overrides.
@@ -307,6 +318,12 @@ impl Debate {
             phase: Phase::Loading,
             id: 0,
             notice: None,
+            recovery: None,
+            recovery_key_at: Duration::ZERO,
+            seat_notes: vec![],
+            routed: false,
+            seat_price_scroll: 0,
+            seat_price_max_scroll: std::cell::Cell::new(0),
             catalog: Vec::new(),
             catalog_error: None,
             rounds: defaults.rounds,
@@ -567,10 +584,105 @@ impl Debate {
                 self.phase = Phase::CatalogFailed;
                 self.selected = 0;
             }
-            DebateEv::Pricing => {}
+            DebateEv::Seats(seats) => {
+                self.routed = true;
+                self.yolo_run = false;
+                self.seat_notes = seats.notes();
+                for line in &seats.cli {
+                    let model = format!("cli:{}", line.kind.bin_name());
+                    if let Some(setup) = &mut self.setup {
+                        match line.who.as_str() {
+                            "Debater A" => setup.a = model.clone(),
+                            "Debater B" => setup.b = model.clone(),
+                            "Judge" => setup.judge = model.clone(),
+                            _ => {}
+                        }
+                    }
+                    if let Some(live) = &mut self.live {
+                        match line.who.as_str() {
+                            "Debater A" => live.models[0] = model,
+                            "Debater B" => live.models[1] = model,
+                            "Judge" => live.judge = model,
+                            _ => {}
+                        }
+                        live.names = rules::names(&live.models[0], &live.models[1]);
+                    }
+                }
+                self.seat_price_scroll = 0;
+            }
+            DebateEv::SeatIssue { role, problems } => {
+                self.routed = true;
+                self.yolo_run = false;
+                let note = problems
+                    .iter()
+                    .map(|p| p.detail.as_str())
+                    .collect::<Vec<_>>()
+                    .join("; ");
+                self.recovery = Some(Overlay {
+                    title: role.title().into(),
+                    note,
+                    options: role
+                        .recovery_choices(&problems)
+                        .into_iter()
+                        .zip([Act::Fallback, Act::Recheck, Act::SeatBack])
+                        .map(|(s, a)| (s.into(), a))
+                        .collect(),
+                    selected: 0,
+                    failure: true,
+                });
+                if let Some(live) = &mut self.live {
+                    live.overlay = None;
+                }
+            }
+            DebateEv::SeatConsent {
+                role,
+                quote,
+                recovery,
+                can_fallback,
+            } => {
+                self.routed = true;
+                self.yolo_run = false;
+                self.recovery_key_at = clock;
+                self.recovery = Some(Overlay {
+                    title: if recovery {
+                        role.title().into()
+                    } else {
+                        quote.title.clone()
+                    },
+                    note: format!(
+                        "{} · {} · up to {} including retries. Pause briefly, then use a fresh keypress to approve. Nothing is sent until approval.",
+                        quote.title,
+                        quote
+                            .lines
+                            .iter()
+                            .map(|l| l.model.as_str())
+                            .collect::<Vec<_>>()
+                            .join(", "),
+                        crate::money::fmt_usd(quote.total())
+                    ),
+                    options: {
+                        let mut options = vec![(
+                            "Approve OpenRouter price and continue (recommended)".into(),
+                            Act::Consent,
+                        )];
+                        if can_fallback {
+                            options.push(("Use another configured model".into(), Act::Fallback));
+                        }
+                        if recovery {
+                            options.push(("Back to the choices".into(), Act::ConsentBack));
+                        }
+                        options.push(("Stop".into(), Act::SeatBack));
+                        options
+                    },
+                    selected: 0,
+                    failure: true,
+                });
+            }
+            DebateEv::Pricing => {
+                self.recovery = None;
+            }
             DebateEv::Quote { quote, summary } => {
                 if self.phase != (Phase::Pricing { summary }) {
-                    self.send(DebateCmd::Decline);
                     return;
                 }
                 if self.auto_approves() {
@@ -590,6 +702,27 @@ impl Debate {
                     | Phase::Summarizing => {
                         self.notice = Some(message);
                         self.phase = self.after_summary();
+                    }
+                    _ if self.routed
+                        && self
+                            .live
+                            .as_ref()
+                            .is_some_and(|live| !live.transcript.is_empty()) =>
+                    {
+                        if let Some(live) = &mut self.live {
+                            live.current = None;
+                            live.overlay = None;
+                            live.stage = Stage::Over;
+                        }
+                        self.phase = Phase::End;
+                        self.end_sel = 1;
+                        self.notice = Some(match self.save_log() {
+                            Ok(path) => {
+                                self.log_saved = true;
+                                format!("{message}\nSaved completed turns: {}", path.display())
+                            }
+                            Err(e) => format!("{message}\n{e}"),
+                        });
                     }
                     _ => {
                         self.notice = Some(message);
@@ -620,6 +753,7 @@ impl Debate {
 
     fn turn_event(&mut self, i: usize, ev: TurnEv) {
         let clock = self.clock;
+        let routed = self.routed;
         let Some(live) = &mut self.live else { return };
         let side = rules::speaker(i);
         let name = live.names[side.index()].clone();
@@ -662,6 +796,7 @@ impl Debate {
                     live.names = rules::names(&live.models[0], &live.models[1]);
                 }
                 live.transcript.push(Turn {
+                    backend: routed.then(|| model.clone()),
                     round: rules::round_of(i),
                     side,
                     text: text.clone(),
@@ -675,6 +810,7 @@ impl Debate {
                 reason,
                 cost,
                 can_fallback,
+                ..
             } => {
                 live.panes[side.index()].transcript.note(true, reason);
                 live.current = None;
@@ -723,6 +859,7 @@ impl Debate {
             }
             TurnEv::Done {
                 text,
+                model,
                 cost,
                 warning,
                 ..
@@ -732,6 +869,7 @@ impl Debate {
                 }
                 live.cost.micros += cost.micros;
                 live.cost.unknown |= cost.unknown;
+                live.judge = model.clone();
                 live.verdict = Some(rules::parse_verdict(text));
             }
             TurnEv::Failed { reason, cost, .. } => {
@@ -756,6 +894,7 @@ impl Debate {
     }
 
     fn finished(&mut self) {
+        self.recovery = None;
         let clock = self.clock;
         let Some(live) = &mut self.live else { return };
         live.stage = Stage::Over;
@@ -817,7 +956,9 @@ impl Debate {
                 }
                 self.phase = Phase::End;
             }
-            TurnEv::Failed { reason, cost, .. } => {
+            TurnEv::Failed {
+                reason, cost, seat, ..
+            } => {
                 self.summary_cost.micros += cost.micros;
                 self.summary_cost.unknown |= cost.unknown;
                 self.summary_pane.transcript.note(true, reason);
@@ -825,7 +966,15 @@ impl Debate {
                     "The summary could not be written: {}",
                     plain::summarize(reason).unwrap_or_else(|| plain::ellipsize(reason, 160))
                 ));
-                self.phase = self.after_summary();
+                self.phase = if seat.is_some() {
+                    Phase::Summarizing
+                } else {
+                    self.after_summary()
+                };
+            }
+            TurnEv::Running => {
+                self.phase = Phase::Summarizing;
+                stream_into(&mut self.summary_pane, &ev);
             }
             other => {
                 stream_into(&mut self.summary_pane, other);
@@ -909,6 +1058,9 @@ impl Debate {
         self.log_saved = false;
         self.summary_saved = false;
         self.summary_cost = Cost::default();
+        self.routed = false;
+        self.seat_notes.clear();
+        self.recovery = None;
         self.id = runner::next_id();
         self.yolo_run = self.yolo;
         self.send(DebateCmd::Prepare(setup, self.id));
@@ -935,6 +1087,53 @@ impl Debate {
             return Out::None;
         }
         self.clock = clock;
+        if let Some(overlay) = &mut self.recovery {
+            let count = overlay.options.len();
+            let pick = match key.code {
+                KeyCode::Up => {
+                    overlay.selected = overlay.selected.saturating_sub(1);
+                    None
+                }
+                KeyCode::Down | KeyCode::Tab => {
+                    overlay.selected = (overlay.selected + 1).min(count - 1);
+                    None
+                }
+                KeyCode::Enter => Some(overlay.selected),
+                KeyCode::Esc => Some(
+                    if overlay
+                        .options
+                        .iter()
+                        .any(|(_, act)| matches!(act, Act::ConsentBack))
+                    {
+                        1
+                    } else {
+                        count - 1
+                    },
+                ),
+                KeyCode::Char(c) if c.is_ascii_digit() => c.to_digit(10).and_then(|n| {
+                    (1..=count)
+                        .contains(&(n as usize))
+                        .then_some(n as usize - 1)
+                }),
+                _ => None,
+            };
+            if let Some(i) = pick {
+                let act = overlay.options[i].1;
+                if matches!(act, Act::Consent) {
+                    let ready = key.kind != KeyEventKind::Repeat
+                        && clock.saturating_sub(self.recovery_key_at) >= Duration::from_millis(700);
+                    // Classic terminals label repeats as Press. A held key cannot
+                    // create a quiet gap, so require one before accepting consent.
+                    self.recovery_key_at = clock;
+                    if !ready {
+                        return Out::None;
+                    }
+                }
+                self.recovery = None;
+                return self.run_act(act);
+            }
+            return Out::None;
+        }
         // Shift+Y flips YOLO wherever a capital Y is not text; the pick lists and the question
         // box take it from Ctrl+Y (and Tab on the question box, as Plan My Idea does).
         let typing = matches!(self.phase, Phase::Pick(_) | Phase::Prompt | Phase::Rounds);
@@ -979,6 +1178,22 @@ impl Debate {
                 }
             }
             Phase::Consent { summary } => match key.code {
+                KeyCode::Char('1') if !self.seat_notes.is_empty() => self.approve(summary),
+                KeyCode::Char('2') if !self.seat_notes.is_empty() => {
+                    self.decline();
+                    self.quote = None;
+                    self.back_from_price(summary);
+                }
+                KeyCode::Up | KeyCode::PageUp if !self.seat_notes.is_empty() => {
+                    self.seat_price_scroll = self.seat_price_scroll.saturating_sub(5)
+                }
+                KeyCode::Down | KeyCode::PageDown if !self.seat_notes.is_empty() => {
+                    self.seat_price_scroll = self
+                        .seat_price_scroll
+                        .saturating_add(5)
+                        .min(self.seat_price_max_scroll.get())
+                }
+                KeyCode::Home if !self.seat_notes.is_empty() => self.seat_price_scroll = 0,
                 KeyCode::Enter | KeyCode::Char('y' | 'a') => self.approve(summary),
                 KeyCode::Esc | KeyCode::Char('n' | 'q') => {
                     self.decline();
@@ -1072,6 +1287,8 @@ impl Debate {
                     transcript: log.transcript,
                     ruling: log.ruling,
                 };
+                self.seat_notes.clear();
+                self.recovery = None;
                 self.id = runner::next_id();
                 self.yolo_run = self.yolo;
                 self.send(DebateCmd::PrepareSummary(job, self.id));
@@ -1318,6 +1535,20 @@ impl Debate {
         }
         match act {
             Act::Keep => {}
+            Act::Recheck => self.send(DebateCmd::Decide(Decision::Recheck)),
+            Act::ConsentBack => self.send(DebateCmd::Decide(Decision::Back)),
+            Act::Consent => self.send(DebateCmd::Decide(Decision::Consent)),
+            Act::SeatBack => {
+                self.send(DebateCmd::Stop);
+                self.phase = if self.live.is_some() {
+                    Phase::End
+                } else if self.saved_view.is_some() {
+                    Phase::Saved
+                } else {
+                    Phase::Prompt
+                };
+                return Out::None;
+            }
             Act::FinishAndJudge | Act::SkipJudge => {
                 self.send(DebateCmd::Decide(Decision::EndAndJudge));
                 self.cue("⏩ Finishing up, then the judge…".into());
@@ -1442,6 +1673,8 @@ impl Debate {
                 .map(|v| v.raw.clone())
                 .unwrap_or_default(),
         };
+        self.seat_notes.clear();
+        self.recovery = None;
         self.id = runner::next_id();
         self.yolo_run = self.yolo;
         self.send(DebateCmd::PrepareSummary(job, self.id));
@@ -1655,6 +1888,465 @@ pub fn outcome_line(live: &Live, revealed: bool) -> String {
 mod review_tests {
     use super::*;
 
+    #[test]
+    fn held_terminal_key_cannot_approve_a_new_recovery_price() {
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut d = Debate::open(tx, std::env::temp_dir(), false, Default::default(), true);
+        while rx.try_recv().is_ok() {}
+        d.event(
+            DebateEv::SeatConsent {
+                role: runner::Role::A,
+                quote: Quote::default(),
+                recovery: true,
+                can_fallback: false,
+            },
+            Duration::ZERO,
+        );
+        let press = KeyEvent::new(KeyCode::Char('1'), KeyModifiers::NONE);
+        for n in 1..=20 {
+            d.key(press, Duration::from_millis(n * 100));
+        }
+        assert!(rx.try_recv().is_err());
+        assert!(d.recovery.is_some());
+        let mut repeat = press;
+        repeat.kind = KeyEventKind::Repeat;
+        d.key(repeat, Duration::from_secs(3));
+        assert!(rx.try_recv().is_err());
+        d.key(press, Duration::from_secs(4));
+        assert!(matches!(
+            rx.try_recv().unwrap(),
+            Cmd::Debate(DebateCmd::Decide(Decision::Consent))
+        ));
+    }
+
+    #[test]
+    fn clean_zero_routed_quote_requires_yolo_consent_and_names_live_backends() {
+        use crate::cli_seats::{
+            CliKind,
+            plan::{CliLine, Savings, SeatQuote},
+        };
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut d = Debate::open(tx, std::env::temp_dir(), true, Default::default(), true);
+        while rx.try_recv().is_ok() {}
+        d.picks = ["picked/a".into(), "picked/b".into(), "picked/j".into()];
+        d.set_question("Tea or coffee?");
+        d.submit_prompt();
+        rx.try_recv().unwrap();
+        let seats = SeatQuote {
+            cli: ["Debater A", "Debater B", "Judge"]
+                .into_iter()
+                .map(|who| CliLine {
+                    who: who.into(),
+                    kind: CliKind::Muse,
+                    model: "default".into(),
+                    version: "fixture".into(),
+                })
+                .collect(),
+            savings: Savings::default(),
+        };
+        d.event(DebateEv::Seats(seats), Duration::ZERO);
+        d.event(
+            DebateEv::Quote {
+                quote: Quote::default(),
+                summary: false,
+            },
+            Duration::ZERO,
+        );
+        assert_eq!(d.phase, Phase::Consent { summary: false });
+        assert!(!d.auto_approves());
+        assert!(rx.try_recv().is_err());
+        d.approve(false);
+        let live = d.live.as_ref().unwrap();
+        assert_eq!(live.models, ["cli:muse", "cli:muse"]);
+        assert_eq!(live.judge, "cli:muse");
+        assert!(live.names[0].contains("Muse"));
+    }
+
+    #[test]
+    fn no_seat_stale_current_id_quote_does_not_decline_pending_work() {
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut d = Debate::open(tx, std::env::temp_dir(), false, Default::default(), true);
+        while rx.try_recv().is_ok() {}
+        d.id = 71;
+        d.phase = Phase::Prompt;
+        d.event(
+            DebateEv::For(
+                71,
+                Box::new(DebateEv::Quote {
+                    quote: Quote::default(),
+                    summary: false,
+                }),
+            ),
+            Duration::ZERO,
+        );
+        assert_eq!(d.phase, Phase::Prompt);
+        assert!(rx.try_recv().is_err());
+        assert!(!d.routed);
+    }
+
+    #[test]
+    fn routed_failure_before_first_turn_returns_to_prompt_without_saving() {
+        let t = tempfile::tempdir().unwrap();
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut d = Debate::open(tx, t.path().into(), false, Default::default(), true);
+        let setup = Setup {
+            prompt: "Tea or coffee?".into(),
+            a: "a".into(),
+            b: "b".into(),
+            judge: "j".into(),
+            rounds: 2,
+        };
+        d.setup = Some(setup.clone());
+        d.live = Some(Live::new(&setup, Duration::ZERO));
+        d.routed = true;
+        d.phase = Phase::Live;
+        d.event(
+            DebateEv::Failed("Spending cap refused".into()),
+            Duration::ZERO,
+        );
+        assert_eq!(d.phase, Phase::Prompt);
+        assert!(d.live.is_none());
+        assert!(!d.log_saved);
+        assert!(!d.notice.as_ref().unwrap().contains("Saved completed turns"));
+        assert_eq!(std::fs::read_dir(t.path()).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn configured_alternatives_consent_uses_the_quote_title() {
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut d = Debate::open(tx, std::env::temp_dir(), false, Default::default(), true);
+        d.event(
+            DebateEv::SeatConsent {
+                role: runner::Role::A,
+                recovery: false,
+                can_fallback: false,
+                quote: Quote {
+                    title: "Run the configured debate alternatives".into(),
+                    ..Default::default()
+                },
+            },
+            Duration::ZERO,
+        );
+        assert_eq!(
+            d.recovery.as_ref().unwrap().title,
+            "Run the configured debate alternatives"
+        );
+    }
+
+    #[test]
+    fn price_changed_screen_has_meaningful_choices_and_escape_stops() {
+        for can_fallback in [false, true] {
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+            let mut d = Debate::open(tx, std::env::temp_dir(), false, Default::default(), true);
+            while rx.try_recv().is_ok() {}
+            d.event(
+                DebateEv::SeatConsent {
+                    role: runner::Role::B,
+                    recovery: false,
+                    can_fallback,
+                    quote: Quote {
+                        title: "Debate price changed".into(),
+                        ..Default::default()
+                    },
+                },
+                Duration::ZERO,
+            );
+            let overlay = d.recovery.as_ref().unwrap();
+            assert_eq!(overlay.title, "Debate price changed");
+            assert!(
+                !overlay
+                    .labels()
+                    .any(|label| label.contains("Check again") || label.contains("Back to"))
+            );
+            assert_eq!(overlay.options.len(), if can_fallback { 3 } else { 2 });
+            d.key(
+                KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE),
+                Duration::ZERO,
+            );
+            assert!(matches!(
+                rx.try_recv().unwrap(),
+                Cmd::Debate(DebateCmd::Stop)
+            ));
+        }
+    }
+
+    #[test]
+    fn routed_terminal_log_keeps_earlier_backend_after_later_fallback() {
+        let t = tempfile::tempdir().unwrap();
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut d = Debate::open(tx, t.path().into(), false, Default::default(), true);
+        let setup = Setup {
+            prompt: "Tabs or spaces?".into(),
+            a: "picked/a".into(),
+            b: "picked/b".into(),
+            judge: "picked/judge".into(),
+            rounds: 2,
+        };
+        d.live = Some(Live::new(&setup, Duration::ZERO));
+        d.setup = Some(setup);
+        // A preflight issue can route the job before any Seats quote exists.
+        d.event(
+            DebateEv::SeatIssue {
+                role: runner::Role::A,
+                problems: vec![],
+            },
+            Duration::ZERO,
+        );
+        for (i, model, text) in [
+            (0, "cli:muse", "A first"),
+            (1, "cli:claude", "B first"),
+            (2, "vendor/paid", "A second"),
+            (3, "cli:claude", "B second"),
+        ] {
+            d.turn_event(
+                i,
+                TurnEv::Done {
+                    text: text.into(),
+                    model: model.into(),
+                    cost: Default::default(),
+                    warning: None,
+                },
+            );
+        }
+        let path = d.save_log().unwrap();
+        let log = std::fs::read_to_string(path).unwrap();
+        let parsed = rules::parse_log(&log).unwrap();
+        assert_eq!(parsed.transcript[0].backend.as_deref(), Some("cli:muse"));
+        assert_eq!(parsed.transcript[2].backend.as_deref(), Some("vendor/paid"));
+        assert_eq!(parsed.transcript[0].text, "A first");
+        assert_eq!(parsed.transcript[2].text, "A second");
+    }
+    #[test]
+    fn summary_preflight_recovery_keeps_pricing_until_quote_arrives() {
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut d = Debate::open(tx, std::env::temp_dir(), false, Default::default(), true);
+        while rx.try_recv().is_ok() {}
+        d.phase = Phase::Pricing { summary: true };
+        d.event(
+            DebateEv::SeatIssue {
+                role: runner::Role::Summary,
+                problems: vec![],
+            },
+            Duration::ZERO,
+        );
+        assert_eq!(d.phase, Phase::Pricing { summary: true });
+        d.key(
+            KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE),
+            Duration::ZERO,
+        );
+        assert!(matches!(
+            rx.try_recv().unwrap(),
+            Cmd::Debate(DebateCmd::Decide(Decision::Fallback))
+        ));
+        d.event(DebateEv::Pricing, Duration::ZERO);
+        d.event(
+            DebateEv::Quote {
+                quote: Quote::default(),
+                summary: true,
+            },
+            Duration::ZERO,
+        );
+        assert_eq!(d.phase, Phase::Consent { summary: true });
+    }
+    #[test]
+    fn summary_recovery_stays_active_and_consent_back_restores_choices() {
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut d = Debate::open(tx, std::env::temp_dir(), false, Default::default(), true);
+        while rx.try_recv().is_ok() {}
+        d.phase = Phase::Summarizing;
+        let problem = crate::engine::SeatProblem {
+            leader_capacity_writers: None,
+            during_run: true,
+            proof: false,
+            seat: "leader".into(),
+            who: "Squad Leader".into(),
+            kind: crate::cli_seats::CliKind::Muse,
+            outcome: crate::cli_seats::health::CliOutcome::Quota,
+            detail: "quota".into(),
+            candidate: None,
+            openrouter_model: "chosen/leader".into(),
+        };
+        d.event(
+            DebateEv::Summary(TurnEv::Failed {
+                reason: "quota".into(),
+                cost: Default::default(),
+                can_fallback: true,
+                seat: Some(Box::new(problem)),
+            }),
+            Duration::ZERO,
+        );
+        assert_eq!(d.phase, Phase::Summarizing);
+        d.event(
+            DebateEv::SeatIssue {
+                role: runner::Role::Summary,
+                problems: vec![],
+            },
+            Duration::ZERO,
+        );
+        assert_eq!(d.phase, Phase::Summarizing);
+        d.run_act(Act::Recheck);
+        assert_eq!(d.phase, Phase::Summarizing);
+        assert!(matches!(
+            rx.try_recv().unwrap(),
+            Cmd::Debate(DebateCmd::Decide(Decision::Recheck))
+        ));
+        d.event(
+            DebateEv::SeatConsent {
+                recovery: true,
+                can_fallback: false,
+                role: runner::Role::Summary,
+                quote: Quote::default(),
+            },
+            Duration::ZERO,
+        );
+        d.key(
+            KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE),
+            Duration::ZERO,
+        );
+        assert!(matches!(
+            rx.try_recv().unwrap(),
+            Cmd::Debate(DebateCmd::Decide(Decision::Back))
+        ));
+        assert_eq!(d.phase, Phase::Summarizing);
+    }
+    #[test]
+    fn debate_seat_lists_case34_case38_keep_current_id_and_use_debate_channel() {
+        use crate::cli_seats::{CliKind, health::CliOutcome};
+        for role in [
+            runner::Role::A,
+            runner::Role::B,
+            runner::Role::Judge,
+            runner::Role::Summary,
+        ] {
+            for outcome in [
+                CliOutcome::Missing,
+                CliOutcome::LoggedOut,
+                CliOutcome::Unproven,
+                CliOutcome::Quota,
+            ] {
+                for (pick, decision) in [(1, Decision::Fallback), (2, Decision::Recheck)] {
+                    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+                    let mut d =
+                        Debate::open(tx, std::env::temp_dir(), true, Default::default(), true);
+                    rx.try_recv().unwrap(); // catalog
+                    d.id = 71;
+                    d.yolo_run = true;
+                    let issue = || DebateEv::SeatIssue {
+                        role,
+                        problems: vec![crate::engine::SeatProblem {
+                            leader_capacity_writers: None,
+                            during_run: true,
+                            proof: false,
+                            seat: "debate_judge".into(),
+                            who: "Judge".into(),
+                            kind: CliKind::Muse,
+                            outcome: outcome.clone(),
+                            detail: "Synthetic quota or admission issue".into(),
+                            candidate: None,
+                            openrouter_model: "chosen/judge".into(),
+                        }],
+                    };
+                    d.event(DebateEv::For(70, Box::new(issue())), Duration::ZERO);
+                    assert!(d.recovery.is_none());
+                    d.event(DebateEv::For(71, Box::new(issue())), Duration::ZERO);
+                    let overlay = d.recovery.as_ref().unwrap();
+                    assert_eq!(overlay.selected, 0);
+                    let expected = if role == runner::Role::Summary {
+                        [
+                            "Write the summary on OpenRouter (price shown next) (recommended)",
+                            "Check again",
+                            "Back",
+                        ]
+                    } else {
+                        [
+                            "Use the OpenRouter model picked for this debate (price shown next) (recommended)",
+                            "Check again",
+                            "Stop the debate",
+                        ]
+                    };
+                    assert_eq!(overlay.labels().collect::<Vec<_>>(), expected);
+                    assert!(!overlay.labels().any(|s| s.contains("Leave this seat out")));
+                    assert!(!d.auto_approves());
+                    let mut buffer =
+                        ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+                    d.render(&Look::plain(), Duration::ZERO, buffer.area, &mut buffer);
+                    let text = buffer
+                        .content
+                        .chunks(80)
+                        .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    assert!(
+                        text.contains("3 Stop the debate") || text.contains("3 Back"),
+                        "{text}"
+                    );
+                    if outcome == CliOutcome::Quota
+                        && pick == 1
+                        && let Ok(root) = std::env::var("SQUAD_P7B_CAPTURE")
+                    {
+                        std::fs::create_dir_all(&root).unwrap();
+                        std::fs::write(
+                            std::path::Path::new(&root).join(format!("tui-{role:?}-quota.txt")),
+                            text,
+                        )
+                        .unwrap();
+                    }
+                    d.key(
+                        KeyEvent::new(
+                            KeyCode::Char(char::from_digit(pick, 10).unwrap()),
+                            KeyModifiers::NONE,
+                        ),
+                        Duration::ZERO,
+                    );
+                    assert!(
+                        matches!(rx.try_recv().unwrap(),Cmd::Debate(DebateCmd::Decide(got)) if got==decision)
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn debate_seat_price_keeps_total_and_choices_visible_while_notices_scroll() {
+        let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+        let mut d = Debate::open(tx, std::env::temp_dir(), false, Default::default(), true);
+        d.phase = Phase::Consent { summary: false };
+        d.quote = Some(Quote {
+            title: "Routed debate".into(),
+            lines: vec![],
+            contingent: vec![],
+            extra: None,
+        });
+        d.seat_notes = vec![
+            crate::cli_seats::prove::MUSE_CONSENT.into(),
+            "Long version and model details. ".repeat(100),
+        ];
+        for scroll in [0, 5, 10, u16::MAX] {
+            d.seat_price_scroll = scroll;
+            let mut buffer =
+                ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+            d.render(&Look::plain(), Duration::ZERO, buffer.area, &mut buffer);
+            let text = buffer
+                .content
+                .chunks(80)
+                .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+                .collect::<Vec<_>>()
+                .join("\n");
+            for required in [
+                "Worst-case total including retries: $0.00",
+                "1 [Enter] Approve this price and start (recommended)",
+                "2 [Esc] Cancel; nothing is sent",
+            ] {
+                assert!(text.contains(required), "{text}");
+            }
+            if scroll == 0
+                && let Ok(root) = std::env::var("SQUAD_P7B_CAPTURE")
+            {
+                std::fs::write(std::path::Path::new(&root).join("tui-seat-price.txt"), text)
+                    .unwrap();
+            }
+        }
+    }
     #[test]
     fn a_total_over_a_dollar_keeps_the_precision_of_its_parts() {
         // $0.9999 + $0.0002 is $1.0001, never "$1.01".

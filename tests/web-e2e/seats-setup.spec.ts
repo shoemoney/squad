@@ -31,6 +31,7 @@ nonces=re.findall(r'<<<SQUAD_ANSWER:([0-9a-f]{16})>>>',text)
 nonce=nonces[-1]
 names=['Product summary','Decisions made','Scope','Users and key scenarios','Functional requirements','Non-functional requirements','Technical design','Phases and milestones','Definition of done','Testing plan','Release and operations','Risks','Ready-to-code checklist']
 body='# Browser CLI plan\\n\\n'+'\\n\\n'.join('## '+str(i)+'. '+name+'\\n\\nThe fixture implements this section with a concrete acceptance check and a bounded local test.' for i,name in enumerate(names,1))
+if 'You are Debater A' in text: body='A argues for tabs with explicit editor settings.'\nif 'You are Debater B' in text: body='B argues for spaces with stable alignment.'\nif 'WINNER: A or B or TIE' in text: body='WINNER: B\\nROUND 1: A=7 B=8\\nSTRONGEST_A: Easy navigation.\\nSTRONGEST_B: Stable formatting.\\nWOULD_CHANGE: Editor evidence.\\nREASON: Spaces preserve alignment.'
 answer='<<<SQUAD_ANSWER:'+nonce+'>>>\\n'+body+'\\n<<<END_SQUAD_ANSWER:'+nonce+'>>>'
 print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}))
 sys.exit(0)
@@ -45,7 +46,8 @@ async function configure(page: import('@playwright/test').Page, bin: string, sea
   await page.keyboard.press('Shift+S');
   await expect(page.getByRole('heading', { name: 'Optional CLI seats' })).toBeVisible();
   if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({path:path.join(process.env.SQUAD_P6_EVIDENCE,'web-first-home.png'),fullPage:true});
-  await pick(page, /Assign seats/);
+  const hasSavedSeats = existsSync(path.join(path.dirname(path.dirname(bin)), 'home/.config/squad/seats.env'));
+  await pick(page, hasSavedSeats ? /^Review current seats \(recommended\)$/ : /^Assign seats$/);
   if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({path:path.join(process.env.SQUAD_P6_EVIDENCE,'web-seats.png'),fullPage:true});
   await pick(page, new RegExp(seat));
   await expect(page.getByRole('button', { name: /OpenRouter \(recommended\)/ })).toHaveAttribute('data-selected', 'true');
@@ -371,13 +373,13 @@ test('identical Save failures and invalid models always redraw the real walkthro
   } finally {await stack.stop();rmSync(f.root,{recursive:true,force:true});}
 });
 
-test('unmatched seat filter stays put and debate seats are read-only', async ({page}) => {
+test('unmatched seat filter stays put and debate seats are assignable', async ({page}) => {
   const f=fixture(); mkdirSync(path.dirname(f.file),{recursive:true}); writeFileSync(f.file,'SQUAD_DEBATE_SEAT_A=muse\n');
   const stack=await startStack({env:{HOME:f.home}});
   try {
     await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible(); await page.keyboard.press('Shift+S'); await pick(page,/Review current seats/);
-    await expect(page.getByRole('region',{name:'CLI seats walkthrough'})).toContainText('CLI debate seats arrive in a later release');
-    await expect(page.getByRole('list',{name:'CLI seat choices'}).getByRole('button',{name:/Debater/})).toHaveCount(0);
+    await expect(page.getByRole('region',{name:'CLI seats walkthrough'})).toContainText('Debate A, B and Judge');
+    await expect(page.getByRole('list',{name:'CLI seat choices'}).getByRole('button',{name:/Debater/})).toHaveCount(2);
     const input=page.getByLabel('Type to filter choices',{exact:true}); await input.fill('zz-no-seat'); await input.press('Enter');
     await expect(page.getByRole('heading',{name:'1. Pick a seat'})).toBeVisible(); await expect(page.getByRole('region',{name:'CLI seats walkthrough'})).toContainText('No match; Esc goes back');
     await page.keyboard.press('Escape'); await expect(page.getByRole('heading',{name:'Optional CLI seats'})).toBeVisible();
@@ -424,6 +426,142 @@ test('capture path found, missing, install and Unsupported states', async ({page
     await expect(page.getByRole('heading',{name:'3. Install an admitted version'})).toBeVisible(); await capture('web-unsupported');
     await pick(page,/OpenRouter.*recommended/); await page.keyboard.press('Escape'); await expect(page.getByRole('heading',{name:'2. Pick a CLI'})).toBeVisible(); await page.keyboard.press('Escape'); await expect(page.getByRole('heading',{name:'1. Pick a seat'})).toBeVisible();
   } finally {await stack.stop();rmSync(f.root,{recursive:true,force:true});}
+});
+
+async function debateCommand(page: import('@playwright/test').Page, action: Record<string, unknown>) {
+  return page.evaluate(async (action) => {
+    const name = '/assets/core.js'; const { act } = await import(name);
+    return act(action);
+  }, action);
+}
+async function saveDebateSeat(page: import('@playwright/test').Page, bin: string, seat: string) {
+  await configure(page, bin, seat);
+  await pick(page, /CLI default/); await pick(page, /Check the login/);
+  await pick(page, /Save \(recommended\)/); await pick(page, /Return to Squad/);
+  await expect(page.getByRole('region',{name:'CLI seats walkthrough'})).toHaveCount(0);
+  await expect(menuHeading(page)).toBeVisible();
+}
+const debateModels = { a:'~google/gemini-neon-latest', b:'~openai/gpt-sol-latest', judge:'~anthropic/claude-opus-latest' };
+
+test('Phase 7b: assign A B judge, save a one-round CLI log, zero OpenRouter turns', async ({page}) => {
+  const f=fixture(); const stack=await startStack({env:{HOME:f.home,SQUAD_TEST_ADMISSION:testAdmission(f)}});
+  try {
+    await page.goto(stack.url);await expect(menuHeading(page)).toBeVisible();
+    for (const seat of ['Debater A','Debater B','Debate judge']) await saveDebateSeat(page,f.bin,seat);
+    const saved=readFileSync(f.file,'utf8');
+    for (const role of ['A','B','JUDGE']) expect(saved).toContain(`SQUAD_DEBATE_SEAT_${role}="muse"`);
+    await debateCommand(page,{type:'debate_prepare',prompt:'Tabs or spaces?',rounds:1,...debateModels});
+    await expect(page.locator('#consent-title')).toBeVisible();
+    await expect(page.locator('#view')).toContainText('3 seats on your plans');
+    await approve(page);
+    await waitState(page,'CLI debate saved-log ready',(s)=>s.debate.status==='finished');
+    expect(stack.requests()).toHaveLength(0);
+    const result = await debateCommand(page,{type:'debate_save'}) as {saved:string[]};
+    expect(result.saved.some((p)=>p.endsWith('debate-log.md'))).toBe(true);
+    const log=result.saved.find((p)=>p.endsWith('debate-log.md'))!;
+    expect(readFileSync(log,'utf8')).toContain('## Round 1');
+    expect(readFileSync(log,'utf8')).toMatch(/### Debater A[^]*A argues for tabs with explicit editor settings\./);
+    expect(readFileSync(log,'utf8')).toMatch(/### Debater B[^]*B argues for spaces with stable alignment\./);
+    expect(readFileSync(log,'utf8').split('\n').find((l)=>l.startsWith('- Judge:'))).toContain('cli:muse');
+    await expect(page.locator('.run-head')).toContainText('Judge: Muse (Meta plan)');
+    await expect(page.locator('#view')).not.toContainText("The judge's answer could not be read");
+    await expect(page.locator('#view')).not.toContainText('Cli:muse');
+    if(process.env.SQUAD_P7B_EVIDENCE) await page.screenshot({path:path.join(process.env.SQUAD_P7B_EVIDENCE,'web-cli-debate-finished.png'),fullPage:true});
+  } finally {await stack.stop();rmSync(f.root,{recursive:true,force:true});}
+});
+
+for (const [seat,role,model] of [['Debater A','A',debateModels.a],['Debater B','B',debateModels.b],['Debate judge','Judge',debateModels.judge],['Squad Leader','Summary','~anthropic/claude-fable-latest']] as const) {
+  test(`Phase 7b case 34/38: ${role} quota row, recheck and priced picked-model fallback`,async ({page})=>{
+    const f=fixture(false,true);const stack=await startStack({env:{HOME:f.home,SQUAD_TEST_ADMISSION:testAdmission(f)}});
+    try {
+      await page.goto(stack.url);await expect(menuHeading(page)).toBeVisible();await saveDebateSeat(page,f.bin,seat);
+      await debateCommand(page,{type:'debate_prepare',prompt:'Tabs or spaces?',rounds:1,...debateModels});
+      await expect(page.locator('#consent-title')).toBeVisible();await approve(page);
+      if(role==='Summary') {
+        await waitState(page,'debate before summary',(s)=>s.debate.status==='finished');
+        await debateCommand(page,{type:'debate_summary'});await expect(page.locator('#consent-title')).toBeVisible();await approve(page);
+      }
+      const label=role==='Summary'?'The summary failed':`${role==='Judge'?'Judge':`Debater ${role}`} seat problem`;
+      await expect(page.getByRole('heading',{name:label,exact:true})).toBeVisible();
+      const list=page.getByRole('list',{name:label,exact:true});
+      await expect(list.getByRole('button').first()).toHaveAttribute('data-selected','true');
+      await expect(list).not.toContainText('Leave this seat out');
+      const before=stack.requests().filter((r)=>r.model===model).length;
+      if(role!=='Summary') expect(before).toBe(0);
+      const probes=()=>readFileSync(path.join(f.root,'probes'),'utf8').split('\n').filter((l)=>l.startsWith('exec ')).length;
+      const n=probes();await list.getByRole('button',{name:/Check again/}).click();
+      await expect.poll(probes).toBe(n+1);
+      // The subprocess can start before the browser removes the old overlay.
+      // Wait for the new recovery question; a duplicate click during the handoff is rejected.
+      await waitState(page,'rechecked seat awaits its own choice',(s)=>!!s.debate.recovery && !s.debate.recovery_pending);
+      await expect(page.getByRole('heading',{name:label,exact:true})).toBeVisible();
+      expect(stack.requests().filter((r)=>r.model===model)).toHaveLength(before);
+      if(process.env.SQUAD_P7B_EVIDENCE) await page.screenshot({path:path.join(process.env.SQUAD_P7B_EVIDENCE,`web-${role.toLowerCase()}-quota.png`),fullPage:true});
+      if(role==='A') await page.keyboard.down('1');
+      else await page.getByRole('list',{name:label,exact:true}).getByRole('button').first().click();
+      await expect(page.getByRole('button',{name:/Approve OpenRouter price and continue/})).toBeVisible();
+      if(role==='A') {
+        await page.keyboard.down('1');
+        await page.waitForTimeout(800);
+        await page.keyboard.down('1');
+        expect(stack.requests().filter((r)=>r.model===model)).toHaveLength(before);
+        await page.keyboard.up('1');
+      }
+      await expect(page.locator('#view')).toContainText(model);
+      expect(stack.requests().filter((r)=>r.model===model)).toHaveLength(before);
+      if(role==='A') await page.keyboard.press('1');
+      else await page.getByRole('button',{name:/Approve OpenRouter price and continue/}).click();
+      await waitState(page,'consented role finishes',(s)=>role==='Summary'?s.debate.summary.status==='done':s.debate.status==='finished');
+      expect(stack.requests().filter((r)=>r.model===model)).toHaveLength(before+1);
+      if(role==='Judge') {
+        await expect(page.locator('.run-head')).toContainText('Judge: anthropic/claude-opus-latest');
+        await expect(page.locator('.run-head')).not.toContainText('Judge: Muse');
+      }
+    } finally {await stack.stop();rmSync(f.root,{recursive:true,force:true});}
+  });
+}
+
+test('routed summary consent survives late failure snapshots', async ({page}) => {
+  const f=fixture(false,true); const stack=await startStack({env:{HOME:f.home,SQUAD_TEST_ADMISSION:testAdmission(f)}});
+  const release: (()=>void)[]=[];
+  let hold=true;
+  try {
+    await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible();
+    await saveDebateSeat(page,f.bin,'Squad Leader');
+    await debateCommand(page,{type:'debate_prepare',prompt:'Tabs or spaces?',rounds:1,...debateModels});
+    await expect(page.locator('#consent-title')).toBeVisible(); await approve(page);
+    await waitState(page,'completed debate before summary',(s)=>s.debate.status==='finished');
+    await debateCommand(page,{type:'debate_summary'});
+    await expect(page.locator('#consent-title')).toBeVisible(); await approve(page);
+    const list=page.getByRole('list',{name:'The summary failed',exact:true});
+    await expect(list).toBeVisible();
+    await page.route('**/api/state',async route=>{
+      const response=await route.fetch(); const body=await response.json();
+      if(hold && body.debate.recovery?.decisions?.[0]==='fallback') await new Promise<void>(resolve=>release.push(resolve));
+      await route.fulfill({response,json:body});
+    });
+    await list.getByRole('button',{name:'Check again',exact:true}).click();
+    // Both background readers capture the failure before the recovery choice.
+    // Holding all matching snapshots guarantees the sync reader participates.
+    await expect.poll(()=>release.length,{timeout:5000}).toBeGreaterThanOrEqual(2);
+    await list.getByRole('button').first().click();
+    const consent=page.getByRole('button',{name:/Approve OpenRouter price and continue/});
+    await expect(consent).toBeVisible();
+    await page.evaluate(async()=>{
+      const name='/assets/core.js';const {on}=await import(name);
+      (window as any).__debateSyncs=0;
+      on((kind:string,data:any)=>{if(kind==='event' && data.name==='sync') (window as any).__debateSyncs++;});
+    });
+    hold=false; release.splice(0).forEach(done=>done());
+    await expect.poll(()=>page.evaluate(()=>(window as any).__debateSyncs)).toBeGreaterThan(0);
+    const decisions=await page.evaluate(async()=>{const name='/assets/core.js';const {store}=await import(name);return store.state.debate.recovery.decisions;});
+    expect(decisions).toEqual(['consent','back','stop']);
+    await expect(consent).toBeVisible();
+    expect(stack.requests().filter(r=>r.model==='~anthropic/claude-fable-latest')).toHaveLength(0);
+    await consent.click();
+    await waitState(page,'summary completes after current consent',(s)=>s.debate.summary.status==='done');
+    expect(stack.requests().filter(r=>r.model==='~anthropic/claude-fable-latest')).toHaveLength(1);
+  } finally {hold=false;release.splice(0).forEach(done=>done());await stack.stop();rmSync(f.root,{recursive:true,force:true});}
 });
 
 function testAdmission(f: ReturnType<typeof fixture>) {

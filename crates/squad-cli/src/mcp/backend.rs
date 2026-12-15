@@ -1792,9 +1792,65 @@ pub fn open_ledger(cfg: &Config) -> SharedLedger {
     Arc::new(Mutex::new(Ledger::open(&cfg.data_dir)))
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod cli_seat_gate_tests {
     use super::*;
+    #[tokio::test]
+    async fn configured_debate_and_leader_seats_keep_mcp_original_pricing_and_return() {
+        let t = tempfile::tempdir().unwrap();
+        let server =
+            crate::engine::cli_test_support::OfflineServer::start(&["test/a", "test/b", "test/j"])
+                .await;
+        let env = [
+            ("OPENROUTER_API_KEY".into(), "synthetic-key".into()),
+            ("HOME".into(), t.path().display().to_string()),
+            ("SQUAD_DEBATE_SEAT_A".into(), "muse".into()),
+            ("SQUAD_LEADER_SEAT".into(), "claude".into()),
+            ("SQUAD_LEADER".into(), "test/j".into()),
+        ]
+        .into();
+        let mut cfg = config::from_entries(&[], &env, None).unwrap();
+        cfg.base_url = server.base_url.clone();
+        cfg.leader = "test/j".into();
+        assert!(!cfg.seats.is_empty());
+        let backend = Backend::new(
+            cfg,
+            t.path().into(),
+            Arc::new(Mutex::new(Ledger::in_memory())),
+            Options::default(),
+        )
+        .unwrap();
+        let setup = Setup {
+            prompt: "Tabs or spaces?".into(),
+            a: "test/a".into(),
+            b: "test/b".into(),
+            judge: "test/j".into(),
+            rounds: 1,
+        };
+        let req = Req {
+            tool: Tool::Debate,
+            spec: Spec::Debate {
+                setup: setup.clone(),
+                summarize: true,
+            },
+            max_usd: None,
+            request_id: None,
+            receipt_id: None,
+            wait: false,
+        };
+        let priced = tokio::time::timeout(
+            Duration::from_secs(10),
+            backend.price_debate(&req, &setup, true),
+        )
+        .await
+        .expect("MCP pricing must return without recovery")
+        .unwrap();
+        assert!(backend.cfg.cli.off);
+        assert!(priced.worst > 0);
+        for model in ["test/a", "test/b", "test/j"] {
+            assert_eq!(server.chat_requests(model), 0);
+        }
+    }
     #[test]
     fn constructor_forces_cli_seats_off() {
         let t = tempfile::tempdir().unwrap();

@@ -507,6 +507,11 @@ impl SeatProblem {
     }
 }
 impl Shared {
+    pub(crate) fn clear_debate_health(&self, seat: &str) {
+        if let Some(kind) = self.seat_kind(seat) {
+            self.cli_health.lock().unwrap().remove(&kind);
+        }
+    }
     /// Keep seat-related OpenRouter decisions visible in both local front ends.
     pub(super) fn seat_price_approval(&self, stage: Kind) -> bool {
         if self.mode() == Mode::Design {
@@ -572,7 +577,7 @@ impl Shared {
         );
         env
     }
-    pub(super) fn seat_kind(&self, seat: &str) -> Option<CliKind> {
+    pub(crate) fn seat_kind(&self, seat: &str) -> Option<CliKind> {
         if self.mode() == Mode::Design || self.seat_off.lock().unwrap().contains(seat) {
             return None;
         }
@@ -606,7 +611,7 @@ impl Shared {
             _ => Ok(()),
         }
     }
-    pub(super) fn seat_problem(
+    pub(crate) fn seat_problem(
         &self,
         seat: &str,
         model: &str,
@@ -710,7 +715,7 @@ impl Shared {
                 .unwrap_or_else(|| kind.prompt_token_limit()),
         }
     }
-    pub(super) async fn plan_seat(
+    pub(crate) async fn plan_seat(
         &self,
         seat: &str,
         model: &str,
@@ -731,8 +736,49 @@ impl Shared {
         user: &str,
         attack: Option<Arc<crate::prompts::CliAttack>>,
     ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
+        self.plan_seat_capped(
+            seat,
+            model,
+            info,
+            system,
+            user,
+            attack,
+            openrouter::MAX_OUTPUT_TOKENS,
+        )
+        .await
+    }
+    /// Debate uses its role's output allowance and never adds a repository pack.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) async fn plan_seat_capped(
+        &self,
+        seat: &str,
+        model: &str,
+        info: Option<&ModelInfo>,
+        system: &str,
+        user: &str,
+        attack: Option<Arc<crate::prompts::CliAttack>>,
+        cap: u64,
+    ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
+        self.plan_seat_capped_with_cancel(seat, model, info, system, user, attack, cap, None)
+            .await
+    }
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) async fn plan_seat_capped_with_cancel(
+        &self,
+        seat: &str,
+        model: &str,
+        info: Option<&ModelInfo>,
+        system: &str,
+        user: &str,
+        attack: Option<Arc<crate::prompts::CliAttack>>,
+        cap: u64,
+        cancel: Option<&tokio_util::sync::CancellationToken>,
+    ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
+        let cancel = cancel
+            .cloned()
+            .unwrap_or_else(|| self.run_cancel.lock().unwrap().clone());
         let chars = system.chars().count() + user.chars().count();
-        if self.run_cancel.lock().unwrap().is_cancelled() {
+        if cancel.is_cancelled() {
             return Err(QuoteErr::Msg("Pricing cancelled; nothing sent".into()));
         }
         let Some(kind) = self.seat_kind(seat) else {
@@ -803,7 +849,6 @@ impl Shared {
             let h = match cached {
                 Some(h) => h,
                 None => {
-                    let cancel = self.run_cancel.lock().unwrap().clone();
                     let h = cli_seats::health::check_with(
                         kind,
                         pin,
@@ -827,13 +872,7 @@ impl Shared {
                 return Err(problem(outcome, h.detail));
             }
         }
-        let size = self.seat_size_for(
-            kind,
-            system,
-            user,
-            openrouter::MAX_OUTPUT_TOKENS,
-            attack.as_deref(),
-        );
+        let size = self.seat_size_for(kind, system, user, cap, attack.as_deref());
         let overflow = self
             .cli_overflowed
             .lock()
@@ -879,11 +918,7 @@ impl Shared {
             model: call.model.clone().unwrap_or_else(|| "CLI default".into()),
             version: pin.version.clone(),
         };
-        let mut plan = cli_seats::plan::cli_plan(
-            call,
-            self.ctx().map(|c| c.text.clone()),
-            openrouter::MAX_OUTPUT_TOKENS,
-        );
+        let mut plan = cli_seats::plan::cli_plan(call, self.ctx().map(|c| c.text.clone()), cap);
         plan.cli_attack = attack;
         Ok((plan, Some(line)))
     }
@@ -1393,7 +1428,7 @@ impl Shared {
 
 #[cfg(all(test, unix))]
 #[path = "../../tests/support/mod.rs"]
-mod support;
+pub(crate) mod support;
 #[cfg(all(test, unix))]
 #[path = "seats_tests.rs"]
 mod tests;

@@ -468,6 +468,7 @@ fn esc_offers_to_keep_going_and_a_failure_offers_the_ways_forward() {
         DebateEv::Turn(
             0,
             TurnEv::Failed {
+                seat: None,
                 reason: "OpenRouter returned HTTP 503: down".into(),
                 cost: Cost::default(),
                 can_fallback: true,
@@ -742,6 +743,7 @@ fn a_failure_overlay_goes_away_when_the_judge_starts() {
         DebateEv::Turn(
             1,
             TurnEv::Failed {
+                seat: None,
                 reason: "HTTP 500".into(),
                 cost: Cost::default(),
                 can_fallback: false,
@@ -956,6 +958,7 @@ fn saved_debate(base: &std::path::Path, name: &str, summary: bool) -> std::path:
     let q = "Tabs or spaces?";
     let turns: Vec<rules::Turn> = (0..6)
         .map(|i| rules::Turn {
+            backend: None,
             round: rules::round_of(i),
             side: rules::speaker(i),
             text: format!("Argument number {i}."),

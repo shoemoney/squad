@@ -2,7 +2,7 @@
 
 OpenRouter stays the default. **Muse Code 1.4.28 (1.4.28-R10562.1)** is the
 first admitted writer backend. Opt in through `seats.env`; the other writers,
-format repairs, Design Review and debate stay on OpenRouter. The Squad Leader can combine, rule and revise on Muse.
+format repairs and Design Review stay on OpenRouter. Admitted Muse and Claude Code seats can argue and judge debates; summaries use the leader seat. The Squad Leader can combine, rule and revise on Muse.
 Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and **Gemini CLI 0.73.0** on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login (see [Phase 5](#phase-5-gemini-and-qwen)). Qwen Code 0.29.10 has an inherited Token Plan key mode that is implemented and proven without the plan; it stays **not admitted** until its live smoke passes. Antigravity CLI 1.5.30 adds Linux writer-only admission for personal Google accounts (see Phase 5b below). Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
 yourself before configuring it. No synthetic-admission switch ships in the binary.
 
@@ -33,7 +33,7 @@ cancel the current quote/run before changing seats in web. Remote web (`-w all`)
 cannot open seat setup, complete host paths or show host shadow lines. MCP cannot enable seats. `SQUAD_SEATS_OFF=1` prevents CLI probes and assignments for this launch; reviewing, disabling and saving OpenRouter choices remain available for the next normal launch.
 
 1. **Pick a seat.** The list shows every configured writer and the Squad Leader,
-   with its current backend. Saved debate seats are read-only: CLI debate seats arrive in a later release. Disable all still covers these roles. Type to filter known choices; use arrows and Enter
+   with its current backend. Debate A, B and Judge are assignable to admitted Muse and Claude Code. Disable all covers these roles. Type to filter known choices; use arrows and Enter
    in the terminal, or labelled buttons in web.
 2. **Pick a CLI.** **OpenRouter (recommended)** is always preselected. Assigning
    a CLI is opt-in. The available kinds have different account requirements:
@@ -41,7 +41,7 @@ cannot open seat setup, complete host paths or show host shadow lines. MCP canno
    | CLI | Account and stage boundaries |
    | --- | --- |
    | Muse | Meta Power plan; Contributor data-sharing terms disclosed before use |
-   | Claude Code | Linux plan token from `claude setup-token`; writers and leader |
+   | Claude Code | Linux plan token from `claude setup-token`; writers, leader, Debate A, Debate B and Judge |
    | Gemini | Linux Code Assist Standard/Enterprise **Workspace** login; writers only |
    | Codex | **Not available**; held because complete prevention of file changes and command execution is unverified |
    | Qwen | **Not available**; not admitted; a Token Plan key alone does not admit it |
@@ -407,7 +407,7 @@ expand the shipped record. Other kinds retain their own record requirements.
 - Call-cap refusal offers priced OpenRouter and Back, without a CLI retry.
 - Seat lines identify the kind, version and model and say plan quota is consumed.
 
-Setup, terminal and local-web overlays now include path, interpreter and model pickers. Debate routing remains later work. Phase 3 adds member attacks, leader routing, persisted measurements and priced paid failure policies.
+Setup, terminal and local-web overlays now include path, interpreter and model pickers. Debate A, B and Judge now support admitted Muse and Claude Code seats; summaries use the leader seat. Phase 3 adds member attacks, leader routing, persisted measurements and priced paid failure policies.
 Web and MCP remain gated as documented above. Measured complete-run results for the small and default rosters are reported separately in the [Phase 3 benchmark](benchmarks/cli-seats-p3/README.md); they do not establish quality equivalence.
 
 ## Rollback and retained data
@@ -425,7 +425,7 @@ workspaces may contain repository context; login copies must always be removed.
 
 - **Enterprise inventory timing:** Muse inventory runs before the counter lock and is re-run after any contended interprocess wait. Pins, runtime files, workspace/system paths and ancestors are rechecked after the lock, immediately before count/spawn. Local dispatches queue on an async mutex, so only cross-process contention consumes the three-check budget.
 
-Muse, Claude Code and Gemini CLI are admitted on their qualified operating systems; Qwen remains held. Debate routing remains later work. The setup/seat overlay is available in the terminal and local web. Phase 3 adds leader/attack routing, paid failure policies and run measurements. A quote is an estimate, not measured
+Muse, Claude Code and Gemini CLI are admitted on their qualified operating systems; Qwen remains held. Debate A, B and Judge now support admitted Muse and Claude Code seats; summaries use the leader seat. The setup/seat overlay is available in the terminal and local web. Phase 3 adds leader/attack routing, paid failure policies and run measurements. A quote is an estimate, not measured
 savings. No default-path golden was regenerated for this phase.
 
 Process groups use in-process rustix TERM/KILL and non-reaping exit checks rather
@@ -1304,6 +1304,95 @@ The path-completion endpoint is local-only and token-gated. It lists names, neve
 Path completion expands a leading `~/` to your home directory. Dot directories and files are hidden by default and shown when the typed filename prefix starts with a dot. Enter submits the typed path/model; arrows explicitly select a suggestion, and Tab completes it. Rejected values remain editable. CLI version admission is checked immediately after confirming its path, before login checks. Saved seats remain reviewable while off for this launch; restart without the off switch to turn them back on. Disable all includes saved debate roles.
 
 On the first shadow screen, **Show me the line to remove (recommended)** is preselected. After showing it, **Keep it and return to Save (recommended)** is preselected; Show again and Back remain available. The saved screen has one **Return to Squad (recommended) / Esc** action. Qwen and Codex appear as unavailable information in Pick a CLI, without selectable numbers.
+
+
+## Debate seats (Phase 7b)
+
+Set `SQUAD_DEBATE_SEAT_A`, `SQUAD_DEBATE_SEAT_B` and
+`SQUAD_DEBATE_SEAT_JUDGE` in adjacent `seats.env`, or use the same six-step
+walkthrough in setup, terminal Shift+S or local-web Shift+S. Save changes the next
+quote without a restart; Back leaves the file unchanged. The summary uses
+`SQUAD_LEADER_SEAT`. Remote web and MCP retain their existing CLI restrictions.
+
+Muse and Claude Code may fill these roles on their admitted operating systems
+and pins. **Gemini and Antigravity stay PRD writers only.** A debate turn is a
+separate role from an admitted PRD writer; the existing writer qualification does
+not authorize debate or judging. Configuring one of those kinds for a debate
+role produces a typed seat problem before a model call. No admission was widened.
+
+The price screen shows routed lines at $0 OpenRouter, the CLI kind/model/version,
+plan-quota notice and an independently priced OpenRouter counterfactual. Unlisted
+baseline models say baseline unavailable. Only OpenRouter lines contribute retry
+extra. Under `openrouter` or `fallbacks`, each routed role's three-attempt paid
+bound is added once per role, using its largest quoted prompt, without a second routed retry term. After an automatic paid fallback, later turns on that role require a new priced approval. For
+routed Debate roles these policies use only the chosen A/B/judge model, never the member
+fallback-model list. Summaries use the chosen leader model. This also applies to
+Custom picks that differ from the configured debate defaults.
+
+Debate preflight and in-run problems retain the current debate id and role.
+A, B and Judge show this numbered list with the first option selected:
+
+1. **Use the OpenRouter model picked for this debate (price shown next)
+   (recommended).** Review the named model's upper bound including retries, then
+   approve or Back/Stop. `ask` and `fail` send no paid request before that approval.
+2. **Check again.** Clear cached health and retry the same step through the debate
+   decision channel. Earlier successful turns are retained.
+3. **Stop the debate.** Stop pending work; completed turns can still be saved.
+
+Summary failures use **The summary failed**, with **Write the summary on
+OpenRouter (price shown next) (recommended)**, **Check again**, and **Back**.
+Judge and summary lists never offer member-only Skip. YOLO pauses for all these
+choices, every routed debate quote (including $0), and paid approvals. CLI turns run in order; judge prompts label only A/B
+and contain no inserted model or CLI identity. Routed log headings preserve the actual backend that answered each turn, even
+when a later turn switches backend. Older logs remain readable. With no debate seats, the existing OpenRouter engine and screens
+remain in use.
+
+If an OpenRouter-only role's prompt grows beyond the approved bound, **Debate price changed** offers **Approve OpenRouter price and continue (recommended)**, **Use another configured model** when available, and **Stop**. Esc stops this step; it never opens an empty seat-problem screen. Approval updates the bound for retries. Choosing a configured alternative opens its own price for all selected models and their retries, capped to the debate role. Unlisted or unpriceable alternatives are not offered. Each recovery question has a distinct key: another tab cannot approve a later question with an older key. Paid browser recovery choices arm after 700 ms and reject held-key repeats. Terminal recovery approval requires a brief quiet gap before a fresh keypress, including terminals that report repeats as ordinary presses. Switching between legacy debate and routed summary cancels and settles the previous actor. CLI-seat roles retain **Back to the choices** and **Check again** on later paid turns, with an earlier-CLI-problem note; configured fallback models are available only to OpenRouter-only roles. A failed paid override reports the OpenRouter error rather than repeating an older CLI diagnostic, and its paid retry is not marked recommended. Hard planning failures show the normal failure row, retain completed turns, save their log in the terminal, and offer the end menu without calling the judge or claiming a successful debate. A refusal before any completed turn returns to the prompt without saving an empty log. Configured-alternative approval is titled **Run the configured debate alternatives**.
+
+Two intentional race fixes also apply with no CLI seats: a terminal current-id quote received outside its pricing phase is ignored without sending Decline, and web Stop advances the debate id so late quotes cannot reopen the stopped run. Tests `no_seat_stale_current_id_quote_does_not_decline_pending_work` and `no_seat_web_stop_invalidates_old_run_events` cover these changes. The eight goldens and no-seat web DOM remain byte-identical.
+
+The [Phase 7b evidence record](benchmarks/cli-seats-p7b/README.md) names the real debate and acceptance checks.
+
+
+### Routed runner maintenance
+
+The routed actor remains separate to preserve the no-seat event sequence and
+screens, including the eight frozen goldens and no-seat web DOM parity. Both
+actors use `runner::quote_requests` and `runner::plan_for`: the original bounded
+character arithmetic, token allowances and pricing remain shared. Keep turn
+order, blind judge prompts, configured OpenRouter-role fallback chains, stop and
+money settlement, stale-decision boundaries and actual-backend saving in sync.
+Routed roles add health checks, role recovery and explicit paid consent. Mixed
+rosters keep the original configured fallback chain for OpenRouter debaters;
+judges do not offer that chain. Human labels are separate from internal seat IDs.
+
+
+### Debate approval bounds and recovery
+
+A debate's `openrouter` and `fallbacks` policies both mean the model picked for
+that role in this debate, including Custom picks. The generic D17 member rule
+includes member fallback lists, while §4.10's Debate row and case 38 require the
+role's pick. The debate-specific rule takes precedence: a member roster must not
+silently select another debater or judge. Only OpenRouter debaters already in a
+mixed roster retain their configured member fallback chains. The quote uses the
+same rule as dispatch.
+
+The initial automatic allowance covers at most three paid attempts once per
+routed role across every round. It is consumed when the first paid attempt
+starts, including failed or possibly billed requests, and is never refunded by
+failure. An explicitly priced OpenRouter override also closes the automatic
+allowance, so rechecking the CLI cannot grant another paid batch. Changing a
+policy or configuration during a run cannot create an unquoted automatic allowance. Check again rechecks the CLI only. Any further paid batch requires a
+new price approval. Actual paid prompts are compared with their quoted bounds;
+a larger prompt needs a new price even when the role was previously approved.
+Back from that price returns to the three recovery choices; Stop cancels the
+work. Back after a failed summary preserves the completed debate. An older background
+browser snapshot cannot replace a newer recovery or priced-consent question.
+
+Both runners share quote requests, price planning, summary prompt assembly and
+human labels. A scripted all-OpenRouter sync regression compares prompts,
+transcripts and saved-log text across the routed and original paths. The
+separate session adapter preserves the no-seat event and screen path.
 
 ## Phase 7a qualification and decisions
 
