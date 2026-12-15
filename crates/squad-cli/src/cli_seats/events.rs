@@ -1325,12 +1325,7 @@ mod agy_tests {
             let answer: String = fixture
                 .lines()
                 .filter(|raw| !result_only || !raw.contains("step_update"))
-                .map(|raw| {
-                    session
-                        .parse(raw, super::super::antigravity::DEFAULT_MODEL)
-                        .unwrap()
-                        .text
-                })
+                .map(|raw| session.parse(raw, "gemini-4-hydrogen-medium").unwrap().text)
                 .collect();
             assert_eq!(answer, "SQUAD_PROOF_OK\n");
             assert!(session.successful());
@@ -1342,9 +1337,7 @@ mod agy_tests {
         let mut session = AgySession::default();
         let mut tools = 0;
         for raw in raw.lines() {
-            session
-                .accept(raw, super::super::antigravity::DEFAULT_MODEL)
-                .unwrap();
+            session.accept(raw, "gemini-4-hydrogen-medium").unwrap();
             let parsed = agy_line(raw);
             assert!(!parsed.protocol);
             tools += usize::from(parsed.tool_call);

@@ -128,11 +128,12 @@ async fn proof_failure_and_cancel_keep_the_member_and_queue_other_commands() {
         assert_eq!(p.seat, "member:fake");
         assert_eq!(p.kind, CliKind::Muse);
         assert_eq!(p.openrouter_model, "vendor/own");
-        assert!(p.options(false)[0].starts_with(if cancel_midway {
-            "Back (recommended)"
-        } else {
-            "Retry the proof"
-        }));
+        assert!(p.options(false)[0].contains("OpenRouter"));
+        assert!(
+            !p.options(false)
+                .iter()
+                .any(|c| c.contains("Prove again") || c.contains("Retry the proof"))
+        );
         assert!(matches!(
             queue.pop_front(),
             Some((Cmd::Seat(crate::engine::SeatCommand::Recheck { .. }), _))
@@ -1925,7 +1926,7 @@ async fn real_approved_cli_run_records_seats_and_old_folders_still_open() {
 }
 
 #[tokio::test]
-async fn real_unproven_seat_proof_ui_spends_notice_and_cancel_are_specific() {
+async fn muse_pin_refusal_never_offers_proof_and_test_only_proof_cancellation_is_specific() {
     use crate::app::{App, Look, Msg};
     use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
     let t = workspace::test_dir();
@@ -1965,19 +1966,32 @@ async fn real_unproven_seat_proof_ui_spends_notice_and_cancel_are_specific() {
         }
     }
     let notice = screen_text(&mut app);
-    assert!(notice.contains("spends about 4 plan model turns"));
-    assert!(notice.contains("Contributor mode") && notice.contains("Meta may train"));
-    assert!(notice.contains("--contributor-mode off"));
+    assert!(notice.contains("Local proof cannot unlock"));
+    assert!(notice.contains("Install the pinned Muse 1.4.28"));
+    assert!(!notice.contains("spends about 4 plan model turns"));
     app.update(Msg::Key(KeyEvent::new(
         KeyCode::Char('2'),
         KeyModifiers::NONE,
     )));
-    let running = screen_text(&mut app);
-    assert!(running.contains("Proving muse"), "{running}");
-    assert!(running.contains("about 4 plan model turns"), "{running}");
-    assert!(running.contains("Esc"), "{running}");
-    assert!(!running.contains("Checking prices"));
+    let install = screen_text(&mut app);
+    assert!(install.contains("Install the pinned Muse"), "{install}");
+    assert!(!t.path().join("fixture/spawns").exists());
     app.update(Msg::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)));
+    // The test-only admission record still exercises real proof cancellation.
+    cmd.send(Cmd::Seat(crate::engine::SeatCommand::Prove {
+        kind: Kind::Members,
+        cli: CliKind::Muse,
+        seat: "member:fake".into(),
+    }))
+    .unwrap();
+    tokio::time::timeout(Duration::from_secs(10), async {
+        while !t.path().join("fixture/spawns").exists() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    cmd.send(Cmd::Cancel).unwrap();
     loop {
         let ev = event(&mut rx).await;
         let issue = matches!(ev, Ev::SeatIssue { .. });
@@ -1999,8 +2013,8 @@ async fn real_unproven_seat_proof_ui_spends_notice_and_cancel_are_specific() {
         cancelled.matches("Proof cancelled; nothing saved").count(),
         1
     );
-    assert!(cancelled.contains("▶ 1. Back (recommended)"), "{cancelled}");
-    assert!(cancelled.contains("Prove again"), "{cancelled}");
+    assert!(cancelled.contains("OpenRouter model"), "{cancelled}");
+    assert!(!cancelled.contains("Prove again"), "{cancelled}");
     assert!(
         cancelled.contains("Use this seat's OpenRouter model"),
         "{cancelled}"
@@ -4333,10 +4347,14 @@ fn unproven_options_offer_only_supported_prover() {
             "unproven",
         );
         let choices = p.options(false);
-        assert_eq!(
-            choices.iter().any(|c| c.contains("Prove this version")),
-            kind == CliKind::Muse
-        );
+        assert!(!choices.iter().any(|c| c.contains("Prove this version")));
+        if kind == CliKind::Muse {
+            assert!(
+                choices
+                    .iter()
+                    .any(|c| c.contains("Install the pinned Muse"))
+            );
+        }
         assert!(choices[0].contains("recommended"));
         assert_eq!(choices.last().unwrap(), "Back");
     }

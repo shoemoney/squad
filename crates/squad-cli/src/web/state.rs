@@ -2873,7 +2873,9 @@ mod seat_review_tests {
             );
         }
         assert!(snapshot.contains("seat_recovery"));
-        assert!(snapshot.contains("\"action\":\"prove\""));
+        assert!(!snapshot.contains("\"action\":\"prove\""));
+        assert!(snapshot.contains("Install the pinned Muse 1.4.28"));
+        assert!(snapshot.contains("\"action\":\"reinstall\""));
         assert!(!snapshot.contains("Unproven"));
     }
     #[tokio::test]

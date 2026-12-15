@@ -3750,7 +3750,10 @@ pub(crate) mod writer_tests {
             ("agy-starter", CliOutcome::UnsupportedAccount),
         ] {
             let t = workspace::test_dir();
-            let (c, s, e) = agy_fixture(t.path(), mode);
+            let (mut c, s, e) = agy_fixture(t.path(), mode);
+            if mode == "agy-real-denied-replay" {
+                c.model = Some("gemini-4-hydrogen-medium".into());
+            }
             let started = std::time::Instant::now();
             let error = invoke(&c, &s, &e, None).await.unwrap_err();
             assert_eq!(error.cli, Some(expected), "{mode}: {}", error.message);
@@ -3809,7 +3812,10 @@ pub(crate) mod writer_tests {
     async fn agy_credit_stderr_stops_immediately_even_with_success() {
         for mode in ["agy-credit-success", "agy-success-credit"] {
             let t = workspace::test_dir();
-            let (c, s, e) = agy_fixture(t.path(), mode);
+            let (mut c, s, e) = agy_fixture(t.path(), mode);
+            if mode == "agy-real-denied-replay" {
+                c.model = Some("gemini-4-hydrogen-medium".into());
+            }
             let started = std::time::Instant::now();
             let error = invoke(&c, &s, &e, None).await.unwrap_err();
             assert_eq!(error.cli, Some(CliOutcome::Quota));

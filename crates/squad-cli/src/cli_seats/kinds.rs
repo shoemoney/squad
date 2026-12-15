@@ -136,7 +136,7 @@ impl CliKind {
                 "Grok is excluded: usage --json in a logged-out private home cannot show plan usage; logged-in behaviour and isolation remain unverified."
             }
             Self::Kimi => {
-                "Kimi is excluded: the copied login could not complete a model request; plan authentication, prompt input and tool isolation remain unverified. The cause of the authentication failure is undetermined."
+                "Kimi is deferred: paid private-copy login works; prompt transport, tool denial, customization isolation and five-step qualification remain unverified."
             }
             Self::Codex => {
                 "Codex is excluded: preventing all file changes and command execution remains unverified."
@@ -1645,9 +1645,28 @@ mod record_gate_tests {
 
 #[cfg(test)]
 mod phase7_tests {
+    use super::*;
     use crate::cli_seats::{CliKind, CliSettings, Pin};
     use serde_json::Value;
 
+    #[test]
+    fn kimi_managed_credential_is_in_private_copy_allow_list() {
+        let real = BTreeMap::from([("HOME".into(), "/source".into())]);
+        let private = BTreeMap::from([("HOME".into(), "/private".into())]);
+        assert!(
+            CliKind::Kimi
+                .login_paths(&real, &private)
+                .iter()
+                .any(|(source, target)| source
+                    == Path::new(
+                        "/source/.kimi-code/credentials/kimi-code-env-0e4f99c69cc27850.json"
+                    )
+                    && target
+                        == Path::new(
+                            "/private/.kimi-code/credentials/kimi-code-env-0e4f99c69cc27850.json"
+                        ))
+        );
+    }
     #[test]
     fn every_missing_proof_names_its_cli_without_interactive_keys() {
         for kind in CliKind::ALL {
@@ -1705,6 +1724,15 @@ mod phase7_tests {
         let record: Value =
             serde_json::from_str(include_str!("admission/phase7-exclusions.json")).unwrap();
         assert_eq!(record["schema_version"], 1);
+        let guide = include_str!("../../../../docs/cli-seats.md");
+        for stale in [
+            "Codex 0.177.3",
+            "Grok 1.0.106",
+            "| Kimi, opencode | Held",
+            "Local proof is required for versions outside",
+        ] {
+            assert!(!guide.contains(stale), "stale admission copy: {stale}");
+        }
         let records = record["records"].as_array().unwrap();
         assert_eq!(records.len(), 9);
         let mut names = std::collections::BTreeSet::new();

@@ -388,9 +388,9 @@ See Enterprise inventory timing below for dispatch ordering and contention.
 
 Muse admission requires the exact shipped Linux record. A local proof cannot
 unlock a different version, launcher, selected payload, interpreter or OS.
-Doctor and recovery refuse impossible proofs before consent or model dispatch.
+Doctor refuses `--prove muse`; recovery never offers it. Refusal happens before consent or model dispatch.
 Options are labelled: Use OpenRouter (recommended), Install the pinned Muse
-1.4.28 (shows instructions), and Back. A diagnostic proof on an already qualified
+1.4.28 (shows instructions), and Back. The separate `cli-seat-smoke` diagnostic on an already qualified
 pin spends about four plan turns and checks login, file input and nonce framing,
 tool denial, customization isolation and cancellation. Its PROVEN value cannot
 expand the shipped record. Other kinds retain their own record requirements.
@@ -524,9 +524,10 @@ shuffle stable; only the temporary repository path in review/feature is normaliz
 
 ## Phase 2 review decisions
 
-- `doctor --seats --prove muse` keeps the typed `prove` confirmation instead of
-  y/N. This is a deliberate deviation: the explicit word distinguishes a paid-in-quota
-  model proof from ordinary quota-free doctor checks. Enter declines; EOF exits.
+- Muse local proof no longer changes admission. `doctor --seats --prove muse`
+  refuses before consent or model work; use the separate diagnostic smoke for
+  qualification evidence. OpenRouter (recommended), pinned install guidance and
+  Back remain available.
 - Process-group signalling uses rustix `kill_process_group` instead of launching
   `/bin/kill` or `/usr/bin/kill`. It avoids another executable, PATH/argv portability
   differences, and a child process during teardown; Unix process-group support and
@@ -1165,7 +1166,7 @@ CLI attackers receive structured task and document fields from the attack stage.
 
 Gemini is offered for **writers only**. Gemini-configured attacks, combine and ruling use the configured OpenRouter models. These are seat-related paid choices under D16a: `ask` (default) opens recommended-first OpenRouter/Back options, `fail` sends no paid call and explains why, and explicitly paid policies show the quote even with YOLO enabled. A live five-writer combine on `gemini-3.8-flash` took 197.62 seconds, above the 150-second qualification target; ruling reached the 240-second process cap with only a partial answer. Long stages therefore remain unoffered locally. Every Gemini Timeout, including the 240-second cap, is terminal.
 
-Doctor and seat price screens explain this policy. The first-run OpenRouter key screen retains main's exact text and Enter Save / Esc Quit footer; it shows no seat policy. Cancelling account health while prices load returns Back, without recommending a paid recovery. Buffered Submit/Cancel commands keep their cancellation tokens, preventing health/account HTTP after cancellation. Per-stage later estimates and the plan counterfactual count Gemini attacks as OpenRouter, including an otherwise all-CLI roster. CLI and OpenRouter attack messages share one task/instruction source while preserving all eight no-seat goldens. Hostile smoke checks split canaries through the production delta accumulator, including interleaved reasoning. Only Muse offers complete local proof; Qwen login advice explicitly says adding a key cannot enable this build.
+Doctor and seat price screens explain this policy. The first-run OpenRouter key screen retains main's exact text and Enter Save / Esc Quit footer; it shows no seat policy. Cancelling account health while prices load returns Back, without recommending a paid recovery. Buffered Submit/Cancel commands keep their cancellation tokens, preventing health/account HTTP after cancellation. Per-stage later estimates and the plan counterfactual count Gemini attacks as OpenRouter, including an otherwise all-CLI roster. CLI and OpenRouter attack messages share one task/instruction source while preserving all eight no-seat goldens. Hostile smoke checks split canaries through the production delta accumulator, including interleaved reasoning. Muse qualification uses the separate complete diagnostic smoke; Qwen login advice explicitly says adding a key cannot enable this build.
 
 Bare Gemini and Qwen positive controls settle the entire process group on success, timeout
 and cancellation; each customization surface must fire, including extension MCP. Canaries
@@ -1316,7 +1317,7 @@ are checked against the table and shipped diagnostics by tests.
 | --- | --- | --- |
 | `grok` | excluded | Grok is excluded: usage --json in a logged-out private home cannot show plan usage; logged-in behaviour and isolation remain unverified. |
 | `codex` | excluded | Codex is excluded: preventing all file changes and command execution remains unverified. |
-| `kimi` | excluded | Kimi is excluded: the copied login could not complete a model request; plan authentication, prompt input and tool isolation remain unverified. The cause of the authentication failure is undetermined. |
+| `kimi` | deferred | Kimi is deferred: paid private-copy login works; prompt transport, tool denial, customization isolation and five-step qualification remain unverified. |
 | `opencode` | deferred | OpenCode is deferred: plan login, prompt input, tool denial and isolation remain unverified. |
 | `copilot` | deferred | Not installed on the checked Linux installations. Official CLI documentation exists; no local help/version/pin, copied plan login, prompt transport, immediate tool denial, isolation or five-step smokes. |
 | `cursor-agent` | deferred | Neither cursor-agent nor agent installed on the checked Linux installations. The requested official Cursor installation URL now resolves to Grok Build documentation; no distinct Cursor artifact was qualified. No local version/pin, copied plan login, prompt transport, immediate tool denial, isolation or five-step smokes. |
@@ -1410,14 +1411,16 @@ Grok's usage failure was measured only in an empty logged-out home. A receipt
 records the restricted environment and post-exit process-group/socket/`.daemon`
 checks; logged-in behaviour is untested. Authentication and isolation still need qualification.
 
-The round-2 Kimi retry copies the installed managed credential file
-`credentials/kimi-code-env-0e4f99c69cc27850.json` (now in the allow-list), the
-managed provider configuration and registered models into a private home. It
-records separate attempts for the configured default (no model flag) and
-`kimi-code/kimi-for-coding-highspeed`. A private-copy authentication failure does
-not establish that a paid plan is missing. Prompt transport, tool-less loading,
-refresh/write-back and complete admission remain unverified. No login flow or
-purchase is started. See the external round-2 receipts for the measured outcome.
+The paid Kimi Code Max global-region login now works in a complete private copy
+on dev3. Separate tiny attempts use the configured default (no model flag) and
+`kimi-code/kimi-for-coding-highspeed`; both complete. Old Vivace credentials are
+ignored. The installed managed credential filename is now in the copy allow-list.
+The global API endpoint and managed config/models come from the installed CLI
+configuration. This establishes login availability, not seat admission. Kimi is
+**deferred: login works, qualification next**. Large stdin transport under `-p`,
+tool-less agent loading, owned-path enforcement, isolation controls, version and
+digest pinning, refresh/write-back and the five-step smoke remain unqualified.
+No K3.1 Pro Highspeed call, new login flow or purchase is started by these probes.
 
 ### Pinned Muse installation
 

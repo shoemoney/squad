@@ -617,49 +617,62 @@ pub async fn run_with_proof(
     let Some(name) = prove else {
         return run_with_seats(options, env, online, seats).await;
     };
-    let result = async {
-        let cfg=config::load(options,env).map_err(|e|e.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))?;
-        if cfg.cli.off { return Err("CLI seats are off; no proof, spawn or configuration write is allowed".to_owned()); }
-        let kind=crate::cli_seats::CliKind::parse(name).ok_or_else(||format!("Unknown CLI kind: {name}"))?;
-        if kind!=crate::cli_seats::CliKind::Muse { return Err(if kind == crate::cli_seats::CliKind::Claude { "No complete prover for Claude. Options: 1. Keep OpenRouter (recommended): run squad normally. 2. Read docs/cli-seats.md for qualification requirements. 3. Exit doctor: this command has finished.".to_owned() } else { "No complete proof suite for this kind. Next: keep OpenRouter (recommended), configure Muse, or Exit doctor.".to_owned() }); }
-        let pin=cfg.cli.pins.get(&kind).ok_or_else(||"Confirm the CLI path first".to_owned())?;
-        if !crate::cli_seats::prove::version_is_proven(kind,pin,&cfg.cli) { return Err(crate::cli_seats::prove::MUSE_INSTALL_GUIDANCE.into()); }
-        let path=cfg.seats_file.as_ref().ok_or_else(||"No seats.env path".to_owned())?;
-        use std::io::{IsTerminal,Write};
-        eprintln!("{}\nSave location: {}\n1. Keep OpenRouter (recommended; Enter)\n2. Prove this version (type prove)\n3. Exit (Ctrl-D, or any other text then Enter)",crate::cli_seats::prove::COMPLETE_NOTICE,path.display());
-        if !std::io::stdin().is_terminal() { return Err("Proof needs interactive consent; rerun this command in a terminal".to_owned()); }
-        let _=std::io::stderr().flush();
-        let mut answer=String::new();
-        std::io::stdin().read_line(&mut answer).map_err(|e|e.to_string())?;
-        if answer.trim()!="prove" { return Err("Proof cancelled; nothing was sent or saved".to_owned()); }
-        let cancel=tokio_util::sync::CancellationToken::new();
-        let mut proof_env=env.clone();
-        proof_env.insert("SQUAD_DATA_DIR".into(),cfg.data_dir.to_string_lossy().into_owned());
-        let work=crate::cli_seats::prove::complete(kind,pin,&proof_env,&cfg.cli,&cancel);
-        tokio::pin!(work);
-        let proof=tokio::select! {r=&mut work=>r.map_err(|e|e.message)?, _=tokio::signal::ctrl_c()=>{cancel.cancel();let _=work.await;return Err("Proof cancelled; no proof saved".into());}};
-        proof.save(path).map_err(|e|e.to_string())?;
-        Ok(format!("Complete proof passed: {} checks, {} model turns. Saved {}",proof.checks.len(),proof.model_spawns,path.display()))
-    }.await;
-    match result {
-        Ok(message) => (
-            format!(
-                "Squad doctor\nPASS {message}\nNext: 1. Start Squad (recommended). 2. Inspect seats with doctor --seats. 3. Exit.\n"
-            ),
-            0,
-        ),
-        Err(message) => (
-            format!(
-                "Squad doctor\nFAIL CLI proof: {message}\nNext: 1. Keep OpenRouter (recommended). 2. Check the failure and try again. 3. Exit.\n"
-            ),
-            1,
-        ),
-    }
+    let message = match config::load(options, env) {
+        Err(errors) => errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "),
+        Ok(cfg) if cfg.cli.off => "CLI seats are off; no proof, spawn or configuration write is allowed. Options: 1. Keep OpenRouter (recommended); 2. Enable seats in settings; 3. Exit doctor.".into(),
+        Ok(_) => match crate::cli_seats::CliKind::parse(name) {
+            Some(crate::cli_seats::CliKind::Muse) => crate::cli_seats::prove::MUSE_INSTALL_GUIDANCE.into(),
+            Some(crate::cli_seats::CliKind::Claude) => "No complete prover for Claude. Options: 1. Keep OpenRouter (recommended): run squad normally. 2. Read docs/cli-seats.md for qualification requirements. 3. Exit doctor: this command has finished.".into(),
+            Some(_) => "No local proof can change this kind's recorded admission. Options: 1. Keep OpenRouter (recommended); 2. Read docs/cli-seats.md for qualification requirements; 3. Exit doctor.".into(),
+            None => format!("Unknown CLI kind: {name}. Options: 1. Keep OpenRouter (recommended); 2. Read docs/cli-seats.md for supported kinds; 3. Exit doctor."),
+        }
+    };
+    (format!("Squad doctor\nFAIL CLI proof: {message}\n"), 1)
 }
 
 #[cfg(test)]
 mod seat_tests {
     use super::*;
+    #[tokio::test]
+    async fn muse_doctor_proof_refuses_before_consent_even_for_record_pin() {
+        use crate::cli_seats::{CliKind, Pin, detect};
+        let t = tempfile::tempdir().unwrap();
+        let record: serde_json::Value = serde_json::from_str(include_str!(
+            "cli_seats/admission/muse-1.4.28-reverification.json"
+        ))
+        .unwrap();
+        let pin = Pin {
+            bin: t.path().join("must-not-execute"),
+            version: record["version"].as_str().unwrap().into(),
+            sha256: record["binary_sha256"].as_str().unwrap().into(),
+            runtime_sha256: Some(record["runtime_sha256"].as_str().unwrap().into()),
+            interp: Some("/usr/bin/bash".into()),
+            interp_sha256: Some(record["interp_sha256"].as_str().unwrap().into()),
+        };
+        let mut env = BTreeMap::from([
+            ("HOME".into(), t.path().display().to_string()),
+            ("OPENROUTER_API_KEY".into(), "synthetic".into()),
+        ]);
+        env.extend(detect::pin_lines(CliKind::Muse, &pin));
+        let (text, status) = run_with_proof(
+            &LoadOptions {
+                working_dir: t.path().into(),
+                env_file: None,
+            },
+            &env,
+            false,
+            true,
+            Some("muse"),
+        )
+        .await;
+        assert_eq!(status, 1);
+        assert!(
+            text.contains("Local proof cannot change this refusal"),
+            "{text}"
+        );
+        assert!(!text.contains("interactive consent"));
+        assert!(!crate::config::seats_file(&env).unwrap().exists());
+    }
     #[tokio::test]
     async fn claude_proof_refusal_has_labelled_executable_choices() {
         let t = tempfile::tempdir().unwrap();

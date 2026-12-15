@@ -36,13 +36,13 @@ fn fake_cli_writes_assert_json() {
 }
 
 #[test]
-fn case_23b_doctor_seats_prove_requires_typed_consent_and_saves_only_a_complete_pass() {
-    use squad::cli_seats::{CliKind, CliSettings, detect, prove, workspace};
+fn case_23b_doctor_refuses_muse_proof_before_consent_spend_or_save() {
+    use squad::cli_seats::{CliKind, CliSettings, detect, workspace};
     use std::{collections::BTreeMap, path::PathBuf};
-    for (mode, answer, passed) in [
-        ("muse-proof", "prove\n", true),
-        ("muse-proof", "\n", false),
-        ("muse-proof-fail", "prove\n", false),
+    for (mode, answer) in [
+        ("muse-proof", "prove\n"),
+        ("muse-proof", "\n"),
+        ("muse-proof-fail", "prove\n"),
     ] {
         let t = tempfile::tempdir().unwrap();
         let root = std::fs::canonicalize(t.path()).unwrap();
@@ -112,21 +112,15 @@ sys.exit(status)
             String::from_utf8_lossy(&output.stdout),
             String::from_utf8_lossy(&output.stderr)
         );
-        assert!(text.contains("type prove"), "{text}");
-        assert_eq!(output.status.success(), passed, "{text}");
-        if passed {
-            assert!(text.contains("Complete proof passed"), "{text}");
-            assert!(
-                std::fs::read_to_string(&seat_file)
-                    .unwrap()
-                    .contains(&prove::binding(&pin))
-            );
-        } else {
-            assert_eq!(std::fs::read(&seat_file).unwrap(), before);
-        }
-        if answer == "\n" {
-            assert!(!root.join("fixture/spawns").exists());
-        }
+        assert!(!text.contains("type prove"), "{text}");
+        assert!(!output.status.success(), "{text}");
+        assert!(
+            text.contains("Local proof cannot change this refusal"),
+            "{text}"
+        );
+        assert!(text.contains("Use OpenRouter (recommended)"), "{text}");
+        assert_eq!(std::fs::read(&seat_file).unwrap(), before);
+        assert!(!root.join("fixture/spawns").exists());
         assert!(workspace::check_private(&root.join("runtime")).is_ok());
     }
 }

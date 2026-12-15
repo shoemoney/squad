@@ -564,3 +564,20 @@ for(const phase of ['combine','ruling']) test(`admitted case 34: web ${phase} le
   await expect(region.getByRole('button').first()).toHaveAttribute('data-selected','true'); await expect(region.getByRole('button',{name:/Back/})).toBeVisible();
  } finally {await stack.stop();rmSync(f.root,{recursive:true,force:true});}
 });
+
+test('saved admitted test seat dispatches after restarting the web process', async ({ page }) => {
+  const f=fixture(); let stack=await startStack({env:{HOME:f.home,SQUAD_TEST_ADMISSION:testAdmission(f)}});
+  try {
+    await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible();
+    await configure(page,f.bin); await page.getByLabel('Type a model',{exact:true}).fill('saved-fixture');
+    await page.getByRole('button',{name:'Use typed model'}).click(); await pick(page,/Check the login/); await pick(page,/Save \(recommended\)/);
+    const saved=readFileSync(f.file,'utf8'); await stack.stop();
+    stack=await startStack({env:{HOME:f.home,SQUAD_TEST_ADMISSION:testAdmission(f)}});
+    await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible();
+    await openPlan(page); await page.locator('#idea').fill('A plan from a saved CLI seat'); await page.locator('#idea').press('Enter');
+    expect(stack.requests()).toHaveLength(0); await approve(page);
+    await waitState(page,'saved CLI seat finishes after process restart',s=>s.members.every((m:{writer:{status:string}})=>m.writer.status==='done'));
+    expect(readFileSync(path.join(f.root,'probes'),'utf8')).toContain('--model saved-fixture');
+    expect(stack.requests()).toHaveLength(5); expect(readFileSync(f.file,'utf8')).toBe(saved);
+  } finally {await stack.stop();rmSync(f.root,{recursive:true,force:true});}
+});

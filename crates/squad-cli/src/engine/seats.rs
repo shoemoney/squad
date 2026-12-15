@@ -269,6 +269,19 @@ impl SeatProblem {
             .any(|cause| self.detail.contains(cause))
     }
     pub fn choices(&self, can_skip: bool) -> Vec<RecoveryOption> {
+        if self.kind == CliKind::Muse && (self.outcome == CliOutcome::Unproven || self.proof) {
+            return vec![
+                RecoveryOption::new(
+                    "Use this seat's OpenRouter model (price shown next) (recommended)",
+                    RecoveryAction::OpenRouter,
+                ),
+                RecoveryOption::new(
+                    "Install the pinned Muse 1.4.28 (shows instructions)",
+                    RecoveryAction::Reinstall,
+                ),
+                RecoveryOption::new("Back", RecoveryAction::Back),
+            ];
+        }
         if self.kind == CliKind::Claude
             && (self.proof
                 || cli_seats::recovery::specialized(&self.outcome, cfg!(target_os = "linux")))
@@ -378,10 +391,6 @@ impl SeatProblem {
             CliOutcome::Missing => vec![
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
                 RecoveryOption::new("Enter the path to the binary", RecoveryAction::EnterPath),
-            ],
-            CliOutcome::Unproven if self.kind == CliKind::Muse => vec![
-                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
-                RecoveryOption::new("Install the pinned Muse 1.4.28 (shows instructions)", RecoveryAction::Reinstall),
             ],
             CliOutcome::Unproven if self.kind == CliKind::Antigravity => vec![
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
