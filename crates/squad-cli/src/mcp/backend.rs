@@ -1786,6 +1786,7 @@ impl Backend {
             Spec::Debate { setup, summarize } => {
                 // `price_debate` left the debate pending; the driver approves it.
                 let plan = DebateDrive {
+                    allow_openrouter_fallback: req.allow_openrouter_fallback,
                     setup,
                     summarize,
                     routed: !priced.cfg.cli.off
