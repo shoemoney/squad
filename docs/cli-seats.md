@@ -33,7 +33,7 @@ cancel the current quote/run before changing seats in web. Remote web (`-w all`)
 cannot open seat setup, complete host paths or show host shadow lines. MCP cannot enable seats. `SQUAD_SEATS_OFF=1` prevents CLI probes and assignments for this launch; reviewing, disabling and saving OpenRouter choices remain available for the next normal launch.
 
 1. **Pick a seat.** The list shows every configured writer and the Squad Leader,
-   with its current backend. Saved debate seats are read-only: CLI debate seats arrive in a later release. Disable all still covers these roles. Type to filter known choices; use arrows and Enter
+   with its current backend. Debate A, B and Judge are assignable to admitted Muse and Claude Code. Disable all covers these roles. Type to filter known choices; use arrows and Enter
    in the terminal, or labelled buttons in web.
 2. **Pick a CLI.** **OpenRouter (recommended)** is always preselected. Assigning
    a CLI is opt-in. The available kinds have different account requirements:
@@ -1315,3 +1315,45 @@ The path-completion endpoint is local-only and token-gated. It lists names, neve
 Path completion expands a leading `~/` to your home directory. Dot directories and files are hidden by default and shown when the typed filename prefix starts with a dot. Enter submits the typed path/model; arrows explicitly select a suggestion, and Tab completes it. Rejected values remain editable. CLI version admission is checked immediately after confirming its path, before login checks. Saved seats remain reviewable while off for this launch; restart without the off switch to turn them back on. Disable all includes saved debate roles.
 
 On the first shadow screen, **Show me the line to remove (recommended)** is preselected. After showing it, **Keep it and return to Save (recommended)** is preselected; Show again and Back remain available. The saved screen has one **Return to Squad (recommended) / Esc** action. Qwen and Codex appear as unavailable information in Pick a CLI, without selectable numbers.
+
+
+## Debate seats (Phase 7b)
+
+Set `SQUAD_DEBATE_SEAT_A`, `SQUAD_DEBATE_SEAT_B` and
+`SQUAD_DEBATE_SEAT_JUDGE` in adjacent `seats.env`, or use the same six-step
+walkthrough in setup, terminal Shift+S or local-web Shift+S. Save changes the next
+quote without a restart; Back leaves the file unchanged. The summary uses
+`SQUAD_LEADER_SEAT`. Remote web and MCP retain their existing CLI restrictions.
+
+Muse and Claude Code may fill these roles on their admitted operating systems
+and pins. **Gemini and Antigravity stay PRD writers only.** A debate turn is a
+separate role from an admitted PRD writer; the existing writer qualification does
+not authorize debate or judging. Configuring one of those kinds for a debate
+role produces a typed seat problem before a model call. No admission was widened.
+
+The price screen shows routed lines at $0 OpenRouter, the CLI kind/model/version,
+plan-quota notice and an independently priced OpenRouter counterfactual. Unlisted
+baseline models say baseline unavailable. Only OpenRouter lines contribute retry
+extra. Under `openrouter` or `fallbacks`, each routed role's three-attempt paid
+bound is added once per quoted call, without a second routed retry term. For
+Debate these policies use only the chosen A/B/judge model, never the member
+fallback-model list. Summaries use the chosen leader model. This also applies to
+Custom picks that differ from the configured debate defaults.
+
+Debate preflight and in-run problems retain the current debate id and role.
+A, B and Judge show this numbered list with the first option selected:
+
+1. **Use the OpenRouter model picked for this debate (price shown next)
+   (recommended).** Review the named model's upper bound including retries, then
+   approve or Back/Stop. `ask` and `fail` send no paid request before that approval.
+2. **Check again.** Clear cached health and retry the same step through the debate
+   decision channel. Earlier successful turns are retained.
+3. **Stop the debate.** Stop pending work; completed turns can still be saved.
+
+Summary failures use **The summary failed**, with **Write the summary on
+OpenRouter (price shown next) (recommended)**, **Check again**, and **Back**.
+Judge and summary lists never offer member-only Skip. YOLO pauses for all these
+choices and paid approvals. CLI turns run in order; judge prompts label only A/B
+and contain no inserted model or CLI identity. Logs preserve the actual backend
+that answered. With no debate seats, the existing OpenRouter engine and screens
+remain in use.

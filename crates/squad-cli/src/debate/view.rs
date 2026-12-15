@@ -47,6 +47,9 @@ pub fn draw(d: &mut Debate, look: &Look, area: Rect, buf: &mut Buffer) {
         Phase::Summarizing => summarizing(d, &theme, area, buf),
         Phase::Saved => super::saved::draw(d, &theme, area, buf),
     }
+    if let Some(overlay) = &d.recovery {
+        draw_seat_overlay(&theme, overlay, area, buf);
+    }
 }
 
 /// Greedy word wrap by display width.
@@ -604,6 +607,9 @@ fn consent(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, summary: boo
         ),
         Line::raw(""),
     ];
+    for note in &d.seat_notes {
+        lines.push(Line::styled(note.clone(), theme.quiet_chrome()));
+    }
     let name_width = quote
         .lines
         .iter()
@@ -1123,6 +1129,63 @@ fn draw_overlay(theme: &Theme, overlay: &super::Overlay, body: Rect, buf: &mut B
     Paragraph::new(lines)
         .wrap(Wrap { trim: false })
         .render(inner, buf);
+}
+
+/// Recovery keeps the numbered exit visible even when a CLI returns a long diagnostic.
+fn draw_seat_overlay(theme: &Theme, overlay: &super::Overlay, area: Rect, buf: &mut Buffer) {
+    let rect = area;
+    Clear.render(rect, buf);
+    let block = theme.overlay(&overlay.title);
+    let inner = block.inner(rect);
+    block.render(rect, buf);
+    let width = inner.width.saturating_sub(1).max(1) as usize;
+    let choices: Vec<_> = overlay
+        .labels()
+        .enumerate()
+        .map(|(i, label)| {
+            (
+                i,
+                wrap_words(
+                    &format!(
+                        "{} {} {label}",
+                        if i == overlay.selected { "▸" } else { " " },
+                        i + 1
+                    ),
+                    width,
+                ),
+            )
+        })
+        .collect();
+    let rows: usize = choices.iter().map(|(_, rows)| rows.len()).sum();
+    let budget = (inner.height as usize).saturating_sub(rows + 3);
+    let mut lines = Vec::new();
+    for text in overlay
+        .note
+        .lines()
+        .flat_map(|l| wrap_words(l, width))
+        .take(budget)
+    {
+        lines.push(Line::styled(text, theme.quiet_chrome()));
+    }
+    lines.push(Line::raw(""));
+    for (i, rows) in choices {
+        let style = if i == overlay.selected {
+            theme
+                .chrome()
+                .add_modifier(Modifier::REVERSED | Modifier::BOLD)
+        } else {
+            theme.body()
+        };
+        for row in rows {
+            lines.push(Line::styled(row, style));
+        }
+    }
+    lines.push(Line::raw(""));
+    lines.push(Line::styled(
+        "↑/↓ Move · Enter Select · Number Choose · Esc Back / Stop",
+        theme.quiet_chrome(),
+    ));
+    Paragraph::new(lines).render(inner, buf);
 }
 
 // ---- the winner reveal ----

@@ -370,13 +370,13 @@ test('identical Save failures and invalid models always redraw the real walkthro
   } finally {await stack.stop();rmSync(f.root,{recursive:true,force:true});}
 });
 
-test('unmatched seat filter stays put and debate seats are read-only', async ({page}) => {
+test('unmatched seat filter stays put and debate seats are assignable', async ({page}) => {
   const f=fixture(); mkdirSync(path.dirname(f.file),{recursive:true}); writeFileSync(f.file,'SQUAD_DEBATE_SEAT_A=muse\n');
   const stack=await startStack({env:{HOME:f.home}});
   try {
     await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible(); await page.keyboard.press('Shift+S'); await pick(page,/Review current seats/);
-    await expect(page.getByRole('region',{name:'CLI seats walkthrough'})).toContainText('CLI debate seats arrive in a later release');
-    await expect(page.getByRole('list',{name:'CLI seat choices'}).getByRole('button',{name:/Debater/})).toHaveCount(0);
+    await expect(page.getByRole('region',{name:'CLI seats walkthrough'})).toContainText('Debate A, B and Judge');
+    await expect(page.getByRole('list',{name:'CLI seat choices'}).getByRole('button',{name:/Debater/})).toHaveCount(2);
     const input=page.getByLabel('Type to filter choices',{exact:true}); await input.fill('zz-no-seat'); await input.press('Enter');
     await expect(page.getByRole('heading',{name:'1. Pick a seat'})).toBeVisible(); await expect(page.getByRole('region',{name:'CLI seats walkthrough'})).toContainText('No match; Esc goes back');
     await page.keyboard.press('Escape'); await expect(page.getByRole('heading',{name:'Optional CLI seats'})).toBeVisible();

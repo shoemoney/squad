@@ -6,6 +6,7 @@
 //! daily cap before it is sent and settled at its real cost). A debater that fails for good
 //! stops the debate and asks what to do: try again, swap in the fallback, or judge what exists.
 use super::rules::{self, Side, Turn};
+pub use super::seats::Role;
 use crate::{
     engine::{AttemptInfo, Ev, Shared, Step, send_delta, short_model, skipped},
     money::{self, CallPlan, Cost, Micros, Quote, QuoteLine},
@@ -51,6 +52,8 @@ pub struct SummaryJob {
 pub enum Decision {
     /// Call the same thing again.
     Retry,
+    Recheck,
+    Consent,
     /// Call the configured fallback models instead of the debater.
     Fallback,
     /// Stop arguing and judge what exists (or, for a failed judge, finish without a ruling).
@@ -117,6 +120,7 @@ pub enum TurnEv {
         reason: String,
         cost: Cost,
         can_fallback: bool,
+        seat: Option<Box<crate::engine::SeatProblem>>,
     },
 }
 
@@ -124,6 +128,15 @@ pub enum TurnEv {
 #[derive(Clone, Debug)]
 pub enum DebateEv {
     Catalog(Vec<ModelRow>),
+    Seats(crate::cli_seats::plan::SeatQuote),
+    SeatIssue {
+        role: Role,
+        problems: Vec<crate::engine::SeatProblem>,
+    },
+    SeatConsent {
+        role: Role,
+        quote: Quote,
+    },
     CatalogFailed(String),
     Pricing,
     Quote {
@@ -176,9 +189,22 @@ fn emit_id(s: &Shared, id: u64, ev: DebateEv) {
 pub(crate) fn spawn(shared: Arc<Shared>) -> UnboundedSender<DebateCmd> {
     let (tx, mut rx) = unbounded_channel::<DebateCmd>();
     tokio::spawn(async move {
+        let seat_tx = super::seats::spawn(shared.clone());
+        let mut seat_active = false;
         let mut pending: Option<Pending> = None;
         let mut run: Option<Run> = None;
         while let Some(cmd) = rx.recv().await {
+            match &cmd {
+                DebateCmd::Prepare(_, _) => seat_active = super::seats::enabled(&shared, false),
+                DebateCmd::PrepareSummary(_, _) | DebateCmd::EstimateSummary(_, _) => {
+                    seat_active = super::seats::enabled(&shared, true)
+                }
+                _ => {}
+            }
+            if seat_active && !matches!(cmd, DebateCmd::Catalog) {
+                let _ = seat_tx.send(cmd);
+                continue;
+            }
             match cmd {
                 DebateCmd::Catalog => match catalog_rows(&shared).await {
                     Ok(rows) => emit(&shared, DebateEv::Catalog(rows)),
@@ -641,9 +667,11 @@ async fn run_debate(
                         reason,
                         cost,
                         can_fallback: !s.cfg.fallback_models.is_empty(),
+                        seat: None,
                     });
                     match ask(&mut decide, &mut stop).await {
-                        Some(Decision::Retry) => {}
+                        Some(Decision::Retry | Decision::Recheck) => {}
+                        Some(Decision::Consent) => {}
                         Some(Decision::Fallback) => fallback = true,
                         Some(Decision::EndAndJudge) | None => break 'turns,
                     }
@@ -712,6 +740,7 @@ async fn run_debate(
                     reason,
                     cost,
                     can_fallback: false,
+                    seat: None,
                 });
                 match ask(&mut decide, &mut stop).await {
                     Some(Decision::Retry) => {}
@@ -764,6 +793,7 @@ async fn run_summary(
             reason,
             cost,
             can_fallback: false,
+            seat: None,
         }),
     }
     release_pool(&s, &pool);

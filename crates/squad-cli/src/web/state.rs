@@ -294,6 +294,8 @@ pub struct DebateTurnView {
 
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct DebateView {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recovery: Option<Value>,
     pub id: u64,
     /// `idle`, `pricing`, `consent`, `running`, `summarizing`, `finished` or `stopped`.
     pub status: String,
@@ -1137,7 +1139,30 @@ impl WebHub {
                 ok()
             }
             WebAction::DebateDecide { decision } => {
+                if let Some(recovery) = &s.state.debate.recovery {
+                    if !recovery["decisions"]
+                        .as_array()
+                        .is_some_and(|a| a.iter().any(|v| v.as_str() == Some(decision.as_str())))
+                    {
+                        return Err(HubError::Bad(
+                            "Choose a listed debate recovery action.".into(),
+                        ));
+                    }
+                    s.state.debate.recovery = None;
+                    if decision == "stop" {
+                        s.send(Cmd::Debate(DebateCmd::Stop));
+                        s.state.debate.status = "stopped".into();
+                        s.emit_state_changed("debate");
+                        return ok();
+                    }
+                } else if matches!(decision.as_str(), "consent" | "recheck") {
+                    return Err(HubError::Bad(
+                        "No debate recovery is awaiting that choice.".into(),
+                    ));
+                }
                 let decision = match decision.as_str() {
+                    "consent" => Decision::Consent,
+                    "recheck" => Decision::Recheck,
                     "retry" => Decision::Retry,
                     "fallback" => Decision::Fallback,
                     "end" => Decision::EndAndJudge,
@@ -1148,6 +1173,7 @@ impl WebHub {
                     }
                 };
                 s.send(Cmd::Debate(DebateCmd::Decide(decision)));
+                s.emit_state_changed("debate");
                 ok()
             }
             WebAction::DebateStop => {
@@ -2131,7 +2157,26 @@ impl Inner {
                 }
                 self.debate_ev(*inner);
             }
+            DebateEv::Seats(seats) => {
+                self.debate_yolo_run = false;
+                self.notes_pending.extend(seats.notes());
+            }
+            DebateEv::SeatIssue { role, problems } => {
+                self.debate_yolo_run = false;
+                self.state.debate.recovery = Some(
+                    json!({"title":role.title(), "note":problems.iter().map(|p|p.detail.as_str()).collect::<Vec<_>>().join("; "), "choices":role.choices(), "decisions":["fallback","recheck","stop"]}),
+                );
+                self.push("debate", json!({"recovery":self.state.debate.recovery}));
+            }
+            DebateEv::SeatConsent { role, quote } => {
+                self.debate_yolo_run = false;
+                self.state.debate.recovery = Some(
+                    json!({"title":role.title(), "note":format!("{} · {} · up to {} including retries. Nothing is sent until approval.", quote.title,quote.lines.iter().map(|l|l.model.as_str()).collect::<Vec<_>>().join(", "),crate::money::fmt_usd(quote.total())), "choices":["Approve OpenRouter price and continue (recommended)","Back / Stop"], "decisions":["consent","stop"]}),
+                );
+                self.push("debate", json!({"recovery":self.state.debate.recovery}));
+            }
             DebateEv::Pricing => {
+                self.state.debate.recovery = None;
                 self.state.debate.status = "pricing".into();
                 self.push("debate", json!({"status": "pricing"}));
             }
@@ -2149,7 +2194,7 @@ impl Inner {
                     summary,
                     &quote,
                     Vec::new(),
-                    Vec::new(),
+                    std::mem::take(&mut self.notes_pending),
                 );
                 let auto = self.state.yolo.on && self.debate_yolo_run;
                 self.push("quote", json!({"quote": view, "auto": auto}));
@@ -2615,6 +2660,57 @@ mod seat_review_tests {
         }
     }
 
+    #[tokio::test]
+    async fn debate_judge_summary_case34_case38_web_lists_and_actions_are_current_id() {
+        use crate::debate::runner::Role;
+        for role in [Role::A, Role::B, Role::Judge, Role::Summary] {
+            for (choice, decision) in [
+                ("fallback", Decision::Fallback),
+                ("recheck", Decision::Recheck),
+            ] {
+                let (hub, mut rx) = yolo_quote_hub();
+                hub.lock().state.debate.id = 71;
+                hub.apply(Ev::Debate(DebateEv::For(
+                    70,
+                    Box::new(DebateEv::SeatIssue {
+                        role,
+                        problems: vec![],
+                    }),
+                )));
+                assert!(hub.lock().state.debate.recovery.is_none());
+                hub.apply(Ev::Debate(DebateEv::For(
+                    71,
+                    Box::new(DebateEv::SeatIssue {
+                        role,
+                        problems: vec![],
+                    }),
+                )));
+                let snapshot = hub.snapshot();
+                assert_eq!(
+                    snapshot["debate"]["recovery"]["choices"],
+                    json!(role.choices())
+                );
+                assert!(
+                    !snapshot["debate"]["recovery"]
+                        .to_string()
+                        .contains("Leave this seat out")
+                );
+                hub.dispatch(ActionRequest {
+                    request_id: None,
+                    expected_revision: None,
+                    action: WebAction::DebateDecide {
+                        decision: choice.into(),
+                    },
+                })
+                .unwrap();
+                assert!(
+                    matches!(rx.try_recv().unwrap(),Cmd::Debate(DebateCmd::Decide(got)) if got==decision)
+                );
+                assert!(hub.lock().state.debate.recovery.is_none());
+                assert!(!hub.lock().debate_yolo_run);
+            }
+        }
+    }
     #[tokio::test]
     async fn yolo_gemini_attack_requires_price_approval() {
         for kind in [Kind::Members, Kind::Combine, Kind::Blow] {

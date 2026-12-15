@@ -460,6 +460,9 @@ impl SeatProblem {
     }
 }
 impl Shared {
+    pub(crate) fn clear_debate_health(&self) {
+        self.cli_health.lock().unwrap().clear();
+    }
     /// Keep seat-related OpenRouter decisions visible in both local front ends.
     pub(super) fn seat_price_approval(&self, stage: Kind) -> bool {
         if self.mode() == Mode::Design {
@@ -525,7 +528,7 @@ impl Shared {
         );
         env
     }
-    pub(super) fn seat_kind(&self, seat: &str) -> Option<CliKind> {
+    pub(crate) fn seat_kind(&self, seat: &str) -> Option<CliKind> {
         if self.mode() == Mode::Design || self.seat_off.lock().unwrap().contains(seat) {
             return None;
         }
@@ -559,7 +562,7 @@ impl Shared {
             _ => Ok(()),
         }
     }
-    pub(super) fn seat_problem(
+    pub(crate) fn seat_problem(
         &self,
         seat: &str,
         model: &str,
@@ -663,7 +666,7 @@ impl Shared {
                 .unwrap_or_else(|| kind.prompt_token_limit()),
         }
     }
-    pub(super) async fn plan_seat(
+    pub(crate) async fn plan_seat(
         &self,
         seat: &str,
         model: &str,

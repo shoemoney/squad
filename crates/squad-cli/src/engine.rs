@@ -435,7 +435,7 @@ pub(crate) struct AttemptInfo {
     pub(crate) label: String,
 }
 pub(crate) struct Chain {
-    cli: Option<cli_seats::health::CliOutcome>,
+    pub(crate) cli: Option<cli_seats::health::CliOutcome>,
     pub(crate) result: Result<(Completion, usize), String>,
     pub(crate) cost: Cost,
 }
@@ -538,7 +538,7 @@ impl Default for Tuning {
 
 pub(crate) struct Shared {
     run_cancel: Mutex<tokio_util::sync::CancellationToken>,
-    seats: std::sync::RwLock<cli_seats::SeatState>,
+    pub(crate) seats: std::sync::RwLock<cli_seats::SeatState>,
     cli_health: Mutex<cli_seats::health::Cache>,
     run_folder: Mutex<Option<PathBuf>>,
     seat_baseline: Mutex<std::collections::BTreeMap<String, cli_seats::record::StageEstimate>>,
@@ -834,6 +834,10 @@ pub fn spawn_tuned(
                             }
                         }
                         Cmd::Debate(command) => {
+                            if matches!(&command, crate::debate::runner::DebateCmd::Prepare(_, _) | crate::debate::runner::DebateCmd::PrepareSummary(_, _)) && !shared.seats.read().unwrap().router.seats.is_empty() {
+                                shared.forget_code();
+                                *shared.run_cancel.lock().unwrap() = tokio_util::sync::CancellationToken::new();
+                            }
                             let _ = debate_tx.send(command);
                         }
                         Cmd::SkipMember(index) => {

@@ -5,6 +5,7 @@
 pub mod rules;
 pub mod runner;
 pub mod saved;
+mod seats;
 mod view;
 
 use crate::{
@@ -78,6 +79,9 @@ pub struct Pane {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Act {
     Keep,
+    Recheck,
+    Consent,
+    SeatBack,
     FinishAndJudge,
     Leave,
     Retry,
@@ -152,6 +156,8 @@ pub struct Debate {
     /// The id of the price and run the screen is waiting on; 0 when none.
     id: u64,
     pub notice: Option<String>,
+    pub recovery: Option<Overlay>,
+    pub seat_notes: Vec<String>,
     catalog: Vec<ModelRow>,
     pub catalog_error: Option<String>,
     /// What a debate starts with: the built-in models, or the `.env` overrides.
@@ -307,6 +313,8 @@ impl Debate {
             phase: Phase::Loading,
             id: 0,
             notice: None,
+            recovery: None,
+            seat_notes: vec![],
             catalog: Vec::new(),
             catalog_error: None,
             rounds: defaults.rounds,
@@ -567,7 +575,62 @@ impl Debate {
                 self.phase = Phase::CatalogFailed;
                 self.selected = 0;
             }
-            DebateEv::Pricing => {}
+            DebateEv::Seats(seats) => {
+                self.yolo_run = false;
+                self.seat_notes = seats.notes();
+            }
+            DebateEv::SeatIssue { role, problems } => {
+                self.yolo_run = false;
+                let note = problems
+                    .iter()
+                    .map(|p| p.detail.as_str())
+                    .collect::<Vec<_>>()
+                    .join("; ");
+                self.recovery = Some(Overlay {
+                    title: role.title().into(),
+                    note,
+                    options: role
+                        .choices()
+                        .into_iter()
+                        .zip([Act::Fallback, Act::Recheck, Act::SeatBack])
+                        .map(|(s, a)| (s.into(), a))
+                        .collect(),
+                    selected: 0,
+                    failure: true,
+                });
+                if let Some(live) = &mut self.live {
+                    live.overlay = None;
+                }
+            }
+            DebateEv::SeatConsent { role, quote } => {
+                self.yolo_run = false;
+                self.recovery = Some(Overlay {
+                    title: role.title().into(),
+                    note: format!(
+                        "{} · {} · up to {} including retries. Nothing is sent until approval.",
+                        quote.title,
+                        quote
+                            .lines
+                            .iter()
+                            .map(|l| l.model.as_str())
+                            .collect::<Vec<_>>()
+                            .join(", "),
+                        crate::money::fmt_usd(quote.total())
+                    ),
+                    options: vec![
+                        (
+                            "Approve OpenRouter price and continue (recommended)".into(),
+                            Act::Consent,
+                        ),
+                        ("Back / Stop".into(), Act::SeatBack),
+                    ],
+                    selected: 0,
+                    failure: true,
+                });
+            }
+            DebateEv::Pricing => {
+                self.recovery = None;
+            }
             DebateEv::Quote { quote, summary } => {
                 if self.phase != (Phase::Pricing { summary }) {
                     self.send(DebateCmd::Decline);
@@ -675,6 +738,7 @@ impl Debate {
                 reason,
                 cost,
                 can_fallback,
+                ..
             } => {
                 live.panes[side.index()].transcript.note(true, reason);
                 live.current = None;
@@ -935,6 +999,33 @@ impl Debate {
             return Out::None;
         }
         self.clock = clock;
+        if let Some(overlay) = &mut self.recovery {
+            let count = overlay.options.len();
+            let pick = match key.code {
+                KeyCode::Up => {
+                    overlay.selected = overlay.selected.saturating_sub(1);
+                    None
+                }
+                KeyCode::Down | KeyCode::Tab => {
+                    overlay.selected = (overlay.selected + 1).min(count - 1);
+                    None
+                }
+                KeyCode::Enter => Some(overlay.selected),
+                KeyCode::Esc => Some(count - 1),
+                KeyCode::Char(c) if c.is_ascii_digit() => c.to_digit(10).and_then(|n| {
+                    (1..=count)
+                        .contains(&(n as usize))
+                        .then_some(n as usize - 1)
+                }),
+                _ => None,
+            };
+            if let Some(i) = pick {
+                let act = overlay.options[i].1;
+                self.recovery = None;
+                return self.run_act(act);
+            }
+            return Out::None;
+        }
         // Shift+Y flips YOLO wherever a capital Y is not text; the pick lists and the question
         // box take it from Ctrl+Y (and Tab on the question box, as Plan My Idea does).
         let typing = matches!(self.phase, Phase::Pick(_) | Phase::Prompt | Phase::Rounds);
@@ -1318,6 +1409,17 @@ impl Debate {
         }
         match act {
             Act::Keep => {}
+            Act::Recheck => self.send(DebateCmd::Decide(Decision::Recheck)),
+            Act::Consent => self.send(DebateCmd::Decide(Decision::Consent)),
+            Act::SeatBack => {
+                self.send(DebateCmd::Stop);
+                self.phase = if self.live.is_some() {
+                    Phase::End
+                } else {
+                    self.after_summary()
+                };
+                return Out::None;
+            }
             Act::FinishAndJudge | Act::SkipJudge => {
                 self.send(DebateCmd::Decide(Decision::EndAndJudge));
                 self.cue("⏩ Finishing up, then the judge…".into());
@@ -1655,6 +1757,64 @@ pub fn outcome_line(live: &Live, revealed: bool) -> String {
 mod review_tests {
     use super::*;
 
+    #[test]
+    fn debate_seat_lists_case34_case38_keep_current_id_and_use_debate_channel() {
+        use crate::cli_seats::{CliKind, health::CliOutcome};
+        for role in [
+            runner::Role::A,
+            runner::Role::B,
+            runner::Role::Judge,
+            runner::Role::Summary,
+        ] {
+            for outcome in [
+                CliOutcome::Missing,
+                CliOutcome::LoggedOut,
+                CliOutcome::Unproven,
+                CliOutcome::Quota,
+            ] {
+                for (pick, decision) in [(1, Decision::Fallback), (2, Decision::Recheck)] {
+                    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+                    let mut d =
+                        Debate::open(tx, std::env::temp_dir(), true, Default::default(), true);
+                    rx.try_recv().unwrap(); // catalog
+                    d.id = 71;
+                    let issue = || DebateEv::SeatIssue {
+                        role,
+                        problems: vec![crate::engine::SeatProblem {
+                            leader_capacity_writers: None,
+                            during_run: true,
+                            proof: false,
+                            seat: "debate_judge".into(),
+                            who: "Judge".into(),
+                            kind: CliKind::Muse,
+                            outcome: outcome.clone(),
+                            detail: "Synthetic quota or admission issue".into(),
+                            candidate: None,
+                            openrouter_model: "chosen/judge".into(),
+                        }],
+                    };
+                    d.event(DebateEv::For(70, Box::new(issue())), Duration::ZERO);
+                    assert!(d.recovery.is_none());
+                    d.event(DebateEv::For(71, Box::new(issue())), Duration::ZERO);
+                    let overlay = d.recovery.as_ref().unwrap();
+                    assert_eq!(overlay.selected, 0);
+                    assert_eq!(overlay.labels().collect::<Vec<_>>(), role.choices());
+                    assert!(!overlay.labels().any(|s| s.contains("Leave this seat out")));
+                    assert!(!d.auto_approves());
+                    d.key(
+                        KeyEvent::new(
+                            KeyCode::Char(char::from_digit(pick, 10).unwrap()),
+                            KeyModifiers::NONE,
+                        ),
+                        Duration::ZERO,
+                    );
+                    assert!(
+                        matches!(rx.try_recv().unwrap(),Cmd::Debate(DebateCmd::Decide(got)) if got==decision)
+                    );
+                }
+            }
+        }
+    }
     #[test]
     fn a_total_over_a_dollar_keeps_the_precision_of_its_parts() {
         // $0.9999 + $0.0002 is $1.0001, never "$1.01".

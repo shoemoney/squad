@@ -188,7 +188,12 @@ export function mount() {
     const keptFocus = pick.list ? pick.list.buttons.indexOf(document.activeElement) : -1;
     pick.list = null;
     let body;
-    if (s.quote && s.quote.scope === 'debate') {
+    if (d.recovery) {
+      const r = d.recovery;
+      const list = optionList({ label: r.title, items: r.choices.map((label, i) => ({ label, act: () => act({ type: 'debate_decide', decision: r.decisions[i] }).catch(() => {}) })) });
+      pick.list = list;
+      body = [h('h2', null, r.title), h('p', { role: 'alert' }, r.note), list];
+    } else if (s.quote && s.quote.scope === 'debate') {
       const key = 'q' + s.quote.key.seq;
       if (panelKey !== key) { consent = consentPanel(s.quote); panelKey = key; }
       body = [consent.el];
@@ -233,6 +238,7 @@ export function mount() {
     back() {
       const s = store.state;
       if (s.quote && consent) { consent.decline(); return true; }
+      if (s.debate.recovery) { act({ type: 'debate_decide', decision: 'stop' }).catch(() => {}); return true; }
       const st = s.debate.status;
       if (st === 'running') { act({ type: 'debate_stop' }).catch(() => {}); return true; }
       if (st === 'idle' || st === 'finished' || st === 'stopped') { act({ type: 'reset' }).then(() => go('menu')).catch(() => {}); return true; }

@@ -6,11 +6,13 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Route Debate A, B and Judge through admitted plan CLI seats, and debate summaries through the leader seat. Show $0 routed lines, independent OpenRouter baselines and bounded fallback prices; keep ordered turns and blind judge prompts. Seat failures use current-debate recovery choices, same-step Check again and priced approval of the role's chosen OpenRouter model. Setup, terminal and local-web overlays now assign debate seats; Gemini and Antigravity retain PRD-writer-only admission.
+
 - Add a shared six-step optional CLI-seat setup walkthrough after key setup, on the terminal start menu (Shift+S), and in local web (Shift+S). Keep OpenRouter preselected on first setup; reopening configured seats recommends reviewing the current setup. Confirm paths outside the launch/git root, validate CLI models, inspect plan login, stage all edits until Save, atomically save pin/model/seat to seats.env and reload the next quote without restarting. Show exact shadowed selected trusted-config lines without editing .env. Include honest Muse, Claude Code, Workspace Gemini, unadmitted Qwen and personal Google Antigravity guidance. Preserve the eight start options, no-seat web HTML and eight golden fixtures; add the Shift+S CLI seats hint to the terminal menu footer. Filtering selects matching items; Save requires an admitted version, and the interpreter can be accepted or replaced. Back keeps staged edits and never writes.
 
 - Repair CLI-seat path/model Enter so it preserves typed values unless a suggestion was explicitly selected. Keep rejected input editable, check version admission before login, and complete home/dot prefixes. Explain how to re-enable saved seats while off; disable all saved debate roles too. Give shadow and disable reviews one safe recommended option. Keep paths, digests and models visible in the compact Save review, with an explicit scroll cue for longer details.
 
-- Prevent OpenRouter escape/Back panics and repeated web replies leaving a waiting screen. Keep typed input and suggestion selection consistent, make unmatched filters stay put, list Qwen/Codex as unavailable, and restrict seat setup and host path details to local web. Saved debate roles are read-only until a later release; Disable all still clears them.
+- Prevent OpenRouter escape/Back panics and repeated web replies leaving a waiting screen. Keep typed input and suggestion selection consistent, make unmatched filters stay put, list Qwen/Codex as unavailable, and restrict seat setup and host path details to local web. Disable all clears saved debate roles, which can now be assigned through the same walkthrough.
 
 ### Also changes
 

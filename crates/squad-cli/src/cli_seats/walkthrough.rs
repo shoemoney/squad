@@ -142,10 +142,9 @@ impl Draft {
             .map(|m| super::member_seat(m))
             .chain(std::iter::once("leader".into()))
             .chain(
-                self.seats
-                    .keys()
-                    .filter(|s| s.starts_with("debate_"))
-                    .cloned(),
+                ["debate_a", "debate_b", "debate_judge"]
+                    .into_iter()
+                    .map(str::to_owned),
             )
             .collect()
     }
@@ -270,11 +269,8 @@ impl Draft {
             (Step::Seats, Action::Choose(v))
                 if v == "leader"
                     || self.members.iter().any(|m| super::member_seat(m) == v)
-                    || (v.starts_with("debate_") && self.seats.contains_key(&v)) =>
+                    || ["debate_a", "debate_b", "debate_judge"].contains(&v.as_str()) =>
             {
-                if v.starts_with("debate_") {
-                    return Err("CLI debate seats arrive in a later release. Use Disable all CLI seats, or Back.".into());
-                }
                 if !self.seat_ids().contains(&v) {
                     return Err("Choose a listed seat, or Back.".into());
                 }
@@ -290,9 +286,6 @@ impl Draft {
                 self.stage();
             }
             (Step::Backend, Action::Choose(v)) => {
-                if self.seat.starts_with("debate_") {
-                    return Err("CLI debate seats arrive in a later release. Choose Back.".into());
-                }
                 if self.settings.off {
                     return Err("CLI seats are off for this launch. Choose OpenRouter (recommended), or Back; restart without SQUAD_SEATS_OFF for CLI assignments.".into());
                 }
@@ -653,11 +646,7 @@ impl Draft {
                         format!(
                             "{}{}: {}",
                             super::seat_display_name(&seat),
-                            if seat.starts_with("debate_") {
-                                " (read-only; CLI debate seats arrive in a later release)"
-                            } else {
-                                ""
-                            },
+                            "",
                             self.seats.get(&seat).map_or("openrouter", |k| k.bin_name())
                         )
                     })
@@ -679,9 +668,6 @@ impl Draft {
             }
             Step::Seats => {
                 for seat in self.seat_ids() {
-                    if seat.starts_with("debate_") {
-                        continue;
-                    }
                     let backend = self
                         .lines
                         .get(&seat_key(&seat))
@@ -710,7 +696,7 @@ impl Draft {
                 (
                     "1. Pick a seat",
                     format!(
-                        "{STEPS}\nCLI debate seats arrive in a later release (read-only; Disable all still applies)."
+                        "{STEPS}\nDebate A, B and Judge support Muse and Claude Code. Writers-only CLIs remain unavailable for debate."
                     ),
                     None,
                     vec![],
@@ -1445,14 +1431,11 @@ mod tests {
         assert!(d.view(&cx).detail.contains("Debater A"));
         d.apply(choose("assign"), &cx).await.unwrap();
         assert_eq!(d.step, Step::Seats);
-        assert!(
-            d.view(&cx)
-                .choices
-                .iter()
-                .all(|c| !c.value.starts_with("debate_"))
-        );
-        assert!(d.apply(choose("debate_a"), &cx).await.is_err());
-        assert_eq!(d.step, Step::Seats);
+        assert!(d.view(&cx).choices.iter().any(|c| c.value == "debate_a"));
+        d.apply(choose("debate_a"), &cx).await.unwrap();
+        assert_eq!(d.step, Step::Backend);
+        assert!(d.apply(choose("muse"), &cx).await.is_err());
+        d.apply(Action::Back, &cx).await.unwrap();
         d.apply(choose("member:gpt"), &cx).await.unwrap();
         assert_eq!(d.view(&cx).choices.len(), 2);
         assert!(d.apply(choose("muse"), &cx).await.is_err());
@@ -1727,7 +1710,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn debate_keys_keep_and_drop_staged_backend_settings_without_assignment() {
+    async fn debate_assignment_keys_keep_settings_and_preserve_writer_only_limits() {
         let mut d = draft();
         d.lines.insert("SQUAD_DEBATE_SEAT_A".into(), "muse".into());
         d.lines
@@ -1751,9 +1734,14 @@ mod tests {
         for seat in ["debate_a", "debate_b", "debate_judge"] {
             d.seat = seat.into();
             d.step = Step::Backend;
-            for kind in offered() {
+            for kind in [CliKind::Gemini, CliKind::Antigravity] {
                 assert!(d.apply(choose(kind.bin_name()), &cx).await.is_err());
             }
+            d.apply(choose("muse"), &cx).await.unwrap();
+            assert_eq!(d.step, Step::Path);
+            d.kind = Some(CliKind::Muse);
+            d.stage();
+            assert_eq!(d.lines[&seat_key(seat)], "muse");
         }
     }
 
