@@ -3493,7 +3493,11 @@ pub(crate) mod writer_tests {
         assert!(!t.path().join("fixture/spawns").exists());
         s.proven
             .insert(c.kind, super::super::prove::binding(&c.pin));
-        invoke(&c, &s, &e, None).await.unwrap();
+        assert_eq!(
+            invoke(&c, &s, &e, None).await.unwrap_err().cli,
+            Some(CliOutcome::Unproven)
+        );
+        assert!(!t.path().join("fixture/spawns").exists());
         use std::io::Write;
         std::fs::OpenOptions::new()
             .append(true)
@@ -3505,13 +3509,7 @@ pub(crate) mod writer_tests {
             invoke(&c, &s, &e, None).await.unwrap_err().cli,
             Some(CliOutcome::Unconfirmed)
         );
-        assert_eq!(
-            std::fs::read_to_string(t.path().join("fixture/spawns"))
-                .unwrap()
-                .lines()
-                .count(),
-            1
-        );
+        assert!(!t.path().join("fixture/spawns").exists());
     }
     #[tokio::test]
     async fn muse_login_switch_after_health_refuses_api_billing_before_count() {

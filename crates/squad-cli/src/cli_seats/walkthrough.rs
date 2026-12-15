@@ -729,7 +729,7 @@ impl Draft {
                 }
                 (
                     "2. Pick a CLI",
-                    "qwen — not available: not admitted; Token Plan key does not qualify.\ncodex — not available: held; patch tool cannot be disabled.\nA CLI seat is opt-in. Prompts go directly to that provider under its plan and data terms; OpenRouter remains required for paid stages. Muse Contributor mode may share data. Never pool accounts.".into(), None, vec![])
+                    "qwen — not available: not admitted; Token Plan key does not qualify.\ncodex — not available: held; complete prevention of file changes and command execution is unverified.\nA CLI seat is opt-in. Prompts go directly to that provider under its plan and data terms; OpenRouter remains required for paid stages. Muse Contributor mode may share data. Never pool accounts.".into(), None, vec![])
             }
             Step::Path => {
                 let Some(kind) = kind else {
@@ -1016,7 +1016,9 @@ fn backend_label(kind: CliKind) -> &'static str {
         CliKind::Gemini => "gemini — Workspace Code Assist only; writers only",
         CliKind::Qwen => "qwen — not admitted; Token Plan key does not qualify",
         CliKind::Antigravity => "agy — personal Google plan via agy login; Workspace unsupported",
-        CliKind::Codex => "codex — held: patch tool cannot be disabled",
+        CliKind::Codex => {
+            "codex — held: complete prevention of file changes and command execution is unverified"
+        }
         _ => "Not offered",
     }
 }
@@ -1031,7 +1033,9 @@ fn description(kind: CliKind) -> &'static str {
         CliKind::Antigravity => {
             "personal Google plan via agy login; writers only; Workspace unsupported; requires an admitted Linux pin"
         }
-        CliKind::Codex => "held: patch tool cannot be disabled",
+        CliKind::Codex => {
+            "held: complete prevention of file changes and command execution is unverified"
+        }
         _ => "not admitted",
     }
 }
@@ -1094,7 +1098,7 @@ mod tests {
         Action::Choose(s.into())
     }
     #[tokio::test]
-    async fn muse_full_notice_precedes_path_confirmation_and_save() {
+    async fn muse_literal_notice_precedes_path_confirmation() {
         let t = workspace::test_dir();
         let env = fakecli::env(t.path());
         let file = t.path().join("seats.env");
@@ -1110,7 +1114,14 @@ mod tests {
         }
         let view = d.view(&cx);
         assert_eq!(view.title, "3. Confirm the path");
-        assert!(view.detail.contains(super::super::prove::MUSE_CONSENT));
+        for text in [
+            "Meta may train future models",
+            "Packs may contain whole repositories",
+            "--contributor-mode off",
+            "Zero Data Retention",
+        ] {
+            assert!(view.detail.contains(text), "{text}");
+        }
         assert!(view.detail.contains("Meta-account plan login"));
         assert!(view.detail.contains("pay-as-you-go"));
         assert!(!file.exists());

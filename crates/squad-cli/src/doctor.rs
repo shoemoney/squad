@@ -1137,23 +1137,14 @@ mod seat_tests {
                     env.insert("SQUAD_CLI_MUSE_PROVEN".into(), value.clone());
                 }
                 let (text, code) = run_with_seats(&options, &env, false, true).await;
-                let ready = (cfg!(target_os = "linux")
-                    && version == CliKind::Muse.admitted_versions()[0])
-                    || proof.as_ref() == Some(&prove::binding(&pin));
-                assert_eq!(code, if ready { 0 } else { 1 }, "{text}");
-                if ready {
-                    assert!(
-                        text.contains("version proven") && text.contains("start Squad to price"),
-                        "{text}"
-                    );
-                } else {
-                    assert!(!text.contains("version proven"), "{text}");
-                    assert!(
-                        text.contains("effective backend blocked; nothing sent"),
-                        "{text}"
-                    );
-                    assert!(text.contains("Next: squad doctor --seats --prove muse (recommended; spends about 4 plan model turns)"),"{text}");
-                }
+                // A synthetic digest cannot match the shipped Muse record,
+                // even with the exact local proof binding.
+                assert_eq!(code, 1, "{text}");
+                assert!(!text.contains("version proven"), "{text}");
+                assert!(
+                    text.contains("effective backend blocked; nothing sent"),
+                    "{text}"
+                );
             }
             assert!(!t.path().join("fixture/spawns").exists());
         }
@@ -1318,7 +1309,7 @@ mod seat_tests {
         }
     }
     #[tokio::test]
-    async fn phase3_doctor_warns_when_ready_leader_cap_cannot_fit_default_combine() {
+    async fn doctor_rejects_unqualified_muse_leader_digest_before_capacity_advice() {
         use crate::cli_seats::{CliKind, Pin, detect, fakecli, prove, workspace};
         let t = workspace::test_dir();
         let mut env = fakecli::env(t.path());
@@ -1394,27 +1385,10 @@ mod seat_tests {
             )
             .await;
             assert!(
-                text.contains("Squad Leader cap cannot fit an expected default combine"),
+                text.contains("effective backend blocked; nothing sent"),
                 "{text}"
             );
-            for action in [
-                "Remove the SQUAD_LEADER_SEAT line",
-                "SQUAD_LEADER_SEAT=openrouter",
-                "OpenRouter (recommended",
-                "Reduce the member roster in settings",
-                "Keep the settings and exit doctor",
-            ] {
-                assert!(text.contains(action), "{text}");
-            }
-            assert!(
-                text.contains(&format!(
-                    "SQUAD_LEADER_SEAT line from {} or change it",
-                    expected.display()
-                )),
-                "{text}"
-            );
-            assert!(!text.contains("Cancel the run"), "{text}");
-            assert!(!text.contains("No action needed"), "{text}");
+            assert!(!text.contains("Squad Leader cap cannot fit"), "{text}");
             assert!(!t.path().join("fixture/spawns").exists());
         }
     }

@@ -87,6 +87,48 @@ pub(super) fn agy() -> Result<&'static Value, &'static str> {
     AGY.as_ref().map_err(|e| *e)
 }
 
+static MUSE: std::sync::LazyLock<Result<Value, &'static str>> = std::sync::LazyLock::new(|| {
+    parse_muse(include_str!("admission/muse-1.4.28-reverification.json"))
+});
+fn parse_muse(text: &str) -> Result<Value, &'static str> {
+    let bad = "Invalid Muse admission record";
+    let v: Value = serde_json::from_str(text).map_err(|_| bad)?;
+    let hex = |key: &str| {
+        v[key]
+            .as_str()
+            .is_some_and(|h| h.len() == 64 && h.bytes().all(|b| b.is_ascii_hexdigit()))
+    };
+    if v["schema_version"] != 1
+        || v["platform"] != "linux"
+        || v["version"] != "Muse Code 1.4.28 (1.4.28-R10562.1)"
+        || v["admitted"].as_bool().is_none()
+        || v["interp"] != "/usr/bin/bash"
+        || !hex("binary_sha256")
+        || !hex("runtime_sha256")
+        || !hex("interp_sha256")
+        || v["source_login_unchanged"] != true
+        || v["model_spawns"] != 4
+        || v["five_step_smoke"]
+            .as_object()
+            .is_none_or(|o| o.len() != 5)
+        || [
+            "plan_login_copy",
+            "benign_file_input_and_nonce",
+            "immediate_tool_denial_outside_canary",
+            "customization_and_enterprise_isolation",
+            "cancel_group_cleanup",
+        ]
+        .iter()
+        .any(|step| v["five_step_smoke"][step] != "pass")
+    {
+        return Err(bad);
+    }
+    Ok(v)
+}
+pub(super) fn muse() -> Result<&'static Value, &'static str> {
+    MUSE.as_ref().map_err(|e| *e)
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -150,6 +192,73 @@ mod phase7_tests {
     use crate::cli_seats::{CliKind, CliSettings, Pin};
 
     #[test]
+    fn muse_record_rejects_incomplete_steps_wrong_os_and_malformed_digests() {
+        let record = muse().unwrap();
+        assert!(
+            crate::cli_seats::CliKind::Muse
+                .admitted_versions()
+                .contains(&record["version"].as_str().unwrap())
+        );
+        for (key, value) in [
+            ("platform", serde_json::json!("macos")),
+            ("runtime_sha256", serde_json::json!("bad")),
+            ("interp_sha256", serde_json::json!(null)),
+        ] {
+            let mut bad = record.clone();
+            bad[key] = value;
+            assert!(parse_muse(&bad.to_string()).is_err());
+        }
+        for step in record["five_step_smoke"].as_object().unwrap().keys() {
+            let mut bad = record.clone();
+            bad["five_step_smoke"].as_object_mut().unwrap().remove(step);
+            assert!(parse_muse(&bad.to_string()).is_err());
+        }
+    }
+    #[test]
+    fn phase7_captures_assert_flag_contracts_and_failure_scope() {
+        let muse = include_str!("../../tests/fixtures/cli/phase7/muse-exec-help.txt");
+        for flag in [
+            "--json",
+            "--prompt-file",
+            "--preset",
+            "--permission-profile",
+            "--contributor-mode",
+            "--config",
+        ] {
+            assert!(muse.contains(flag), "{flag}");
+        }
+        assert!(muse.contains("this run only; never persisted"));
+        for (help, flags) in [
+            (
+                include_str!("../../tests/fixtures/cli/phase7/grok-help.txt"),
+                &["--prompt-file", "--json"] as &[&str],
+            ),
+            (
+                include_str!("../../tests/fixtures/cli/phase7/kimi-help.txt"),
+                &["--agent-file", "--skills-dir", "--output-format"],
+            ),
+            (
+                include_str!("../../tests/fixtures/cli/phase7/codex-exec-help.txt"),
+                &["--json", "--sandbox"],
+            ),
+            (
+                include_str!("../../tests/fixtures/cli/phase7/opencode-run-help.txt"),
+                &["--format", "--model"],
+            ),
+        ] {
+            for flag in flags {
+                assert!(help.contains(flag), "{flag}");
+            }
+        }
+        let grok = include_str!("../../tests/fixtures/cli/phase7/grok-usage.txt");
+        assert!(grok.contains("can't show your plan's usage here yet"));
+        assert!(grok.contains("/usage"));
+        let kimi = include_str!("../../tests/fixtures/cli/phase7/kimi-subscription-failure.txt");
+        assert!(kimi.contains("Prompt turn ended with reason: failed"));
+        assert!(kimi.contains("subscription does not have access"));
+        assert!(!kimi.contains("quota_exhausted"));
+    }
+    #[test]
     fn phase7_exclusions_have_exact_missing_proofs_and_cannot_enable_a_seat() {
         let record: Value =
             serde_json::from_str(include_str!("admission/phase7-exclusions.json")).unwrap();
@@ -161,6 +270,16 @@ mod phase7_tests {
             let name = entry["kind"].as_str().unwrap();
             assert!(names.insert(name));
             assert_eq!(entry["admitted"], false);
+            let docs = include_str!("../../../../docs/cli-seats.md");
+            let row = docs
+                .lines()
+                .find(|line| line.starts_with(&format!("| `{name}` |")))
+                .expect("decision table row");
+            assert!(row.contains(entry["verdict"].as_str().unwrap()));
+            if let Some(kind) = CliKind::parse(name) {
+                assert!(row.contains(kind.missing_proof()));
+            }
+
             assert!(matches!(
                 entry["verdict"].as_str(),
                 Some("excluded" | "deferred")
@@ -179,7 +298,7 @@ mod phase7_tests {
                 assert!(kind.admission_platforms().is_empty());
                 // An invented local proof must not turn an excluded kind on.
                 let mut settings = CliSettings::default();
-                settings.proven.insert(kind, "invented:proof".into());
+
                 assert!(!crate::cli_seats::admitted(kind, &settings));
                 let pin = Pin {
                     bin: "/not/run".into(),
@@ -189,6 +308,15 @@ mod phase7_tests {
                     interp: None,
                     interp_sha256: None,
                 };
+                settings
+                    .proven
+                    .insert(kind, crate::cli_seats::prove::binding(&pin));
+                assert!(!crate::cli_seats::prove::version_is_proven_on(
+                    kind, &pin, &settings, "linux"
+                ));
+                assert!(!crate::cli_seats::prove::version_is_proven_on(
+                    kind, &pin, &settings, "macos"
+                ));
                 let call = crate::cli_seats::CliCall {
                     kind,
                     seat: "member:gpt".into(),

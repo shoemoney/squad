@@ -78,7 +78,7 @@ impl CliKind {
     /// Record-gated kinds also require their qualified OS and exact pin at dispatch.
     pub fn admitted(self) -> bool {
         match self {
-            Self::Muse => cfg!(any(target_os = "linux", target_os = "macos")),
+            Self::Muse => self.record_admitted(super::admission::muse()),
             Self::Claude => self.record_admitted(super::admission::claude()),
             Self::Gemini => self.record_admitted(super::admission::gemini()),
             Self::Antigravity => self.record_admitted(super::admission::agy()),
@@ -89,7 +89,7 @@ impl CliKind {
     fn record_admitted(self, record: Result<&serde_json::Value, &str>) -> bool {
         matches!(
             self,
-            Self::Claude | Self::Gemini | Self::Antigravity | Self::Qwen
+            Self::Muse | Self::Claude | Self::Gemini | Self::Antigravity | Self::Qwen
         ) && cfg!(target_os = "linux")
             && record.is_ok_and(|r| r["admitted"] == true)
     }
@@ -111,24 +111,37 @@ impl CliKind {
         }
     }
     pub fn missing_proof(self) -> &'static str {
-        if self == Self::Antigravity {
-            "Antigravity CLI (agy) 1.5.30 requires a qualified Linux binary and a private personal Google login. This platform or pin is not admitted. No local prove path exists. Keep OpenRouter (recommended), reinstall the exact Linux 1.5.30 pin from docs/cli-seats.md, or Back"
-        } else if self == Self::Gemini {
-            "Gemini seats are admitted only for the exact qualified Gemini CLI 0.73.0 package on Linux, with a stored Gemini Code Assist Standard/Enterprise (Workspace) login and no system policy directory. Next: keep OpenRouter (recommended), show docs/cli-seats.md, or Back"
-        } else if self == Self::Qwen {
-            "This build does not admit Qwen yet: live qualification is pending. Adding a QWEN_TOKENPLAN_KEY does not enable it. Next: keep OpenRouter (recommended), show docs/cli-seats.md, or Back"
-        } else if self == Self::Claude {
-            "Claude seats are unavailable without the qualified Linux native pin, an inherited plan token, and a successful managed-settings preflight. Next: keep OpenRouter (recommended), show the guide, or Back"
-        } else if self == Self::Grok {
-            "Grok 1.0.112 is excluded: private usage --json cannot prove plan login, and isolated leader socket/.daemon cleanup and tool denial are unverified. Choices: 1. Keep OpenRouter (recommended; Enter), 2. Read docs/cli-seats.md, or 3. Back (Esc)"
-        } else if self == Self::Kimi {
-            "Kimi 2.10.0 is excluded: the copied subscription login fails, doctor checks configuration only, and stdin/tool-less agent/refresh proofs are incomplete. Needs Jeremy: login/plan. Choices: 1. Keep OpenRouter (recommended; Enter), 2. Read docs/cli-seats.md, or 3. Back (Esc)"
-        } else if self == Self::Codex {
-            "Codex is excluded: complete removal of the patch tool and no-execution isolation are unverified. Choices: 1. Keep OpenRouter (recommended; Enter), 2. Read docs/cli-seats.md, or 3. Back (Esc)"
-        } else {
-            "OpenCode is deferred: plan login, prompt input, tool denial and complete isolation are unverified. Choices: 1. Keep OpenRouter (recommended; Enter), 2. Read docs/cli-seats.md, or 3. Back (Esc)"
+        match self {
+            Self::Muse => {
+                "Muse requires the qualified Linux launcher, runtime and interpreter pins. This platform or installation is not admitted."
+            }
+            Self::Antigravity => {
+                "Antigravity requires the qualified Linux binary and a private personal Google login. This platform or installation is not admitted."
+            }
+            Self::Gemini => {
+                "Gemini requires the qualified Linux package, a stored Code Assist Standard/Enterprise Workspace login and no system policy directory."
+            }
+            Self::Qwen => {
+                "This build does not admit Qwen yet: live qualification is pending. Adding a QWEN_TOKENPLAN_KEY does not enable it."
+            }
+            Self::Claude => {
+                "Claude requires the qualified Linux native binary, a plan token and a successful managed-settings check."
+            }
+            Self::Grok => {
+                "Grok is excluded: usage --json in a logged-out private home cannot show plan usage; logged-in behaviour and isolation remain unverified. Needs a login or paid plan for Grok; nothing else is blocked."
+            }
+            Self::Kimi => {
+                "Kimi is excluded: the copied login could not complete a model request; plan authentication, prompt input and tool isolation remain unverified. Needs a login or paid plan for Kimi; nothing else is blocked."
+            }
+            Self::Codex => {
+                "Codex is excluded: preventing all file changes and command execution remains unverified."
+            }
+            Self::Opencode => {
+                "OpenCode is deferred: plan login, prompt input, tool denial and isolation remain unverified."
+            }
         }
     }
+
     pub fn isolation(self) -> Isolation {
         Isolation::PrivateHome
     }
@@ -1224,7 +1237,7 @@ mod tests {
             );
             assert_eq!(
                 kind.admitted(),
-                (kind == CliKind::Muse && cfg!(any(target_os = "linux", target_os = "macos")))
+                (kind == CliKind::Muse && cfg!(target_os = "linux"))
                     || (matches!(
                         kind,
                         CliKind::Claude | CliKind::Gemini | CliKind::Antigravity
@@ -1557,10 +1570,8 @@ mod qwen_refusal_tests {
         assert!(text.contains("This build does not admit Qwen yet"));
         assert!(text.contains("live qualification is pending"));
         assert!(text.contains("Adding a QWEN_TOKENPLAN_KEY does not enable it"));
-        assert!(
-            text.find("keep OpenRouter (recommended)").unwrap() < text.find("show docs").unwrap()
-        );
-        assert!(text.ends_with("or Back"));
+        assert!(!text.contains("Enter"));
+        assert!(!text.contains("Esc"));
     }
 }
 

@@ -17,5 +17,5 @@
   },
   "model_spawns": 4,
   "source_login_unchanged": true,
-  "scope": "Reverification of existing Linux admission. macOS and new versions still require complete local proof. Runtime integrity remains per-install confirmation."
+  "scope": "Reverification of existing Linux admission. macOS and changed pins require a new reviewed admission record. All recorded digests are enforced at dispatch."
 }

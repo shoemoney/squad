@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Enforce the complete Linux Muse admission pin and five-step record; reject local proof overrides for other inventories or platforms. Smoke receipts identify the compiled commit and binary, verify source-login integrity before PASS, create login copies with private permissions, and clean up on Ctrl-C.
+- Clarify CLI qualification decisions and Contributor-mode verification limits; keep interactive choices out of admission reasons.
+
+
 - Record Phase 7a qualification and exclusions for Grok, Codex, Kimi, opencode, Copilot CLI, Cursor agent, droid, Vibe and iFlow. Preserve fail-closed dispatch for unqualified CLIs. Diagnose Kimi's private-copy subscription refusal without changing the source login. Add a Muse five-step smoke entry point using the shared complete prover and a disposable login source; show the full Contributor disclosure before path confirmation. See the CLI-seat guide for exact missing proofs and reproducible checks.
 
 - Add a shared six-step optional CLI-seat setup walkthrough after key setup, on the terminal start menu (Shift+S), and in local web (Shift+S). Keep OpenRouter preselected on first setup; reopening configured seats recommends reviewing the current setup. Confirm paths outside the launch/git root, validate CLI models, inspect plan login, stage all edits until Save, atomically save pin/model/seat to seats.env and reload the next quote without restarting. Show exact shadowed selected trusted-config lines without editing .env. Include honest Muse, Claude Code, Workspace Gemini, unadmitted Qwen and personal Google Antigravity guidance. Preserve the eight start options, no-seat web HTML and eight golden fixtures; add the Shift+S CLI seats hint to the terminal menu footer. Filtering selects matching items; Save requires an admitted version, and the interpreter can be accepted or replaced. Back keeps staged edits and never writes.

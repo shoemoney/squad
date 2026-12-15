@@ -26,6 +26,30 @@ pub async fn run(
     }
 }
 
+fn private_home(
+    env: &mut BTreeMap<String, String>,
+    root: &Path,
+    output: &Path,
+) -> Result<(), String> {
+    for (key, dir) in [
+        ("HOME", "home"),
+        ("XDG_RUNTIME_DIR", "runtime"),
+        ("XDG_CONFIG_HOME", "config"),
+        ("XDG_DATA_HOME", "data"),
+        ("XDG_CACHE_HOME", "cache"),
+    ] {
+        let path = root.join(dir);
+        std::fs::create_dir(&path).map_err(|e| e.to_string())?;
+        set_mode(&path, 0o700)?;
+        env.insert(key.into(), path.display().to_string());
+    }
+    env.insert(
+        "SQUAD_DATA_DIR".into(),
+        output.join("data").display().to_string(),
+    );
+    Ok(())
+}
+
 async fn run_claude(
     binary: &Path,
     output: &Path,
@@ -38,27 +62,7 @@ async fn run_claude(
     let mut env = inherited.clone();
     // The harness owns every polluted file, independent of the caller's HOME.
     let outer = tempfile::tempdir().map_err(|e| e.to_string())?;
-    for (key, dir) in [
-        ("HOME", "home"),
-        ("XDG_RUNTIME_DIR", "runtime"),
-        ("XDG_CONFIG_HOME", "config"),
-        ("XDG_DATA_HOME", "data"),
-        ("XDG_CACHE_HOME", "cache"),
-    ] {
-        let path = outer.path().join(dir);
-        std::fs::create_dir(&path).map_err(|e| e.to_string())?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700))
-                .map_err(|e| e.to_string())?;
-        }
-        env.insert(key.into(), path.display().to_string());
-    }
-    env.insert(
-        "SQUAD_DATA_DIR".into(),
-        output.join("data").display().to_string(),
-    );
+    private_home(&mut env, outer.path(), output)?;
     let pin = if confirm_only {
         env.remove("CLAUDE_CODE_OAUTH_TOKEN");
         let hook_dir = outer.path().join("home/.claude");

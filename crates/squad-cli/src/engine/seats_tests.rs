@@ -725,7 +725,7 @@ async fn case_26a_all_three_pins_swapped_after_quote_refuse_before_execution() {
     }
 }
 #[tokio::test]
-async fn case_27_complete_reproof_updates_live_state_without_restart() {
+async fn case_27_complete_reproof_cannot_expand_shipped_muse_admission() {
     let t = workspace::test_dir();
     let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
     let mut cfg = config(t.path(), &server.base_url, "muse-proof");
@@ -773,8 +773,11 @@ async fn case_27_complete_reproof_updates_live_state_without_restart() {
     .unwrap();
     loop {
         match event(&mut rx).await {
-            Ev::Quote { .. } => break,
-            Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
+            Ev::SeatIssue { problems, .. } => {
+                assert_eq!(problems[0].outcome, CliOutcome::Unproven);
+                break;
+            }
+            Ev::Quote { .. } => panic!("local proof cannot admit a different digest"),
             Ev::Failed { message, .. } => panic!("{message}"),
             _ => {}
         }
@@ -787,68 +790,16 @@ async fn case_27_complete_reproof_updates_live_state_without_restart() {
                 cli_seats::prove::binding(&pin)
             ))
     );
-    // The next generation executes on the newly proven live state.
-    std::fs::write(
-        t.path().join("fixture/answer"),
-        support::full_prd("Proven", 2600),
-    )
-    .unwrap();
-    cmd.send(Cmd::Approve).unwrap();
-    loop {
-        match event(&mut rx).await {
-            Ev::Member(0, MemberEv::Done { .. }) => break,
-            Ev::Member(0, MemberEv::Failed { reason, .. }) => panic!("{reason}"),
-            _ => {}
-        }
-    }
     assert_eq!(
         std::fs::read_to_string(t.path().join("fixture/spawns"))
             .unwrap()
             .lines()
             .count(),
-        5
+        4
     );
-    // Reconfirmation binds a new hash, so the old successful proof cannot
-    // authorize it. A subsequent failed smoke leaves the file unchanged.
-    use std::io::Write;
-    std::fs::OpenOptions::new()
-        .append(true)
-        .open(&pin.bin)
-        .unwrap()
-        .write_all(b"\n# upgraded\n")
-        .unwrap();
-    cmd.send(Cmd::Seat(crate::engine::SeatCommand::Pin {
-        kind: Kind::Retry(0),
-        cli: CliKind::Muse,
-        path: pin.bin.clone(),
-    }))
-    .unwrap();
-    loop {
-        match event(&mut rx).await {
-            Ev::SeatIssue { problems, .. } => {
-                assert_eq!(problems[0].outcome, CliOutcome::Unproven);
-                break;
-            }
-            Ev::Failed { message, .. } => panic!("{message}"),
-            _ => {}
-        }
-    }
-    let before_failed = std::fs::read(&seat_file).unwrap();
-    cmd.send(Cmd::Seat(crate::engine::SeatCommand::Prove {
-        seat: "member:fake".into(),
-        kind: Kind::Retry(0),
-        cli: CliKind::Muse,
-    }))
-    .unwrap();
-    loop {
-        if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
-            assert!(problems[0].detail.contains("Proof stage 0 failed"));
-            break;
-        }
-    }
-    assert_eq!(before_failed, std::fs::read(&seat_file).unwrap());
     assert!(server.chat_bodies().is_empty());
 }
+
 #[tokio::test]
 async fn fake_writer_streams_saves_and_never_uses_openrouter_for_generation() {
     let t = workspace::test_dir();
@@ -1016,7 +967,7 @@ async fn muse_proven_token_cap_accepts_small_prompts_and_refuses_large_ones() {
     let mut cfg = config(t.path(), "http://localhost/", "muse-success");
     let mut pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
     pin.version = CliKind::Muse.admitted_versions()[0].into();
-    cfg.cli.fake_require_proof = true;
+    cfg.cli.fake_require_proof = false;
     if !cfg!(target_os = "linux") {
         cfg.cli
             .proven
@@ -3612,7 +3563,7 @@ fn phase3_muse_leader_config(t: &std::path::Path, base: &str) -> Config {
         .proven
         .insert(CliKind::Muse, cli_seats::prove::binding(&pin));
     cfg.cli.pins.insert(CliKind::Muse, pin);
-    cfg.cli.fake_require_proof = true;
+    cfg.cli.fake_require_proof = false;
     cfg.seats.clear();
     cfg.seats.insert("leader".into(), CliKind::Muse);
     cfg
