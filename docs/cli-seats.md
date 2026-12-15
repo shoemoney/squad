@@ -21,7 +21,9 @@ Next choices:
 
 An OpenRouter key is still required. After the key screen, `squad setup` offers:
 
-1. **Keep every seat on OpenRouter (recommended, preselected)** — finish setup.
+1. **Keep every seat on OpenRouter (recommended, preselected)** — finish fresh setup.
+   If CLI seats already exist, review the OpenRouter assignments and explicitly
+   Save to disable them; Back leaves them unchanged.
 2. **Assign seats** — open the numbered walkthrough below.
 3. **Back / Esc** — leave without changing `seats.env`.
 

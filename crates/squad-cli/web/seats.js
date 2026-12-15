@@ -23,7 +23,7 @@ export function mount() {
   const listBox = h('div');
   let list;
   const paint = () => {
-    const choices = v.choices.filter((c) => v.input || !text || c.value === 'back' || c.label.toLowerCase().includes(text.toLowerCase()));
+    const choices = v.choices.filter((c) => v.input || !text || c.value === 'back' || c.label.includes('(recommended)') || c.label.toLowerCase().includes(text.toLowerCase()));
     list = optionList({ label: 'CLI seat choices', selected: 0,
       items: choices.map((c) => ({ label: c.label, act: () => pick(c.value) })) });
     listBox.replaceChildren(list);

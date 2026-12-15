@@ -135,7 +135,30 @@ impl Draft {
                 }
                 self.step = Step::Seats;
             }
-            (Step::Home, Action::Choose(v)) if v == "keep" => return Ok(false),
+            (Step::Home, Action::Choose(v)) if v == "keep" => {
+                if self.settings.off || self.seats.is_empty() {
+                    return Ok(false);
+                }
+                self.lines.clear();
+                for seat in self
+                    .members
+                    .iter()
+                    .map(|m| super::member_seat(m))
+                    .chain(std::iter::once("leader".into()))
+                {
+                    let key = if seat == "leader" {
+                        "SQUAD_LEADER_SEAT".into()
+                    } else {
+                        format!(
+                            "SQUAD_SEAT_{}",
+                            seat.trim_start_matches("member:").to_ascii_uppercase()
+                        )
+                    };
+                    self.lines.insert(key, "openrouter".into());
+                }
+                self.step = Step::Review;
+                self.notice="OpenRouter selected for every writer and the Squad Leader. Review and Save, or Back without changing the file.".into();
+            }
             (Step::Seats, Action::Choose(v))
                 if v == "leader" || self.members.iter().any(|m| super::member_seat(m) == v) =>
             {
@@ -229,6 +252,12 @@ impl Draft {
         &mut self,
         cx: &Context<'_>,
     ) -> Result<Option<Vec<(String, String)>>, String> {
+        if self.settings.off {
+            return Err(
+                "CLI seats are off; no file was changed. Keep OpenRouter (recommended), or Back."
+                    .into(),
+            );
+        }
         if self.step != Step::Review {
             return Err(
                 "Finish the walkthrough before Save; Back leaves the file unchanged.".into(),
@@ -280,6 +309,40 @@ impl Draft {
         })?;
         Ok(Some(lines))
     }
+    fn summary(&self) -> String {
+        self.lines
+            .iter()
+            .filter_map(|(key, value)| {
+                if key == "SQUAD_LEADER_SEAT" {
+                    return Some(format!("Squad Leader → {value}"));
+                }
+                if let Some(nick) = key.strip_prefix("SQUAD_SEAT_") {
+                    return Some(format!("{} → {value}", nick.to_ascii_lowercase()));
+                }
+                let cli = key.strip_prefix("SQUAD_CLI_")?;
+                for (suffix, label) in [
+                    ("_MODEL", "model"),
+                    ("_BIN", "binary"),
+                    ("_VERSION", "version"),
+                    ("_INTERP", "interpreter"),
+                ] {
+                    if let Some(kind) = cli.strip_suffix(suffix) {
+                        return Some(format!(
+                            "{} {label}: {}",
+                            kind.to_ascii_lowercase(),
+                            if value.is_empty() {
+                                "CLI default"
+                            } else {
+                                value
+                            }
+                        ));
+                    }
+                }
+                None
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
     pub fn saved(&mut self, file: &Path) {
         self.step = Step::Saved;
         self.notice = format!(
@@ -304,7 +367,26 @@ impl Draft {
                 if !self.settings.off {
                     add("Assign seats".into(), "assign");
                 }
-                ("Optional CLI seats", STEPS.into(), None, vec![])
+                let current = self
+                    .members
+                    .iter()
+                    .map(|m| super::member_seat(m))
+                    .chain(std::iter::once("leader".into()))
+                    .map(|seat| {
+                        format!(
+                            "{}: {}",
+                            super::seat_display_name(&seat),
+                            self.seats.get(&seat).map_or("openrouter", |k| k.bin_name())
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                (
+                    "Optional CLI seats",
+                    format!("{STEPS}\nCurrent backends:\n{current}"),
+                    None,
+                    vec![],
+                )
             }
             Step::Seats => {
                 for seat in self
@@ -433,11 +515,7 @@ impl Draft {
                     format!(
                         "{}\n{}\nBack discards this draft. Nothing is written until Save.",
                         cx.file.display(),
-                        self.lines
-                            .iter()
-                            .map(|(k, v)| format!("{k}={v}"))
-                            .collect::<Vec<_>>()
-                            .join("\n")
+                        self.summary()
                     ),
                     None,
                     vec![],
@@ -558,6 +636,7 @@ impl TerminalView {
                 view.input.is_some()
                     || self.text.is_empty()
                     || c.value == "back"
+                    || c.label.contains("(recommended)")
                     || c.label.to_lowercase().contains(&self.text.to_lowercase())
             })
             .collect()
@@ -846,6 +925,33 @@ mod tests {
         );
     }
     #[tokio::test]
+    async fn existing_seats_keep_openrouter_stages_disable_and_requires_explicit_save() {
+        let t = workspace::test_dir();
+        let env = fakecli::env(t.path());
+        let file = t.path().join("seats.env");
+        let before = "SQUAD_SEAT_GPT=muse\n";
+        std::fs::write(&file, before).unwrap();
+        let cx = Context {
+            env: &env,
+            launch: t.path(),
+            file: &file,
+        };
+        let mut d = Draft::new(
+            vec!["gpt".into()],
+            SeatMap::from([("member:gpt".into(), CliKind::Muse)]),
+            CliSettings::default(),
+        );
+        assert!(d.view(&cx).detail.contains("gpt: muse"));
+        d.apply(choose("keep"), &cx).await.unwrap();
+        assert_eq!(d.step, Step::Review);
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), before);
+        let lines = d.save_lines(&cx).unwrap().unwrap();
+        assert!(lines.contains(&("SQUAD_SEAT_GPT".into(), "openrouter".into())));
+        assert!(lines.contains(&("SQUAD_LEADER_SEAT".into(), "openrouter".into())));
+        d.apply(Action::Back, &cx).await.unwrap();
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), before);
+    }
+    #[tokio::test]
     async fn walkthrough_known_choices_typeahead_and_writer_only_account_text() {
         let t = workspace::test_dir();
         let env = fakecli::env(t.path());
@@ -875,6 +981,7 @@ mod tests {
             text: "clau".into(),
             ..Default::default()
         };
-        assert_eq!(cursor.choices(&v)[0].value, "claude");
+        assert_eq!(cursor.choices(&v)[0].value, "openrouter");
+        assert_eq!(cursor.choices(&v)[1].value, "claude");
     }
 }
