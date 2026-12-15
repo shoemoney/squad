@@ -5,7 +5,7 @@ use tokio_util::sync::CancellationToken;
 
 fn io_error(e: std::io::Error) -> String {
     format!(
-        "Muse smoke could not read or write a private file: {e}. Next: inspect file permissions (recommended), keep OpenRouter, or exit."
+        "Muse smoke could not read or write a private file: {e}. Next:\n1. inspect file permissions (recommended)\n2. keep OpenRouter\n3. Exit."
     )
 }
 fn copy_login(target: &Path, original: &[u8]) -> Result<(), String> {
@@ -25,9 +25,9 @@ fn copy_login(target: &Path, original: &[u8]) -> Result<(), String> {
         .map_err(io_error)
 }
 fn unchanged(source: &Path, original: &[u8]) -> Result<(), String> {
-    let now = std::fs::read(source).map_err(|_| "Source Muse login is unreadable; qualification stopped. Next: inspect the source login permissions (recommended), keep OpenRouter, or exit.".to_owned())?;
+    let now = std::fs::read(source).map_err(|_| "Source Muse login is unreadable; qualification stopped. Next:\n1. inspect the source login permissions (recommended)\n2. keep OpenRouter\n3. Exit.".to_owned())?;
     if now != original {
-        return Err("Source Muse login changed during smoke, possibly by another session; qualification stopped. Next: inspect the source login (recommended), keep OpenRouter, or exit.".into());
+        return Err("Source Muse login changed during smoke, possibly by another session; qualification stopped. Next:\n1. inspect the source login (recommended)\n2. keep OpenRouter\n3. Exit.".into());
     }
     Ok(())
 }
@@ -40,12 +40,12 @@ fn publish(
     // Enforce every invariant before a success artifact can exist.
     unchanged(source, original)?;
     if output.join("seats.env").exists() {
-        return Err("Smoke output already contains seats.env. Next: use a fresh output directory (recommended), inspect the existing file, or exit.".into());
+        return Err("Smoke output already contains seats.env. Next:\n1. use a fresh output directory (recommended)\n2. inspect the existing file\n3. Exit.".into());
     }
     crate::config::write_private(&output.join("smoke.json"), &receipt.to_string())
         .map_err(io_error)?;
     println!(
-        "PASS: private plan login, file input, immediate tool denial, customization isolation and group cleanup. Next: inspect smoke.json (recommended), keep the configured seat, or exit."
+        "PASS: private plan login, file input, immediate tool denial, customization isolation and group cleanup. Next:\n1. inspect smoke.json (recommended)\n2. keep the configured seat\n3. Exit."
     );
     Ok(())
 }
@@ -68,7 +68,7 @@ pub(super) async fn run(
     super::private_home(&mut env, outer.path(), output)?;
     let source = inherited.get("XDG_CONFIG_HOME").map(std::path::PathBuf::from)
         .or_else(|| inherited.get("HOME").map(|p| Path::new(p).join(".config")))
-        .ok_or("No Muse login source. Next: keep OpenRouter (recommended), inspect the Muse login, or exit.")?
+        .ok_or("No Muse login source. Next:\n1. keep OpenRouter (recommended)\n2. inspect the Muse login\n3. Exit.")?
         .join("muse/auth.json");
     let original = std::fs::read(&source).map_err(io_error)?;
     let target = Path::new(&env["XDG_CONFIG_HOME"]).join("muse/auth.json");
@@ -86,9 +86,9 @@ pub(super) async fn run(
     let result = async {
         let pin = detect::confirm(CliKind::Muse, binary, output, &settings, &env).await?;
         let commit = option_env!("SQUAD_BUILD_COMMIT").filter(|s| s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit()))
-            .ok_or("Smoke build has no commit stamp. Next: rebuild with SQUAD_BUILD_COMMIT set to the checked-out commit (recommended), keep OpenRouter, or exit.")?;
+            .ok_or("Smoke build has no commit stamp. Next:\n1. rebuild with SQUAD_BUILD_COMMIT set to the checked-out commit (recommended)\n2. keep OpenRouter\n3. Exit.")?;
         let exe = std::env::current_exe().map_err(io_error)?;
-        let squad_hash = detect::hash(&exe).ok_or("Cannot hash Squad binary. Next: rebuild Squad (recommended), keep OpenRouter, or exit.")?;
+        let squad_hash = detect::hash(&exe).ok_or("Cannot hash Squad binary. Next:\n1. rebuild Squad (recommended)\n2. keep OpenRouter\n3. Exit.")?;
         let provenance = serde_json::json!({"squad_commit":commit,"squad_binary_sha256":squad_hash,"muse_binary_path":pin.bin,"muse_version":pin.version,"muse_binary_sha256":pin.sha256,"muse_runtime_sha256":pin.runtime_sha256,"muse_interpreter":pin.interp,"muse_interpreter_sha256":pin.interp_sha256});
         println!("{} Complete Muse smoke spends about four plan turns. It copies login metadata into private homes and may write it back to the disposable source. It checks tool denial, customization isolation and cancellation cleanup. This smoke records the full binding without saving PROVEN or seats.env.", prove::MUSE_CONSENT);
         crate::config::write_private(&output.join("confirm.json"), &provenance.to_string()).map_err(io_error)?;
@@ -97,10 +97,10 @@ pub(super) async fn run(
         let before=counter.today(&cancel).await.map_err(|e| e.to_string())?;
         let proof = prove::complete(CliKind::Muse, &pin, &env, &settings, &cancel).await.map_err(|e| e.message)?;
         let model_spawns=counter.today(&cancel).await.map_err(|e| e.to_string())?.checked_sub(before).ok_or("Smoke call counter moved backwards")?;
-        if model_spawns != 4 { return Err("Muse smoke did not count exactly four model calls. Next: inspect the isolated counter (recommended), keep OpenRouter, or exit.".into()); }
+        if model_spawns != 4 { return Err("Muse smoke did not count exactly four model calls. Next:\n1. inspect the isolated counter (recommended)\n2. keep OpenRouter\n3. Exit.".into()); }
         let login_after=super::super::health::check_with(CliKind::Muse, &pin, &env, &settings, &cancel).await;
         if login_after.outcome.is_some() || login_after.auth != super::super::health::Auth::Plan {
-            return Err("Disposable Muse login failed its post-write-back plan check. Next: inspect the login copy receipt (recommended), keep OpenRouter, or exit.".into());
+            return Err("Disposable Muse login failed its post-write-back plan check. Next:\n1. inspect the login copy receipt (recommended)\n2. keep OpenRouter\n3. Exit.".into());
         }
         let after = std::fs::read(&target).map_err(io_error)?;
         use sha2::{Digest, Sha256};
@@ -112,7 +112,7 @@ pub(super) async fn run(
     if cancel.is_cancelled() {
         drop(outer);
         eprintln!(
-            "Cancelled by SIGINT after process-group cleanup. Next: keep OpenRouter (recommended), inspect the smoke output, or exit."
+            "Cancelled by SIGINT after process-group cleanup. Next:\n1. keep OpenRouter (recommended)\n2. inspect the smoke output\n3. Exit."
         );
         std::process::exit(130);
     }
