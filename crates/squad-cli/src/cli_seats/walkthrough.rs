@@ -729,7 +729,8 @@ impl TerminalView {
         view.choices
             .iter()
             .filter(|c| {
-                self.text.is_empty()
+                !filterable(view)
+                    || self.text.is_empty()
                     || c.value == "back"
                     || c.label.contains("(recommended)")
                     || c.label.to_lowercase().contains(&self.text.to_lowercase())
@@ -771,12 +772,12 @@ impl TerminalView {
                     .get(usize::from(c as u8 - b'1'))
                     .and_then(|c| choice_action(c));
             }
-            KeyCode::Char(c) => {
+            KeyCode::Char(c) if filterable(view) => {
                 self.menu_focus = false;
                 self.text.push(c);
                 self.selected = 0;
             }
-            KeyCode::Backspace => {
+            KeyCode::Backspace if filterable(view) => {
                 self.menu_focus = false;
                 self.text.pop();
                 self.selected = 0;
@@ -1231,6 +1232,12 @@ mod tests {
                 Some(Action::Back)
             );
             assert!(c.text.is_empty());
+            if !filterable(&v) {
+                c.key(&v, key(crossterm::event::KeyCode::Char('z')));
+                assert!(c.text.is_empty());
+                c.paste("unrelated");
+                assert_eq!(c.choices(&v).len(), 2, "hidden text must not filter {step}");
+            }
         }
         assert_eq!(models(CliKind::Muse), vec!["muse-wonder-1.0"]);
         assert!(models(CliKind::Gemini).contains(&"gemini-2.5-pro".into()));
