@@ -326,7 +326,7 @@ test('unrelated revision events preserve the in-progress path input node and tex
   await choices().getByRole('button',{name:/gemini/}).click(); await choices().getByRole('button',{name:/muse/}).click();
   const input=page.getByLabel('Type a path',{exact:true}); await input.fill('/a/custom/in-progress/path');
   await input.evaluate((el)=>el.setAttribute('data-preserved-proof','present'));
-  await page.evaluate(async () => { const core = await import('/assets/core.js'); core.store.state.revision += 1; core.emit('event', {name:'sync', data:{}}); await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); });
+  await page.evaluate(async () => { const coreModule = '/assets/core.js'; const core = await import(coreModule); core.store.state.revision += 1; core.emit('event', {name:'sync', data:{}}); await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); });
   await expect(input).toHaveValue('/a/custom/in-progress/path');
   await expect(input).toHaveAttribute('data-preserved-proof','present');
  } finally {await stack.stop();}
