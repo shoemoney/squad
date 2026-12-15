@@ -834,7 +834,15 @@ pub fn spawn_tuned(
                             }
                         }
                         Cmd::Debate(command) => {
-                            if matches!(&command, crate::debate::runner::DebateCmd::Prepare(_, _) | crate::debate::runner::DebateCmd::PrepareSummary(_, _)) && !shared.seats.read().unwrap().router.seats.is_empty() {
+                            let routed = {
+                                let state = shared.seats.read().unwrap();
+                                match &command {
+                                    crate::debate::runner::DebateCmd::Prepare(_, _) => [cli_seats::DEBATE_A, cli_seats::DEBATE_B, cli_seats::DEBATE_JUDGE].iter().any(|seat| state.router.route(seat).is_some()),
+                                    crate::debate::runner::DebateCmd::PrepareSummary(_, _) => state.router.route(cli_seats::LEADER).is_some(),
+                                    _ => false,
+                                }
+                            };
+                            if routed {
                                 shared.forget_code();
                                 *shared.run_cancel.lock().unwrap() = tokio_util::sync::CancellationToken::new();
                             }
