@@ -1106,6 +1106,19 @@ impl Backend {
                 _ => {}
             }
         };
+        // Estimate events suppress UI seat notices, so include the successfully priced
+        // leader explicitly in the complete MCP roster.
+        if !cfg.cli.off
+            && let Some(kind) = cfg.seats.get(crate::cli_seats::LEADER)
+            && !matches!(
+                kind,
+                crate::cli_seats::CliKind::Gemini | crate::cli_seats::CliKind::Antigravity
+            )
+            && let Some(pin) = cfg.cli.pins.get(kind)
+            && let Some(lines) = cli_lines.as_array_mut()
+        {
+            lines.push(json!({"who":"Squad Leader","kind":kind.bin_name(),"model":cfg.cli.models.get(kind).map_or("CLI default", String::as_str),"version":pin.version}));
+        }
         let expected = writers.lines.len();
         let writers_total = writers.total();
         let worst = writers_total + combine + blow;
