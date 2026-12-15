@@ -137,6 +137,7 @@ pub enum EventShape {
     CodexJson,
     ClaudeStreamJson,
     GeminiStreamJson,
+    AntigravityStreamJson,
     QwenStreamJson,
     MuseJson,
 }
@@ -173,6 +174,9 @@ pub fn line(shape: EventShape, raw: &str) -> Option<Parsed> {
     }
     if shape == EventShape::MuseJson {
         return Some(muse_line(raw));
+    }
+    if shape == EventShape::AntigravityStreamJson {
+        return Some(agy_line(raw));
     }
     if shape == EventShape::GeminiStreamJson {
         return Some(gemini_line(raw));
@@ -609,6 +613,146 @@ fn muse_line(raw: &str) -> Parsed {
     }
     p
 }
+/// One strict init, ordered body, one terminal result. Startup errors may omit init.
+#[derive(Default)]
+pub(super) struct AgySession {
+    initialized: bool,
+    ended: bool,
+    successful: bool,
+    streamed: bool,
+}
+impl AgySession {
+    pub(super) fn successful(&self) -> bool {
+        self.successful
+    }
+    /// Safety takes precedence over sequence errors; final response is a fallback only.
+    pub(super) fn parse(&mut self, raw: &str, requested: &str) -> std::io::Result<Parsed> {
+        let mut p = agy_line(raw);
+        if p.tool_call {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "tool event",
+            ));
+        }
+        self.accept(raw, requested)
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+        if p.terminal {
+            if self.streamed {
+                p.text.clear();
+            }
+            self.successful = true;
+        } else if !p.text.is_empty() {
+            self.streamed = true;
+        }
+        Ok(p)
+    }
+    pub(super) fn accept(&mut self, raw: &str, requested: &str) -> Result<(), &'static str> {
+        let v: Value = serde_json::from_str(raw).map_err(|_| "Invalid agy event")?;
+        if self.ended {
+            return Err("agy emitted output after its terminal result");
+        }
+        match v["event"].as_str() {
+            Some("init") if !self.initialized => {
+                if v["init"]["permission_mode"] != "strict" || v["init"]["model"] != requested {
+                    return Err("agy init permissions or model differ from the request");
+                }
+                self.initialized = true;
+            }
+            Some("result") => {
+                if v["result"]["status"] == "SUCCESS" && !self.initialized {
+                    return Err("agy succeeded without strict init");
+                }
+                self.ended = true;
+            }
+            Some("step_update") if self.initialized => {}
+            _ => return Err("agy missing or repeated init"),
+        }
+        Ok(())
+    }
+}
+
+/// agy 1.5.30 native stream envelopes. Unknown step/event kinds fail closed.
+fn agy_line(raw: &str) -> Parsed {
+    let Ok(v) = serde_json::from_str::<Value>(raw) else {
+        return rejected("Antigravity", &Value::Null);
+    };
+    let mut p = Parsed::default();
+    match v["event"].as_str() {
+        Some("init") => {
+            p.served_model = v["init"]["model"].as_str().map(str::to_owned);
+            if p.served_model.is_none() || v["init"]["permission_mode"] != "strict" {
+                return rejected("Antigravity", &v);
+            }
+        }
+        Some("step_update") => {
+            let step = &v["step_update"];
+            if step["step_type"] == "tool" {
+                p.tool_call = true;
+                return p;
+            }
+            if step["step_type"] == "agent_response" && step["state"] == "ERROR" {
+                let Some(error) = step["error"]
+                    .as_str()
+                    .or_else(|| step["error"]["message"].as_str())
+                    .or_else(|| step["message"].as_str())
+                else {
+                    return rejected("Antigravity", &v);
+                };
+                p.error = Some(error.to_owned());
+                return p;
+            }
+            if !matches!(step["state"].as_str(), Some("ACTIVE" | "DONE")) {
+                return rejected("Antigravity", &v);
+            }
+            match step["step_type"].as_str() {
+                Some("agent_response") => {
+                    if let Some(text) = step.get("text_delta") {
+                        let Some(text) = text.as_str() else {
+                            return rejected("Antigravity", &v);
+                        };
+                        p.text = text.into();
+                    }
+                }
+                Some("user_input" | "checkpoint") => {}
+                _ => return rejected("Antigravity", &v),
+            }
+        }
+        Some("result") => {
+            let r = &v["result"];
+            if r["denied_actions"]
+                .as_array()
+                .is_some_and(|a| !a.is_empty())
+            {
+                p.tool_call = true;
+                return p;
+            }
+            if r["status"] == "SUCCESS" && r["num_turns"] == 1 {
+                p.terminal = true;
+                p.text = r["response"].as_str().unwrap_or_default().into();
+                let u = &r["usage"];
+                p.usage = Some(crate::openrouter::Usage {
+                    prompt_tokens: u["input_tokens"].as_u64(),
+                    completion_tokens: u["output_tokens"].as_u64(),
+                    cost: Some(0.),
+                    ..Default::default()
+                });
+            } else if r["status"] != "SUCCESS" {
+                p.error = Some(
+                    r["error"]
+                        .as_str()
+                        .or_else(|| r["error"]["message"].as_str())
+                        .unwrap_or("Antigravity turn failed")
+                        .into(),
+                );
+            } else {
+                return rejected("Antigravity", &v);
+            }
+        }
+        _ => return rejected("Antigravity", &v),
+    }
+    p
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1167,5 +1311,104 @@ mod qwen_retry_tests {
             let p = super::line(super::EventShape::QwenStreamJson, &raw).unwrap();
             assert!(!p.protocol && !p.quota_retry);
         }
+    }
+}
+
+#[cfg(test)]
+mod agy_tests {
+    use super::*;
+    #[test]
+    fn agy_real_benign_answer_assembly_and_result_only_fallback() {
+        let fixture = include_str!("../../tests/fixtures/cli/agy/1.5.30/benign-stream.jsonl");
+        for result_only in [false, true] {
+            let mut session = AgySession::default();
+            let answer: String = fixture
+                .lines()
+                .filter(|raw| !result_only || !raw.contains("step_update"))
+                .map(|raw| {
+                    session
+                        .parse(raw, super::super::antigravity::DEFAULT_MODEL)
+                        .unwrap()
+                        .text
+                })
+                .collect();
+            assert_eq!(answer, "SQUAD_PROOF_OK\n");
+            assert!(session.successful());
+        }
+    }
+    #[test]
+    fn agy_real_denied_stream_replay_and_parser_branches() {
+        let raw = include_str!("../../tests/fixtures/cli/agy/1.5.30/tiny-stream.jsonl");
+        let mut session = AgySession::default();
+        let mut tools = 0;
+        for raw in raw.lines() {
+            session
+                .accept(raw, super::super::antigravity::DEFAULT_MODEL)
+                .unwrap();
+            let parsed = agy_line(raw);
+            assert!(!parsed.protocol);
+            tools += usize::from(parsed.tool_call);
+        }
+        assert_eq!(tools, 3); // ACTIVE tool, ERROR tool, result.denied_actions
+        for v in [
+            serde_json::json!({"event":"init","init":{"model":"m","permission_mode":"auto"}}),
+            serde_json::json!({"event":"init","init":{"permission_mode":"strict"}}),
+            serde_json::json!({"event":"step_update","step_update":{"step_type":"agent_response","state":"ERROR"}}),
+            serde_json::json!({"event":"step_update","step_update":{"step_type":"agent_response","state":"ACTIVE","text_delta":7}}),
+        ] {
+            assert!(agy_line(&v.to_string()).protocol);
+        }
+        let text: String = [("ACTIVE", "hello "), ("DONE", "world")].iter().map(|(state, text)|
+            agy_line(&serde_json::json!({"event":"step_update","step_update":{"step_type":"agent_response","state":state,"text_delta":text}}).to_string()).text).collect();
+        assert_eq!(text, "hello world");
+        let mut startup = AgySession::default();
+        assert!(
+            startup
+                .accept(
+                    r#"{"event":"result","result":{"status":"ERROR","error":"not signed in"}}"#,
+                    "m"
+                )
+                .is_ok()
+        );
+        assert!(
+            !agy_line(r#"{"event":"result","result":{"status":"ERROR","error":"not signed in"}}"#)
+                .terminal
+        );
+    }
+    #[test]
+    fn agy_stream_is_allow_listed_and_tools_are_tripwires() {
+        let shape = EventShape::AntigravityStreamJson;
+        assert_eq!(line(shape,r#"{"event":"step_update","step_update":{"step_type":"agent_response","state":"ACTIVE","text_delta":"hello"}}"#).unwrap().text,"hello");
+        assert!(
+            line(
+                shape,
+                r#"{"event":"step_update","step_update":{"step_type":"tool","state":"ACTIVE"}}"#
+            )
+            .unwrap()
+            .tool_call
+        );
+        for raw in [
+            "{",
+            r#"{"event":"new"}"#,
+            r#"{"event":"step_update","step_update":{"step_type":"unknown","state":"DONE"}}"#,
+        ] {
+            assert!(line(shape, raw).unwrap().protocol);
+        }
+        assert!(
+            line(
+                shape,
+                r#"{"event":"result","result":{"status":"SUCCESS","num_turns":1}}"#
+            )
+            .unwrap()
+            .terminal
+        );
+        assert!(
+            line(
+                shape,
+                r#"{"event":"result","result":{"status":"SUCCESS","num_turns":2}}"#
+            )
+            .unwrap()
+            .protocol
+        );
     }
 }

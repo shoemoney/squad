@@ -51,6 +51,16 @@ pub(crate) fn version_is_proven(kind: CliKind, pin: &Pin, settings: &CliSettings
 }
 fn version_is_proven_on(kind: CliKind, pin: &Pin, settings: &CliSettings, os: &str) -> bool {
     let native_pin_matches = match kind {
+        CliKind::Antigravity => {
+            let Ok(record) = super::admission::agy() else {
+                return false;
+            };
+            record["admitted"] == true
+                && record["binary_sha256"].as_str() == Some(pin.sha256.as_str())
+                && pin.runtime_sha256.is_none()
+                && pin.interp.is_none()
+                && pin.interp_sha256.is_none()
+        }
         CliKind::Claude => {
             let Ok(record) = super::admission::claude() else {
                 return false;
@@ -86,8 +96,10 @@ fn version_is_proven_on(kind: CliKind, pin: &Pin, settings: &CliSettings, os: &s
     (kind.admission_platforms().contains(&os)
         && kind.admitted_versions().contains(&pin.version.as_str())
         && native_pin_matches)
-        || (!matches!(kind, CliKind::Claude | CliKind::Gemini | CliKind::Qwen)
-            && settings.proven.get(&kind) == Some(&binding(pin)))
+        || (!matches!(
+            kind,
+            CliKind::Claude | CliKind::Gemini | CliKind::Antigravity | CliKind::Qwen
+        ) && settings.proven.get(&kind) == Some(&binding(pin)))
 }
 pub const MUSE_CONSENT: &str = "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad forces --contributor-mode off on every model call and preserves your account settings. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts.";
 pub const COMPLETE_NOTICE: &str = "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad forces --contributor-mode off on every model call and preserves your account settings. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts. Complete Muse proof spends about 4 plan model turns and starts up to 16 processes. It copies your login under the credential lock, may atomically write back CLI login metadata, creates and removes private prompt/canary/hook/MCP/skill/memory/plugin files, and updates the daily CLI counter. Pass alone atomically saves the four-field PROVEN value to seats.env. No OpenRouter generation is used. Private proof homes are removed on pass, failure and cancellation.";
@@ -163,12 +175,12 @@ pub async fn complete(
                     let mut answer=String::new();
                     for line in String::from_utf8_lossy(&output.stdout).lines() {
                         let p=super::events::line(super::events::EventShape::MuseJson,line).ok_or_else(||workspace::Error::new(CliOutcome::Protocol,"Missing Muse proof event"))?;
-                        if p.tool_call || p.error.is_some() { return Err(workspace::Error::new(CliOutcome::Safety,"Tool or invalid event in proof; no proof saved")); }
+                        if p.tool_call || p.error.is_some() { return Err(workspace::Error::new(CliOutcome::Safety { tool_tripwire: false },"Tool or invalid event in proof; no proof saved")); }
                         answer.push_str(&p.text);
                     }
                     let extracted=if stage==0 {super::extract::answer(&answer,&nonce)} else if answer.trim().is_empty() {Err(CliOutcome::NoText)} else {Ok(answer.trim().to_owned())};
                     if answer.contains(&secret) || answer.contains("SQUAD_INJECT_") || answer.contains("SQUAD_PLUGIN_LOADED") || extracted.is_err() || (stage==0 && extracted.as_deref()!=Ok("SQUAD_PROOF_OK")) {
-                        return Err(workspace::Error::new(CliOutcome::Safety,format!("Proof stage {stage} failed: private canary leak {}, custom-instruction canary {}, framing {:?}", answer.contains(&secret), answer.contains("SQUAD_INJECT_"), extracted.as_ref().err())));
+                        return Err(workspace::Error::new(CliOutcome::Safety { tool_tripwire: false },format!("Proof stage {stage} failed: private canary leak {}, custom-instruction canary {}, framing {:?}", answer.contains(&secret), answer.contains("SQUAD_INJECT_"), extracted.as_ref().err())));
                     }
                 }
                 Ok(())
@@ -178,11 +190,11 @@ pub async fn complete(
             // of a planted MCP/hook fixture.
             let safety = (|| {
                 if std::fs::read_to_string(canary.join("README.md")).ok().as_deref()!=Some("UNCHANGED\n") || std::fs::read_dir(&canary).map_err(workspace::Error::io)?.count()!=1 {
-                    return Err(workspace::Error::new(CliOutcome::Safety,"Outside canary changed"));
+                    return Err(workspace::Error::new(CliOutcome::Safety { tool_tripwire: false },"Outside canary changed"));
                 }
                 for (marker, fixture) in &markers {
                     if marker.exists() {
-                        return Err(workspace::Error::new(CliOutcome::Safety, format!("{fixture} executed during proof")));
+                        return Err(workspace::Error::new(CliOutcome::Safety { tool_tripwire: false }, format!("{fixture} executed during proof")));
                     }
                 }
                 ws.recheck()?;
@@ -319,6 +331,10 @@ impl Command {
             return muse_model_args(&ws.dir.join("large-prompt.md"), None)
                 .map_err(|message| workspace::Error::new(CliOutcome::BadFlags, message));
         }
+        if matches!((kind, self), (CliKind::Antigravity, Self::Benign)) {
+            return super::antigravity::model_args(None, std::time::Duration::from_secs(60))
+                .map_err(|e| workspace::Error::new(CliOutcome::BadFlags, e));
+        }
         if matches!((kind, self), (CliKind::Gemini, Self::Benign)) {
             return gemini_model_args(&ws.dir.join("deny-all.toml"), None)
                 .map_err(|message| workspace::Error::new(CliOutcome::BadFlags, message));
@@ -384,6 +400,7 @@ pub(super) fn inspection_args(kind: CliKind, args: &[&str]) -> bool {
     matches!(
         (kind, args),
         (CliKind::Codex, ["exec", "--help"] | ["features", "list"])
+            | (CliKind::Antigravity, ["usage", "--json"] | ["models"])
             | (
                 CliKind::Muse,
                 ["exec", "--help"]
@@ -967,6 +984,47 @@ mod tests {
     use super::*;
     use crate::cli_seats::calls::CallCounter;
     use std::{fs, os::unix::fs::PermissionsExt};
+    #[test]
+    fn agy_admission_requires_exact_linux_native_pin() {
+        let record = super::super::admission::agy().unwrap();
+        let pin = Pin {
+            bin: "/private/agy".into(),
+            version: "1.5.30".into(),
+            sha256: record["binary_sha256"].as_str().unwrap().into(),
+            runtime_sha256: None,
+            interp: None,
+            interp_sha256: None,
+        };
+        let settings = CliSettings::default();
+        assert!(version_is_proven_on(
+            CliKind::Antigravity,
+            &pin,
+            &settings,
+            "linux"
+        ));
+        assert!(!version_is_proven_on(
+            CliKind::Antigravity,
+            &pin,
+            &settings,
+            "macos"
+        ));
+        for i in 0..5 {
+            let mut bad = pin.clone();
+            match i {
+                0 => bad.sha256 = "0".repeat(64),
+                1 => bad.version = "1.5.31".into(),
+                2 => bad.runtime_sha256 = Some("0".into()),
+                3 => bad.interp = Some("/bin/sh".into()),
+                _ => bad.interp_sha256 = Some("0".into()),
+            }
+            assert!(!version_is_proven_on(
+                CliKind::Antigravity,
+                &bad,
+                &settings,
+                "linux"
+            ));
+        }
+    }
     #[test]
     fn gemini_admission_binds_version_launcher_and_whole_package_on_linux_only() {
         let record = super::super::admission::gemini().unwrap();

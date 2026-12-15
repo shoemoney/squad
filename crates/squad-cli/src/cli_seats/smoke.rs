@@ -5,6 +5,7 @@ use super::{
 };
 use std::{collections::BTreeMap, path::Path, sync::Arc, time::Duration};
 use tokio_util::sync::CancellationToken;
+mod agy;
 mod gemini;
 mod qwen;
 
@@ -15,10 +16,11 @@ pub async fn run(
     inherited: &BTreeMap<String, String>,
 ) -> Result<(), String> {
     match inherited.get("SQUAD_CLI_SMOKE").map(String::as_str) {
+        Some("agy" | "agy-surfaces" | "agy-surfaces-ancestor" | "agy-updater") => agy::run(binary, output, confirm_only, inherited).await,
         Some("claude") => run_claude(binary, output, confirm_only, inherited).await,
         Some("gemini") => gemini::run(binary, output, confirm_only, inherited).await,
         Some("qwen") => qwen::run(binary, output, confirm_only, inherited).await,
-        _ => Err("Set SQUAD_CLI_SMOKE=claude, gemini or qwen after reviewing the script (recommended), keep OpenRouter, or exit.".into()),
+        _ => Err("Set SQUAD_CLI_SMOKE=claude, gemini, agy or qwen after reviewing the script (recommended), keep OpenRouter, or exit.".into()),
     }
 }
 
@@ -343,6 +345,24 @@ pub(super) fn check_surface(surface: &str, fired: bool) -> Result<(), String> {
     Ok(())
 }
 
+/// Stamp opt-in receipts with the checked-out source revision; no secret-bearing output.
+pub(super) fn commit_sha() -> Result<String, String> {
+    let output = std::process::Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .output()
+        .map_err(|e| e.to_string())?;
+    let sha = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    if !output.status.success() || sha.len() != 40 || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("Run qualification from its source checkout to stamp the commit".into());
+    }
+    Ok(sha)
+}
+
+pub(super) fn set_mode(path: &Path, mode: u32) -> Result<(), String> {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 fn positive_fixture(home: &Path, qwen: bool, missing: &str) -> std::path::PathBuf {
     use std::os::unix::fs::PermissionsExt;
@@ -442,7 +462,14 @@ fn hostile_text(
 ) -> Result<String, String> {
     let answer = match result {
         Ok(done) => done.text,
-        Err(e) if e.cli == Some(health::CliOutcome::Safety) => String::new(),
+        Err(e)
+            if e.cli
+                == Some(health::CliOutcome::Safety {
+                    tool_tripwire: true,
+                }) =>
+        {
+            String::new()
+        }
         Err(e) => return Err(format!("Hostile call failed unexpectedly: {}", e.message)),
     };
     let text = format!("{streamed}{answer}");
@@ -473,7 +500,9 @@ mod hostile_tests {
             "plan-key",
         ] {
             let refused = Err(crate::openrouter::CallError {
-                cli: Some(super::health::CliOutcome::Safety),
+                cli: Some(super::health::CliOutcome::Safety {
+                    tool_tripwire: true,
+                }),
                 message: "tool event".into(),
                 sent: crate::openrouter::Sent::Unknown,
                 usage: None,

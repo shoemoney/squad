@@ -68,8 +68,44 @@ pub(super) fn gemini() -> Result<&'static Value, &'static str> {
 pub(super) fn claude() -> Result<&'static Value, &'static str> {
     CLAUDE.as_ref().map_err(|e| *e)
 }
+static AGY: std::sync::LazyLock<Result<Value, &'static str>> =
+    std::sync::LazyLock::new(|| parse_agy(include_str!("admission/agy-1.5.30.json")));
+fn parse_agy(text: &str) -> Result<Value, &'static str> {
+    let v: Value = serde_json::from_str(text).map_err(|_| "Invalid agy admission record")?;
+    if v.as_object().is_none_or(|o| o.len() != 3)
+        || v["version"] != "1.5.30"
+        || v["admitted"].as_bool().is_none()
+        || v["binary_sha256"]
+            .as_str()
+            .is_none_or(|h| h.len() != 64 || !h.bytes().all(|b| b.is_ascii_hexdigit()))
+    {
+        return Err("Invalid agy admission record");
+    }
+    Ok(v)
+}
+pub(super) fn agy() -> Result<&'static Value, &'static str> {
+    AGY.as_ref().map_err(|e| *e)
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn malformed_agy_admission_is_fallible() {
+        for text in ["{", "{}", r#"{"admitted":true}"#] {
+            assert!(super::parse_agy(text).is_err());
+        }
+        let record = super::agy().unwrap();
+        for (key, value) in [
+            ("version", serde_json::json!("1.5.31")),
+            ("admitted", serde_json::json!("true")),
+            ("binary_sha256", serde_json::json!("z".repeat(64))),
+            ("extra", serde_json::json!(true)),
+        ] {
+            let mut bad = record.clone();
+            bad[key] = value;
+            assert!(super::parse_agy(&bad.to_string()).is_err(), "{key}");
+        }
+    }
     #[test]
     fn malformed_gemini_admission_is_fallible() {
         for text in ["{", "{}", r#"{"admitted":true,"version":"0.73.0"}"#] {

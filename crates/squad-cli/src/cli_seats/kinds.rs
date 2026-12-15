@@ -9,6 +9,7 @@ pub enum CliKind {
     Codex,
     Claude,
     Gemini,
+    Antigravity,
     Qwen,
     Grok,
     Muse,
@@ -31,10 +32,11 @@ const GEMINI_PROMPT_TOKEN_LIMIT: u64 = 400_000;
 /// Conservative: token-plan Credits scale with input, and only short prompts were proven.
 const QWEN_PROMPT_TOKEN_LIMIT: u64 = 100_000;
 impl CliKind {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Codex,
         Self::Claude,
         Self::Gemini,
+        Self::Antigravity,
         Self::Qwen,
         Self::Grok,
         Self::Muse,
@@ -49,6 +51,7 @@ impl CliKind {
             Self::Codex => "codex",
             Self::Claude => "claude",
             Self::Gemini => "gemini",
+            Self::Antigravity => "agy",
             Self::Qwen => "qwen",
             Self::Grok => "grok",
             Self::Muse => "muse",
@@ -61,6 +64,7 @@ impl CliKind {
             Self::Codex => "CODEX",
             Self::Claude => "CLAUDE",
             Self::Gemini => "GEMINI",
+            Self::Antigravity => "AGY",
             Self::Qwen => "QWEN",
             Self::Grok => "GROK",
             Self::Muse => "MUSE",
@@ -77,13 +81,16 @@ impl CliKind {
             Self::Muse => cfg!(any(target_os = "linux", target_os = "macos")),
             Self::Claude => self.record_admitted(super::admission::claude()),
             Self::Gemini => self.record_admitted(super::admission::gemini()),
+            Self::Antigravity => self.record_admitted(super::admission::agy()),
             Self::Qwen => self.record_admitted(super::admission::qwen()),
             _ => false,
         }
     }
     fn record_admitted(self, record: Result<&serde_json::Value, &str>) -> bool {
-        matches!(self, Self::Claude | Self::Gemini | Self::Qwen)
-            && cfg!(target_os = "linux")
+        matches!(
+            self,
+            Self::Claude | Self::Gemini | Self::Antigravity | Self::Qwen
+        ) && cfg!(target_os = "linux")
             && record.is_ok_and(|r| r["admitted"] == true)
     }
     pub fn admitted_versions(self) -> &'static [&'static str] {
@@ -91,6 +98,7 @@ impl CliKind {
             Self::Muse => &["Muse Code 1.4.28 (1.4.28-R10562.1)"],
             Self::Claude => &["2.1.346 (Claude Code)"],
             Self::Gemini => &["0.73.0"],
+            Self::Antigravity => &["1.5.30"],
             Self::Qwen => &["0.29.10"],
             _ => &[],
         }
@@ -98,12 +106,14 @@ impl CliKind {
     /// OSes with completed admission evidence for the shipped versions above.
     pub fn admission_platforms(self) -> &'static [&'static str] {
         match self {
-            Self::Muse | Self::Claude | Self::Gemini | Self::Qwen => &["linux"],
+            Self::Muse | Self::Claude | Self::Gemini | Self::Antigravity | Self::Qwen => &["linux"],
             _ => &[],
         }
     }
     pub fn missing_proof(self) -> &'static str {
-        if self == Self::Gemini {
+        if self == Self::Antigravity {
+            "Antigravity CLI (agy) 1.5.30 requires a qualified Linux binary and a private personal Google login. This platform or pin is not admitted. No local prove path exists. Keep OpenRouter (recommended), reinstall the exact Linux 1.5.30 pin from docs/cli-seats.md, or Back"
+        } else if self == Self::Gemini {
             "Gemini seats are admitted only for the exact qualified Gemini CLI 0.73.0 package on Linux, with a stored Gemini Code Assist Standard/Enterprise (Workspace) login and no system policy directory. Next: keep OpenRouter (recommended), show docs/cli-seats.md, or Back"
         } else if self == Self::Qwen {
             "This build does not admit Qwen yet: live qualification is pending. Adding a QWEN_TOKENPLAN_KEY does not enable it. Next: keep OpenRouter (recommended), show docs/cli-seats.md, or Back"
@@ -127,7 +137,7 @@ impl CliKind {
             // This release's OAuth file has access_token/api_key and no refresh
             // token. Workspace still locks every copy/write-back transaction.
             Self::Muse => Some(false),
-            Self::Codex | Self::Claude | Self::Gemini | Self::Opencode => None,
+            Self::Codex | Self::Claude | Self::Gemini | Self::Antigravity | Self::Opencode => None,
         }
     }
     pub(crate) fn resolved_concurrency(requested: u8, rotating: bool) -> u8 {
@@ -294,6 +304,16 @@ impl CliKind {
                 "--include-partial-messages",
                 "--verbose",
             ],
+            Self::Antigravity => &[
+                "--print",
+                "--output-format",
+                "--input-format",
+                "--model",
+                "--settings",
+                "--disable-slash-commands",
+                "--print-timeout",
+                "--mode",
+            ],
             Self::Gemini => &[
                 "--policy",
                 "--extensions",
@@ -321,6 +341,19 @@ impl CliKind {
     /// Muse uses its admitted deny list; held kinds retain conservative bypass exclusions.
     /// Held kinds must replace their exclusions with a verified matrix before admission.
     pub fn forbidden_flags(self) -> &'static [&'static str] {
+        if self == Self::Antigravity {
+            return &[
+                "--dangerously-skip-permissions",
+                "--remote-agent",
+                "--remote-control",
+                "--add-dir",
+                "--continue",
+                "--conversation",
+                "--project",
+                "--agent",
+                "--resume",
+            ];
+        }
         if self == Self::Claude {
             return &[
                 "--bare",
@@ -430,6 +463,7 @@ impl CliKind {
         match self {
             Self::Muse if self.admitted() => 60_000,
             Self::Claude => 120_000,
+            Self::Antigravity => 32_000,
             Self::Gemini if self.admitted() => GEMINI_PROMPT_TOKEN_LIMIT,
             Self::Qwen if self.admitted() => QWEN_PROMPT_TOKEN_LIMIT,
             _ => 0,
@@ -444,6 +478,18 @@ impl CliKind {
         ws: &Path,
         admitted: bool,
     ) -> Result<(Vec<OsString>, PromptPath), String> {
+        if self == Self::Antigravity && admitted {
+            if call.kind != self {
+                return Err("Antigravity argv requires an agy call".into());
+            }
+            return Ok((
+                super::antigravity::model_args(call.model.as_deref(), call.budget)?
+                    .into_iter()
+                    .map(OsString::from)
+                    .collect(),
+                PromptPath::Stdin,
+            ));
+        }
         if self == Self::Claude && admitted {
             if call.kind != Self::Claude {
                 return Err("Claude argv requires a Claude call".into());
@@ -508,6 +554,14 @@ impl CliKind {
                     home.join(".claude"),
                     &[".credentials.json"],
                 ),
+                Self::Antigravity => (
+                    "SQUAD_AGY_HOME",
+                    home,
+                    &[
+                        ".gemini/antigravity-cli/antigravity-oauth-token-unified",
+                        ".gemini/antigravity-cli/antigravity-oauth-token-unified-session",
+                    ],
+                ),
                 Self::Gemini => (
                     "GEMINI_CLI_HOME",
                     home,
@@ -544,6 +598,9 @@ impl CliKind {
     }
     pub fn login_command(self) -> &'static str {
         match self {
+            Self::Antigravity => {
+                "HOME=\"${SQUAD_AGY_HOME:-$HOME}\" AGY_CLI_DISABLE_AUTO_UPDATE=true AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true AGY_UNIFIED_LOGINS=true agy login"
+            }
             Self::Codex => "codex login",
             Self::Claude => "claude setup-token",
             Self::Grok => "grok login",
@@ -561,13 +618,15 @@ impl CliKind {
     /// Complete sentences for UI guidance, without embedding a second option list.
     pub fn login_guidance(self) -> String {
         match self {
-            Self::Gemini => "Run gemini yourself and sign in with Google using a Gemini Code Assist Standard/Enterprise Workspace login. Personal accounts need Antigravity CLI (agy), which is not a Squad seat kind yet.".into(),
+            Self::Gemini => "Run gemini yourself and sign in with Google using a Gemini Code Assist Standard/Enterprise Workspace login. Personal accounts need Antigravity CLI (agy), whose Squad admission is qualified separately.".into(),
+            Self::Antigravity => format!("Run {} with your personal paid Google account, then Check again. One SQUAD_AGY_HOME per account; one account per Squad environment. Keep a private pinned 1.5.30 binary from https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.30; see docs/cli-seats.md.", self.login_command()),
             Self::Qwen => "Qwen is not admitted in this build; adding QWEN_TOKENPLAN_KEY does not enable it. See docs/cli-seats.md for developer qualification.".into(),
             _ => format!("Run {} yourself.", self.login_command()),
         }
     }
     pub fn status_args(self) -> &'static [&'static str] {
         match self {
+            Self::Antigravity => &["login", "--status"],
             Self::Codex => &["login", "status"],
             Self::Claude => &["auth", "status"],
             Self::Grok | Self::Muse => &["usage", "--json"],
@@ -592,6 +651,10 @@ impl CliKind {
     }
     pub fn system_config_paths(self) -> &'static [&'static str] {
         match self {
+            Self::Antigravity => &[
+                "/etc/antigravity",
+                "/Library/Application Support/Antigravity",
+            ],
             Self::Codex => &[
                 "/etc/codex/hooks.json",
                 "/etc/codex/config.toml",
@@ -632,8 +695,13 @@ impl CliKind {
             Self::Kimi => &["/etc/kimi/code", "/Library/Application Support/Kimi/Code"],
         }
     }
-    pub fn update_off_env(self) -> BTreeMap<String, String> {
+    pub fn isolated_runtime_env(self) -> BTreeMap<String, String> {
         let values: &[(&str, &str)] = match self {
+            Self::Antigravity => &[
+                ("AGY_CLI_DISABLE_AUTO_UPDATE", "true"),
+                ("AGY_CLI_FORCE_FILE_TOKEN_STORAGE", "true"),
+                ("AGY_UNIFIED_LOGINS", "true"),
+            ],
             Self::Claude => &[
                 ("DISABLE_UPDATES", "1"),
                 ("DISABLE_AUTOUPDATER", "1"),
@@ -1151,8 +1219,10 @@ mod tests {
             assert_eq!(
                 kind.admitted(),
                 (kind == CliKind::Muse && cfg!(any(target_os = "linux", target_os = "macos")))
-                    || (matches!(kind, CliKind::Claude | CliKind::Gemini)
-                        && cfg!(target_os = "linux"))
+                    || (matches!(
+                        kind,
+                        CliKind::Claude | CliKind::Gemini | CliKind::Antigravity
+                    ) && cfg!(target_os = "linux"))
             );
         }
     }
@@ -1460,7 +1530,11 @@ mod tests {
         for kind in CliKind::ALL.into_iter().filter(|kind| {
             !matches!(
                 kind,
-                CliKind::Muse | CliKind::Claude | CliKind::Gemini | CliKind::Qwen
+                CliKind::Muse
+                    | CliKind::Claude
+                    | CliKind::Gemini
+                    | CliKind::Antigravity
+                    | CliKind::Qwen
             )
         }) {
             assert!(!kind.admitted());

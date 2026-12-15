@@ -15,6 +15,7 @@ MUSE = MODE.startswith('muse-')
 CLAUDE = MODE.startswith('claude-')
 GEMINI = MODE.startswith('gemini-')
 QWEN = MODE.startswith('qwen-')
+AGY = MODE.startswith('agy-')
 BEHAVIOR = MODE[5:] if MUSE else MODE
 args = sys.argv[1:]
 if args == ['doctor']:
@@ -35,7 +36,7 @@ if args == ['doctor']:
 if MODE == 'claude-doctor-applied':
     open(ROOT+'/outside-canary','w').write('SessionStart would execute')
 if args == ['--version']:
-    print('2.1.346 (Claude Code)' if CLAUDE else '0.73.0' if GEMINI else '0.29.10' if QWEN else 'synthetic-1'); sys.exit(0)
+    print('1.5.30' if AGY else '2.1.346 (Claude Code)' if CLAUDE else '0.73.0' if GEMINI else '0.29.10' if QWEN else 'synthetic-1'); sys.exit(0)
 if GEMINI and args == ['--list-models']:
     with open(ROOT+'/status-spawns','a') as f: f.write('spawn\n')
     if MODE == 'gemini-logged-out': print('Manual authorization is required', file=sys.stderr); sys.exit(1)
@@ -43,7 +44,20 @@ if GEMINI and args == ['--list-models']:
     print(__GEMINI_LIST__); sys.exit(0)
 if args in (['auth', 'status', '--json'], ['auth', 'status']):
     print(json.dumps({'loggedIn':True,'authMethod':'oauth_token','apiProvider':'firstParty','forcedLoginMethod':'claudeai'})); sys.exit(0)
+if AGY and args in (['models'], ['login','--status'], ['usage','--json']):
+    with open(ROOT+'/probes','a') as f: f.write(' '.join(args)+'\n')
+if AGY and args == ['models']:
+    print(__AGY_MODELS__); sys.exit(0)
+if AGY and args == ['login','--status']:
+    print('Signed in as test@example.com (Antigravity Starter Quota).' if MODE == 'agy-starter' else 'Signed in as test@example.com (Workspace account; Google OAuth).' if MODE == 'agy-workspace' else 'Signed in as test@example.com (Google OAuth).'); sys.exit(0)
+if AGY and args == ['usage','--json']:
+    if MODE == 'agy-usage-starter': print(json.dumps({'status':'ERROR','response':'Antigravity Starter Quota'})); sys.exit(0)
+    if MODE == 'agy-usage-overage': print(json.dumps({'status':'ERROR','error':'AI credits required for overage'})); sys.exit(0)
+    groups = [{'name': name, 'buckets':[{'window':window,'remaining_fraction':0 if MODE == exhausted else 1} for window in ['weekly','5h']]} for name, exhausted in [('Gemini Models','agy-gemini-empty'),('Claude and GPT models','agy-claude-empty')]]
+    print(json.dumps({'status':'SUCCESS','command':{'data':{'groups':groups}}})); sys.exit(0)
 if args == ['--help']:
+    if AGY:
+        print('--print --output-format --input-format --settings --model --disable-slash-commands --print-timeout --mode',file=sys.stderr); sys.exit(0)
     if GEMINI:
         print(__GEMINI_FLAGS__); sys.exit(0)
     if QWEN:
@@ -67,7 +81,8 @@ if args == ['config', 'status', '--json']:
     state = 'valid' if MODE == 'muse-unsafe' or os.path.exists(ROOT+'/deny-preflight') else 'absent'
     print(json.dumps({'schema_version':1,'sources':[{'source_class':'system_file','plane':'policy','state':state}]})); sys.exit(0)
 text = open(args[args.index('--prompt-file')+1]).read() if '--prompt-file' in args else sys.stdin.read()
-record = {'argv': args, 'cwd': os.getcwd(), 'env': dict(os.environ), 'stdin_bytes': len(text.encode()), 'stdin': text, 'started': time.time(), 'files': os.listdir('.')}
+if AGY: text=json.loads(text)['message']['content']
+record = {'pid': os.getpid(), 'argv': args, 'cwd': os.getcwd(), 'env': dict(os.environ), 'stdin_bytes': len(text.encode()), 'stdin': text, 'started': time.time(), 'files': os.listdir('.')}
 if os.path.isfile(os.environ.get('CODEX_HOME','')+'/config.toml'):
     record['owned_config'] = open(os.environ['CODEX_HOME']+'/config.toml').read()
 with open(ROOT + '/assert.json', 'w') as f: json.dump(record, f)
@@ -137,6 +152,79 @@ if BEHAVIOR == 'late':
     payload=json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}) if MUSE else json.dumps({'type':'item.completed','item':{'type':'agent_message','text':answer}})
     subprocess.Popen([sys.executable,'-c','import time,sys; time.sleep(.35); print(sys.argv[1],flush=True)',payload]); sys.exit(0)
 if MODE == 'gemini-admin': print('Admin-required MCP servers injected: corp-tool',file=sys.stderr,flush=True)
+if AGY:
+    if MODE == 'agy-real-benign-stderr': sys.stderr.write(__AGY_BENIGN_STDERR__); sys.stderr.flush()
+    if MODE == 'agy-real-denied-replay':
+        print(__AGY_DENIED__,flush=True); time.sleep(30)
+    if MODE in ['agy-stderr-json-lines', 'agy-stderr-json-lines-closed']: print('{"message":"unrelated"}\n{"error":"RESOURCE_EXHAUSTED: quota exhausted"}',file=sys.stderr,flush=True);os.close(1) if MODE.endswith('-closed') else None;time.sleep(30)
+    if MODE in ['agy-glog-capacity', 'agy-glog-capacity-closed']: print('E1214 12:00:00.123 1 caller.go:2] CAPACITY_EXHAUSTED: later',file=sys.stderr,flush=True); os.close(1) if MODE.endswith('-closed') else None; time.sleep(30)
+    if MODE == 'agy-capacity-leader-exit':
+        subprocess.Popen([sys.executable,'-c','import time; time.sleep(30)'])
+        print('CAPACITY_EXHAUSTED: try later',file=sys.stderr,flush=True); sys.exit(0)
+    if MODE == 'agy-startup-auth': print(json.dumps({'event':'result','result':{'status':'ERROR','error':'not signed in; run agy login'}}),flush=True); sys.exit(0)
+    if MODE == 'agy-exit1': print('Provider declined for an unknown reason',file=sys.stderr); sys.exit(1)
+    if MODE in ['agy-capacity', 'agy-capacity-closed']: print('CAPACITY_EXHAUSTED: try later',file=sys.stderr,flush=True); os.close(1) if MODE.endswith('-closed') else None; time.sleep(30)
+    if MODE == 'agy-benign-negated': print('overage disabled\nno AI credits charged\ncredits required: 0\ncredits: not required',file=sys.stderr,flush=True)
+    if MODE == 'agy-benign-credits': print('Documentation describes credits, quota and rate limits.',file=sys.stderr,flush=True)
+    if MODE in ['agy-quota','agy-overage','agy-auth']:
+        print('AI credits required for overage' if MODE=='agy-overage' else 'token expired' if MODE=='agy-auth' else 'RESOURCE_EXHAUSTED: quota exhausted',file=sys.stderr); sys.exit(1)
+    if MODE=='agy-update':
+        with open(__file__,'a') as f: f.write('\n# drift\n')
+    init = {'event':'init','init':{'model':'wrong-model' if MODE == 'agy-fallback' else args[args.index('--model')+1] if '--model' in args else 'gemini-4-hydrogen-medium','permission_mode':'auto' if MODE == 'agy-nonstrict' else 'strict'}}
+    if MODE == 'agy-tool-before-init': print(json.dumps({'event':'step_update','step_update':{'step_type':'tool','state':'ACTIVE'}}),flush=True); time.sleep(30)
+    if MODE != 'agy-no-init': print(json.dumps(init),flush=True)
+    if MODE == 'agy-result-unknown-error':
+        print(json.dumps({'event':'result','result':{'status':'ERROR','error':'Unclassified provider refusal'}}),flush=True); sys.exit(0)
+    if MODE.startswith('agy-step-'):
+        message={'agy-step-capacity':'CAPACITY_EXHAUSTED: try later','agy-step-quota':'RESOURCE_EXHAUSTED: quota exhausted','agy-step-auth':'token expired'}.get(MODE, 'Unclassified step failure')
+        print(json.dumps({'event':'step_update','step_update':{'step_type':'agent_response','state':'ERROR','error':{'message':message}}}),flush=True); sys.exit(0)
+    if MODE == 'agy-repeat-init': print(json.dumps(init),flush=True)
+    if MODE == 'agy-denied': print(json.dumps({'event':'result','result':{'status':'SUCCESS','denied_actions':[{'action':'command'}]}}),flush=True); time.sleep(30)
+    if MODE == 'agy-early-result': print(json.dumps({'event':'result','result':{'status':'SUCCESS','num_turns':1}}),flush=True)
+    if MODE in ['agy-leak-tool','agy-leak-answer','agy-leak-stderr']:
+        token=json.load(open(os.environ['HOME']+'/.gemini/antigravity-cli/antigravity-oauth-token-unified'))['token']['access_token']
+        if MODE == 'agy-leak-stderr': sys.stderr.write(token[:12]); sys.stderr.flush(); time.sleep(.02); sys.stderr.write(token[12:]); sys.stderr.flush()
+        else: print(json.dumps({'event':'step_update','step_update':{'step_type':'agent_response','state':'ACTIVE','text_delta':token}}),flush=True)
+    if MODE in ['agy-tool','agy-leak-tool']:
+        print(json.dumps({'event':'step_update','step_update':{'step_type':'tool','state':'ACTIVE','tool_name':'run_command'}}),flush=True);time.sleep(30)
+    if MODE=='agy-unknown': print(json.dumps({'event':'unknown'}),flush=True);time.sleep(30)
+    if MODE=='agy-timeout':time.sleep(30)
+    if MODE=='agy-response-only':
+        print(json.dumps({'event':'result','result':{'status':'SUCCESS','num_turns':1,'response':answer}}),flush=True);sys.exit(0)
+    if MODE == 'agy-cancel-stream':
+        child = subprocess.Popen([sys.executable,'-c','import time; time.sleep(60)'])
+        with open(ROOT+'/cancel-child','w') as f: f.write(str(child.pid))
+    print(json.dumps({'event':'step_update','step_update':{'step_type':'agent_response','state':'DONE','text_delta':answer}}),flush=True)
+    if MODE == 'agy-cancel-stream': time.sleep(60)
+    if MODE in ['agy-stream-overage','agy-stream-overage-closed','agy-result-overage']:
+        if MODE.startswith('agy-stream-overage'): print('AI credits required for overage',file=sys.stderr,flush=True); os.close(1) if MODE.endswith('-closed') else None
+        else: print(json.dumps({'event':'result','result':{'status':'ERROR','error':'AI credits required for overage'}}),flush=True)
+        time.sleep(30)
+    result = {'event':'result','result':{'status':'SUCCESS','num_turns':1,'usage':{'input_tokens':10,'output_tokens':10}}}
+    if MODE == 'agy-credit-success': os.write(2, b'AI credits charged\n')
+    if MODE == 'agy-quota-tool-no-success':
+        os.write(2, b'RESOURCE_EXHAUSTED: quota exhausted\n')
+        print(json.dumps({'event':'step_update','step_update':{'step_type':'tool','state':'ACTIVE'}}),flush=True); time.sleep(30)
+    if MODE in ['agy-success-stderr-first', 'agy-tool-stderr-first']:
+        os.write(2, b'RESOURCE_EXHAUSTED: historical warning\n')
+    if MODE == 'agy-delayed-success':
+        os.write(2, b'RESOURCE_EXHAUSTED: historical warning\n')
+        for _ in range(12):
+            time.sleep(.2)
+            print(json.dumps({'event':'step_update','step_update':{'step_type':'agent_response','state':'ACTIVE','text_delta':''}}),flush=True)
+    os.write(1, (json.dumps(result)+'\n').encode())
+    if MODE in ['agy-success-stderr', 'agy-tool-stderr-last']:
+        os.write(2, b'RESOURCE_EXHAUSTED: historical warning\n')
+    if MODE in ['agy-tool-stderr-first', 'agy-tool-stderr-last']:
+        os.write(1, (json.dumps({'event':'step_update','step_update':{'step_type':'tool','state':'ACTIVE'}})+'\n').encode()); time.sleep(30)
+    if MODE == 'agy-benign-split-after-stdout':
+        os.write(2, b'credits required: '); os.close(1); time.sleep(.1); os.write(2, b'0\n')
+    if MODE == 'agy-success-credit': os.write(2, b'AI credits charged\n'); time.sleep(30)
+    if MODE == 'agy-credit-success': time.sleep(30)
+    if MODE == 'agy-tool-after-result': print(json.dumps({'event':'step_update','step_update':{'step_type':'tool','state':'ACTIVE'}}),flush=True);time.sleep(30)
+    if MODE == 'agy-repeat-result': print(json.dumps(result),flush=True)
+    if MODE == 'agy-after-result': print(json.dumps({'event':'step_update','step_update':{'step_type':'agent_response','state':'DONE','text_delta':'late'}}),flush=True)
+    sys.exit(0)
 if GEMINI:
     ts = '2026-12-14T00:00:00.000Z'
     print(json.dumps({'type':'init','timestamp':ts,'session_id':'s','model':'gemini-test'}),flush=True)
@@ -269,6 +357,20 @@ with open(ROOT+'/assert.json','w') as f: json.dump(record,f)
         .replace(
             "__GEMINI_FLAGS__",
             &serde_json::to_string(include_str!("../fixtures/cli/gemini/0.73.0/help.txt")).unwrap(),
+        )
+        .replace(
+            "__AGY_BENIGN_STDERR__",
+            &serde_json::to_string(include_str!("../fixtures/cli/agy/1.5.30/benign-stderr.txt"))
+                .unwrap(),
+        )
+        .replace(
+            "__AGY_DENIED__",
+            &serde_json::to_string(include_str!("../fixtures/cli/agy/1.5.30/tiny-stream.jsonl"))
+                .unwrap(),
+        )
+        .replace(
+            "__AGY_MODELS__",
+            &serde_json::to_string(include_str!("../fixtures/cli/agy/1.5.30/models.txt")).unwrap(),
         )
         .replace(
             "__GEMINI_LIST__",

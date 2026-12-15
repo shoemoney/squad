@@ -50,6 +50,12 @@ pub struct ActionRequest {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum WebAction {
+    SeatRecover {
+        seat: String,
+        action: crate::engine::RecoveryAction,
+        #[serde(default)]
+        path: Option<String>,
+    },
     Submit {
         idea: String,
     },
@@ -317,6 +323,8 @@ pub struct WebState {
     pub folder: Option<String>,
     pub yolo: YoloView,
     pub notice: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub seat_recovery: Vec<Value>,
     pub members: Vec<MemberView>,
     pub combine: StageView,
     pub blow: BlowView,
@@ -444,6 +452,7 @@ struct Inner {
     requests: VecDeque<(String, Value)>,
     notes_pending: Vec<String>,
     seat_problems: Vec<(Kind, crate::engine::SeatProblem)>,
+    answered_seats: std::collections::BTreeSet<String>,
     // YOLO bookkeeping, as in the terminal app.
     yolo_combine_sent: bool,
     yolo_blow_sent: bool,
@@ -514,6 +523,7 @@ impl WebHub {
                 cap_usd: cfg.cap_usd,
             },
             notice: None,
+            seat_recovery: Vec::new(),
             members: fresh_members(&cfg.members),
             combine: StageView::idle(),
             blow: BlowView {
@@ -555,6 +565,7 @@ impl WebHub {
                 requests: VecDeque::new(),
                 notes_pending: Vec::new(),
                 seat_problems: Vec::new(),
+                answered_seats: Default::default(),
                 yolo_combine_sent: false,
                 yolo_blow_sent: false,
                 yolo_last_fit: None,
@@ -724,6 +735,74 @@ impl WebHub {
     fn act(&self, s: &mut Inner, action: WebAction) -> Result<Value, HubError> {
         let ok = || Ok(json!({"ok": true}));
         match action {
+            WebAction::SeatRecover { seat, action, path } => {
+                use crate::engine::{RecoveryAction, RecoveryResolution, SeatCommand};
+                let (phase, problem) = s
+                    .seat_problems
+                    .iter()
+                    .find(|(_, p)| p.seat == seat && !s.answered_seats.contains(&seat))
+                    .cloned()
+                    .ok_or_else(|| {
+                        HubError::Conflict(
+                            "This seat no longer needs attention. Look again.".into(),
+                        )
+                    })?;
+                let choices = problem.stage_choices(phase, phase == Kind::Members);
+                if !choices.iter().any(|o| o.action == action) {
+                    return Err(HubError::Bad(
+                        "That recovery choice is unavailable. Choose one shown, or Back.".into(),
+                    ));
+                }
+                match problem.resolve(phase, action) {
+                    RecoveryResolution::Command(cmd) => s.send(cmd),
+                    RecoveryResolution::Notice(text) => {
+                        s.state.notice = Some(text);
+                        s.emit_state_changed("seat_guidance");
+                        return ok();
+                    }
+                    RecoveryResolution::EnterPath => {
+                        let Some(path) = path.filter(|p| !p.trim().is_empty()) else {
+                            return Err(HubError::Bad(
+                                "Enter the absolute binary path, or choose Back.".into(),
+                            ));
+                        };
+                        if !Path::new(&path).is_absolute() {
+                            return Err(HubError::Bad(
+                                "Use an absolute binary path, or choose Back.".into(),
+                            ));
+                        }
+                        s.send(Cmd::Seat(SeatCommand::Pin {
+                            kind: phase,
+                            cli: problem.kind,
+                            path: path.into(),
+                        }));
+                    }
+                    RecoveryResolution::LimitPaths => {
+                        s.state.notice =
+                            Some("Choose folders in the prompt-size controls, or Back.".into());
+                        s.emit_state_changed("seat_paths");
+                        return ok();
+                    }
+                    RecoveryResolution::Back => {}
+                }
+                if matches!(
+                    action,
+                    RecoveryAction::Back | RecoveryAction::LeaveFailed | RecoveryAction::Cancel
+                ) {
+                    s.seat_problems.retain(|(_, p)| p.seat != seat);
+                }
+                s.answered_seats.insert(seat.clone());
+                s.state.seat_recovery.retain(|p| p["seat"] != seat);
+                s.state.notice = None;
+                if !matches!(
+                    action,
+                    RecoveryAction::Back | RecoveryAction::LeaveFailed | RecoveryAction::Cancel
+                ) {
+                    s.state.pricing = Some(kind_name(phase).0);
+                }
+                s.emit_state_changed("seat_recovery");
+                ok()
+            }
             WebAction::Submit { idea } => {
                 let idea = idea.trim().to_owned();
                 if idea.is_empty() {
@@ -1300,6 +1379,8 @@ impl Inner {
         self.skip_pending = false;
         self.yolo_last_fit = None;
         self.seat_problems.clear();
+        self.answered_seats.clear();
+        self.state.seat_recovery.clear();
         self.notes_pending.clear();
         self.progress = Progress {
             writers: vec![false; cfg.members.len()],
@@ -1584,7 +1665,9 @@ impl Inner {
             Ev::Pricing(kind) => {
                 self.notes_pending.clear();
                 if kind == Kind::Members {
-                    self.seat_problems.clear();
+                    // Retain pending recovery until Quote resolves it. New runs
+                    // and cancellation clear it explicitly.
+                    self.state.seat_recovery.clear();
                 }
                 let (name, _) = kind_name(kind);
                 self.state.pricing = Some(name);
@@ -1596,6 +1679,15 @@ impl Inner {
                 self.push("pricing", json!({"kind": kind_name(kind).0}));
             }
             Ev::PricingCancelled(kind) => {
+                for (_, p) in self
+                    .seat_problems
+                    .iter()
+                    .filter(|(phase, _)| *phase == kind)
+                {
+                    self.answered_seats.remove(&p.seat);
+                }
+                self.seat_problems.retain(|(phase, _)| *phase != kind);
+                self.state.seat_recovery.clear();
                 self.state.pricing = None;
                 self.state.quote = None;
                 self.state.yolo.run = false;
@@ -1613,6 +1705,26 @@ impl Inner {
                 skipped,
                 requires_price_approval,
             } => {
+                let resolved: Vec<_> = self
+                    .seat_problems
+                    .iter()
+                    .filter(|(phase, _)| *phase == kind)
+                    .map(|(_, p)| p.seat.clone())
+                    .collect();
+                if kind == Kind::Members && !resolved.is_empty() && self.state.screen != "run" {
+                    self.state.screen = "run".into();
+                    self.emit_state_changed("seat_recovery_price");
+                }
+                self.state
+                    .seat_recovery
+                    .retain(|p| !resolved.iter().any(|seat| p["seat"] == *seat));
+                for (_, p) in self
+                    .seat_problems
+                    .iter()
+                    .filter(|(phase, _)| *phase == kind)
+                {
+                    self.answered_seats.remove(&p.seat);
+                }
                 self.seat_problems.retain(|(phase, _)| *phase != kind);
                 self.quote(kind, quote, skipped, requires_price_approval);
             }
@@ -1648,15 +1760,28 @@ impl Inner {
             Ev::Seats(seats) => self.notes_pending.extend(seats.notes()),
             Ev::SeatIssue { kind, problems } => {
                 for problem in problems {
+                    self.answered_seats.remove(&problem.seat);
                     self.seat_problems.retain(|(_, p)| p.seat != problem.seat);
                     self.seat_problems.push((kind, problem));
                 }
+                self.state.seat_recovery = self
+                    .seat_problems
+                    .iter()
+                    .filter(|(_, p)| !self.answered_seats.contains(&p.seat))
+                    .map(|(phase, p)| {
+                        json!({
+                            "seat": p.seat, "who": p.who, "detail": if matches!(p.outcome, crate::cli_seats::health::CliOutcome::LoggedOut | crate::cli_seats::health::CliOutcome::AuthUnknown) { format!("{} {}", p.detail, p.kind.login_guidance()) } else { p.detail.clone() },
+                            "options": p.stage_choices(*phase, *phase == Kind::Members),
+                        })
+                    })
+                    .collect();
                 let message = self
                     .seat_problems
                     .iter()
-                    .map(|(phase, p)| {
+                    .filter(|(_, p)| !self.answered_seats.contains(&p.seat))
+                    .map(|(_, p)| {
                         format!(
-                            "{} on {}: {}. {} Next: use the terminal app. {}",
+                            "{} on {}: {}. {} Choose a recovery option below.",
                             p.who,
                             p.kind.bin_name(),
                             if p.proof
@@ -1666,8 +1791,7 @@ impl Inner {
                             } else {
                                 p.outcome.label()
                             },
-                            p.detail,
-                            p.stage_options(*phase, *phase == Kind::Members).join(" / ")
+                            p.detail
                         )
                     })
                     .collect::<Vec<_>>()
@@ -1726,6 +1850,10 @@ impl Inner {
             } else {
                 "YOLO stopped: swapping models did not make the code fit. Nothing was sent.".into()
             });
+        }
+        if self.state.screen != "run" {
+            self.state.screen = "run".into();
+            self.emit_state_changed("fit");
         }
         let view = fit_json(&report);
         self.state.fit = Some(view.clone());
@@ -2303,6 +2431,94 @@ mod seat_review_tests {
     }
 
     #[tokio::test]
+    async fn every_kind_outcome_recovery_option_executes_a_typed_web_handler() {
+        use crate::engine::{RecoveryAction as A, RecoveryResolution as R, SeatProblem};
+        for kind in crate::cli_seats::CliKind::ALL {
+            for outcome in crate::cli_seats::health::all_test_outcomes() {
+                for (stage, writers) in [
+                    (Kind::Members, None),
+                    (Kind::Retry(0), None),
+                    (Kind::Combine, None),
+                    (Kind::Blow, None),
+                    (Kind::Members, Some(2)),
+                    (Kind::Members, Some(3)),
+                ] {
+                    for proof in [false, true] {
+                        let p = SeatProblem {
+                            leader_capacity_writers: writers,
+                            during_run: false,
+                            proof,
+                            seat: "member:writer".into(),
+                            who: "writer".into(),
+                            kind,
+                            outcome: outcome.clone(),
+                            detail: "problem detail".into(),
+                            candidate: Some("/private/test-cli".into()),
+                            openrouter_model: "v/m".into(),
+                        };
+                        for choice in p.stage_choices(stage, stage == Kind::Members) {
+                            crate::engine::assert_recovery_label_action(&choice);
+                            let (hub, mut rx) = yolo_quote_hub();
+                            hub.apply(Ev::SeatIssue {
+                                kind: stage,
+                                problems: vec![p.clone()],
+                            });
+                            if matches!(
+                                outcome,
+                                crate::cli_seats::health::CliOutcome::LoggedOut
+                                    | crate::cli_seats::health::CliOutcome::AuthUnknown
+                            ) {
+                                assert!(
+                                    hub.lock().state.seat_recovery[0]["detail"]
+                                        .as_str()
+                                        .unwrap()
+                                        .contains(&kind.login_guidance())
+                                );
+                            }
+                            hub.dispatch(ActionRequest {
+                                request_id: None,
+                                expected_revision: None,
+                                action: WebAction::SeatRecover {
+                                    seat: p.seat.clone(),
+                                    action: choice.action,
+                                    path: Some("/private/test-cli".into()),
+                                },
+                            })
+                            .unwrap();
+                            match p.resolve(stage, choice.action) {
+                                R::Command(expected) => assert_eq!(
+                                    format!("{:?}", rx.try_recv().expect("typed web command")),
+                                    format!("{expected:?}")
+                                ),
+                                R::EnterPath => assert!(matches!(
+                                    rx.try_recv().unwrap(),
+                                    Cmd::Seat(crate::engine::SeatCommand::Pin { .. })
+                                )),
+                                R::Notice(expected) => assert_eq!(
+                                    hub.lock().state.notice.as_deref(),
+                                    Some(expected.as_str())
+                                ),
+                                R::Back => assert!(hub.lock().seat_problems.is_empty()),
+                                R::LimitPaths => assert!(hub.lock().state.notice.is_some()),
+                            }
+                            if choice.action != A::RemoveMarker {
+                                assert!(
+                                    !hub.lock()
+                                        .state
+                                        .notice
+                                        .as_deref()
+                                        .unwrap_or("")
+                                        .contains("remove the named file")
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[tokio::test]
     async fn yolo_gemini_attack_requires_price_approval() {
         for kind in [Kind::Members, Kind::Combine, Kind::Blow] {
             let (hub, mut commands) = yolo_quote_hub();
@@ -2321,6 +2537,142 @@ mod seat_review_tests {
         }
     }
 
+    #[tokio::test]
+    async fn recovered_writer_quote_returns_from_idea_to_visible_price() {
+        let (hub, mut commands) = yolo_quote_hub();
+        hub.lock().state.screen = "idea".into();
+        hub.lock().seat_problems.push((
+            Kind::Members,
+            SeatProblem {
+                leader_capacity_writers: None,
+                during_run: false,
+                proof: false,
+                seat: "member:one".into(),
+                who: "one".into(),
+                kind: CliKind::Antigravity,
+                outcome: CliOutcome::Capacity,
+                detail: "capacity".into(),
+                candidate: None,
+                openrouter_model: "vendor/own".into(),
+            },
+        ));
+        hub.dispatch(ActionRequest {
+            request_id: None,
+            expected_revision: None,
+            action: WebAction::SeatRecover {
+                seat: "member:one".into(),
+                action: crate::engine::RecoveryAction::OpenRouter,
+                path: None,
+            },
+        })
+        .unwrap();
+        assert!(commands.try_recv().is_ok());
+        hub.apply(Ev::Pricing(Kind::Members));
+        hub.apply(Ev::Quote {
+            kind: Kind::Members,
+            quote: Default::default(),
+            skipped: vec![],
+            requires_price_approval: true,
+        });
+        assert_eq!(hub.lock().state.screen, "run");
+        assert!(hub.lock().ring.iter().any(|event| event.name == "state"
+            && event.data["screen"] == "run"
+            && event.data["why"] == "seat_recovery_price"));
+        assert!(hub.lock().state.quote.is_some());
+        assert!(commands.try_recv().is_err());
+    }
+
+    #[tokio::test]
+    async fn answered_recovery_is_hidden_and_rejects_double_click_until_new_problem() {
+        let (hub, mut commands) = yolo_quote_hub();
+        let problem = SeatProblem {
+            leader_capacity_writers: None,
+            during_run: false,
+            proof: false,
+            seat: "member:one".into(),
+            who: "one".into(),
+            kind: CliKind::Antigravity,
+            outcome: CliOutcome::Capacity,
+            detail: "capacity".into(),
+            candidate: None,
+            openrouter_model: "vendor/own".into(),
+        };
+        let action = || ActionRequest {
+            request_id: None,
+            expected_revision: None,
+            action: WebAction::SeatRecover {
+                seat: problem.seat.clone(),
+                action: crate::engine::RecoveryAction::OpenRouter,
+                path: None,
+            },
+        };
+        hub.apply(Ev::SeatIssue {
+            kind: Kind::Members,
+            problems: vec![problem.clone()],
+        });
+        hub.dispatch(action()).unwrap();
+        assert!(commands.try_recv().is_ok());
+        assert!(
+            matches!(hub.dispatch(action()), Err(HubError::Conflict(message)) if message.contains("no longer needs attention"))
+        );
+        assert!(commands.try_recv().is_err());
+        let mut other = problem.clone();
+        other.seat = "member:two".into();
+        hub.apply(Ev::SeatIssue {
+            kind: Kind::Members,
+            problems: vec![other],
+        });
+        assert_eq!(hub.lock().state.seat_recovery.len(), 1);
+        assert_eq!(hub.lock().state.seat_recovery[0]["seat"], "member:two");
+        hub.apply(Ev::SeatIssue {
+            kind: Kind::Members,
+            problems: vec![problem.clone()],
+        });
+        assert_eq!(hub.lock().state.seat_recovery.len(), 2);
+        hub.dispatch(action()).unwrap();
+        assert!(commands.try_recv().is_ok());
+        hub.apply(Ev::Quote {
+            kind: Kind::Members,
+            quote: Default::default(),
+            skipped: vec![],
+            requires_price_approval: true,
+        });
+        assert!(hub.lock().seat_problems.is_empty());
+        assert!(hub.lock().answered_seats.is_empty());
+    }
+
+    #[tokio::test]
+    async fn unrelated_writer_quote_does_not_jump_from_idea() {
+        let (hub, _) = yolo_quote_hub();
+        hub.lock().state.screen = "idea".into();
+        hub.apply(Ev::PricingCancelled(Kind::Members));
+        hub.apply(Ev::Quote {
+            kind: Kind::Members,
+            quote: Default::default(),
+            skipped: vec![],
+            requires_price_approval: true,
+        });
+        assert_eq!(hub.lock().state.screen, "idea");
+    }
+
+    #[tokio::test]
+    async fn recovery_fit_panel_is_visible_from_idea() {
+        let (hub, _) = yolo_quote_hub();
+        hub.lock().state.screen = "idea".into();
+        hub.lock().state.yolo.run = false;
+        hub.lock().fit(FitReport {
+            kind: Kind::Members,
+            too_small: vec![],
+            needed: 1,
+            pack_tokens: 1,
+            swap_to: vec![],
+            can_trim: true,
+            has_tests: false,
+            tests_cut: 0,
+        });
+        assert_eq!(hub.lock().state.screen, "run");
+        assert!(hub.lock().state.fit.is_some());
+    }
     #[tokio::test]
     async fn plain_yolo_without_seats_auto_approves() {
         for kind in [Kind::Members, Kind::Combine, Kind::Blow] {
@@ -2423,7 +2775,8 @@ mod seat_review_tests {
                 "{snapshot}"
             );
         }
-        assert!(snapshot.contains("terminal app"));
+        assert!(snapshot.contains("seat_recovery"));
+        assert!(snapshot.contains("\"action\":\"prove\""));
         assert!(!snapshot.contains("Unproven"));
     }
     #[tokio::test]

@@ -4,7 +4,7 @@
 import { store, ui, api, act, go, openReader, openHandoff, closeOverlay, isLocal, stageOf } from './core.js';
 import { h, button, optionList, toast, money, display, spinner, setServerHtml, relPath, copyText, chars, announce, demoteHeadings } from './ui.js';
 import { icon } from './icons.js';
-import { pricingPanel, consentPanel, fitPanel } from './views.js';
+import { pricingPanel, consentPanel, fitPanel, seatRecovery } from './views.js';
 import { createBattle, createRail, setBattle, signature, sigMark, clockText, setFxZone } from './fx.js';
 import { gpuBusy } from './gpu.js';
 
@@ -271,6 +271,7 @@ function runView() {
         s.yolo.run ? h('span', { class: 'chip running' }, icon('bolt'), 'YOLO is approving prices for this run') : null,
         s.yolo.paused ? h('span', { class: 'chip failed' }, 'YOLO paused') : null),
       s.notice ? h('p', { class: 'notice', role: 'status', 'data-kind': /stopped|cannot|fail/i.test(s.notice) ? 'warn' : 'info' }, s.notice) : null,
+      ...(s.seat_recovery || []).map(seatRecovery),
       s.pack ? packLine(s.pack) : null];
   }
   function packLine(p) {

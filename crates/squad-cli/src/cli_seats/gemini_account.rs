@@ -677,7 +677,7 @@ mod tests {
             for text in [
                 "AI Pro/Ultra",
                 "Antigravity CLI (agy)",
-                "not a Squad seat kind",
+                "qualified separately",
                 "Standard/Enterprise (Workspace)",
                 "No model was started",
             ] {

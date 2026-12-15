@@ -22,6 +22,7 @@ pub enum CliOutcome {
     ApiBilling,
     UnsupportedAccount,
     Quota,
+    Capacity,
     Overflow,
     TooBig,
     CallCap,
@@ -29,12 +30,50 @@ pub enum CliOutcome {
     Timeout,
     Cancelled,
     Protocol,
-    Safety,
+    Safety { tool_tripwire: bool },
     ManagedSettings,
     DoctorUnknown,
     NoText,
     LocalFailure,
     Failed(i32),
+}
+#[cfg(test)]
+pub(crate) fn all_test_outcomes() -> Vec<CliOutcome> {
+    use CliOutcome::*;
+    vec![
+        Missing,
+        NotAdmitted,
+        Unconfirmed,
+        Unproven,
+        BadFlags,
+        LoggedOut,
+        UnsafeRoot,
+        AuthUnknown,
+        ApiBilling,
+        UnsupportedAccount,
+        Quota,
+        Capacity,
+        Overflow,
+        TooBig,
+        CallCap,
+        CallsOff,
+        Timeout,
+        Cancelled,
+        Protocol,
+        Safety {
+            tool_tripwire: false,
+        },
+        Safety {
+            tool_tripwire: true,
+        },
+        ManagedSettings,
+        DoctorUnknown,
+        NoText,
+        LocalFailure,
+        Failed(1),
+        Failed(0),
+        Failed(-1),
+    ]
 }
 impl CliOutcome {
     pub fn label(&self) -> &'static str {
@@ -49,6 +88,7 @@ impl CliOutcome {
             Self::AuthUnknown => "login type unknown",
             Self::ApiBilling => "API billing detected",
             Self::UnsupportedAccount => "account tier no longer served",
+            Self::Capacity => "provider capacity unavailable",
             Self::Quota => "plan quota unavailable",
             Self::Overflow => "prompt refused as too large",
             Self::TooBig => "prompt exceeds CLI limits",
@@ -59,7 +99,7 @@ impl CliOutcome {
             Self::Protocol => "answer format not recognized",
             Self::ManagedSettings => "admin-managed settings applied",
             Self::DoctorUnknown => "managed-settings check inconclusive",
-            Self::Safety => "isolation or execution safety refused; answer discarded",
+            Self::Safety { .. } => "isolation or execution safety refused; answer discarded",
             Self::NoText => "empty answer",
             Self::LocalFailure => "local operation failed",
             Self::Failed(_) => "CLI exited unsuccessfully",
@@ -104,8 +144,20 @@ impl Cache {
 pub fn retryable(o: &CliOutcome) -> bool {
     matches!(o, CliOutcome::Timeout | CliOutcome::Failed(_))
 }
+pub fn retryable_for(kind: CliKind, outcome: &CliOutcome) -> bool {
+    // No captured transient agy failure is qualified for an automatic retry.
+    kind != CliKind::Antigravity && retryable(outcome)
+}
 pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
     let s = stderr.to_ascii_lowercase();
+    if kind == CliKind::Antigravity {
+        if code == Some(2) {
+            return CliOutcome::Protocol;
+        }
+        if let Some(outcome) = super::antigravity::diagnostic(stderr) {
+            return outcome;
+        }
+    }
     if kind == CliKind::Claude
         && (s.contains("rate_limit_error")
             || s.contains("you've hit your limit")
@@ -126,7 +178,9 @@ pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
         //   Run aborted: wall-clock budget of Ns exceeded (--max-wall-time).
         // Never quota: a budget abort says nothing about the plan.
         return if s.contains("tool-call budget") && s.contains("(--max-tool-calls)") {
-            CliOutcome::Safety
+            CliOutcome::Safety {
+                tool_tripwire: false,
+            }
         } else if s.contains("wall-clock budget") && s.contains("(--max-wall-time)") {
             CliOutcome::Timeout
         } else {
@@ -150,7 +204,7 @@ pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
     {
         return CliOutcome::Quota;
     }
-    if kind != CliKind::Qwen
+    if !matches!(kind, CliKind::Qwen | CliKind::Antigravity)
         && (s.contains("quota") || s.contains("rate limit") || s.contains("usage limit"))
     {
         CliOutcome::Quota
@@ -168,6 +222,9 @@ pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
     }
 }
 pub fn auth_from_status(kind: CliKind, text: &str) -> Auth {
+    if kind == CliKind::Antigravity {
+        return super::antigravity::auth(text);
+    }
     if kind == CliKind::Claude {
         let Ok(v) = serde_json::from_str::<serde_json::Value>(text) else {
             return Auth::Unknown;
@@ -328,8 +385,10 @@ where
     }
     let Some(integrity) = detect::Integrity::check_cached(kind, pin, cache).await else {
         h.outcome = Some(
-            if matches!(kind, CliKind::Claude | CliKind::Gemini | CliKind::Qwen)
-                && !pin.bin.exists()
+            if matches!(
+                kind,
+                CliKind::Claude | CliKind::Gemini | CliKind::Antigravity | CliKind::Qwen
+            ) && !pin.bin.exists()
             {
                 CliOutcome::Missing
             } else {
@@ -355,13 +414,18 @@ where
         h.detail = format!("not admitted: {}", kind.missing_proof());
         return h;
     }
+    if kind == CliKind::Antigravity && !super::prove::version_is_proven(kind, pin, settings) {
+        h.outcome = Some(CliOutcome::Unproven);
+        h.detail = super::antigravity::reinstall_guidance();
+        return h;
+    }
     let result = async {
         let mut ws = make_workspace().await?;
         ws.reuse_doctor = true;
         let ws = std::sync::Arc::new(ws);
         let probes = async {
             let deadline = tokio::time::Instant::now()
-                + Duration::from_secs(if kind == CliKind::Claude { 45 } else { 10 });
+                + Duration::from_secs(if kind == CliKind::Claude { 45 } else if kind == CliKind::Antigravity { 30 } else { 10 });
             let version = run::probe_checked(
                 pin,
                 &["--version"],
@@ -399,7 +463,16 @@ where
                     "CLI --help failed",
                 ));
             }
-            h.missing_flags = flag_contract(kind, &String::from_utf8_lossy(&help.stdout));
+            let help_text = if kind == CliKind::Antigravity {
+                format!(
+                    "{}\n{}",
+                    String::from_utf8_lossy(&help.stdout),
+                    String::from_utf8_lossy(&help.stderr),
+                )
+            } else {
+                String::from_utf8_lossy(&help.stdout).into_owned()
+            };
+            h.missing_flags = flag_contract(kind, &help_text);
             h.flags_ok = h.missing_flags.is_empty();
             if h.flags_ok && !kind.status_args().is_empty() {
                 // --list-models loads account-controlled MCP configuration too. Check
@@ -434,6 +507,17 @@ where
                         ),
                         "CLI login-status probe failed",
                     ));
+                }
+                if kind == CliKind::Antigravity {
+                    super::antigravity::check_status(&String::from_utf8_lossy(&status.stdout))?;
+                    super::antigravity::check_quota(
+                        pin, &ws, settings, cancel,
+                        tokio::time::Instant::now() + Duration::from_secs(30),
+                        settings.models.get(&kind).map(String::as_str),
+                    ).await?;
+                    super::antigravity::check_model(pin, &ws, settings, cancel,
+                        settings.models.get(&kind).map(String::as_str)).await?;
+                    h.detail = "Signed in with Google; weekly and five-hour paid quota available; AI credits off; writers only. Tested with a personal Ultra account; other account types have not been tested.".into();
                 }
                 h.auth = if kind == CliKind::Muse && ws.muse_api_key() {
                     Auth::ApiKey
@@ -606,13 +690,16 @@ mod tests {
             CliOutcome::AuthUnknown,
             CliOutcome::ApiBilling,
             CliOutcome::Quota,
+            CliOutcome::Capacity,
             CliOutcome::Overflow,
             CliOutcome::TooBig,
             CliOutcome::CallCap,
             CliOutcome::CallsOff,
             CliOutcome::Cancelled,
             CliOutcome::Protocol,
-            CliOutcome::Safety,
+            CliOutcome::Safety {
+                tool_tripwire: false,
+            },
             CliOutcome::NoText,
             CliOutcome::LocalFailure,
         ] {
@@ -657,7 +744,12 @@ mod tests {
         let tool = include_str!("../../tests/fixtures/cli/qwen/0.29.10/exit55-tool-cap.txt");
         let wall = include_str!("../../tests/fixtures/cli/qwen/0.29.10/exit55-wall-time.txt");
         for (stderr, outcome) in [
-            (tool, CliOutcome::Safety),
+            (
+                tool,
+                CliOutcome::Safety {
+                    tool_tripwire: false,
+                },
+            ),
             (wall, CliOutcome::Timeout),
             ("quota", CliOutcome::Protocol),
             ("tool cap", CliOutcome::Protocol),
@@ -674,7 +766,11 @@ mod tests {
             );
         }
         assert!(retryable(&CliOutcome::Timeout));
-        assert!(!retryable(&CliOutcome::Safety) && !retryable(&CliOutcome::Protocol));
+        assert!(
+            !retryable(&CliOutcome::Safety {
+                tool_tripwire: false
+            }) && !retryable(&CliOutcome::Protocol)
+        );
     }
     #[tokio::test]
     async fn a_missing_gemini_or_qwen_binary_is_reported_as_missing_with_its_path() {

@@ -15,9 +15,33 @@ const TINY_FOLDER_FILES = 5;
 
 // ---------------------------------------------------------------- shared pieces
 
+export function seatRecovery(problem) {
+  const path = h('input', { type: 'text', placeholder: 'Absolute path to the CLI binary', 'aria-label': 'CLI binary path' });
+  const choices = optionList({
+    label: 'Recover ' + problem.who, selected: 0,
+    items: problem.options.map((o) => ({
+      label: o.label,
+      act: () => act({ type: 'seat_recover', seat: problem.seat, action: o.action, path: path.value || null }),
+    })),
+  });
+  const needsPath = problem.options.some((o) => ['enter_path', 'confirm_binary'].includes(o.action));
+  return h('section', { class: 'notice', 'aria-label': 'CLI seat recovery' },
+    h('h2', null, problem.who), h('p', null, problem.detail), needsPath ? path : null,
+    choices, h('p', { class: 'help' }, 'Choose a numbered button; use Tab or arrow keys and Enter. Back returns without a call.'));
+}
+
+
 function noticeBox() {
   const box = h('p', { class: 'notice', role: 'status', hidden: true });
+  let wrapper;
   const paint = (s) => {
+    const problems = s?.seat_recovery || [];
+    if (problems.length) {
+      if (!wrapper) { wrapper = h('div'); box.replaceWith(wrapper); wrapper.append(box); }
+      wrapper.replaceChildren(box, ...problems.map(seatRecovery));
+    } else if (wrapper) {
+      wrapper.replaceWith(box); wrapper = null;
+    }
     const text = s && s.notice;
     box.textContent = text || '';
     box.hidden = !text;

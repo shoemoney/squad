@@ -15,7 +15,9 @@ use crate::{
 mod seats;
 use crate::cli_seats;
 use rand::seq::SliceRandom;
-pub use seats::{SeatProblem, SeatSize};
+#[cfg(test)]
+pub(crate) use seats::assert_recovery_label_action;
+pub use seats::{RecoveryAction, RecoveryOption, RecoveryResolution, SeatProblem, SeatSize};
 use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
@@ -2773,16 +2775,19 @@ impl Shared {
                 };
                 if too_big
                     || (error.cli == Some(cli_seats::health::CliOutcome::Timeout)
-                        && step
-                            .plan
+                        && step.plan.cli.as_ref().is_some_and(|c| {
+                            matches!(
+                                c.kind,
+                                cli_seats::CliKind::Gemini | cli_seats::CliKind::Antigravity
+                            )
+                        }))
+                    || retry_cannot_help(error.status)
+                    || error.cli.as_ref().is_some_and(|o| {
+                        step.plan
                             .cli
                             .as_ref()
-                            .is_some_and(|c| c.kind == cli_seats::CliKind::Gemini))
-                    || retry_cannot_help(error.status)
-                    || error
-                        .cli
-                        .as_ref()
-                        .is_some_and(|o| !cli_seats::health::retryable(o))
+                            .is_some_and(|c| !cli_seats::health::retryable_for(c.kind, o))
+                    })
                 {
                     if let Some(next) = steps.get(si + 1) {
                         let detail = crate::plain::ellipsize(&message, 140);
@@ -3330,9 +3335,12 @@ impl Shared {
         finished: Vec<(String, String)>,
         bound: bool,
     ) -> Result<(Quote, PendingCombine), QuoteErr> {
-        self.require_gemini_openrouter("leader", &self.leader_model())?;
-        if self.seat_kind("leader") == Some(cli_seats::CliKind::Gemini) {
-            self.send_notes(vec![cli_seats::GEMINI_ATTACK_POLICY.into()]);
+        self.require_writer_only_openrouter("leader", &self.leader_model())?;
+        if matches!(
+            self.seat_kind("leader"),
+            Some(cli_seats::CliKind::Gemini | cli_seats::CliKind::Antigravity)
+        ) {
+            self.send_notes(vec![self.writer_only_policy().into()]);
         }
         let catalog = self.catalog().await?;
         let leader_model = self.leader_model();
@@ -3600,16 +3608,20 @@ impl Shared {
         ultimate: &str,
         bound: bool,
     ) -> Result<(Quote, Vec<(String, String)>, PendingBlow), QuoteErr> {
-        self.require_gemini_openrouter("leader", &self.leader_model())?;
+        self.require_writer_only_openrouter("leader", &self.leader_model())?;
         let catalog = self.catalog().await?;
         let system = self.system_for();
         let user = prompts::attack_user_message_for(self.mode(), idea, ultimate);
-        if self.seat_kind("leader") == Some(cli_seats::CliKind::Gemini)
-            || self.cfg.members.iter().any(|m| {
-                self.seat_kind(&cli_seats::member_seat(&m.nick)) == Some(cli_seats::CliKind::Gemini)
-            })
-        {
-            self.send_notes(vec![cli_seats::GEMINI_ATTACK_POLICY.into()]);
+        if matches!(
+            self.seat_kind("leader"),
+            Some(cli_seats::CliKind::Gemini | cli_seats::CliKind::Antigravity)
+        ) || self.cfg.members.iter().any(|m| {
+            matches!(
+                self.seat_kind(&cli_seats::member_seat(&m.nick)),
+                Some(cli_seats::CliKind::Gemini | cli_seats::CliKind::Antigravity)
+            )
+        }) {
+            self.send_notes(vec![self.writer_only_policy().into()]);
         }
         let chars = self.reviewer_system_for().chars().count() + user.chars().count();
         let mut quote = Quote {
@@ -3631,7 +3643,7 @@ impl Shared {
                 member.model = self.swapped(&model);
             }
             let seat = cli_seats::member_seat(&member.nick);
-            self.require_gemini_openrouter(&seat, &member.model)?;
+            self.require_writer_only_openrouter(&seat, &member.model)?;
             if self.attack_seat_kind(&seat).is_some() {
                 let (plan, _) = self
                     .plan_seat_for(

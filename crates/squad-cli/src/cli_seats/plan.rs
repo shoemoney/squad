@@ -79,6 +79,15 @@ impl SeatQuote {
 /// Muse has no max-output argv flag; use the same answer allowance at every gate.
 pub const MUSE_ANSWER_RESERVE: u64 = 4_096;
 
+/// Tokens counted against the prompt/context fit cap. agy bounds input alone.
+pub fn fit_reserve(kind: CliKind, out: u64) -> u64 {
+    if kind == CliKind::Antigravity {
+        0
+    } else {
+        answer_reserve(kind, out)
+    }
+}
+
 pub fn answer_reserve(kind: CliKind, out: u64) -> u64 {
     out.min(if kind == CliKind::Muse {
         MUSE_ANSWER_RESERVE
@@ -109,13 +118,31 @@ pub fn combine_fits(
     token_limit: u64,
     byte_limit: usize,
 ) -> bool {
-    input_tokens.saturating_add(answer_reserve(kind, u64::MAX)) <= token_limit
-        && bytes <= byte_limit
+    input_tokens.saturating_add(fit_reserve(kind, u64::MAX)) <= token_limit && bytes <= byte_limit
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn agy_combine_fit_uses_prompt_only_boundary() {
+        assert!(combine_fits(CliKind::Antigravity, 32_000, 100, 32_000, 100));
+        assert!(!combine_fits(
+            CliKind::Antigravity,
+            32_001,
+            100,
+            32_000,
+            100
+        ));
+        assert!(!combine_fits(
+            CliKind::Antigravity,
+            32_000,
+            101,
+            32_000,
+            100
+        ));
+        assert_eq!(answer_reserve(CliKind::Antigravity, 64_000), 16_000);
+    }
     #[test]
     fn writer_allowances_cover_largest_measured_b_writer_plus_five_percent() {
         let mut maxima = std::collections::BTreeMap::<String, usize>::new();

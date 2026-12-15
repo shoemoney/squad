@@ -7,8 +7,8 @@
 # throwaway HOME; the real ~/.gemini is only read.
 set -euo pipefail
 kind=${SQUAD_CLI_SMOKE:-}
-if [[ ($kind != claude && $kind != gemini && $kind != qwen) || $# != 2 ]]; then
-  echo 'Usage: SQUAD_CLI_SMOKE=claude|gemini|qwen scripts/dev/cli-seat-smoke.sh BINARY EVIDENCE_DIR'
+if [[ ($kind != claude && $kind != gemini && $kind != qwen && $kind != agy) || $# != 2 ]]; then
+  echo 'Usage: SQUAD_CLI_SMOKE=claude|gemini|qwen|agy scripts/dev/cli-seat-smoke.sh BINARY EVIDENCE_DIR'
   echo 'Qwen needs QWEN_TOKENPLAN_KEY (sk-sp-...) in the environment; see docs/cli-seats.md#qwen-code-02910.'
   echo 'Next: review the quota below (recommended), keep OpenRouter, or exit.'
   exit 2
@@ -16,6 +16,9 @@ fi
 if [[ $kind == claude ]]; then
   echo 'Quota: 11 Claude invocations total, including three plan model turns; $0 OpenRouter.'
   echo 'Requires inherited private token and private HOME/XDG roots. No real login is copied.'
+elif [[ $kind == agy ]]; then
+  echo "Quota: 3 to 6 tiny Antigravity model calls (benign, up to four hostile tool prompts, streamed cancellation); AI-credit overages disabled; zero OpenRouter."
+  echo "Set SQUAD_SMOKE_LOGIN_HOME to the private personal Google account home. Only copies are used."
 elif [[ $kind == qwen ]]; then
   echo 'Quota: 4 Qwen Token Plan model calls (benign, hostile, positive control, cancel) from your Credits; $0 OpenRouter.'
   echo 'The key is inherited from the environment, passed only to the private seat environment, never written to a file.'

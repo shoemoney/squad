@@ -58,8 +58,8 @@ pub(crate) fn combine_finish<T>(
         (Err(e), Ok(())) => Err(e),
         (Ok(_), Err(e)) => Err(e),
         (Err(probe), Err(mut finish)) => {
-            if probe.outcome == CliOutcome::Safety {
-                finish.outcome = CliOutcome::Safety;
+            if matches!(probe.outcome, CliOutcome::Safety { .. }) {
+                finish.outcome = probe.outcome;
             }
             finish.message = format!("{}; cleanup: {}", probe.message, finish.message);
             Err(finish)
@@ -124,11 +124,22 @@ pub fn check_ancestors(root: &Path, real_home: &Path) -> Result<(), Error> {
     walk_ancestors(root, boundary.as_deref(), inspect_ancestor)
 }
 fn inspect_ancestor(ancestor: &Path) -> Result<(), Error> {
-    const MARKERS: [&str; 20] = [
+    const MARKERS: [&str; 31] = [
         ".env",
         ".git",
         ".mcp.json",
         ".agents",
+        ".agent",
+        "_agents",
+        "_agent",
+        ".jj",
+        ".hg",
+        ".repo",
+        ".citc",
+        "codeium.yml",
+        "codeium.yaml",
+        ".codeium.yml",
+        ".codeium.yaml",
         ".claude",
         ".codex",
         ".cursor",
@@ -283,7 +294,7 @@ struct Credential {
     before: Vec<u8>,
 }
 /// String values under keys that name a credential, anywhere in a JSON login file.
-fn collect_secrets(bytes: &[u8], out: &mut std::collections::BTreeSet<String>) {
+pub(super) fn collect_secrets(bytes: &[u8], out: &mut std::collections::BTreeSet<String>) {
     fn walk(value: &serde_json::Value, out: &mut std::collections::BTreeSet<String>) {
         match value {
             serde_json::Value::Object(map) => {
@@ -340,7 +351,9 @@ enum RemoteSettings {
 
 fn managed_settings_error() -> Error {
     Error::new(
-        CliOutcome::Safety,
+        CliOutcome::Safety {
+            tool_tripwire: false,
+        },
         "This account has admin-managed settings; seats cannot run for it. Next: keep OpenRouter (recommended), show the isolation guide, or Back.",
     )
 }
@@ -357,7 +370,9 @@ fn claude_remote_settings_state(kind: CliKind, home: &Path) -> Result<RemoteSett
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
             Err(_) => {
                 return Err(Error::new(
-                    CliOutcome::Safety,
+                    CliOutcome::Safety {
+                        tool_tripwire: false,
+                    },
                     "Claude remote settings cannot be inspected; answer discarded",
                 ));
             }
@@ -414,7 +429,9 @@ impl Workspace {
             .await
             .map_err(|_| {
                 Error::new(
-                    CliOutcome::Safety,
+                    CliOutcome::Safety {
+                        tool_tripwire: false,
+                    },
                     "Remote policy check task failed; answer discarded",
                 )
             })?
@@ -657,6 +674,9 @@ impl Workspace {
                 )),
             };
         }
+        if self.kind == CliKind::Antigravity {
+            super::antigravity::check_source_settings(env)?;
+        }
         let paths = self
             .kind
             .login_paths(env, &child_env(self, None, &BTreeMap::new()));
@@ -722,7 +742,9 @@ impl Workspace {
     pub(super) fn empty_muse_fixture(&self) -> Result<(), Error> {
         if self.kind != CliKind::Muse || !self.credentials.is_empty() {
             return Err(Error::new(
-                CliOutcome::Safety,
+                CliOutcome::Safety {
+                    tool_tripwire: false,
+                },
                 "Empty Muse fixture cannot contain credentials",
             ));
         }
@@ -732,7 +754,9 @@ impl Workspace {
     pub(super) fn empty_codex_fixture(&self) -> Result<(), Error> {
         if self.kind != CliKind::Codex || !self.credentials.is_empty() {
             return Err(Error::new(
-                CliOutcome::Safety,
+                CliOutcome::Safety {
+                    tool_tripwire: false,
+                },
                 "An empty-home fixture cannot contain copied credentials",
             ));
         }
@@ -740,7 +764,9 @@ impl Workspace {
         fs::remove_file(home.join("config.toml")).map_err(Error::io)?;
         if fs::read_dir(&home).map_err(Error::io)?.next().is_some() {
             return Err(Error::new(
-                CliOutcome::Safety,
+                CliOutcome::Safety {
+                    tool_tripwire: false,
+                },
                 "The private CODEX_HOME fixture is not empty",
             ));
         }
@@ -898,6 +924,10 @@ impl Workspace {
         let (path, text) = match self.kind {
             CliKind::Codex => (self.home.join(".codex/config.toml"), CODEX_PROFILE),
             CliKind::Claude => (self.home.join(".claude/settings.json"), CLAUDE_PROFILE),
+            CliKind::Antigravity => (
+                self.home.join(".gemini/antigravity-cli/settings.json"),
+                super::antigravity::PROFILE,
+            ),
             CliKind::Gemini => (self.home.join(".gemini/settings.json"), GEMINI_PROFILE),
             CliKind::Qwen => (self.home.join(".qwen/settings.json"), QWEN_PROFILE),
             CliKind::Grok => (self.home.join(".grok/config.toml"), GROK_PROFILE),
@@ -945,7 +975,11 @@ pub fn child_env(
     pin: Option<&super::Pin>,
     admitted: &BTreeMap<String, String>,
 ) -> BTreeMap<String, String> {
-    let mut env = admitted.clone();
+    let mut env = if ws.kind == CliKind::Antigravity {
+        BTreeMap::new()
+    } else {
+        admitted.clone()
+    };
     for (k, p) in [
         ("HOME", ws.home.clone()),
         ("XDG_CONFIG_HOME", ws.dir.join("config")),
@@ -972,7 +1006,7 @@ pub fn child_env(
         ("NO_COLOR".into(), "1".into()),
         ("TERM".into(), "dumb".into()),
     ]);
-    env.extend(ws.kind.update_off_env());
+    env.extend(ws.kind.isolated_runtime_env());
     if ws.kind == CliKind::Claude
         && let Some(token) = &ws.inherited_key
     {
@@ -1111,7 +1145,11 @@ mod tests {
             for (key, value) in fixed {
                 assert_eq!(actual[&key], value, "{kind:?}: {key}");
             }
-            assert_eq!(actual["SQUAD_REVIEWED_TEST_VALUE"], "allowed");
+            if kind == CliKind::Antigravity {
+                assert!(!actual.contains_key("SQUAD_REVIEWED_TEST_VALUE"));
+            } else {
+                assert_eq!(actual["SQUAD_REVIEWED_TEST_VALUE"], "allowed");
+            }
         }
     }
     #[test]
@@ -1154,6 +1192,17 @@ mod tests {
             ".git",
             ".mcp.json",
             ".agents",
+            ".agent",
+            "_agents",
+            "_agent",
+            ".jj",
+            ".hg",
+            ".repo",
+            ".citc",
+            "codeium.yml",
+            "codeium.yaml",
+            ".codeium.yml",
+            ".codeium.yaml",
             ".claude",
             ".codex",
             ".cursor",
@@ -1988,9 +2037,19 @@ mod safety_priority_tests {
     #[test]
     fn cleanup_and_root_failures_preserve_safety() {
         for outcome in [CliOutcome::UnsafeRoot, CliOutcome::LocalFailure] {
-            let first: Result<(), Error> = Err(Error::new(CliOutcome::Safety, "tool event"));
+            let first: Result<(), Error> = Err(Error::new(
+                CliOutcome::Safety {
+                    tool_tripwire: false,
+                },
+                "tool event",
+            ));
             let e = combine_finish(first, Err(Error::new(outcome, "cleanup"))).unwrap_err();
-            assert_eq!(e.outcome, CliOutcome::Safety);
+            assert_eq!(
+                e.outcome,
+                CliOutcome::Safety {
+                    tool_tripwire: false
+                }
+            );
             assert!(e.message.contains("tool event") && e.message.contains("cleanup"));
         }
     }

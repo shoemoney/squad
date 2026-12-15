@@ -3794,10 +3794,13 @@ impl App {
     }
 
     fn seat_options(&self) -> Vec<String> {
+        self.seat_choices().into_iter().map(|o| o.label).collect()
+    }
+    fn seat_choices(&self) -> Vec<crate::engine::RecoveryOption> {
         self.seat_issue
             .as_ref()
             .map(|(kind, p)| {
-                let mut options = p.stage_options(
+                let mut options = p.stage_choices(
                     *kind,
                     *kind == Kind::Members
                         && self.folder.is_none()
@@ -3806,7 +3809,7 @@ impl App {
                 if p.outcome == crate::cli_seats::health::CliOutcome::DoctorUnknown
                     && self.inconclusive_retries.contains_key(&p.seat)
                 {
-                    crate::cli_seats::recovery::repeated_options(&mut options);
+                    crate::cli_seats::recovery::repeated_choices(&mut options);
                 }
                 if p.outcome == crate::cli_seats::health::CliOutcome::TooBig
                     && p.seat != "leader"
@@ -3816,11 +3819,17 @@ impl App {
                 {
                     options.insert(
                         options.len() - 1,
-                        "Leave out the tests and price again".into(),
+                        crate::engine::RecoveryOption::new(
+                            "Leave out the tests and price again",
+                            crate::engine::RecoveryAction::NoTests,
+                        ),
                     );
                     options.insert(
                         options.len() - 1,
-                        "Limit to some folders or files (type-ahead)".into(),
+                        crate::engine::RecoveryOption::new(
+                            "Limit to some folders or files (type-ahead)",
+                            crate::engine::RecoveryAction::LimitPaths,
+                        ),
                     );
                 }
                 options
@@ -3905,128 +3914,70 @@ impl App {
                 let Some((kind, p)) = self.seat_issue.clone() else {
                     return;
                 };
-                let option = &options[self.seat_selected];
-                let cmd = if option.starts_with("Use this seat")
-                    || option.starts_with("Combine on OpenRouter")
-                    || option.starts_with("Squad Leader and ruling on OpenRouter")
-                    || option.starts_with("Run Blow it up ")
-                    || option.starts_with("Keep this seat on OpenRouter")
+                use crate::engine::{RecoveryAction, RecoveryResolution};
+                let action = self.seat_choices()[self.seat_selected].action;
+                if action == RecoveryAction::Recheck
+                    && p.outcome == crate::cli_seats::health::CliOutcome::DoctorUnknown
                 {
-                    Some(Cmd::Seat(crate::engine::SeatCommand::UseOpenRouter {
-                        kind,
-                        seat: p.seat.clone(),
-                    }))
-                } else if option.starts_with("Use ")
-                    && p.outcome == crate::cli_seats::health::CliOutcome::Unconfirmed
-                    && p.candidate.is_some()
-                {
-                    Some(Cmd::Seat(crate::engine::SeatCommand::Pin {
-                        kind,
-                        cli: p.kind,
-                        path: p.candidate.clone().unwrap(),
-                    }))
-                } else if option.starts_with("Use fewer writers") {
-                    Some(Cmd::Seat(crate::engine::SeatCommand::FewerWriters))
-                } else if option.starts_with("Leave this seat out") {
-                    Some(Cmd::Seat(crate::engine::SeatCommand::Skip {
-                        kind,
-                        seat: p.seat.clone(),
-                    }))
-                } else if option.starts_with("Check again")
-                    || option.starts_with("Try the CLI again")
-                    || option.starts_with("Try again")
-                    || option.starts_with("Run it again on the CLI")
-                {
-                    if p.outcome == crate::cli_seats::health::CliOutcome::DoctorUnknown {
-                        self.inconclusive_retries.insert(p.seat.clone(), kind);
+                    self.inconclusive_retries.insert(p.seat.clone(), kind);
+                }
+                match p.resolve(kind, action) {
+                    RecoveryResolution::Command(cmd) => {
+                        self.seat_problems
+                            .retain(|(_, problem)| problem.seat != p.seat);
+                        self.seat_proving =
+                            matches!(&cmd, Cmd::Seat(crate::engine::SeatCommand::Prove { .. }));
+                        self.seat_issue = None;
+                        self.send(cmd);
+                        self.screen = if action == RecoveryAction::Cancel {
+                            if self.folder.is_some() {
+                                Screen::Results
+                            } else {
+                                self.input_screen()
+                            }
+                        } else {
+                            Screen::Pricing(kind)
+                        };
                     }
-                    Some(Cmd::Seat(crate::engine::SeatCommand::Recheck { kind }))
-                } else if option.starts_with("Prove this version")
-                    || option.starts_with("Retry the proof")
-                    || option.starts_with("Prove again")
-                {
-                    Some(Cmd::Seat(crate::engine::SeatCommand::Prove {
-                        kind,
-                        cli: p.kind,
-                        seat: p.seat.clone(),
-                    }))
-                } else if option.starts_with("Leave out the tests") {
-                    Some(Cmd::FitNoTests)
-                } else if option.starts_with("Limit to some folders") {
-                    let root = self
-                        .repo
-                        .as_ref()
-                        .and_then(|r| r.root().map(Path::to_path_buf))
-                        .or_else(|| self.code_info.as_ref().map(|c| PathBuf::from(&c.repo)));
-                    let report = crate::engine::FitReport {
-                        kind,
-                        too_small: vec![],
-                        needed: 0,
-                        pack_tokens: 0,
-                        swap_to: vec![],
-                        can_trim: true,
-                        has_tests: false,
-                        tests_cut: 0,
-                    };
-                    let mut view = FitView::new(report, root.as_deref());
-                    view.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
-                    self.fit = Some(view);
-                    self.seat_issue = None;
-                    self.screen = Screen::Fit;
-                    return;
-                } else {
-                    None
-                };
-                if let Some(cmd) = cmd {
-                    self.seat_problems
-                        .retain(|(_, problem)| problem.seat != p.seat);
-                    self.seat_proving =
-                        matches!(&cmd, Cmd::Seat(crate::engine::SeatCommand::Prove { .. }));
-                    self.seat_issue = None;
-                    self.send(cmd);
-                    self.screen = Screen::Pricing(kind);
-                } else if option.starts_with("Back")
-                    || option == "Leave it failed"
-                    || option == "Cancel"
-                {
-                    if option == "Cancel" {
-                        self.send(Cmd::Cancel);
+                    RecoveryResolution::Back => {
+                        self.seat_issue = None;
+                        self.screen = if self.folder.is_some() {
+                            Screen::Results
+                        } else {
+                            self.input_screen()
+                        };
                     }
-                    self.seat_issue = None;
-                    self.screen = if self.folder.is_some() {
-                        Screen::Results
-                    } else {
-                        self.input_screen()
-                    };
-                } else if option.starts_with("Use ")
-                    || option.starts_with("Install Claude Code")
-                    || option.starts_with("Confirm the CLI")
-                    || option.starts_with("Confirm another")
-                    || option.starts_with("Enter another path")
-                    || option.starts_with("Enter the path")
-                {
-                    self.seat_path = Some(
-                        p.candidate
+                    RecoveryResolution::EnterPath => {
+                        self.seat_path = Some(
+                            p.candidate
+                                .as_ref()
+                                .map(|p| p.display().to_string())
+                                .unwrap_or_default(),
+                        );
+                    }
+                    RecoveryResolution::Notice(text) => self.notice = Some(text),
+                    RecoveryResolution::LimitPaths => {
+                        let root = self
+                            .repo
                             .as_ref()
-                            .map(|p| p.display().to_string())
-                            .unwrap_or_default(),
-                    );
-                } else if option.starts_with("Claude isolation requirements") {
-                    self.notice = Some(crate::cli_seats::recovery::GUIDE.into());
-                } else if option.starts_with("Sign in with your plan") {
-                    self.notice = Some(if p.kind == crate::cli_seats::CliKind::Claude {
-                        crate::cli_seats::recovery::GUIDE.to_owned()
-                    } else {
-                        format!(
-                            "{} Then go Back and price again. OpenRouter remains available.",
-                            p.kind.login_guidance()
-                        )
-                    });
-                } else {
-                    self.notice = Some(format!(
-                        "{} Next: remove the named file yourself, go Back and price again, or choose OpenRouter.",
-                        p.detail
-                    ));
+                            .and_then(|r| r.root().map(Path::to_path_buf))
+                            .or_else(|| self.code_info.as_ref().map(|c| PathBuf::from(&c.repo)));
+                        let report = crate::engine::FitReport {
+                            kind,
+                            too_small: vec![],
+                            needed: 0,
+                            pack_tokens: 0,
+                            swap_to: vec![],
+                            can_trim: true,
+                            has_tests: false,
+                            tests_cut: 0,
+                        };
+                        let mut view = FitView::new(report, root.as_deref());
+                        view.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+                        self.fit = Some(view);
+                        self.seat_issue = None;
+                        self.screen = Screen::Fit;
+                    }
                 }
             }
             _ => {}
@@ -4553,13 +4504,20 @@ impl App {
             Span::styled("Worst-case total, retries included  ", theme.chrome()),
             Span::styled(money_or_free(total), theme.chrome()),
         ])];
-        let gemini_attacks = self
+        let any_agy_seat = self
             .quote_notes
             .iter()
-            .any(|n| n == crate::cli_seats::GEMINI_ATTACK_POLICY);
-        if gemini_attacks {
+            .any(|n| n == crate::cli_seats::WRITER_ONLY_POLICY);
+        let writer_only_paid_stages = self.quote_notes.iter().any(|n| {
+            n == crate::cli_seats::GEMINI_ATTACK_POLICY || n == crate::cli_seats::WRITER_ONLY_POLICY
+        });
+        if writer_only_paid_stages {
             for row in wrap_words(
-                "Gemini stages use OpenRouter; included in this price.",
+                if any_agy_seat {
+                    "Writers stay on the CLI; attacks, combine and ruling use priced OpenRouter, included in this price."
+                } else {
+                    "Gemini stages use OpenRouter; included in this price."
+                },
                 width,
             ) {
                 footer.push(Line::styled(row, theme.chrome()));
@@ -4585,7 +4543,7 @@ impl App {
             format!(
                 "▸ [Enter] {}",
                 match (kind, total == 0) {
-                    (Kind::Blow, _) if gemini_attacks =>
+                    (Kind::Blow, _) if writer_only_paid_stages =>
                         "Approve priced attacks and ruling (recommended)",
                     (Kind::Retry(_), true) => "Call it again (free) (recommended)",
                     (Kind::Retry(_), false) => "Approve this price and call it again (recommended)",
@@ -4597,7 +4555,7 @@ impl App {
         ));
         footer.push(Line::from(vec![
             Span::styled("  [Esc]   ", theme.chrome()),
-            Span::raw(if gemini_attacks {
+            Span::raw(if writer_only_paid_stages {
                 "Back; nothing sent. Edit seats.env to change seats."
             } else {
                 "Cancel; nothing is sent"
@@ -7384,7 +7342,13 @@ mod seat_tests {
             ("bad-flags", CliOutcome::BadFlags, false),
             ("not-admitted", CliOutcome::NotAdmitted, false),
             ("too-big", CliOutcome::TooBig, false),
-            ("proof-failed", CliOutcome::Safety, true),
+            (
+                "proof-failed",
+                CliOutcome::Safety {
+                    tool_tripwire: false,
+                },
+                true,
+            ),
             ("proof-no-pin", CliOutcome::Unconfirmed, true),
             ("proof-logged-out", CliOutcome::LoggedOut, true),
             ("proof-cancelled", CliOutcome::Cancelled, true),
@@ -7501,6 +7465,136 @@ mod seat_tests {
         }
     }
     #[test]
+    fn every_kind_outcome_recovery_option_executes_a_typed_terminal_handler() {
+        use crate::engine::{RecoveryAction as A, RecoveryResolution as R};
+        for cli in crate::cli_seats::CliKind::ALL {
+            for outcome in crate::cli_seats::health::all_test_outcomes() {
+                for (stage, writers) in [
+                    (Kind::Members, None),
+                    (Kind::Retry(0), None),
+                    (Kind::Combine, None),
+                    (Kind::Blow, None),
+                    (Kind::Members, Some(2)),
+                    (Kind::Members, Some(3)),
+                ] {
+                    for proof in [false, true] {
+                        let mut p = problem("writer");
+                        p.kind = cli;
+                        p.leader_capacity_writers = writers;
+                        p.outcome = outcome.clone();
+                        p.proof = proof;
+                        p.seat = if matches!(stage, Kind::Combine | Kind::Blow) {
+                            "leader"
+                        } else {
+                            "member:writer"
+                        }
+                        .into();
+                        p.candidate = Some("/private/test-cli".into());
+                        let choices = p.stage_choices(stage, stage == Kind::Members);
+                        if cli == crate::cli_seats::CliKind::Muse
+                            && stage == Kind::Blow
+                            && matches!(
+                                outcome,
+                                crate::cli_seats::health::CliOutcome::LoggedOut
+                                    | crate::cli_seats::health::CliOutcome::AuthUnknown
+                            )
+                            && !proof
+                        {
+                            assert!(
+                                choices
+                                    .iter()
+                                    .any(|o| o.label.contains("after you sign in"))
+                            );
+                        }
+                        assert!(!choices.is_empty());
+                        for choice in choices {
+                            crate::engine::assert_recovery_label_action(&choice);
+                            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+                            let mut app = App::new(Look::plain(), vec![], tx);
+                            app.engine(Ev::SeatIssue {
+                                kind: stage,
+                                problems: vec![p.clone()],
+                            });
+                            let index = app
+                                .seat_choices()
+                                .iter()
+                                .position(|o| o.action == choice.action)
+                                .unwrap();
+                            app.seat_selected = index;
+                            app.key_seat(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+                            match p.resolve(stage, choice.action) {
+                                R::Command(expected) => {
+                                    let actual = rx.try_recv().expect("typed command must execute");
+                                    assert_eq!(
+                                        format!("{actual:?}"),
+                                        format!("{expected:?}"),
+                                        "{cli:?} {outcome:?} {:?}",
+                                        choice.action
+                                    );
+                                    assert!(rx.try_recv().is_err());
+                                }
+                                R::EnterPath => assert!(app.seat_path.is_some()),
+                                R::Notice(expected) => {
+                                    assert_eq!(app.notice.as_deref(), Some(expected.as_str()))
+                                }
+                                R::Back => assert!(app.seat_issue.is_none()),
+                                R::LimitPaths => assert!(app.fit.is_some()),
+                            }
+                            if choice.action != A::RemoveMarker {
+                                assert!(
+                                    !app.notice
+                                        .as_deref()
+                                        .unwrap_or("")
+                                        .contains("remove the named file")
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    #[test]
+    fn agy_recovery_choices_execute_recheck_or_show_login_guidance() {
+        use crate::cli_seats::{CliKind, health::CliOutcome};
+        for outcome in [
+            CliOutcome::ApiBilling,
+            CliOutcome::Quota,
+            CliOutcome::UnsupportedAccount,
+        ] {
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+            let mut app = App::new(Look::plain(), vec![], tx);
+            let mut p = problem("agy");
+            p.kind = CliKind::Antigravity;
+            p.outcome = outcome.clone();
+            app.engine(Ev::SeatIssue {
+                kind: Kind::Members,
+                problems: vec![p],
+            });
+            let options = app.seat_options();
+            assert!(options[0].contains("recommended"));
+            assert!(options.last().unwrap().starts_with("Back"));
+            assert!(app.seat_choices().iter().all(|o| !matches!(app.seat_issue.as_ref().unwrap().1.resolve(Kind::Members, o.action), crate::engine::RecoveryResolution::Notice(ref t) if t.contains("remove the named file"))));
+            app.seat_selected = if outcome == CliOutcome::ApiBilling {
+                0
+            } else {
+                1
+            };
+            app.key_seat(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+            if outcome == CliOutcome::UnsupportedAccount {
+                assert!(app.notice.as_ref().is_some_and(|n| n.contains("agy login")));
+                assert!(rx.try_recv().is_err());
+            } else {
+                assert!(matches!(
+                    rx.try_recv().unwrap(),
+                    Cmd::Seat(crate::engine::SeatCommand::Recheck {
+                        kind: Kind::Members
+                    })
+                ));
+            }
+        }
+    }
+    #[test]
     fn new_seat_failure_preserves_active_problem_selection_and_path_entry() {
         for typing in [false, true] {
             let (tx, _) = tokio::sync::mpsc::unbounded_channel();
@@ -7552,7 +7646,9 @@ mod seat_tests {
                     CliOutcome::CallsOff,
                     CliOutcome::TooBig,
                     CliOutcome::ApiBilling,
-                    CliOutcome::Safety,
+                    CliOutcome::Safety {
+                        tool_tripwire: false,
+                    },
                 ] {
                     let (tx, _) = tokio::sync::mpsc::unbounded_channel();
                     let mut app = App::new(Look::plain(), vec![], tx);
@@ -7828,39 +7924,59 @@ mod seat_tests {
     }
 
     #[test]
-    fn gemini_attack_price_policy_and_choices_stay_visible_at_80x24() {
-        let (tx, _) = tokio::sync::mpsc::unbounded_channel();
-        let mut app = App::new(Look::plain(), vec![], tx);
-        app.engine(Ev::QuoteNote(vec![
-            crate::cli_seats::GEMINI_ATTACK_POLICY.into(),
-        ]));
-        app.engine(Ev::Quote {
-            requires_price_approval: false,
-            kind: Kind::Blow,
-            quote: crate::money::Quote {
-                title: "Attack".into(),
-                ..Default::default()
-            },
-            skipped: vec![],
-        });
-        let mut terminal =
-            ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
-        terminal
-            .draw(|f| app.render(f.area(), f.buffer_mut()))
-            .unwrap();
-        let text = terminal
-            .backend()
-            .buffer()
-            .content
-            .iter()
-            .map(|c| c.symbol())
-            .collect::<String>();
-        assert!(
-            text.contains("Gemini stages use OpenRouter; included in this price."),
-            "{text}"
-        );
-        assert!(text.contains("[Enter] Approve priced attacks and ruling (recommended)"));
-        assert!(text.contains("[Esc]   Back; nothing sent."));
+    fn writer_only_attack_price_policy_and_choices_stay_visible_at_80x24() {
+        for (policy, expected) in [
+            (
+                crate::cli_seats::GEMINI_ATTACK_POLICY,
+                "Gemini stages use OpenRouter; included in this price.",
+            ),
+            (
+                crate::cli_seats::WRITER_ONLY_POLICY,
+                "Writers stay on the CLI; attacks, combine and ruling use priced OpenRouter, included in this price.",
+            ),
+        ] {
+            let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+            let mut app = App::new(Look::plain(), vec![], tx);
+            app.engine(Ev::QuoteNote(vec![policy.into()]));
+            app.engine(Ev::Quote {
+                requires_price_approval: false,
+                kind: Kind::Blow,
+                quote: crate::money::Quote {
+                    title: "Attack".into(),
+                    ..Default::default()
+                },
+                skipped: vec![],
+            });
+            let mut terminal =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+            terminal
+                .draw(|f| app.render(f.area(), f.buffer_mut()))
+                .unwrap();
+            let text = terminal
+                .backend()
+                .buffer()
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>();
+            if policy == crate::cli_seats::GEMINI_ATTACK_POLICY {
+                assert!(
+                    text.contains("Gemini stages use OpenRouter; included in this price."),
+                    "{text}"
+                );
+            } else {
+                assert!(
+                    text.replace('│', " ")
+                        .split_whitespace()
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                        .contains(expected),
+                    "{text}"
+                );
+            }
+            assert!(text.contains("[Enter] Approve priced attacks and ruling (recommended)"));
+            assert!(text.contains("[Esc]   Back; nothing sent."));
+        }
     }
     #[test]
     fn quote_note_batches_keep_seat_and_cap_disclosures_and_are_consumed_once() {

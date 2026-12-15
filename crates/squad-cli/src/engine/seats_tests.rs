@@ -4505,3 +4505,259 @@ async fn cancelled_unrouted_pricing_has_no_cli_vendor_label() {
         Ev::PricingCancelled(Kind::Retry(0))
     ));
 }
+
+#[tokio::test]
+async fn agy_unqualified_stages_obey_policy_and_emit_typed_price_approval() {
+    for policy in [
+        FailurePolicy::Ask,
+        FailurePolicy::Fail,
+        FailurePolicy::OpenRouter,
+    ] {
+        let t = workspace::test_dir();
+        let server =
+            support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+        let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+        cfg.seats.insert("leader".into(), CliKind::Antigravity);
+        cfg.seats.insert("member:fake".into(), CliKind::Antigravity);
+        cfg.cli.on_failure = policy;
+        let (s, mut rx) = shared_fixture(cfg, t.path());
+        assert_eq!(s.attack_seat_kind("member:fake"), None);
+        assert_eq!(s.leader_seat_kind(), None);
+        match policy {
+            FailurePolicy::Ask => assert!(matches!(
+                s.quote_combine("idea", s.stand_ins(), false).await,
+                Err(QuoteErr::Seat(_))
+            )),
+            FailurePolicy::Fail => assert!(matches!(
+                s.quote_combine("idea", s.stand_ins(), false).await,
+                Err(QuoteErr::Msg(_))
+            )),
+            FailurePolicy::OpenRouter => {
+                s.announce_combine("idea", s.stand_ins(), &mut None, &mut None)
+                    .await;
+                let mut found = false;
+                while let Ok(ev) = rx.try_recv() {
+                    if let Ev::Quote {
+                        requires_price_approval,
+                        quote,
+                        ..
+                    } = ev
+                    {
+                        assert!(requires_price_approval);
+                        assert!(quote.total() > 0);
+                        found = true;
+                    }
+                }
+                assert!(found);
+            }
+            _ => unreachable!(),
+        }
+        assert!(server.chat_bodies().is_empty());
+    }
+}
+
+#[tokio::test]
+async fn agy_writer_normal_engine_plan_spawns_with_real_64k_allowance() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "agy-ok");
+    let mut pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+    pin.version = "1.5.30".into();
+    cfg.cli.pins.insert(CliKind::Antigravity, pin);
+    cfg.seats.insert("member:fake".into(), CliKind::Antigravity);
+    let login = PathBuf::from(&cfg.cli.fake_env["HOME"]).join(".gemini/antigravity-cli");
+    std::fs::create_dir_all(&login).unwrap();
+    crate::config::write_private(
+        &login.join("antigravity-oauth-token-unified"),
+        r#"{"token":{"access_token":"synthetic-agy-engine-token"}}"#,
+    )
+    .unwrap();
+    let (s, _) = shared_fixture(cfg, t.path());
+    let overhead = crate::cli_seats::run::user_text_for("", "0000000000000000", None)
+        .chars()
+        .count()
+        + 4;
+    for (chars, expected) in [(95_808 - overhead, 32_000), (95_811 - overhead, 32_001)] {
+        let user = "x".repeat(chars);
+        let size = s.seat_size(CliKind::Antigravity, "", &user, 64_000);
+        assert_eq!(size.est_tokens, expected);
+        assert_eq!(size.est_tokens <= size.limit_tokens, expected == 32_000);
+    }
+    let error = s
+        .plan_seat("member:fake", "vendor/own", None, "", &"x".repeat(96_000))
+        .await
+        .unwrap_err();
+    let QuoteErr::Seat(problems) = error else {
+        panic!("prompt cap menu")
+    };
+    assert!(
+        problems[0]
+            .detail
+            .contains("prompt tokens; answer not counted")
+    );
+    assert!(!problems[0].detail.contains("including answer"));
+    let (_, _, writers) = s.quote_members("tiny idea").await.unwrap();
+    assert_eq!(writers.runs.len(), 1);
+    let plan = &writers.runs[0].plan;
+    assert_eq!(plan.max_tokens, openrouter::MAX_OUTPUT_TOKENS);
+    assert_eq!(plan.max_tokens, 64_000);
+    let answer = s
+        .call_flagged(
+            plan,
+            Some(s.system_for()),
+            s.member_user("tiny idea"),
+            None,
+            None,
+            |_| {},
+        )
+        .await
+        .unwrap();
+    assert!(answer.text.contains("synthetic PRD"));
+    assert_eq!(
+        std::fs::read_to_string(t.path().join("fixture/spawns"))
+            .unwrap()
+            .lines()
+            .count(),
+        1
+    );
+    assert!(server.chat_bodies().is_empty());
+}
+
+#[tokio::test]
+async fn agy_unknown_failures_stop_once_and_typed_retry_really_runs_again() {
+    for mode in ["agy-exit1", "agy-result-unknown-error", "agy-step-unknown"] {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+        let mut cfg = config(t.path(), &server.base_url, mode);
+        let mut pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+        pin.version = "1.5.30".into();
+        cfg.cli.pins.insert(CliKind::Antigravity, pin);
+        cfg.seats.insert("member:fake".into(), CliKind::Antigravity);
+        let login = PathBuf::from(&cfg.cli.fake_env["HOME"]).join(".gemini/antigravity-cli");
+        std::fs::create_dir_all(&login).unwrap();
+        crate::config::write_private(
+            &login.join("antigravity-oauth-token-unified"),
+            r#"{"token":{"access_token":"synthetic-agy-engine-token"}}"#,
+        )
+        .unwrap();
+        let (cmd, mut rx) = spawn_tuned(
+            cfg,
+            t.path().into(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+            Tuning {
+                retry_wait: Duration::ZERO,
+            },
+        )
+        .unwrap();
+        cmd.send(Cmd::Submit("tiny idea".into())).unwrap();
+        while !matches!(event(&mut rx).await, Ev::Quote { .. }) {}
+        cmd.send(Cmd::Approve).unwrap();
+        let problem = loop {
+            if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
+                break problems[0].clone();
+            }
+        };
+        let count = || {
+            std::fs::read_to_string(t.path().join("fixture/spawns"))
+                .unwrap()
+                .lines()
+                .count()
+        };
+        assert_eq!(count(), 1, "{mode} must never blind retry");
+        let choice = problem
+            .stage_choices(Kind::Retry(0), false)
+            .into_iter()
+            .find(|o| o.action == RecoveryAction::Recheck)
+            .unwrap();
+        let RecoveryResolution::Command(recheck) = problem.resolve(Kind::Retry(0), choice.action)
+        else {
+            panic!("retry command")
+        };
+        cmd.send(recheck).unwrap();
+        while !matches!(event(&mut rx).await, Ev::Quote { .. }) {}
+        cmd.send(Cmd::Approve).unwrap();
+        while !matches!(event(&mut rx).await, Ev::SeatIssue { .. }) {}
+        assert_eq!(count(), 2, "{mode} explicit retry must rerun exactly once");
+        assert!(server.chat_bodies().is_empty());
+    }
+}
+
+#[test]
+fn agy_safety_rechecks_only_settings_refusals() {
+    let t = workspace::test_dir();
+    let (s, _) = shared_fixture(config(t.path(), "http://localhost/", "success"), t.path());
+    for (detail, recheck) in [
+        (
+            "Cannot inspect agy billing settings; repair settings.json",
+            true,
+        ),
+        ("agy billing settings must be a bounded regular file", true),
+        ("Cannot read agy billing settings", true),
+        ("agy billing settings exceeded their size cap", true),
+        ("Invalid agy settings.json", true),
+        (
+            "CLI advertised execution capabilities or emitted a tool event; answer discarded",
+            false,
+        ),
+    ] {
+        let p = s.seat_problem(
+            "member:fake",
+            "vendor/own",
+            CliKind::Antigravity,
+            CliOutcome::Safety {
+                tool_tripwire: !recheck,
+            },
+            detail,
+        );
+        for can_skip in [false, true] {
+            let actions: Vec<_> = p.choices(can_skip).into_iter().map(|c| c.action).collect();
+            assert_eq!(
+                actions.contains(&RecoveryAction::Recheck),
+                recheck,
+                "{detail}"
+            );
+            if !recheck {
+                assert_eq!(
+                    actions,
+                    vec![RecoveryAction::OpenRouter, RecoveryAction::Back]
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn agy_settings_safety_can_skip_but_tool_tripwire_cannot() {
+    for (detail, skip) in [
+        ("Invalid agy settings.json", true),
+        ("Execution denied; answer discarded", false),
+        (
+            "Description mentions tool event without observing one",
+            true,
+        ),
+    ] {
+        for during_run in [false, true] {
+            let problem = SeatProblem {
+                leader_capacity_writers: None,
+                during_run,
+                proof: false,
+                seat: "member:one".into(),
+                who: "one".into(),
+                kind: CliKind::Antigravity,
+                outcome: CliOutcome::Safety {
+                    tool_tripwire: !skip,
+                },
+                detail: detail.into(),
+                candidate: None,
+                openrouter_model: "vendor/model".into(),
+            };
+            assert_eq!(
+                problem
+                    .choices(true)
+                    .iter()
+                    .any(|choice| choice.action == RecoveryAction::Skip),
+                skip
+            );
+        }
+    }
+}
