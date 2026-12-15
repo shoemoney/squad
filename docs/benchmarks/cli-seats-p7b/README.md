@@ -4,8 +4,9 @@ The final pushed-head run for review round 2 is recorded outside the repository
 at `/data/cache/cli-seats/evidence-p7b/r2fix/real/milestones.json`, with source
 commit, binary SHA-256, parsed ruling, saved-log hash, CLI counter and spend.
 The verification report is `r2fix/final-report.md`; receipts are refreshed after
-the final push. A real one-round run uses Muse A and Claude Code B/judge, three
-plan calls and zero OpenRouter spend. Claude uses only a private seat token;
+the final push. The current native roster uses Muse A, Claude Code B and Muse judge: three
+plan calls and zero OpenRouter spend. A preceding Claude-judge attempt completed
+both arguments but stopped at a framing error, without a paid request. Claude uses only a private seat token;
 Muse uses a temporary login-only copy. No real Claude login or `--bare` is used.
 
 The preceding verified run at `c3cee5cbdd8bedef3a403ac5a173397015bbd058`
