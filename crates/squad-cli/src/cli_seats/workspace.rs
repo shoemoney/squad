@@ -221,7 +221,7 @@ pub fn check_system(paths: &[PathBuf]) -> Result<(), Error> {
     }
     Ok(())
 }
-fn private_dir(p: &Path) -> Result<(), Error> {
+pub(crate) fn private_dir(p: &Path) -> Result<(), Error> {
     if !p.exists() {
         let mut b = fs::DirBuilder::new();
         b.recursive(true);
@@ -1070,7 +1070,7 @@ fn test_boundary(root: &Path) -> Option<PathBuf> {
         .cloned()
 }
 
-fn runtime_root(env: &BTreeMap<String, String>) -> PathBuf {
+pub(crate) fn runtime_root(env: &BTreeMap<String, String>) -> PathBuf {
     #[cfg(unix)]
     let uid = rustix::process::getuid().as_raw();
     #[cfg(not(unix))]

@@ -319,7 +319,16 @@ fn seat_recovery(
                     kind.bin_name()
                 ),
             }
-    } else if *kind == CliKind::Claude
+    } else if *kind == CliKind::Muse
+        && !ready
+        && cfg
+            .cli
+            .pins
+            .get(kind)
+            .is_some_and(|pin| !crate::cli_seats::prove::version_is_proven(*kind, pin, &cfg.cli))
+    {
+        crate::cli_seats::prove::muse_refusal(cfg.cli.pins.get(kind))
+    } else if matches!(*kind, CliKind::Claude | CliKind::Muse)
         && let Some(outcome) = health.and_then(|h| h.outcome.as_ref())
     {
         let action = match outcome {
@@ -338,6 +347,9 @@ fn seat_recovery(
             }
             health::CliOutcome::CallCap => {
                 "Wait for the local midnight call-count reset, then run squad doctor --seats again"
+            }
+            health::CliOutcome::LocalFailure => {
+                "Check private-directory permissions and free disk space, then run squad doctor --seats again"
             }
             _ => "Repair the reported cause and run squad doctor --seats again",
         };
@@ -378,11 +390,6 @@ fn seat_recovery(
         )
     } else if ready {
         "No action needed; keep this plan seat, or remove the seat line to use OpenRouter".into()
-    } else if *kind == CliKind::Muse {
-        format!(
-            "squad doctor --seats --prove {} (recommended; spends about 4 plan model turns); repair any pin/login failure first, or remove the seat line to use OpenRouter",
-            kind.bin_name()
-        )
     } else {
         "1. Keep OpenRouter (recommended; remove the seat line); 2. Repair the reported cause and run squad doctor --seats; 3. Exit doctor".into()
     }
@@ -503,7 +510,11 @@ async fn seat_checks(
             None => (
                 "unconfirmed: no complete saved pin; confirm the binary, runtime and interpreter",
                 "not pinned",
-                "no probes run; confirm a CLI path first".into(),
+                if kind.admitted() {
+                    "no probes run; confirm a CLI path first".into()
+                } else {
+                    "no probes run; this kind requires qualification before configuration".into()
+                },
             ),
         };
         let ready = cfg.cli.pins.get(kind).is_some_and(|p| {
@@ -620,48 +631,144 @@ pub async fn run_with_proof(
     let Some(name) = prove else {
         return run_with_seats(options, env, online, seats).await;
     };
-    let result = async {
-        let cfg=config::load(options,env).map_err(|e|e.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))?;
-        if cfg.cli.off { return Err("CLI seats are off; no proof, spawn or configuration write is allowed".to_owned()); }
-        let kind=crate::cli_seats::CliKind::parse(name).ok_or_else(||format!("Unknown CLI kind: {name}"))?;
-        if kind!=crate::cli_seats::CliKind::Muse { return Err(if kind == crate::cli_seats::CliKind::Claude { "No complete prover for Claude. Options: 1. Keep OpenRouter (recommended): run squad normally. 2. Read docs/cli-seats.md for qualification requirements. 3. Exit doctor: this command has finished.".to_owned() } else { "No complete proof suite for this kind. Next: keep OpenRouter (recommended), configure Muse, or Exit doctor.".to_owned() }); }
-        let pin=cfg.cli.pins.get(&kind).ok_or_else(||"Confirm the CLI path first".to_owned())?;
-        let path=cfg.seats_file.as_ref().ok_or_else(||"No seats.env path".to_owned())?;
-        use std::io::{IsTerminal,Write};
-        eprintln!("{}\nSave location: {}\n1. Keep OpenRouter (recommended; Enter)\n2. Prove this version (type prove)\n3. Exit (Ctrl-D, or any other text then Enter)",crate::cli_seats::prove::COMPLETE_NOTICE,path.display());
-        if !std::io::stdin().is_terminal() { return Err("Proof needs interactive consent; rerun this command in a terminal".to_owned()); }
-        let _=std::io::stderr().flush();
-        let mut answer=String::new();
-        std::io::stdin().read_line(&mut answer).map_err(|e|e.to_string())?;
-        if answer.trim()!="prove" { return Err("Proof cancelled; nothing was sent or saved".to_owned()); }
-        let cancel=tokio_util::sync::CancellationToken::new();
-        let mut proof_env=env.clone();
-        proof_env.insert("SQUAD_DATA_DIR".into(),cfg.data_dir.to_string_lossy().into_owned());
-        let work=crate::cli_seats::prove::complete(kind,pin,&proof_env,&cfg.cli,&cancel);
-        tokio::pin!(work);
-        let proof=tokio::select! {r=&mut work=>r.map_err(|e|e.message)?, _=tokio::signal::ctrl_c()=>{cancel.cancel();let _=work.await;return Err("Proof cancelled; no proof saved".into());}};
-        proof.save(path).map_err(|e|e.to_string())?;
-        Ok(format!("Complete proof passed: {} checks, {} model turns. Saved {}",proof.checks.len(),proof.model_spawns,path.display()))
-    }.await;
-    match result {
-        Ok(message) => (
-            format!(
-                "Squad doctor\nPASS {message}\nNext: 1. Start Squad (recommended). 2. Inspect seats with doctor --seats. 3. Exit.\n"
-            ),
-            0,
-        ),
-        Err(message) => (
-            format!(
-                "Squad doctor\nFAIL CLI proof: {message}\nNext: 1. Keep OpenRouter (recommended). 2. Check the failure and try again. 3. Exit.\n"
-            ),
-            1,
-        ),
-    }
+    let message = match config::load(options, env) {
+        Err(errors) => errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "),
+        Ok(cfg) if cfg.cli.off => "CLI seats are off; no proof, spawn or configuration write is allowed. Options: 1. Keep OpenRouter (recommended); 2. Enable seats in settings; 3. Exit doctor.".into(),
+        Ok(cfg) => match crate::cli_seats::CliKind::parse(name) {
+            Some(crate::cli_seats::CliKind::Muse) if cfg.cli.pins.get(&crate::cli_seats::CliKind::Muse).is_some_and(|pin| crate::cli_seats::prove::version_is_proven(crate::cli_seats::CliKind::Muse, pin, &cfg.cli)) => {
+                let message = crate::cli_seats::prove::muse_refusal(cfg.cli.pins.get(&crate::cli_seats::CliKind::Muse));
+                return (format!("Squad doctor\nPASS CLI admission (proof not needed): {message}\n"), 0);
+            },
+            Some(crate::cli_seats::CliKind::Muse) => crate::cli_seats::prove::muse_refusal(cfg.cli.pins.get(&crate::cli_seats::CliKind::Muse)),
+            Some(crate::cli_seats::CliKind::Claude) => "No complete prover for Claude. Options: 1. Keep OpenRouter (recommended): run squad normally. 2. Read docs/cli-seats.md for qualification requirements. 3. Exit doctor: this command has finished.".into(),
+            Some(_) => "No local proof can change this kind's recorded admission. Options: 1. Keep OpenRouter (recommended); 2. Read docs/cli-seats.md for qualification requirements; 3. Exit doctor.".into(),
+            None => format!("Unknown CLI kind: {name}. Options: 1. Keep OpenRouter (recommended); 2. Read docs/cli-seats.md for supported kinds; 3. Exit doctor."),
+        }
+    };
+    (format!("Squad doctor\nFAIL CLI proof: {message}\n"), 1)
 }
 
 #[cfg(test)]
 mod seat_tests {
     use super::*;
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn admitted_muse_nonready_health_keeps_real_cause_and_recovery() {
+        use crate::cli_seats::{
+            CliKind, Pin,
+            health::{self, Auth, CliOutcome, Health},
+        };
+        let t = tempfile::tempdir().unwrap();
+        let env = BTreeMap::from([
+            ("HOME".into(), t.path().display().to_string()),
+            ("OPENROUTER_API_KEY".into(), "synthetic".into()),
+        ]);
+        let mut cfg = config::from_entries(&[], &env, None).unwrap();
+        let r: serde_json::Value = serde_json::from_str(include_str!(
+            "cli_seats/admission/muse-1.4.28-reverification.json"
+        ))
+        .unwrap();
+        cfg.cli.pins.insert(
+            CliKind::Muse,
+            Pin {
+                bin: "/must-not-execute".into(),
+                version: r["version"].as_str().unwrap().into(),
+                sha256: r["binary_sha256"].as_str().unwrap().into(),
+                runtime_sha256: Some(r["runtime_sha256"].as_str().unwrap().into()),
+                interp: Some(r["interp"].as_str().unwrap().into()),
+                interp_sha256: Some(r["interp_sha256"].as_str().unwrap().into()),
+            },
+        );
+        for outcome in health::all_test_outcomes() {
+            let h = Health {
+                version: "1.4.28".into(),
+                flags_ok: true,
+                missing_flags: vec![],
+                auth: Auth::Plan,
+                detail: "health cause".into(),
+                outcome: Some(outcome.clone()),
+            };
+            let text = seat_recovery(
+                &cfg,
+                "member:gpt",
+                &CliKind::Muse,
+                "confirmed",
+                false,
+                Some(&h),
+            );
+            assert!(!text.contains("admission failed"), "{outcome:?}: {text}");
+            assert!(!text.contains("bash/OS is not covered"), "{text}");
+            let expected = match outcome {
+                CliOutcome::Quota => "plan quota reset",
+                CliOutcome::Timeout
+                | CliOutcome::Protocol
+                | CliOutcome::Failed(_)
+                | CliOutcome::NoText => "Try the CLI again",
+                CliOutcome::CallCap => "local midnight",
+                CliOutcome::LocalFailure => "free disk space",
+                CliOutcome::LoggedOut | CliOutcome::AuthUnknown | CliOutcome::ApiBilling => {
+                    "Then run doctor again"
+                }
+                CliOutcome::UnsafeRoot => "fix the unsafe workspace",
+                CliOutcome::BadFlags => "required safety flags",
+                _ => outcome.label(),
+            };
+            assert!(
+                text.contains(expected),
+                "{outcome:?}: expected {expected}: {text}"
+            );
+        }
+    }
+    #[tokio::test]
+    async fn muse_doctor_proof_reports_admitted_pin_without_spawning() {
+        use crate::cli_seats::{CliKind, Pin, detect};
+        let t = tempfile::tempdir().unwrap();
+        let record: serde_json::Value = serde_json::from_str(include_str!(
+            "cli_seats/admission/muse-1.4.28-reverification.json"
+        ))
+        .unwrap();
+        let pin = Pin {
+            bin: t.path().join("must-not-execute"),
+            version: record["version"].as_str().unwrap().into(),
+            sha256: record["binary_sha256"].as_str().unwrap().into(),
+            runtime_sha256: Some(record["runtime_sha256"].as_str().unwrap().into()),
+            interp: Some("/usr/bin/bash".into()),
+            interp_sha256: Some(record["interp_sha256"].as_str().unwrap().into()),
+        };
+        let mut env = BTreeMap::from([
+            ("HOME".into(), t.path().display().to_string()),
+            ("OPENROUTER_API_KEY".into(), "synthetic".into()),
+        ]);
+        env.extend(detect::pin_lines(CliKind::Muse, &pin));
+        let (text, status) = run_with_proof(
+            &LoadOptions {
+                working_dir: t.path().into(),
+                env_file: None,
+            },
+            &env,
+            false,
+            true,
+            Some("muse"),
+        )
+        .await;
+        assert_eq!(status, if cfg!(target_os = "linux") { 0 } else { 1 });
+        if cfg!(target_os = "linux") {
+            assert!(
+                text.contains("already admitted by the shipped record; nothing to prove"),
+                "{text}"
+            );
+            assert!(!text.contains("admission failed"), "{text}");
+            assert!(
+                text.contains("PASS CLI admission (proof not needed)"),
+                "{text}"
+            );
+            assert!(!text.contains("PASS CLI proof"), "{text}");
+        } else {
+            assert!(text.contains("failed: OS"), "{text}");
+        }
+        assert!(!text.contains("interactive consent"));
+        assert!(!crate::config::seats_file(&env).unwrap().exists());
+    }
     #[tokio::test]
     async fn claude_proof_refusal_has_labelled_executable_choices() {
         let t = tempfile::tempdir().unwrap();
@@ -871,7 +978,10 @@ mod seat_tests {
         assert_eq!(code, 0);
         assert!(text.contains("CLI seat for Member gpt: codex"));
         assert!(text.contains("not admitted:"));
-        assert!(text.contains("no probes run; confirm a CLI path first"));
+        assert!(
+            text.contains("no probes run; this kind requires qualification before configuration")
+        );
+        assert!(!text.contains("no probes run; confirm a CLI path first"));
         assert!(text.contains("unconfirmed: no complete saved pin"));
         assert!(text.contains("off because SQUAD_SEATS_OFF is effective"));
         assert!(text.contains("0 of 200"));
@@ -1137,23 +1247,14 @@ mod seat_tests {
                     env.insert("SQUAD_CLI_MUSE_PROVEN".into(), value.clone());
                 }
                 let (text, code) = run_with_seats(&options, &env, false, true).await;
-                let ready = (cfg!(target_os = "linux")
-                    && version == CliKind::Muse.admitted_versions()[0])
-                    || proof.as_ref() == Some(&prove::binding(&pin));
-                assert_eq!(code, if ready { 0 } else { 1 }, "{text}");
-                if ready {
-                    assert!(
-                        text.contains("version proven") && text.contains("start Squad to price"),
-                        "{text}"
-                    );
-                } else {
-                    assert!(!text.contains("version proven"), "{text}");
-                    assert!(
-                        text.contains("effective backend blocked; nothing sent"),
-                        "{text}"
-                    );
-                    assert!(text.contains("Next: squad doctor --seats --prove muse (recommended; spends about 4 plan model turns)"),"{text}");
-                }
+                // A synthetic digest cannot match the shipped Muse record,
+                // even with the exact local proof binding.
+                assert_eq!(code, 1, "{text}");
+                assert!(!text.contains("version proven"), "{text}");
+                assert!(
+                    text.contains("effective backend blocked; nothing sent"),
+                    "{text}"
+                );
             }
             assert!(!t.path().join("fixture/spawns").exists());
         }
@@ -1317,8 +1418,56 @@ mod seat_tests {
             }
         }
     }
+    #[test]
+    fn phase3_doctor_warns_when_ready_leader_cap_cannot_fit_default_combine() {
+        use crate::cli_seats::CliKind;
+        let t = tempfile::tempdir().unwrap();
+        let env = BTreeMap::from([
+            ("HOME".into(), t.path().display().to_string()),
+            ("OPENROUTER_API_KEY".into(), "synthetic".into()),
+        ]);
+        let mut cfg = config::load(
+            &LoadOptions {
+                working_dir: t.path().into(),
+                env_file: None,
+            },
+            &env,
+        )
+        .unwrap();
+        cfg.cli.pins.insert(
+            CliKind::Muse,
+            crate::cli_seats::Pin {
+                bin: "/synthetic".into(),
+                sha256: String::new(),
+                version: "test".into(),
+                runtime_sha256: None,
+                interp: None,
+                interp_sha256: None,
+            },
+        );
+        cfg.cli.token_limits.insert(CliKind::Muse, 1);
+        let advice = seat_recovery(&cfg, "leader", &CliKind::Muse, "fixture", true, None);
+        assert!(advice.contains("Squad Leader cap cannot fit"), "{advice}");
+        for text in [
+            "Remove the SQUAD_LEADER_SEAT line from",
+            "SQUAD_LEADER_SEAT=openrouter",
+            "Reduce the member roster",
+            "Keep the settings and exit doctor",
+            "recommended",
+        ] {
+            assert!(advice.contains(text), "{advice}");
+        }
+        assert!(!advice.contains("Cancel the run"));
+        assert!(!advice.contains("No action needed"));
+        let path = t.path().join("seats.env");
+        cfg.seats_file = Some(path.clone());
+        assert!(
+            seat_recovery(&cfg, "leader", &CliKind::Muse, "fixture", true, None)
+                .contains(&format!("SQUAD_LEADER_SEAT line from {}", path.display()))
+        );
+    }
     #[tokio::test]
-    async fn phase3_doctor_warns_when_ready_leader_cap_cannot_fit_default_combine() {
+    async fn doctor_rejects_unqualified_muse_leader_digest_before_capacity_advice() {
         use crate::cli_seats::{CliKind, Pin, detect, fakecli, prove, workspace};
         let t = workspace::test_dir();
         let mut env = fakecli::env(t.path());
@@ -1394,27 +1543,10 @@ mod seat_tests {
             )
             .await;
             assert!(
-                text.contains("Squad Leader cap cannot fit an expected default combine"),
+                text.contains("effective backend blocked; nothing sent"),
                 "{text}"
             );
-            for action in [
-                "Remove the SQUAD_LEADER_SEAT line",
-                "SQUAD_LEADER_SEAT=openrouter",
-                "OpenRouter (recommended",
-                "Reduce the member roster in settings",
-                "Keep the settings and exit doctor",
-            ] {
-                assert!(text.contains(action), "{text}");
-            }
-            assert!(
-                text.contains(&format!(
-                    "SQUAD_LEADER_SEAT line from {} or change it",
-                    expected.display()
-                )),
-                "{text}"
-            );
-            assert!(!text.contains("Cancel the run"), "{text}");
-            assert!(!text.contains("No action needed"), "{text}");
+            assert!(!text.contains("Squad Leader cap cannot fit"), "{text}");
             assert!(!t.path().join("fixture/spawns").exists());
         }
     }

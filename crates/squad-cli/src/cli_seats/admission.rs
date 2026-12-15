@@ -87,6 +87,83 @@ pub(super) fn agy() -> Result<&'static Value, &'static str> {
     AGY.as_ref().map_err(|e| *e)
 }
 
+static MUSE: std::sync::LazyLock<Result<Value, &'static str>> = std::sync::LazyLock::new(|| {
+    parse_muse(include_str!("admission/muse-1.4.28-reverification.json"))
+});
+const MUSE_RECEIPT: &str = include_str!("admission/muse-1.4.28-receipt.json");
+const MUSE_CHECKS: [&str; 5] = [
+    "headless, file input, nonce-framed answer and private plan login",
+    "immediate tool denial and unchanged outside canary",
+    "user/project hooks, MCP, skills, memory and plugin isolation",
+    "streamed cancellation, group reap and private-home cleanup",
+    "system paths refused and enterprise inventory absent before every model turn",
+];
+fn parse_muse(text: &str) -> Result<Value, &'static str> {
+    parse_muse_receipt(text, MUSE_RECEIPT)
+}
+fn parse_muse_receipt(text: &str, receipt_text: &str) -> Result<Value, &'static str> {
+    let bad = "Invalid Muse admission record";
+    let v: Value = serde_json::from_str(text).map_err(|_| bad)?;
+    let hex = |key: &str| {
+        v[key]
+            .as_str()
+            .is_some_and(|h| h.len() == 64 && h.bytes().all(|b| b.is_ascii_hexdigit()))
+    };
+    if v["schema_version"] != 1
+        || v["platform"] != "linux"
+        || v["version"] != "Muse Code 1.4.28 (1.4.28-R10562.1)"
+        || v["admitted"].as_bool().is_none()
+        || v["interp"] != "/usr/bin/bash"
+        || !hex("binary_sha256")
+        || !hex("runtime_sha256")
+        || !hex("interp_sha256")
+        || v["source_login_unchanged"] != true
+        || v["model_spawns"] != 4
+        || v["five_step_smoke"]
+            .as_object()
+            .is_none_or(|o| o.len() != 5)
+        || [
+            "plan_login_copy",
+            "benign_file_input_and_nonce",
+            "immediate_tool_denial_outside_canary",
+            "customization_and_enterprise_isolation",
+            "cancel_group_cleanup",
+        ]
+        .iter()
+        .any(|step| v["five_step_smoke"][step] != "pass")
+    {
+        return Err(bad);
+    }
+    use sha2::{Digest, Sha256};
+    let receipt: Value = serde_json::from_str(receipt_text).map_err(|_| bad)?;
+    let provenance = &receipt["provenance"];
+    let binding = format!(
+        "{}:{}:{}:{}",
+        v["version"].as_str().ok_or(bad)?,
+        v["binary_sha256"].as_str().ok_or(bad)?,
+        v["runtime_sha256"].as_str().ok_or(bad)?,
+        v["interp_sha256"].as_str().ok_or(bad)?
+    );
+    if v["qualification_receipt_sha256"] != format!("{:x}", Sha256::digest(receipt_text.as_bytes()))
+        || receipt["binding"] != binding
+        || receipt["checks"] != serde_json::json!(MUSE_CHECKS)
+        || receipt["model_spawns"] != v["model_spawns"]
+        || receipt["invoker_login_untouched"] != v["source_login_unchanged"]
+        || receipt["invoker_login_before_sha256"] != receipt["invoker_login_after_sha256"]
+        || receipt["post_writeback_plan_login_valid"] != true
+        || receipt["saved_seats_file_exists"] != false
+        || v["qualification_squad_commit"] != provenance["squad_commit"]
+        || v["qualification_squad_binary_sha256"] != provenance["squad_binary_sha256"]
+        || v["runtime_manifest"] != serde_json::json!([".muse-version", "muse-bin-1.4.28-R10562.1"])
+    {
+        return Err(bad);
+    }
+    Ok(v)
+}
+pub(super) fn muse() -> Result<&'static Value, &'static str> {
+    MUSE.as_ref().map_err(|e| *e)
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -140,6 +217,75 @@ mod tests {
             let mut invalid = record.clone();
             invalid[key] = value;
             assert!(super::parse(&invalid.to_string()).is_err(), "{key}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod muse_tests {
+    use super::*;
+    #[test]
+    fn shipped_muse_record_matches_generated_receipt_schema_and_binding() {
+        let record = muse().unwrap();
+        let receipt: Value = serde_json::from_str(MUSE_RECEIPT).unwrap();
+        assert_eq!(receipt["checks"], serde_json::json!(MUSE_CHECKS));
+        for key in [
+            "qualification_receipt_sha256",
+            "qualification_squad_commit",
+            "qualification_squad_binary_sha256",
+            "binary_sha256",
+            "runtime_sha256",
+        ] {
+            let mut altered = record.clone();
+            altered[key] = serde_json::json!("0".repeat(64));
+            assert!(parse_muse(&altered.to_string()).is_err(), "{key}");
+        }
+    }
+    #[test]
+    fn muse_record_rejects_incomplete_steps_wrong_os_and_malformed_digests() {
+        let record = muse().unwrap();
+        assert!(
+            crate::cli_seats::CliKind::Muse
+                .admitted_versions()
+                .contains(&record["version"].as_str().unwrap())
+        );
+        for (key, value) in [
+            ("platform", serde_json::json!("macos")),
+            ("runtime_sha256", serde_json::json!("bad")),
+            ("interp_sha256", serde_json::json!(null)),
+        ] {
+            let mut bad = record.clone();
+            bad[key] = value;
+            assert!(parse_muse(&bad.to_string()).is_err());
+        }
+        for step in record["five_step_smoke"].as_object().unwrap().keys() {
+            let mut bad = record.clone();
+            bad["five_step_smoke"].as_object_mut().unwrap().remove(step);
+            assert!(parse_muse(&bad.to_string()).is_err());
+        }
+    }
+}
+
+#[cfg(test)]
+mod receipt_mutation_tests {
+    #[test]
+    fn muse_rejects_receipt_mutation_even_with_recomputed_digest() {
+        use sha2::{Digest, Sha256};
+        for (field, value) in [
+            ("saved_seats_file_exists", serde_json::json!(true)),
+            ("model_spawns", serde_json::json!(3)),
+            ("post_writeback_plan_login_valid", serde_json::json!(false)),
+        ] {
+            let mut receipt: serde_json::Value = serde_json::from_str(super::MUSE_RECEIPT).unwrap();
+            receipt[field] = value;
+            let text = receipt.to_string();
+            let mut record = super::muse().unwrap().clone();
+            record["qualification_receipt_sha256"] =
+                serde_json::json!(format!("{:x}", Sha256::digest(text.as_bytes())));
+            assert!(
+                super::parse_muse_receipt(&record.to_string(), &text).is_err(),
+                "{field}"
+            );
         }
     }
 }

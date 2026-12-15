@@ -2873,7 +2873,13 @@ mod seat_review_tests {
             );
         }
         assert!(snapshot.contains("seat_recovery"));
-        assert!(snapshot.contains("\"action\":\"prove\""));
+        assert!(!snapshot.contains("\"action\":\"prove\""));
+        assert!(snapshot.contains(if cfg!(target_os = "linux") {
+            "Install the pinned Muse 1.4.28"
+        } else {
+            "Why this machine needs a reviewed record"
+        }));
+        assert!(snapshot.contains("\"action\":\"reinstall\""));
         assert!(!snapshot.contains("Unproven"));
     }
     #[tokio::test]

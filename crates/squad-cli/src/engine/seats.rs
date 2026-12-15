@@ -54,7 +54,10 @@ pub(crate) fn assert_recovery_label_action(choice: &RecoveryOption) {
         Recheck
     } else if label.starts_with("Sign in") {
         LoginGuide
-    } else if label.starts_with("Reinstall") {
+    } else if label.starts_with("Reinstall")
+        || label.starts_with("Install the pinned Muse")
+        || label.starts_with("Why this machine needs a reviewed record")
+    {
         Reinstall
     } else if label.starts_with("Show the file") {
         RemoveMarker
@@ -175,7 +178,17 @@ impl SeatProblem {
                     )
                 });
             }
-            Reinstall => return R::Notice(cli_seats::antigravity::reinstall_guidance()),
+            Reinstall => {
+                return R::Notice(if self.kind == CliKind::Muse {
+                    if self.detail.contains("Muse admission failed:") {
+                        self.detail.clone()
+                    } else {
+                        cli_seats::prove::muse_refusal(None)
+                    }
+                } else {
+                    cli_seats::antigravity::reinstall_guidance()
+                });
+            }
             RemoveMarker => {
                 return R::Notice(format!(
                     "{} Remove the named file yourself, then check again; OpenRouter and Back remain available.",
@@ -263,6 +276,45 @@ impl SeatProblem {
             .any(|cause| self.detail.contains(cause))
     }
     pub fn choices(&self, can_skip: bool) -> Vec<RecoveryOption> {
+        if self.kind == CliKind::Muse
+            && (self.outcome == CliOutcome::Unproven
+                || (self.proof
+                    && !matches!(
+                        self.outcome,
+                        CliOutcome::Missing
+                            | CliOutcome::Unconfirmed
+                            | CliOutcome::LoggedOut
+                            | CliOutcome::AuthUnknown
+                            | CliOutcome::ApiBilling
+                    )))
+        {
+            return vec![
+                RecoveryOption::new(
+                    "Use this seat's OpenRouter model (price shown next) (recommended)",
+                    RecoveryAction::OpenRouter,
+                ),
+                RecoveryOption::new(
+                    if (!cfg!(target_os = "linux")
+                        || self.detail.contains("interpreter digest")
+                        || self.detail.contains("failed: OS"))
+                        && ![
+                            "version",
+                            "launcher digest",
+                            "runtime digest",
+                            "unconfirmed installation",
+                        ]
+                        .iter()
+                        .any(|field| self.detail.contains(field))
+                    {
+                        "Why this machine needs a reviewed record (shows instructions)"
+                    } else {
+                        "Install the pinned Muse 1.4.28 (shows instructions)"
+                    },
+                    RecoveryAction::Reinstall,
+                ),
+                RecoveryOption::new("Back", RecoveryAction::Back),
+            ];
+        }
         if self.kind == CliKind::Claude
             && (self.proof
                 || cli_seats::recovery::specialized(&self.outcome, cfg!(target_os = "linux")))
@@ -372,11 +424,6 @@ impl SeatProblem {
             CliOutcome::Missing => vec![
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
                 RecoveryOption::new("Enter the path to the binary", RecoveryAction::EnterPath),
-            ],
-            CliOutcome::Unproven if self.kind == CliKind::Muse => vec![
-                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
-                RecoveryOption::new("Prove this version now (spends about 4 plan model turns)", RecoveryAction::Prove),
-                RecoveryOption::new("Confirm another binary", RecoveryAction::EnterPath),
             ],
             CliOutcome::Unproven if self.kind == CliKind::Antigravity => vec![
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
@@ -738,7 +785,11 @@ impl Shared {
         if !proven {
             return Err(problem(
                 CliOutcome::Unproven,
-                "This version needs complete isolation proof".into(),
+                if kind == CliKind::Muse {
+                    cli_seats::prove::muse_refusal(Some(pin))
+                } else {
+                    "This version needs complete isolation proof".into()
+                },
             ));
         }
         #[cfg(not(test))]

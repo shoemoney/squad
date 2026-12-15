@@ -7,6 +7,7 @@ use std::{collections::BTreeMap, path::Path, sync::Arc, time::Duration};
 use tokio_util::sync::CancellationToken;
 mod agy;
 mod gemini;
+mod muse;
 mod qwen;
 
 pub async fn run(
@@ -16,12 +17,39 @@ pub async fn run(
     inherited: &BTreeMap<String, String>,
 ) -> Result<(), String> {
     match inherited.get("SQUAD_CLI_SMOKE").map(String::as_str) {
+        Some("muse") => muse::run(binary, output, confirm_only, inherited).await,
         Some("agy" | "agy-surfaces" | "agy-surfaces-ancestor" | "agy-updater") => agy::run(binary, output, confirm_only, inherited).await,
         Some("claude") => run_claude(binary, output, confirm_only, inherited).await,
         Some("gemini") => gemini::run(binary, output, confirm_only, inherited).await,
         Some("qwen") => qwen::run(binary, output, confirm_only, inherited).await,
-        _ => Err("Set SQUAD_CLI_SMOKE=claude, gemini, agy or qwen after reviewing the script (recommended), keep OpenRouter, or exit.".into()),
+        _ => Err("Set SQUAD_CLI_SMOKE=muse, claude, gemini, agy or qwen after reviewing the script (recommended), keep OpenRouter, or exit.".into()),
     }
+}
+
+fn private_home(
+    env: &mut BTreeMap<String, String>,
+    root: &Path,
+    output: &Path,
+) -> Result<(), String> {
+    // A parent auth override must not bypass the harness's disposable source.
+    env.remove("MUSE_AUTH_PATH");
+    for (key, dir) in [
+        ("HOME", "home"),
+        ("XDG_RUNTIME_DIR", "runtime"),
+        ("XDG_CONFIG_HOME", "config"),
+        ("XDG_DATA_HOME", "data"),
+        ("XDG_CACHE_HOME", "cache"),
+    ] {
+        let path = root.join(dir);
+        std::fs::create_dir(&path).map_err(|e| e.to_string())?;
+        set_mode(&path, 0o700)?;
+        env.insert(key.into(), path.display().to_string());
+    }
+    env.insert(
+        "SQUAD_DATA_DIR".into(),
+        output.join("data").display().to_string(),
+    );
+    Ok(())
 }
 
 async fn run_claude(
@@ -36,27 +64,7 @@ async fn run_claude(
     let mut env = inherited.clone();
     // The harness owns every polluted file, independent of the caller's HOME.
     let outer = tempfile::tempdir().map_err(|e| e.to_string())?;
-    for (key, dir) in [
-        ("HOME", "home"),
-        ("XDG_RUNTIME_DIR", "runtime"),
-        ("XDG_CONFIG_HOME", "config"),
-        ("XDG_DATA_HOME", "data"),
-        ("XDG_CACHE_HOME", "cache"),
-    ] {
-        let path = outer.path().join(dir);
-        std::fs::create_dir(&path).map_err(|e| e.to_string())?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700))
-                .map_err(|e| e.to_string())?;
-        }
-        env.insert(key.into(), path.display().to_string());
-    }
-    env.insert(
-        "SQUAD_DATA_DIR".into(),
-        output.join("data").display().to_string(),
-    );
+    private_home(&mut env, outer.path(), output)?;
     let pin = if confirm_only {
         env.remove("CLAUDE_CODE_OAUTH_TOKEN");
         let hook_dir = outer.path().join("home/.claude");
@@ -397,6 +405,32 @@ for chunk in [text[:8],text[8:]]:
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn private_home_owns_selectors_and_clears_parent_muse_login_override() {
+        let root = tempfile::tempdir().unwrap();
+        let output = root.path().join("output");
+        let mut env = std::collections::BTreeMap::from([(
+            "MUSE_AUTH_PATH".into(),
+            "/parent/private-login".into(),
+        )]);
+        super::private_home(&mut env, root.path(), &output).unwrap();
+        assert!(!env.contains_key("MUSE_AUTH_PATH"));
+        for key in [
+            "HOME",
+            "XDG_CONFIG_HOME",
+            "XDG_RUNTIME_DIR",
+            "XDG_DATA_HOME",
+            "XDG_CACHE_HOME",
+        ] {
+            let path = std::path::Path::new(&env[key]);
+            assert!(path.starts_with(root.path()));
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                std::fs::metadata(path).unwrap().permissions().mode() & 0o777,
+                0o700
+            );
+        }
+    }
     #[test]
     fn each_surface_canary_refuses_independently() {
         for surface in [

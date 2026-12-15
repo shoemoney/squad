@@ -4090,7 +4090,7 @@ impl App {
             if p.outcome == crate::cli_seats::health::CliOutcome::Unproven
                 && p.kind == crate::cli_seats::CliKind::Muse
             {
-                lines.push(Line::raw(crate::cli_seats::prove::COMPLETE_NOTICE));
+                lines.push(Line::raw("Local proof cannot unlock this Muse installation. Follow the cause-specific guidance above or choose OpenRouter; Back keeps the current settings."));
             }
             if matches!(
                 p.outcome,
@@ -7897,7 +7897,7 @@ mod seat_tests {
         assert!(matches!(app.screen, Screen::Pricing(Kind::Members)));
     }
     #[test]
-    fn proof_choices_retry_the_same_writer_or_keep_its_openrouter_model() {
+    fn muse_proof_failures_offer_same_writer_openrouter_install_and_back() {
         for cancelled in [false, true] {
             for number in ['1', '2', '3'] {
                 let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
@@ -7912,13 +7912,20 @@ mod seat_tests {
                     problems: vec![p],
                 });
                 app.key_seat(KeyEvent::new(KeyCode::Char(number), KeyModifiers::NONE));
-                match (cancelled, number) {
-                    (false, '1') | (true, '2') => assert!(
-                        matches!(rx.try_recv().unwrap(),Cmd::Seat(crate::engine::SeatCommand::Prove {kind:Kind::Retry(2),seat,cli:crate::cli_seats::CliKind::Muse}) if seat=="member:writer")
-                    ),
-                    (false, '2') | (true, '3') => assert!(
+                match number {
+                    '1' => assert!(
                         matches!(rx.try_recv().unwrap(),Cmd::Seat(crate::engine::SeatCommand::UseOpenRouter {seat,..}) if seat=="member:writer")
                     ),
+                    '2' => {
+                        assert!(rx.try_recv().is_err());
+                        assert!(app.notice.as_ref().unwrap().contains(
+                            if cfg!(target_os = "linux") {
+                                "Install the pinned Muse 1.4.28"
+                            } else {
+                                "machine's bash/OS is not covered yet"
+                            }
+                        ));
+                    }
                     _ => {
                         assert!(rx.try_recv().is_err());
                         assert_eq!(app.screen, app.input_screen());
