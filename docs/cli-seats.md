@@ -1388,6 +1388,14 @@ SQUAD_CLI_SMOKE=muse /absolute/path/to/squad cli-seat-smoke \
   --binary /absolute/path/to/muse --output /private/evidence/muse-smoke
 ```
 
+The harness resolves the configured login source, including `MUSE_AUTH_PATH`,
+then removes that override from the private proof environment so write-back stays
+on the disposable copy. Confirmation checks the actual launch project and obeys
+the smoke cancellation token. Full smoke requires the record's exact Linux pin;
+`--confirm-only` inspects a candidate without publishing a completed smoke.
+Evidence directories and receipt leaves must not be symlinks. Receipts are mode
+0600 from creation and published by an atomic rename that does not follow links.
+
 The harness records the compiled Squad commit, executable SHA-256, Muse path,
 version, launcher/runtime/interpreter SHA-256, completed checks, counted model
 spawns and observed login write-back. It checks source-login integrity before

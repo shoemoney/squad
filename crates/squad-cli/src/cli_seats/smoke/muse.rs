@@ -8,6 +8,27 @@ fn io_error(e: std::io::Error) -> String {
         "Muse smoke could not read or write a private file: {e}. Next:\n1. inspect file permissions (recommended)\n2. keep OpenRouter\n3. Exit."
     )
 }
+fn refuse_receipt_link(path: &Path) -> Result<(), String> {
+    match std::fs::symlink_metadata(path) {
+        Ok(meta) if meta.file_type().is_symlink() || !meta.is_file() => Err("Evidence path must be a regular file, not a link. Use a fresh private output directory.".into()),
+        Ok(_) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(io_error(e)),
+    }
+}
+fn write_receipt(path: &Path, value: &serde_json::Value) -> Result<(), String> {
+    refuse_receipt_link(path)?;
+    let parent = path.parent().ok_or("Missing evidence directory")?;
+    // Rename onto the chosen leaf without canonicalizing it. Even a link
+    // swapped in after validation is replaced, never followed to its target.
+    let mut temporary = tempfile::NamedTempFile::new_in(parent).map_err(io_error)?;
+    temporary
+        .write_all(value.to_string().as_bytes())
+        .map_err(io_error)?;
+    temporary.as_file().sync_all().map_err(io_error)?;
+    temporary.persist(path).map_err(|e| io_error(e.error))?;
+    Ok(())
+}
 fn copy_login(target: &Path, original: &[u8]) -> Result<(), String> {
     let parent = target.parent().ok_or("Missing private login directory")?;
     std::fs::create_dir_all(parent).map_err(io_error)?;
@@ -42,8 +63,7 @@ fn publish(
     if output.join("seats.env").exists() {
         return Err("Smoke output already contains seats.env. Next:\n1. use a fresh output directory (recommended)\n2. inspect the existing file\n3. Exit.".into());
     }
-    crate::config::write_private(&output.join("smoke.json"), &receipt.to_string())
-        .map_err(io_error)?;
+    write_receipt(&output.join("smoke.json"), receipt)?;
     println!(
         "PASS: private plan login, file input, immediate tool denial, customization isolation and group cleanup. Next:\n1. inspect smoke.json (recommended)\n2. keep the configured seat\n3. Exit."
     );
@@ -70,6 +90,17 @@ async fn run_inner(
     inherited: &BTreeMap<String, String>,
 ) -> Result<(), String> {
     std::fs::create_dir_all(output).map_err(io_error)?;
+    if std::fs::symlink_metadata(output)
+        .map_err(io_error)?
+        .file_type()
+        .is_symlink()
+    {
+        return Err("Evidence directory must not be a symlink. Choose a private directory outside the project.".into());
+    }
+    super::set_mode(output, 0o700)?;
+    for name in ["confirm.json", "smoke.json"] {
+        refuse_receipt_link(&output.join(name))?;
+    }
     // A rerun must never leave an earlier success artifact behind on failure.
     match std::fs::remove_file(output.join("smoke.json")) {
         Ok(()) => {}
@@ -79,12 +110,12 @@ async fn run_inner(
     let outer = tempfile::tempdir().map_err(io_error)?;
     let mut env = inherited.clone();
     super::private_home(&mut env, outer.path(), output)?;
-    let source = inherited.get("XDG_CONFIG_HOME").map(std::path::PathBuf::from)
-        .or_else(|| inherited.get("HOME").map(|p| Path::new(p).join(".config")))
-        .ok_or("No Muse login source. Next:\n1. keep OpenRouter (recommended)\n2. inspect the Muse login\n3. Exit.")?
-        .join("muse/auth.json");
+    let (source, target) = CliKind::Muse
+        .login_paths(inherited, &env)
+        .into_iter()
+        .next()
+        .ok_or("No Muse login source. Choose the configured Muse login or keep OpenRouter.")?;
     let original = std::fs::read(&source).map_err(io_error)?;
-    let target = Path::new(&env["XDG_CONFIG_HOME"]).join("muse/auth.json");
     copy_login(&target, &original)?;
     let settings = CliSettings::default();
     let cancel = CancellationToken::new();
@@ -97,14 +128,19 @@ async fn run_inner(
         }
     });
     let result = async {
-        let pin = detect::confirm(CliKind::Muse, binary, output, &settings, &env).await?;
+        let launch=std::env::current_dir().map_err(io_error)?;
+        let pin = detect::confirm_with(CliKind::Muse, binary, &launch, &settings, &env, None,
+            detect::ProbeControl { cancel: &cancel, budget: std::time::Duration::from_secs(10) }).await?;
+        if !confirm_only && !prove::version_is_proven(CliKind::Muse, &pin, &settings) {
+            return Err(CliKind::Muse.missing_proof().into());
+        }
         let commit = option_env!("SQUAD_BUILD_COMMIT").filter(|s| s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit()))
             .ok_or("Smoke build has no commit stamp. Next:\n1. rebuild with SQUAD_BUILD_COMMIT set to the checked-out commit (recommended)\n2. keep OpenRouter\n3. Exit.")?;
         let exe = std::env::current_exe().map_err(io_error)?;
         let squad_hash = detect::hash(&exe).ok_or("Cannot hash Squad binary. Next:\n1. rebuild Squad (recommended)\n2. keep OpenRouter\n3. Exit.")?;
         let provenance = serde_json::json!({"squad_commit":commit,"squad_binary_sha256":squad_hash,"muse_binary_path":pin.bin,"muse_version":pin.version,"muse_binary_sha256":pin.sha256,"muse_runtime_sha256":pin.runtime_sha256,"muse_interpreter":pin.interp,"muse_interpreter_sha256":pin.interp_sha256});
         println!("{} Complete Muse smoke spends about four plan turns. It copies login metadata into private homes and may write it back to the disposable source. It checks tool denial, customization isolation and cancellation cleanup. This smoke records the full binding without saving PROVEN or seats.env.", prove::MUSE_CONSENT);
-        crate::config::write_private(&output.join("confirm.json"), &provenance.to_string()).map_err(io_error)?;
+        write_receipt(&output.join("confirm.json"), &provenance)?;
         if confirm_only { return Ok(None); }
         let counter=super::super::calls::CallCounter::open(&output.join("data"));
         let before=counter.today(&cancel).await.map_err(|e| e.to_string())?;
@@ -142,6 +178,41 @@ async fn run_inner(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn muse_smoke_uses_custom_login_source_and_refuses_receipt_links() {
+        let t = tempfile::tempdir().unwrap();
+        let actual = t.path().join("custom-auth.json");
+        std::fs::write(&actual, b"synthetic-login").unwrap();
+        let real = BTreeMap::from([
+            (
+                "HOME".into(),
+                t.path().join("source-home").display().to_string(),
+            ),
+            ("MUSE_AUTH_PATH".into(), actual.display().to_string()),
+        ]);
+        let private = tempfile::tempdir().unwrap();
+        let mut env = real.clone();
+        super::super::private_home(&mut env, private.path(), t.path()).unwrap();
+        let (source, target) = CliKind::Muse.login_paths(&real, &env).remove(0);
+        assert_eq!(source, actual);
+        assert_ne!(target, actual);
+        assert!(!env.contains_key("MUSE_AUTH_PATH"));
+        copy_login(&target, &std::fs::read(&source).unwrap()).unwrap();
+        assert_eq!(std::fs::read(&actual).unwrap(), b"synthetic-login");
+        let victim = t.path().join("untouched");
+        std::fs::write(&victim, b"unchanged").unwrap();
+        let receipt = t.path().join("confirm.json");
+        std::os::unix::fs::symlink(&victim, &receipt).unwrap();
+        assert!(write_receipt(&receipt, &serde_json::json!({"confirmed":true})).is_err());
+        assert_eq!(std::fs::read(&victim).unwrap(), b"unchanged");
+        std::fs::remove_file(&receipt).unwrap();
+        write_receipt(&receipt, &serde_json::json!({"confirmed":true})).unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(
+            std::fs::metadata(&receipt).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+    }
     #[test]
     fn muse_smoke_publishes_only_after_source_checks_and_private_copy() {
         let t = tempfile::tempdir().unwrap();

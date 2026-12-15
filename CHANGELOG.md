@@ -7,6 +7,7 @@ All notable changes to Squad will be documented in this file, following
 ## [Unreleased]
 
 - Enforce the complete Linux Muse admission pin and five-step record; reject local proof overrides for other inventories or platforms. Smoke receipts identify the compiled commit and binary, verify source-login integrity before PASS, create login copies with private permissions, and clean up on Ctrl-C.
+- Honor custom Muse login sources while keeping proof copies isolated; reject linked evidence paths, use atomic receipts, check the actual launch project, and cancel confirmation probes with the smoke.
 - Clarify CLI qualification decisions and Contributor-mode verification limits; keep interactive choices out of admission reasons.
 
 
