@@ -13,7 +13,7 @@ Everything is saved as Markdown in the folder you started Squad from.
 ## Quick start
 
 1. Get an OpenRouter key (free to create): https://openrouter.ai/keys
-2. Install Squad (`install.sh`, Homebrew, or `cargo install --path crates/squad-cli`).
+2. Install Squad (`install.sh`, Homebrew, or `cargo install --locked --path crates/squad-cli`).
 3. Run `squad setup` and paste your key. It writes `~/.config/squad/.env` (private to you).
 4. Run `squad`. The start menu has eight options: **💡 Plan My Idea** (1, recommended and preselected), **🧩 Plan a New Feature** (2: plan a feature against the real code of a repository), **🔍 Code Review** (3: every model reads all of a repository and reviews it), **🎨 Design Review** (4: models look at screenshots of a page and review its design, see below), **🥊 Start Debate** (5: two models argue a question and a third judges them, with the defaults, see below), **🔧 Custom debate** (6: pick the models and rounds first), **📂 Open a saved plan or debate** (7: a type-ahead list of your `./squad-prds/` plans, 🔍 reviews, 🧩 feature plans and 🥊 `./squad-debates/` debates, newest first) and **🚪 Quit** (8 or Esc). Choose Plan My Idea, type your idea, press Enter. Esc in the idea box returns to the menu. Each run saves your idea as `idea.txt` in its folder.
 
@@ -38,7 +38,7 @@ brew install shoemoney/tap/squad
 From source (needs a Rust toolchain), from a clone of this repository:
 
 ```bash
-cargo install --path crates/squad-cli
+cargo install --locked --path crates/squad-cli
 ```
 
 Released binaries cover macOS on Apple silicon (arm64) and Linux x86_64 with glibc 2.35 or newer. Anywhere else, build from source as above.
@@ -165,7 +165,7 @@ the keyboard, phone and desktop widths, reduced motion, the in-page overlay and 
 cargo build --release                      # the suite uses target/release/squad (or set SQUAD_BIN)
 cd tests/web-e2e
 npm ci
-npx playwright install chromium            # once; on Linux add --with-deps
+npx playwright install chromium            # once; on Linux add --with-deps; unsupported OS: use E2E_CHANNEL=chrome below
 npx playwright test                        # headless; about a minute
 npx playwright test flags                  # one file; add --headed to watch it
 E2E_WORKERS=1 npx playwright test          # one test at a time
@@ -240,6 +240,8 @@ Models ending in `-latest` are OpenRouter aliases, priced from OpenRouter's own 
 - A failed call is tried again on the same model, up to 3 attempts with a 5 s wait, then on each model in `SQUAD_FALLBACK_MODELS` (default `~anthropic/claude-haiku-latest`), 3 tries each. Errors a retry cannot change (HTTP 400, 401, 403, 404, 422) are not retried: the call goes straight to the next fallback with a plain line saying so, while 429, 5xx and timeouts keep their retries. The Squad Leader is tried 3 times and never falls back. The price screen shows the worst case of all of it ("up to $X extra, approved now"), every attempt counts against the daily cap at its real cost (worst case when unknown), and retrying stops if the cap would be passed. A fallback's PRD is saved as `<idea>-<member>-via-<fallback>.prd.md`.
 
 ### Optional CLI seats
+
+The CLI-seat changes below are unreleased. Build from this branch to try them; the installer and Homebrew continue to install the latest published release.
 
 `squad setup` now offers **Keep every seat on OpenRouter (recommended)** after the key. This adds one optional screen; its first Enter keeps OpenRouter and closes it when no CLI seats are configured. To inspect or change seats later, press **Shift+S** on the terminal start menu or in local web (`squad -w local`). Follow the six numbered steps, confirm a CLI outside the project, choose its model and check its plan login. **Save** atomically writes the pin, model and seat to `~/.config/squad/seats.env` (or `$XDG_CONFIG_HOME/squad/seats.env`) and reloads the next quote without restarting. **Esc / Back** returns one step without writing; Back from Review returns one step and keeps the draft; closing the walkthrough discards the unsaved draft. First setup recommends OpenRouter; reopened setup recommends reviewing saved seats. CLI seats are opt-in. Admitted Muse, Claude Code, Workspace Gemini and personal Google Antigravity show their account and stage limits. Debate A, B and Judge can also be assigned to admitted Muse or Claude Code seats; summaries use the leader seat. Gemini and Antigravity remain PRD writers only. Debate failures offer the picked OpenRouter role model (priced before approval), Check again, or Stop/Back. Disable all includes debate roles. A [real one-round Muse/Claude debate](docs/benchmarks/cli-seats-p7b/README.md) saved both turns and its ruling with three plan calls and $0 OpenRouter spend. Remote web cannot open setup or inspect host paths. The eight start-menu options are unchanged.
 
@@ -325,7 +327,7 @@ work requires a new price approval. Back from that price returns to recovery. Ba
 
 `squad mcp` lets Claude Code, Codex, Cursor and any MCP client use Squad. Tools: `squad_plan_idea`,
 `squad_plan_feature`, `squad_code_review`, `squad_design_review`, `squad_debate` (each returns a `runId` at once), `squad_quote`
-(read-only worst-case upper bound, caching figure, pack stats, fit check, a one-use receipt), `squad_run_status`,
+(worst-case upper bound, caching figure, pack stats, fit check, a one-use receipt), `squad_run_status`,
 `squad_run_result`, `squad_run_cancel`, `squad_runs_list` and `squad_roster`. `squad_plan_feature` and
 `squad_code_review` take `focus` (repo-relative files or folders) so a big repo can be planned or reviewed one part at a time.
 

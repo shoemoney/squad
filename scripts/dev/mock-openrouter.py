@@ -34,7 +34,7 @@ LOCK = threading.Lock()
 MODELS = [
     "~google/gemini-neon-latest", "~anthropic/claude-opus-latest", "~openai/gpt-sol-latest",
     "~x-ai/grok-latest", "~deepseek/deepseek-flash-latest", "~moonshotai/kimi-pro-latest",
-    "~anthropic/claude-fable-latest", "~qwen/qwen-max-latest", "~mistralai/mistral-large-latest",
+    "~anthropic/claude-fable-latest", "~anthropic/claude-haiku-latest", "~qwen/qwen-max-latest", "~mistralai/mistral-large-latest",
 ]
 
 PLAN = ["Product summary", "Decisions made", "Scope", "Users and key scenarios", "Functional requirements",

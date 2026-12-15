@@ -462,64 +462,23 @@ Transcripts, costs, PRDs and the quota/API-billing/cap/
 savings TUI captures remain outside the repository. Quote savings are estimates;
 this smoke is not an A/B benchmark. Native macOS verification was not repeated.
 
-## Regenerating the default-path golden fixtures
+## Checking the default-path golden fixtures
 
-The capture baseline is unmodified main commit `051b66ba1`. The following exact
-sequence applies only this branch's offline test harness and fixture files to a
-detached worktree of that commit, changes the harness assertions into capture
-writes, runs
-the six golden tests, and compares all eight resulting files. No production
-source, manifest or lockfile in the baseline is changed. Run from this branch's
-repository root on a build worker, after other builds have finished:
+The eight frozen fixtures and default web HTML are unchanged from the merged
+CLI-seat baseline `c7fdcc8d5`. Run from the repository root on a build worker:
 
 ```bash
-set -euo pipefail
-repo=$PWD
-capture=$(mktemp -d /tmp/squad-golden-main.XXXXXX)
-git worktree add --detach "$capture" 051b66ba1
-git diff 051b66ba1 -- crates/squad-cli/tests > "$capture/harness.patch"
-(cd "$capture" && git apply harness.patch)
-python3 - "$capture" <<'PY'
-from pathlib import Path
-import sys
-import re
-root = Path(sys.argv[1]) / "crates/squad-cli/tests"
-p = root / "support/mod.rs"
-s = p.read_text().replace(
-    'assert_eq!(actual, std::fs::read_to_string(path).unwrap(), "{name}");',
-    'std::fs::write(path, actual).unwrap();')
-p.write_text(s)
-p = root / "code_modes.rs"
-s = p.read_text().replace(
-    'assert_eq!(actual, std::fs::read_to_string(path).unwrap());',
-    'std::fs::write(path, actual).unwrap();')
-p.write_text(s)
-p = root / "flow.rs"
-s = p.read_text().replace(
-    'assert_eq!(actual, include_str!("fixtures/golden/idea.json"));',
-    'std::fs::write(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))'
-    '.join("tests/fixtures/golden/idea.json"), actual).unwrap();')
-p.write_text(s)
-p = root / "screens.rs"
-s, count = re.subn(
-    r'assert_eq!\(\s*actual,\s*include_str!\("fixtures/golden/idea-quote-screen.txt"\)\s*\);',
-    'std::fs::write(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))'
-    '.join("tests/fixtures/golden/idea-quote-screen.txt"), actual).unwrap();',
-    p.read_text())
-assert count == 1, f"expected one rendered-quote capture assertion, found {count}"
-p.write_text(s)
-# Prove this fixture is recreated by the capture, rather than merely retained.
-(root / "fixtures/golden/idea-quote-screen.txt").unlink()
-PY
-(cd "$capture" && CARGO_TARGET_DIR=$HOME/.cache/squad/cli-seats-p1 CARGO_BUILD_JOBS=12 nice -n 10 cargo nextest run -p squad-cli -E 'test(no_seats_)' -j 8)
-diff -ru "$repo/crates/squad-cli/tests/fixtures/golden" "$capture/crates/squad-cli/tests/fixtures/golden"
-git -C "$capture" diff --exit-code -- crates/squad-cli/src crates/squad-ui/src Cargo.toml Cargo.lock crates/squad-cli/Cargo.toml
-git worktree remove --force "$capture"
+cargo nextest run -p squad-cli -E 'test(no_seats_)' -j 8
+git diff --exit-code c7fdcc8d5 -- crates/squad-cli/tests/fixtures/golden crates/squad-cli/src/web/index.html
 ```
 
-A successful capture runs six tests and `diff` prints nothing. The temporary
-worktree is removed by the final command. Identical source answers keep the anonymizing
-shuffle stable; only the temporary repository path in review/feature is normalized.
+A successful check passes the no-seat regressions (including the six golden tests) and `git diff` prints
+nothing. This validates the current production code against the frozen answers;
+it does not overwrite fixtures. The former regeneration recipe applied today's
+test harness to `051b66ba1`, whose source predates CLI-seat APIs; it no longer
+compiles. To investigate a mismatch, inspect the failed assertion and diff before
+changing an expected answer. Historical regeneration needs a matching source and
+test-harness revision.
 
 ## Phase 2 review decisions
 

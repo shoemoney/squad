@@ -35,6 +35,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Repair the offline golden-check recipe, include the shipped Haiku default in the fake OpenRouter catalog, and use the lockfile for source installs.
+
 - Preserve routed MCP debate turn and judge backends in saved logs/results. Deduplicate CLI quote notices, scope receipt integrity to used installations, and distinguish changed OpenRouter prices from CLI fallback consent.
 
 - Preselect the labelled recommended debate recovery option in terminal and browser. Back from configured alternatives accurately stops the debate without claiming a changed-price refusal.
