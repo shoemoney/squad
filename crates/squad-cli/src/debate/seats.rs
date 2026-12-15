@@ -650,12 +650,7 @@ async fn step(
     let mut fallback = false;
     let mut approved_fallback = None;
     let seat_kind = s.seat_kind(role.seat());
-    let mut recovery = seat_kind.map(|kind| {
-        vec![s.seat_problem(
-            role.seat(), model, kind, cli_seats::health::CliOutcome::Failed(-1),
-            format!("{} runs on OpenRouter after an earlier CLI problem. Check again to retry the CLI.", role.label()),
-        )]
-    }).unwrap_or_default();
+    let mut recovery = Vec::new();
     loop {
         if *stop.borrow() {
             return None;
@@ -725,6 +720,16 @@ async fn step(
                 && p.cli.is_none()
                 && p.max_micros > approval.paid.get(label).copied().unwrap_or(0))
         {
+            // Later overrides no longer carry the original CLI problem. Rebuild
+            // its choices only for consent, not for unrelated paid failures.
+            if recovery.is_empty()
+                && let Some(kind) = seat_kind
+            {
+                recovery.push(s.seat_problem(
+                    role.seat(), model, kind, cli_seats::health::CliOutcome::Failed(-1),
+                    format!("{} runs on OpenRouter after an earlier CLI problem. Check again to retry the CLI.", role.label()),
+                ));
+            }
             let quote = if fallback {
                 Quote {
                     title: "Run the configured debate alternatives".into(),
