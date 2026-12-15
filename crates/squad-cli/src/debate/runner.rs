@@ -264,6 +264,7 @@ pub(crate) fn spawn(shared: Arc<Shared>) -> UnboundedSender<DebateCmd> {
                         rounds: setup.rounds,
                         transcript: (0..setup.rounds * 2)
                             .map(|t| Turn {
+                                backend: None,
                                 round: rules::round_of(t),
                                 side: rules::speaker(t),
                                 text: turn.clone(),
@@ -739,6 +740,7 @@ async fn run_debate(
                 Ok((text, model, cost, warning)) => {
                     models[side.index()] = model.clone();
                     transcript.push(Turn {
+                        backend: None,
                         round: rules::round_of(t),
                         side,
                         text: text.clone(),

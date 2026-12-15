@@ -503,6 +503,10 @@ for (const [seat,role,model] of [['Debater A','A',debateModels.a],['Debater B','
       await page.getByRole('button',{name:/Approve OpenRouter price and continue/}).click();
       await waitState(page,'consented role finishes',(s)=>role==='Summary'?s.debate.summary.status==='done':s.debate.status==='finished');
       expect(stack.requests().filter((r)=>r.model===model)).toHaveLength(before+1);
+      if(role==='Judge') {
+        await expect(page.locator('.run-head')).toContainText('Judge: anthropic/claude-opus-latest');
+        await expect(page.locator('.run-head')).not.toContainText('Judge: Muse');
+      }
     } finally {await stack.stop();rmSync(f.root,{recursive:true,force:true});}
   });
 }

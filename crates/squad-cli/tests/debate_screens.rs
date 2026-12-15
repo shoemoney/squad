@@ -958,6 +958,7 @@ fn saved_debate(base: &std::path::Path, name: &str, summary: bool) -> std::path:
     let q = "Tabs or spaces?";
     let turns: Vec<rules::Turn> = (0..6)
         .map(|i| rules::Turn {
+            backend: None,
             round: rules::round_of(i),
             side: rules::speaker(i),
             text: format!("Argument number {i}."),

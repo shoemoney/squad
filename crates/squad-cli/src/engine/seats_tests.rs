@@ -5173,6 +5173,7 @@ mod debate_phase7 {
                 E::Turn(i, TurnEv::Done { text, model, .. }) => {
                     assert_eq!(model, "cli:claude");
                     transcript.push(rules::Turn {
+                        backend: None,
                         round: rules::round_of(i),
                         side: rules::speaker(i),
                         text,
@@ -5374,6 +5375,7 @@ mod debate_phase7 {
                         user,
                     }) => script.push(format!("judge:{label}:{model}:{system:?}:{user}")),
                     E::Turn(i, TurnEv::Done { text, .. }) => transcript.push(rules::Turn {
+                        backend: None,
                         round: rules::round_of(i),
                         side: rules::speaker(i),
                         text,

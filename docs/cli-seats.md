@@ -1354,8 +1354,8 @@ Summary failures use **The summary failed**, with **Write the summary on
 OpenRouter (price shown next) (recommended)**, **Check again**, and **Back**.
 Judge and summary lists never offer member-only Skip. YOLO pauses for all these
 choices, every routed debate quote (including $0), and paid approvals. CLI turns run in order; judge prompts label only A/B
-and contain no inserted model or CLI identity. Logs preserve the actual backend
-that answered. With no debate seats, the existing OpenRouter engine and screens
+and contain no inserted model or CLI identity. Routed log headings preserve the actual backend that answered each turn, even
+when a later turn switches backend. Older logs remain readable. With no debate seats, the existing OpenRouter engine and screens
 remain in use.
 
 The [Phase 7b evidence record](benchmarks/cli-seats-p7b/README.md) names the real debate and acceptance checks.

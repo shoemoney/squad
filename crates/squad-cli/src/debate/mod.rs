@@ -689,6 +689,7 @@ impl Debate {
 
     fn turn_event(&mut self, i: usize, ev: TurnEv) {
         let clock = self.clock;
+        let routed = !self.seat_notes.is_empty();
         let Some(live) = &mut self.live else { return };
         let side = rules::speaker(i);
         let name = live.names[side.index()].clone();
@@ -731,6 +732,7 @@ impl Debate {
                     live.names = rules::names(&live.models[0], &live.models[1]);
                 }
                 live.transcript.push(Turn {
+                    backend: routed.then(|| model.clone()),
                     round: rules::round_of(i),
                     side,
                     text: text.clone(),
@@ -1811,6 +1813,45 @@ pub fn outcome_line(live: &Live, revealed: bool) -> String {
 mod review_tests {
     use super::*;
 
+    #[test]
+    fn routed_terminal_log_keeps_earlier_backend_after_later_fallback() {
+        let t = tempfile::tempdir().unwrap();
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut d = Debate::open(tx, t.path().into(), false, Default::default(), true);
+        let setup = Setup {
+            prompt: "Tabs or spaces?".into(),
+            a: "picked/a".into(),
+            b: "picked/b".into(),
+            judge: "picked/judge".into(),
+            rounds: 2,
+        };
+        d.live = Some(Live::new(&setup, Duration::ZERO));
+        d.setup = Some(setup);
+        d.seat_notes = vec!["Routed seats".into()];
+        for (i, model, text) in [
+            (0, "cli:muse", "A first"),
+            (1, "cli:claude", "B first"),
+            (2, "vendor/paid", "A second"),
+            (3, "cli:claude", "B second"),
+        ] {
+            d.turn_event(
+                i,
+                TurnEv::Done {
+                    text: text.into(),
+                    model: model.into(),
+                    cost: Default::default(),
+                    warning: None,
+                },
+            );
+        }
+        let path = d.save_log().unwrap();
+        let log = std::fs::read_to_string(path).unwrap();
+        let parsed = rules::parse_log(&log).unwrap();
+        assert_eq!(parsed.transcript[0].backend.as_deref(), Some("cli:muse"));
+        assert_eq!(parsed.transcript[2].backend.as_deref(), Some("vendor/paid"));
+        assert_eq!(parsed.transcript[0].text, "A first");
+        assert_eq!(parsed.transcript[2].text, "A second");
+    }
     #[test]
     fn summary_preflight_recovery_keeps_pricing_until_quote_arrives() {
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();

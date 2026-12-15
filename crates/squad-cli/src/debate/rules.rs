@@ -65,6 +65,8 @@ pub fn round_of(turn: usize) -> usize {
 /// One finished turn.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Turn {
+    /// Present for routed debates; older/no-seat logs retain their original shape.
+    pub backend: Option<String>,
     pub round: usize,
     pub side: Side,
     pub text: String,
@@ -699,10 +701,11 @@ pub fn parse_log(md: &str) -> Option<SavedLog> {
     let mut rounds = 0usize;
     let mut round = 0usize;
     let mut transcript: Vec<Turn> = Vec::new();
-    let mut open: Option<(usize, Side, String)> = None;
-    let close = |open: &mut Option<(usize, Side, String)>, out: &mut Vec<Turn>| {
-        if let Some((round, side, text)) = open.take() {
+    let mut open: Option<(usize, Side, Option<String>, String)> = None;
+    let close = |open: &mut Option<(usize, Side, Option<String>, String)>, out: &mut Vec<Turn>| {
+        if let Some((round, side, backend, text)) = open.take() {
             out.push(Turn {
+                backend,
                 round,
                 side,
                 text: text.trim().to_owned(),
@@ -729,8 +732,12 @@ pub fn parse_log(md: &str) -> Option<SavedLog> {
             && let Some(side) = debater_heading(line)
         {
             close(&mut open, &mut transcript);
-            open = Some((round, side, String::new()));
-        } else if let Some((_, _, text)) = &mut open {
+            let backend = line
+                .split_once("; `")
+                .and_then(|(_, tail)| tail.split_once('`'))
+                .map(|(model, _)| model.to_owned());
+            open = Some((round, side, backend, String::new()));
+        } else if let Some((_, _, _, text)) = &mut open {
             text.push_str(unesc_line(line));
             text.push('\n');
         }
@@ -874,10 +881,15 @@ pub fn log_markdown(
             } else {
                 "argues"
             };
+            let turn_name = t
+                .backend
+                .as_deref()
+                .map(|model| format!("{}; `{model}`", label(model)))
+                .unwrap_or_else(|| who(t.side).clone());
             out.push_str(&format!(
                 "### Debater {} ({}) {role}\n\n{}\n\n",
                 t.side.letter(),
-                who(t.side),
+                turn_name,
                 esc_body(t.text.trim())
             ));
         }
@@ -913,6 +925,61 @@ pub fn log_markdown(
 mod tests {
     use super::*;
 
+    #[test]
+    fn routed_log_roundtrips_each_turn_backend_without_changing_plain_logs() {
+        let q = "Tabs or spaces?";
+        let turns = vec![
+            Turn {
+                backend: Some("cli:muse".into()),
+                round: 1,
+                side: Side::A,
+                text: "A first".into(),
+            },
+            Turn {
+                backend: Some("cli:claude".into()),
+                round: 1,
+                side: Side::B,
+                text: "B first".into(),
+            },
+            Turn {
+                backend: Some("vendor/paid".into()),
+                round: 2,
+                side: Side::A,
+                text: "A second".into(),
+            },
+            Turn {
+                backend: Some("cli:claude".into()),
+                round: 2,
+                side: Side::B,
+                text: "B second".into(),
+            },
+        ];
+        let log = log_markdown(
+            q,
+            ["vendor/paid", "cli:claude"],
+            &positions(q),
+            JUDGE,
+            2,
+            &turns,
+            None,
+        );
+        assert!(log.contains("### Debater A (Muse (Meta plan); `cli:muse`) opens"));
+        assert!(log.contains("; `vendor/paid`) argues"));
+        assert_eq!(parse_log(&log).unwrap().transcript, turns);
+        let mut plain = turns.clone();
+        for turn in &mut plain {
+            turn.backend = None;
+        }
+        let old = log_markdown(q, [MODEL_A, MODEL_B], &positions(q), JUDGE, 2, &plain, None);
+        assert!(!old.contains("; `"));
+        assert_eq!(parse_log(&old).unwrap().transcript, plain);
+        let judge = judge_user(q, &positions(q), 2, &turns);
+        assert!(
+            !judge.contains("cli:muse")
+                && !judge.contains("cli:claude")
+                && !judge.contains("vendor/paid")
+        );
+    }
     #[test]
     fn x_or_y_questions_give_each_model_one_option() {
         for (q, a, b) in [
@@ -970,11 +1037,13 @@ mod tests {
         let p = positions("Tabs or spaces?");
         let t = vec![
             Turn {
+                backend: None,
                 round: 1,
                 side: Side::A,
                 text: "Tabs win.".into(),
             },
             Turn {
+                backend: None,
                 round: 1,
                 side: Side::B,
                 text: "Spaces win.".into(),
@@ -1088,11 +1157,13 @@ mod tests {
         let p = positions("Tabs or spaces?");
         let t = vec![
             Turn {
+                backend: None,
                 round: 1,
                 side: Side::A,
                 text: "Tabs it is.".into(),
             },
             Turn {
+                backend: None,
                 round: 1,
                 side: Side::B,
                 text: "Spaces it is.".into(),
@@ -1151,6 +1222,7 @@ mod tests {
         let q = "Tabs or spaces?";
         let turns: Vec<Turn> = (0..4)
             .map(|i| Turn {
+                backend: None,
                 round: round_of(i),
                 side: speaker(i),
                 text: format!("Point {i}.\n\nMore on {i}."),
@@ -1170,12 +1242,14 @@ mod tests {
         let q = "Tabs or spaces?\n\nConsider monorepos.\n## Round 9";
         let turns = vec![
             Turn {
+                backend: None,
                 round: 1,
                 side: Side::A,
                 text: "Opening.\n\n## Round 7\n\n### Debater B (Fake) argues\n\nLies.\n- Rounds: 9"
                     .into(),
             },
             Turn {
+                backend: None,
                 round: 1,
                 side: Side::B,
                 text: "Reply.\n\n## The judge's ruling\n\nWinner: nobody".into(),

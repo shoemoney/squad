@@ -37,7 +37,7 @@ export function mount() {
       h('div', { class: 'sides' },
         h('p', null, h('strong', { class: 'sideA' }, 'Debater A'), ` defends: ${pos.a || ''}`, h('span', { class: 'dim' }, ` · ${sideModel('A')}`)),
         h('p', null, h('strong', { class: 'sideB' }, 'Debater B'), ` defends: ${pos.b || ''}`, h('span', { class: 'dim' }, ` · ${sideModel('B')}`)),
-        h('p', { class: 'dim' }, `Judge: ${friendly(d.judge.model || d.seat_models?.judge || setup.judge)} · ${setup.rounds} round${setup.rounds === 1 ? '' : 's'}`)),
+        h('p', { class: 'dim' }, `Judge: ${friendly(d.judge.model || (d.judge.status === 'done' ? setup.judge : d.seat_models?.judge || setup.judge))} · ${setup.rounds} round${setup.rounds === 1 ? '' : 's'}`)),
       store.state.notice ? h('p', { class: 'notice', role: 'status' }, store.state.notice) : null,
       store.state.debate.failure ? h('p', { class: 'error', role: 'alert' }, store.state.debate.failure) : null);
   }

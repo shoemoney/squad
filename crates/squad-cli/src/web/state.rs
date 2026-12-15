@@ -2287,6 +2287,12 @@ impl Inner {
                         turn.model = Some(model.clone());
                     }
                     self.transcript.push(Turn {
+                        backend: self
+                            .state
+                            .debate
+                            .seat_models
+                            .is_some()
+                            .then(|| model.clone()),
                         round: rules::round_of(i),
                         side,
                         text: text.clone(),
@@ -2594,6 +2600,52 @@ mod seat_review_tests {
         engine::SeatProblem,
         money::Ledger,
     };
+    #[tokio::test]
+    async fn routed_web_log_keeps_earlier_backend_after_later_fallback() {
+        let t = tempfile::tempdir().unwrap();
+        let (hub, _rx) = yolo_quote_hub();
+        let cfg = HubConfig {
+            members: vec![],
+            base: t.path().into(),
+            cap_usd: 3.0,
+            yolo_file: None,
+            env_file: None,
+            allow: vec![],
+        };
+        let setup = Setup {
+            prompt: "Tabs or spaces?".into(),
+            a: "picked/a".into(),
+            b: "picked/b".into(),
+            judge: "picked/judge".into(),
+            rounds: 2,
+        };
+        let mut inner = hub.lock();
+        inner.new_debate(&cfg, setup);
+        inner.state.debate.seat_models = Some(json!({"a":"cli:muse","b":"cli:claude"}));
+        for (i, model, text) in [
+            (0, "cli:muse", "A first"),
+            (1, "cli:claude", "B first"),
+            (2, "vendor/paid", "A second"),
+            (3, "cli:claude", "B second"),
+        ] {
+            inner.debate_ev(DebateEv::Turn(
+                i,
+                TurnEv::Done {
+                    text: text.into(),
+                    model: model.into(),
+                    cost: Default::default(),
+                    warning: None,
+                },
+            ));
+        }
+        let saved = inner.save_debate(&cfg).unwrap();
+        let log = std::fs::read_to_string(&saved[0]).unwrap();
+        let parsed = rules::parse_log(&log).unwrap();
+        assert_eq!(parsed.transcript[0].backend.as_deref(), Some("cli:muse"));
+        assert_eq!(parsed.transcript[2].backend.as_deref(), Some("vendor/paid"));
+        assert_eq!(parsed.transcript[0].text, "A first");
+        assert_eq!(parsed.transcript[2].text, "A second");
+    }
     #[tokio::test]
     async fn duplicate_debate_fallback_with_new_request_id_is_rejected_during_price_wait() {
         let (hub, mut rx) = yolo_quote_hub();

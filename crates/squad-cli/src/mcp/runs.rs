@@ -955,6 +955,7 @@ async fn debate_phases(
                                 models[side.index()] = model;
                             }
                             out.transcript.push(Turn {
+                                backend: None,
                                 round: rules::round_of(i),
                                 side,
                                 text,
