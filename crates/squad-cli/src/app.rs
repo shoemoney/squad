@@ -7918,12 +7918,13 @@ mod seat_tests {
                     ),
                     '2' => {
                         assert!(rx.try_recv().is_err());
-                        assert!(
-                            app.notice
-                                .as_ref()
-                                .unwrap()
-                                .contains("Install the pinned Muse 1.4.28")
-                        );
+                        assert!(app.notice.as_ref().unwrap().contains(
+                            if cfg!(target_os = "linux") {
+                                "Install the pinned Muse 1.4.28"
+                            } else {
+                                "machine's bash/OS is not covered yet"
+                            }
+                        ));
                     }
                     _ => {
                         assert!(rx.try_recv().is_err());

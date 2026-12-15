@@ -1967,14 +1967,28 @@ async fn muse_pin_refusal_never_offers_proof_and_test_only_proof_cancellation_is
     }
     let notice = screen_text(&mut app);
     assert!(notice.contains("Local proof cannot unlock"));
-    assert!(notice.contains("Install the pinned Muse 1.4.28"));
+    assert!(
+        notice.contains(if cfg!(target_os = "linux") {
+            "Install the pinned Muse 1.4.28"
+        } else {
+            "reviewed record"
+        }),
+        "{notice}"
+    );
     assert!(!notice.contains("spends about 4 plan model turns"));
     app.update(Msg::Key(KeyEvent::new(
         KeyCode::Char('2'),
         KeyModifiers::NONE,
     )));
     let install = screen_text(&mut app);
-    assert!(install.contains("Install the pinned Muse"), "{install}");
+    assert!(
+        install.contains(if cfg!(target_os = "linux") {
+            "Install the pinned Muse"
+        } else {
+            "machine's bash/OS is not covered yet"
+        }),
+        "{install}"
+    );
     assert!(!t.path().join("fixture/spawns").exists());
     app.update(Msg::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)));
     // The test-only admission record still exercises real proof cancellation.
@@ -4348,7 +4362,7 @@ fn unproven_options_offer_only_supported_prover() {
         );
         let choices = p.options(false);
         assert!(!choices.iter().any(|c| c.contains("Prove this version")));
-        if kind == CliKind::Muse {
+        if kind == CliKind::Muse && cfg!(target_os = "linux") {
             assert!(
                 choices
                     .iter()

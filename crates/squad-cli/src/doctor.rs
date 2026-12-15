@@ -886,7 +886,10 @@ mod seat_tests {
         assert_eq!(code, 0);
         assert!(text.contains("CLI seat for Member gpt: codex"));
         assert!(text.contains("not admitted:"));
-        assert!(text.contains("no probes run; confirm a CLI path first"));
+        assert!(
+            text.contains("no probes run; this kind requires qualification before configuration")
+        );
+        assert!(!text.contains("no probes run; confirm a CLI path first"));
         assert!(text.contains("unconfirmed: no complete saved pin"));
         assert!(text.contains("off because SQUAD_SEATS_OFF is effective"));
         assert!(text.contains("0 of 200"));

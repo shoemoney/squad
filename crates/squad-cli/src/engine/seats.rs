@@ -177,7 +177,11 @@ impl SeatProblem {
             }
             Reinstall => {
                 return R::Notice(if self.kind == CliKind::Muse {
-                    self.detail.clone()
+                    if self.detail.contains("Muse admission failed:") {
+                        self.detail.clone()
+                    } else {
+                        cli_seats::prove::muse_refusal(None)
+                    }
                 } else {
                     cli_seats::antigravity::reinstall_guidance()
                 });
@@ -287,7 +291,8 @@ impl SeatProblem {
                     RecoveryAction::OpenRouter,
                 ),
                 RecoveryOption::new(
-                    if self.detail.contains("interpreter digest")
+                    if !cfg!(target_os = "linux")
+                        || self.detail.contains("interpreter digest")
                         || self.detail.contains("failed: OS")
                         || self.detail.contains("local proof override")
                     {
