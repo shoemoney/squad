@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Keep CLI-seat debate recovery across later paid turns: Back returns to Check again, and the role keeps its picked model. Return pre-turn spending failures to the prompt without an empty saved log. Preserve no-seat web event bytes, name configured-alternative approvals accurately, stop recommending a failed OpenRouter retry, and remove the dead seat-overview action with single-Back coverage.
+
 - Bind routed debate recovery answers to their displayed question, require a fresh approval keypress, and price configured alternatives with the debate role's output cap before dispatch. Hide unpriced alternatives and restore recovery after failed alternate planning. Settle the previous actor when switching routes and encode unusual saved backend IDs reversibly.
 
 - Retain and save completed debate turns when a later prompt cannot be planned; show the failed row and end choices without calling the judge. Record expanded paid approval bounds, ignore stale initial-price replies, separate preparation cancellation, and clear web judge/summary recovery state.

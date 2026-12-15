@@ -2222,7 +2222,7 @@ impl Inner {
                 self.state.debate.recovery_pending = false;
                 self.debate_yolo_run = false;
                 self.state.debate.recovery = Some(
-                    json!({"key":recovery_key,"role":role, "title":role.title(), "note":problems.iter().map(|p|p.detail.as_str()).collect::<Vec<_>>().join("; "), "choices":role.choices(), "decisions":["fallback","recheck","stop"]}),
+                    json!({"key":recovery_key,"role":role, "title":role.title(), "note":problems.iter().map(|p|p.detail.as_str()).collect::<Vec<_>>().join("; "), "choices":role.recovery_choices(&problems), "decisions":["fallback","recheck","stop"]}),
                 );
                 self.push(
                     "debate",
@@ -2243,7 +2243,7 @@ impl Inner {
                 self.state.debate.recovery_pending = false;
                 self.debate_yolo_run = false;
                 self.state.debate.recovery = Some(
-                    json!({"key":recovery_key,"role":role, "title":if recovery { role.title() } else { "Debate price changed" }, "note":format!("{} · {} · up to {} including retries. Nothing is sent until approval.", quote.title,quote.lines.iter().map(|l|l.model.as_str()).collect::<Vec<_>>().join(", "),crate::money::fmt_usd(quote.total())), "choices":if recovery { vec!["Approve OpenRouter price and continue (recommended)","Back to the choices","Stop"] } else { if can_fallback { vec!["Approve OpenRouter price and continue (recommended)","Use another configured model","Stop"] } else { vec!["Approve OpenRouter price and continue (recommended)","Stop"] } }, "decisions":if recovery { vec!["consent","back","stop"] } else { if can_fallback { vec!["consent","fallback","stop"] } else { vec!["consent","stop"] } }}),
+                    json!({"key":recovery_key,"role":role, "title":if recovery { role.title() } else { quote.title.as_str() }, "note":format!("{} · {} · up to {} including retries. Nothing is sent until approval.", quote.title,quote.lines.iter().map(|l|l.model.as_str()).collect::<Vec<_>>().join(", "),crate::money::fmt_usd(quote.total())), "choices":if recovery { vec!["Approve OpenRouter price and continue (recommended)","Back to the choices","Stop"] } else { if can_fallback { vec!["Approve OpenRouter price and continue (recommended)","Use another configured model","Stop"] } else { vec!["Approve OpenRouter price and continue (recommended)","Stop"] } }, "decisions":if recovery { vec!["consent","back","stop"] } else { if can_fallback { vec!["consent","fallback","stop"] } else { vec!["consent","stop"] } }}),
                 );
                 self.push(
                     "debate",
@@ -2251,8 +2251,10 @@ impl Inner {
                 );
             }
             DebateEv::Pricing => {
-                self.state.debate.recovery_pending = false;
-                self.push("debate", json!({"recovery_pending":false}));
+                if self.state.debate.recovery_pending {
+                    self.state.debate.recovery_pending = false;
+                    self.push("debate", json!({"recovery_pending":false}));
+                }
                 self.state.debate.recovery = None;
                 self.state.debate.status = "pricing".into();
                 self.push("debate", json!({"status": "pricing"}));
@@ -2283,8 +2285,10 @@ impl Inner {
                 }
             }
             DebateEv::Failed(message) => {
-                self.state.debate.recovery_pending = false;
-                self.push("debate", json!({"recovery_pending":false}));
+                if self.state.debate.recovery_pending {
+                    self.state.debate.recovery_pending = false;
+                    self.push("debate", json!({"recovery_pending":false}));
+                }
                 self.state.quote = None;
                 self.debate_yolo_run = false;
                 self.state.debate.failure = Some(message.clone());
@@ -2352,7 +2356,7 @@ impl Inner {
                 self.stage_ev(&target, StageEv::from_turn(ev));
             }
             DebateEv::Judge(ev) => {
-                if matches!(ev, TurnEv::Running) {
+                if matches!(ev, TurnEv::Running) && self.state.debate.recovery_pending {
                     self.state.debate.recovery_pending = false;
                     self.push("debate", json!({"recovery_pending":false}));
                 }
@@ -2398,7 +2402,7 @@ impl Inner {
                 self.stage_ev("judge", StageEv::from_turn(ev));
             }
             DebateEv::Summary(ev) => {
-                if matches!(ev, TurnEv::Running) {
+                if matches!(ev, TurnEv::Running) && self.state.debate.recovery_pending {
                     self.state.debate.recovery_pending = false;
                     self.push("debate", json!({"recovery_pending":false}));
                 }
@@ -2408,8 +2412,10 @@ impl Inner {
                 self.stage_ev("summary", StageEv::from_turn(ev));
             }
             DebateEv::Finished => {
-                self.state.debate.recovery_pending = false;
-                self.push("debate", json!({"recovery_pending":false}));
+                if self.state.debate.recovery_pending {
+                    self.state.debate.recovery_pending = false;
+                    self.push("debate", json!({"recovery_pending":false}));
+                }
                 self.state.debate.status = "finished".into();
                 self.state.debate.recovery = None;
                 self.debate_yolo_run = false;
@@ -2865,6 +2871,26 @@ mod seat_review_tests {
         assert_eq!(hub.snapshot()["debate"]["status"], "stopped");
         assert!(hub.lock().state.quote.is_none());
         assert!(rx.try_recv().is_err());
+    }
+
+    #[tokio::test]
+    async fn no_seat_debate_events_do_not_add_recovery_pending_frames() {
+        for ev in [
+            DebateEv::Pricing,
+            DebateEv::Failed("fixture".into()),
+            DebateEv::Judge(TurnEv::Running),
+            DebateEv::Summary(TurnEv::Running),
+            DebateEv::Finished,
+        ] {
+            let (hub, _rx) = yolo_quote_hub();
+            hub.apply(Ev::Debate(ev));
+            assert!(
+                !hub.lock()
+                    .ring
+                    .iter()
+                    .any(|e| e.name == "debate" && e.data.get("recovery_pending").is_some())
+            );
+        }
     }
 
     #[tokio::test]

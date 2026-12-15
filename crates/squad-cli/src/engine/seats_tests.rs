@@ -5359,6 +5359,9 @@ mod debate_phase7 {
                             "{:?}",
                             problems
                         );
+                        let choices = Role::A.recovery_choices(&problems);
+                        assert!(!choices[0].contains("recommended"));
+                        assert!(choices[1].contains("recommended"));
                     }
                     break;
                 }
@@ -6302,6 +6305,75 @@ mod debate_phase7 {
                 usize::from(configured)
             );
         }
+    }
+
+    #[tokio::test]
+    async fn multiround_paid_override_keeps_cli_recovery_and_never_configured_fallbacks() {
+        let t = workspace::test_dir();
+        let server = server().await;
+        server.behave(A, support::Reply::Text("Paid A".into()), 200, Some(0.001));
+        let mut cfg = cfg(t.path(), &server.base_url, "ok", None);
+        cfg.fallback_models = vec!["vendor/fallback".into()];
+        instrument(
+            &mut cfg,
+            "count=len(open(ROOT+'/spawns').readlines())\nif count == 1: print('quota exceeded',file=sys.stderr); sys.exit(1)",
+        );
+        let (s, mut rx) = shared_fixture(cfg, t.path());
+        let tx = debate::runner::spawn(s);
+        let id = next_id();
+        let mut setup = setup();
+        setup.rounds = 2;
+        tx.send(D::Prepare(setup, id)).unwrap();
+        priced(&mut rx, id).await;
+        tx.send(D::Approve).unwrap();
+        let mut consent_count = 0;
+        let mut backed = false;
+        let mut done = vec![];
+        loop {
+            match next(&mut rx, id).await {
+                E::SeatIssue { role, problems } => {
+                    assert_eq!(role, Role::A);
+                    if consent_count == 2 {
+                        assert!(problems[0].detail.contains("earlier CLI problem"));
+                        assert!(!problems.is_empty());
+                        backed = true;
+                        tx.send(D::Decide(Decision::Recheck)).unwrap();
+                    } else {
+                        tx.send(D::Decide(Decision::Fallback)).unwrap();
+                    }
+                }
+                E::SeatConsent {
+                    role,
+                    quote,
+                    recovery,
+                    can_fallback,
+                } => {
+                    assert_eq!(role, Role::A);
+                    assert!(recovery, "later paid turns must retain Back to CLI choices");
+                    assert!(
+                        !can_fallback,
+                        "CLI roles must never use configured alternatives"
+                    );
+                    assert_eq!(quote.title, "Run Debater A on OpenRouter");
+                    consent_count += 1;
+                    tx.send(D::Decide(if consent_count == 1 {
+                        Decision::Consent
+                    } else {
+                        Decision::Back
+                    }))
+                    .unwrap();
+                }
+                E::Turn(i, TurnEv::Done { .. }) => done.push(i),
+                E::Finished => break,
+                E::Failed(e) => panic!("{e}"),
+                _ => {}
+            }
+        }
+        assert_eq!(consent_count, 2);
+        assert!(backed);
+        assert_eq!(done, [0, 1, 2, 3]);
+        assert_eq!(server.chat_requests(A), 1);
+        assert_eq!(server.chat_requests("vendor/fallback"), 0);
     }
 
     #[tokio::test]

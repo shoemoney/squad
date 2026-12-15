@@ -1,6 +1,6 @@
 # Phase 7b debate routing evidence
 
-The final implementation's native run completed on 2026-12-15 after the consent-key, alternative-chain and terminal approval guards. The receipt below names the measured code commit; this documentation-only receipt update follows it. A second run on the final pushed documentation commit is stamped in the closing implementation report. Local cache paths are not needed to assess this summary.
+The final implementation's native run completed on 2026-12-15 after the consent-key, alternative-chain and terminal approval guards. The receipt below names the measured code commit; this documentation-only receipt update follows it. A second run on final head `b5a4876fad36` completed with three native calls and zero OpenRouter micros. Local cache paths are not needed to assess this summary.
 
 | Measurement | Native run |
 |---|---|
@@ -20,7 +20,7 @@ sequence. Both actors share bounded quote request construction and pricing;
 turn ordering, blind judging, recovery, money settlement and actual-backend
 saving must stay in sync. D17 counts the largest fallback bound once per routed
 role. Later paid turns on a role that used that bound require a fresh approval.
-OpenRouter debaters in mixed rosters retain configured fallback-model chains.
+OpenRouter debaters in mixed rosters retain configured fallback-model chains. CLI-seat roles retain their picked model and Back → Check again on later paid turns. Failures before any completed turn return to the prompt without an empty saved log. No-seat events emit recovery clearing only when pending; the frozen goldens and browser DOM stay unchanged.
 Every routed quote, including $0, pauses YOLO to show plan-quota disclosures.
 
 Additional regression checks: `final_turn_end_decision_cannot_answer_later_judge_recovery`,
@@ -64,4 +64,4 @@ Additional regression checks: `final_turn_end_decision_cannot_answer_later_judge
 | Debate assignment and disable | `debate_assignment_keys_keep_settings_and_preserve_writer_only_limits`; two real PTY debate tests; browser `Phase 7b: assign A B judge, save a one-round CLI log, zero OpenRouter turns` |
 | 7.7 real debate | Three admitted native plan calls, saved log and the commit/binary/counter summary above |
 
-The measured verification includes fmt, strict workspace Clippy, workspace Nextest, Python including real PTY checks, TypeScript and CI-style Playwright with no-seat DOM parity. Final counts and commit/binary hashes are included in the closing implementation report. Offline fixtures establish behavior; the native run above establishes real admission.
+The measured verification includes fmt, strict workspace Clippy, workspace Nextest, Python including real PTY checks, TypeScript and CI-style Playwright with no-seat DOM parity. The preceding closing head `b5a4876fad36` passed 1,199 Linux Nextest tests (13 existing skips), 1,156 macOS tests (11 existing skips), 47 Python tests (including 13 PTY tests), TypeScript, and 85 Chromium Playwright tests without retries. All four hosted jobs passed. Offline fixtures establish behavior; the native run above establishes real admission.

@@ -70,6 +70,17 @@ impl Role {
             Self::Summary => "Write the summary on OpenRouter",
         }
     }
+    pub fn recovery_choices(self, problems: &[crate::engine::SeatProblem]) -> [&'static str; 3] {
+        let mut choices = self.choices();
+        if problems
+            .iter()
+            .any(|p| p.detail.starts_with("The OpenRouter attempt failed:"))
+        {
+            choices[0] = "Retry the picked OpenRouter model (price shown next)";
+            choices[1] = "Check again (recommended)";
+        }
+        choices
+    }
     pub fn choices(self) -> [&'static str; 3] {
         if self == Self::Summary {
             [
@@ -638,7 +649,13 @@ async fn step(
     let mut consent = off.contains(role.seat()) && !preapproved.contains(role.seat());
     let mut fallback = false;
     let mut approved_fallback = None;
-    let mut recovery = Vec::new();
+    let seat_kind = s.seat_kind(role.seat());
+    let mut recovery = seat_kind.map(|kind| {
+        vec![s.seat_problem(
+            role.seat(), model, kind, cli_seats::health::CliOutcome::Failed(-1),
+            format!("{} runs on OpenRouter after an earlier CLI problem. Check again to retry the CLI.", role.label()),
+        )]
+    }).unwrap_or_default();
     loop {
         if *stop.borrow() {
             return None;
@@ -680,7 +697,7 @@ async fn step(
         };
         // Alternatives are debate calls too: cap them for this role, then price
         // the entire selected retry chain before granting any paid authority.
-        let alternatives: Vec<Step> = if matches!(role, Role::A | Role::B) {
+        let alternatives: Vec<Step> = if seat_kind.is_none() && matches!(role, Role::A | Role::B) {
             s.cfg
                 .fallback_models
                 .iter()
@@ -724,7 +741,7 @@ async fn step(
                 }
             } else {
                 Quote {
-                    title: if recovery.is_empty() {
+                    title: if seat_kind.is_none() {
                         "Debate price changed".into()
                     } else {
                         role.consent_title().into()
@@ -742,7 +759,7 @@ async fn step(
                     }),
                 }
             };
-            let can_fallback = !fallback && recovery.is_empty() && !alternatives.is_empty();
+            let can_fallback = !fallback && seat_kind.is_none() && !alternatives.is_empty();
             emit(
                 s,
                 id,
@@ -750,7 +767,7 @@ async fn step(
                     can_fallback,
                     role,
                     quote,
-                    recovery: !recovery.is_empty(),
+                    recovery: seat_kind.is_some(),
                 },
             );
             match answer(rx, stop, |c| {
@@ -772,7 +789,7 @@ async fn step(
                     continue;
                 }
                 Some(DebateCmd::Decide(Decision::Back)) => {
-                    if recovery.is_empty() {
+                    if seat_kind.is_none() {
                         *failed = true;
                         emit(
                             s,

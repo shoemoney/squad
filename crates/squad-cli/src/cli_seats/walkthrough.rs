@@ -266,9 +266,6 @@ impl Draft {
                 self.step = Step::Review;
                 self.notice="OpenRouter selected for every configured seat. Review and Save, or Back without changing the file.".into();
             }
-            (Step::Seats, Action::Choose(v)) if v == "overview" => {
-                self.step = Step::Home;
-            }
             (Step::Seats, Action::Choose(v))
                 if v == "leader"
                     || self.members.iter().any(|m| super::member_seat(m) == v)
@@ -1066,6 +1063,28 @@ mod tests {
     fn choose(s: &str) -> Action {
         Action::Choose(s.into())
     }
+    #[tokio::test]
+    async fn pick_a_seat_has_one_back_and_back_returns_home() {
+        let t = workspace::test_dir();
+        let env = fakecli::env(t.path());
+        let file = t.path().join("seats.env");
+        let cx = Context {
+            env: &env,
+            launch: t.path(),
+            file: &file,
+            shadow_file: None,
+        };
+        let mut d = draft();
+        d.apply(choose("assign"), &cx).await.unwrap();
+        let view = d.view(&cx);
+        assert_eq!(view.title, "1. Pick a seat");
+        assert_eq!(view.choices.iter().filter(|c| c.value == "back").count(), 1);
+        assert!(!view.choices.iter().any(|c| c.value == "overview"));
+        d.apply(Action::Back, &cx).await.unwrap();
+        assert_eq!(d.step, Step::Home);
+        assert!(!file.exists());
+    }
+
     #[test]
     fn completion_sorts_before_limit_and_rejects_odd_paths() {
         let t = workspace::test_dir();

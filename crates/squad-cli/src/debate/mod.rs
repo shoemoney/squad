@@ -622,7 +622,7 @@ impl Debate {
                     title: role.title().into(),
                     note,
                     options: role
-                        .choices()
+                        .recovery_choices(&problems)
                         .into_iter()
                         .zip([Act::Fallback, Act::Recheck, Act::SeatBack])
                         .map(|(s, a)| (s.into(), a))
@@ -647,7 +647,7 @@ impl Debate {
                     title: if recovery {
                         role.title().into()
                     } else {
-                        "Debate price changed".into()
+                        quote.title.clone()
                     },
                     note: format!(
                         "{} · {} · up to {} including retries. Pause briefly, then use a fresh keypress to approve. Nothing is sent until approval.",
@@ -703,7 +703,12 @@ impl Debate {
                         self.notice = Some(message);
                         self.phase = self.after_summary();
                     }
-                    _ if self.routed && self.live.is_some() => {
+                    _ if self.routed
+                        && self
+                            .live
+                            .as_ref()
+                            .is_some_and(|live| !live.transcript.is_empty()) =>
+                    {
                         if let Some(live) = &mut self.live {
                             live.current = None;
                             live.overlay = None;
@@ -1977,6 +1982,55 @@ mod review_tests {
         assert_eq!(d.phase, Phase::Prompt);
         assert!(rx.try_recv().is_err());
         assert!(!d.routed);
+    }
+
+    #[test]
+    fn routed_failure_before_first_turn_returns_to_prompt_without_saving() {
+        let t = tempfile::tempdir().unwrap();
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut d = Debate::open(tx, t.path().into(), false, Default::default(), true);
+        let setup = Setup {
+            prompt: "Tea or coffee?".into(),
+            a: "a".into(),
+            b: "b".into(),
+            judge: "j".into(),
+            rounds: 2,
+        };
+        d.setup = Some(setup.clone());
+        d.live = Some(Live::new(&setup, Duration::ZERO));
+        d.routed = true;
+        d.phase = Phase::Live;
+        d.event(
+            DebateEv::Failed("Spending cap refused".into()),
+            Duration::ZERO,
+        );
+        assert_eq!(d.phase, Phase::Prompt);
+        assert!(d.live.is_none());
+        assert!(!d.log_saved);
+        assert!(!d.notice.as_ref().unwrap().contains("Saved completed turns"));
+        assert_eq!(std::fs::read_dir(t.path()).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn configured_alternatives_consent_uses_the_quote_title() {
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut d = Debate::open(tx, std::env::temp_dir(), false, Default::default(), true);
+        d.event(
+            DebateEv::SeatConsent {
+                role: runner::Role::A,
+                recovery: false,
+                can_fallback: false,
+                quote: Quote {
+                    title: "Run the configured debate alternatives".into(),
+                    ..Default::default()
+                },
+            },
+            Duration::ZERO,
+        );
+        assert_eq!(
+            d.recovery.as_ref().unwrap().title,
+            "Run the configured debate alternatives"
+        );
     }
 
     #[test]
