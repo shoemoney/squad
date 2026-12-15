@@ -1178,6 +1178,7 @@ impl Shared {
         &self,
         action: cli_seats::walkthrough::Action,
         draft: &mut Option<cli_seats::walkthrough::Draft>,
+        cancel: &tokio_util::sync::CancellationToken,
     ) -> bool {
         use cli_seats::walkthrough::{Action, Context, Draft};
         let env = self.seat_env();
@@ -1226,8 +1227,7 @@ impl Shared {
             let _ = self.tx.send(Ev::SeatsConfig(Some(
                 cli_seats::walkthrough::View::waiting(),
             )));
-            let cancel = self.run_cancel.lock().unwrap().clone();
-            d.apply_with(action, &cx, &cancel).await
+            d.apply_with(action, &cx, cancel).await
         };
         match result {
             Ok(false) => {
