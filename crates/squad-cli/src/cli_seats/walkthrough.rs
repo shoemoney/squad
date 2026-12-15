@@ -753,7 +753,10 @@ impl Draft {
                         cx.env
                             .get("HOME")
                             .and_then(|home| Path::new(home).parent())
-                            .is_some_and(|root| Path::new(p).starts_with(root))
+                            .is_some_and(|root| {
+                                root.canonicalize()
+                                    .is_ok_and(|root| Path::new(p).starts_with(root))
+                            })
                     });
                 }
                 for (i, path) in paths.iter().enumerate() {
