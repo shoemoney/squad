@@ -5289,7 +5289,7 @@ pub(crate) mod writer_tests {
         assert_eq!(result.text, "A synthetic PRD with Unicode: café.");
         assert_eq!(result.usage.unwrap().completion_tokens, Some(20));
     }
-    pub(super) fn muse_fixture(
+    pub(crate) fn muse_fixture(
         t: &std::path::Path,
         mode: &str,
     ) -> (
