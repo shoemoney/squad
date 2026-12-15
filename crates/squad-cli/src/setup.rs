@@ -389,9 +389,7 @@ fn run_seats(options: &LoadOptions, env: &BTreeMap<String, String>) -> Result<()
             draft.save_lines(&cx).and_then(|lines| {
                 if let Some(lines) = lines {
                     config::save_seat_lines(&file, &lines).map_err(|e| e.to_string())?;
-                    draft.saved(&file);
-                    let overrides = lines.iter().filter(|(k, v)| env.get(k).is_some_and(|actual| actual != v)).map(|(k, _)| k.as_str()).collect::<Vec<_>>();
-                    if !overrides.is_empty() { draft.problem(format!("Saved {}. Exported process settings override: {}. Unset those names before restarting to use the saved choices.", file.display(), overrides.join(", "))); }
+                    draft.saved_with_env(&file, &lines, env);
                     saved = true;
                 }
                 Ok(true)
@@ -440,6 +438,7 @@ fn run_seats(options: &LoadOptions, env: &BTreeMap<String, String>) -> Result<()
             Err(e) => draft.problem(e),
         }
         cursor.reset();
+        cursor.text = draft.view(&cx).input_value;
     }
     drop(terminal);
     drop(raw);

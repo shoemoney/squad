@@ -74,14 +74,14 @@ class WalkthroughPTY(unittest.TestCase):
         if not os.environ.get('SQUAD_BIN'):
             raise RuntimeError('SQUAD_BIN is required: build squad and set its absolute path; PTY proof cannot skip')
 
-    def run_session(self, setup=False, invalid=False, cancel=False, keep=False):
+    def run_session(self, setup=False, invalid=False, cancel=False, keep=False, auth_mode="oauth", shadow=False):
         with tempfile.TemporaryDirectory(prefix='squad-seats-pty-') as root:
             root = Path(root)
             home, work, outside = (root / n for n in ('home', 'work', 'outside'))
             for directory in (home, work, outside): directory.mkdir()
             auth = home / '.config/muse/auth.json'
             auth.parent.mkdir(parents=True)
-            auth.write_text(json.dumps({'providers': {'meta': {'mechanism': 'oauth'}}}))
+            auth.write_text(json.dumps({'providers': {'meta': {'mechanism': auth_mode}}}))
             binary = outside / 'fake-muse'
             binary.write_text('''#!/usr/bin/python3
 # https://api.meta.ai/muse-launcher.sh
@@ -99,6 +99,10 @@ sys.exit(17)
             (outside / '.muse-version').write_text('fixture')
             (outside / 'muse-bin-fixture').write_text('synthetic payload')
             env = {'PATH': '/usr/bin:/bin', 'HOME': str(home), 'XDG_CONFIG_HOME': str(home / '.config'), 'TERM': 'xterm-256color', 'NO_COLOR': '1'}
+            if shadow:
+                config = home / '.config/squad/.env'
+                config.parent.mkdir(parents=True, exist_ok=True)
+                config.write_text('SQUAD_SEAT_GEMINI=openrouter # shadow fixture\n')
             if not setup: env['OPENROUTER_API_KEY'] = 'synthetic-terminal-key'
             if invalid: env['SQUAD_SEAT_GEMINI'] = 'invalid-seat-backend'
             master, slave = pty.openpty()
@@ -161,11 +165,26 @@ sys.exit(17)
                     wait('Checking CLI seat'); send(b'\x1b'); wait('2. Pick a CLI')
                     self.assertFalse(file.exists())
                     return
-                wait('3. Confirm the interpreter'); send(b'\r'); wait('4. Pick a model'); send(b'fixture-model\r')
+                wait('3. Confirm the interpreter'); send(b'\r'); wait('4. Pick a model'); capture('tui-model'); send(b'fixture-model\r')
                 wait('5. Check the login'); send(b'1')
+                if auth_mode != 'oauth':
+                    wait('Sign in with your plan' if auth_mode == 'api_key' else 'Check again (after you sign in)')
+                    capture('tui-api-billing' if auth_mode == 'api_key' else 'tui-logged-out')
+                    self.assertFalse(file.exists())
+                    auth.write_text(json.dumps({'providers': {'meta': {'mechanism': 'oauth'}}}))
+                    if auth_mode == 'api_key':
+                        send(b'1'); wait('muse login'); send(b'1')
+                    else: send(b'1')
                 wait('6. Save'); capture('tui-save'); self.assertFalse(file.exists())
                 send(b'\x1b'); wait('5. Check the login'); self.assertFalse(file.exists())
-                send(b'1'); wait('6. Save'); send(b'1'); wait('Seats saved')
+                send(b'1'); wait('6. Save'); send(b'1')
+                if shadow:
+                    wait('Show me the line to remove'); send(b'1'); wait('Keep it and return to Save')
+                    capture('tui-shadow')
+                    self.assertEqual(screen.text().count('Keep it and return to Save'), 1)
+                    self.assertFalse(file.exists())
+                    send(b'1'); wait('6. Save'); send(b'1')
+                wait('Seats saved')
                 capture('tui-saved')
                 saved = file.read_text()
                 self.assertIn('SQUAD_CLI_MUSE_MODEL="fixture-model"', saved)
@@ -194,3 +213,12 @@ sys.exit(17)
 
     def test_setup_first_enter_keeps_openrouter_without_writing(self):
         self.run_session(setup=True, keep=True)
+
+    def test_terminal_shadow_line_choices_and_save(self):
+        self.run_session(shadow=True)
+
+    def test_terminal_api_billing_model_and_plan_recheck(self):
+        self.run_session(auth_mode='api_key')
+
+    def test_terminal_logged_out_model_and_plan_recheck(self):
+        self.run_session(auth_mode='missing')

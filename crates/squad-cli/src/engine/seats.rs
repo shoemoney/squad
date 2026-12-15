@@ -1214,10 +1214,8 @@ impl Shared {
                 if let Some(lines) = lines {
                     self.persist_seat_lines(&lines)?;
                     self.seat_off.lock().unwrap().clear();
-                    d.saved(file);
+                    d.saved_with_env(file, &lines, &env);
                     saved = true;
-                    let overrides = lines.iter().filter(|(k,v)| env.get(k).is_some_and(|actual| actual != v)).map(|(k,_)| k.as_str()).collect::<Vec<_>>();
-                    if !overrides.is_empty() { d.problem(format!("Saved {}. Exported process settings override: {}. Unset those names before restarting to use the saved choices. Return to Squad (recommended), or Back / Esc.", file.display(), overrides.join(", "))); }
                 }
                 Ok(true)
             })
@@ -1282,10 +1280,7 @@ impl Shared {
     }
     pub(super) fn reload_seats(&self) -> Result<(), String> {
         self.cli_health.lock().unwrap().clear();
-        if self.seats.read().unwrap().settings.off {
-            return Err("CLI seats are off; no file was read or changed".into());
-        }
-        let cfg = crate::config::load(
+        let mut cfg = crate::config::load(
             &crate::config::LoadOptions {
                 working_dir: self.cwd.clone(),
                 env_file: self.cfg.env_file.clone(),
@@ -1299,6 +1294,7 @@ impl Shared {
                 .collect::<Vec<_>>()
                 .join("; ")
         })?;
+        cfg.cli.off |= self.seats.read().unwrap().settings.off;
         #[cfg(test)]
         let cfg = {
             let mut cfg = cfg;

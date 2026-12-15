@@ -101,13 +101,21 @@ impl TerminalView {
             text::Line,
             widgets::{Paragraph, Widget, Wrap},
         };
+        let typed = view.input.is_some() && !self.text.is_empty() && !self.menu_focus;
         let body = squad_ui::frame::frame(
             theme,
             area,
             buf,
             &view.title,
             &[
-                ("↑↓ / Enter", "Choose"),
+                (
+                    "↑↓ / Enter",
+                    if typed {
+                        "Pick row / use typed"
+                    } else {
+                        "Choose"
+                    },
+                ),
                 ("Esc", "Back"),
                 ("PgUp/Dn", "Details"),
             ],
@@ -126,13 +134,31 @@ impl TerminalView {
             Constraint::Length((heights.iter().sum::<usize>() + 1).min(11) as u16),
         ])
         .split(body);
-        Paragraph::new(view.detail.clone())
+        let detail_lines = view
+            .detail
+            .lines()
+            .map(|l| {
+                squad_ui::text::display_width(l)
+                    .div_ceil(usize::from(rows[0].width.max(1)))
+                    .max(1)
+            })
+            .sum::<usize>();
+        let detail = if detail_lines > usize::from(rows[0].height) {
+            format!(
+                "{} lines of details — PgDn/PgUp to review path/digest/model\n{}",
+                detail_lines, view.detail
+            )
+        } else {
+            view.detail.clone()
+        };
+        Paragraph::new(detail)
             .wrap(Wrap { trim: false })
             .scroll((self.scroll, 0))
             .render(rows[0], buf);
         if filterable(view) {
             Paragraph::new(format!(
-                "{}: {}",
+                "{}{}: {}",
+                if typed { "› " } else { "" },
                 view.input.as_deref().unwrap_or("Type to filter"),
                 self.text
             ))
@@ -150,7 +176,11 @@ impl TerminalView {
                 Line::styled(
                     format!(
                         "{} {}{}",
-                        if i == self.selected { "›" } else { " " },
+                        if i == self.selected && !typed {
+                            "›"
+                        } else {
+                            " "
+                        },
                         if view.input.is_some() {
                             String::new()
                         } else {
@@ -158,7 +188,7 @@ impl TerminalView {
                         },
                         c.label
                     ),
-                    if i == self.selected {
+                    if i == self.selected && !typed {
                         theme.chrome()
                     } else {
                         theme.quiet_chrome()
@@ -186,6 +216,8 @@ pub fn filterable(view: &View) -> bool {
 }
 /// Filesystem completion shared by terminal and authenticated local web. Never reads file contents.
 pub fn complete_paths(text: &str) -> Vec<String> {
+    let expanded = expand_home(text);
+    let text = expanded.as_str();
     let p = Path::new(text);
     if !p.is_absolute()
         || text.chars().any(char::is_control)
@@ -209,7 +241,7 @@ pub fn complete_paths(text: &str) -> Vec<String> {
         .flatten()
         .flatten()
         .filter(|e| {
-            !e.file_name().to_string_lossy().starts_with('.')
+            (!e.file_name().to_string_lossy().starts_with('.') || prefix.starts_with('.'))
                 && e.file_name().to_string_lossy().starts_with(prefix)
         })
         .map(|e| {
@@ -217,8 +249,21 @@ pub fn complete_paths(text: &str) -> Vec<String> {
             format!("{}{}", p.display(), if p.is_dir() { "/" } else { "" })
         })
         .collect::<Vec<_>>();
-    paths.retain(|p| p != text);
+    paths.retain(|p| p != text && !p.chars().any(char::is_control));
     paths.sort();
     paths.truncate(40);
     paths
+}
+
+/// Expand only a leading ~/; never evaluate shell syntax or another user's home.
+pub fn expand_home(text: &str) -> String {
+    if text == "~"
+        && let Some(home) = std::env::var_os("HOME")
+    {
+        return format!("{}/", Path::new(&home).display());
+    }
+    match (text.strip_prefix("~/"), std::env::var_os("HOME")) {
+        (Some(rest), Some(home)) => Path::new(&home).join(rest).display().to_string(),
+        _ => text.to_string(),
+    }
 }

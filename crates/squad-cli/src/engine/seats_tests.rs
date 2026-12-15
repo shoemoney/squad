@@ -4923,3 +4923,27 @@ async fn seats_reopen_preserves_draft_and_back_cancels_inflight_confirmation() {
     assert!(start.elapsed() < Duration::from_secs(3));
     assert!(!file.exists());
 }
+
+#[tokio::test]
+async fn phase6_disable_save_reloads_all_roles_and_keeps_launch_off() {
+    let t = workspace::test_dir();
+    let mut cfg = config(t.path(), "http://localhost/", "success");
+    cfg.cli.off = true;
+    let file = cfg.seats_file.clone().unwrap();
+    let (s, _) = shared_fixture(cfg, t.path());
+    let lines = [
+        "SQUAD_SEAT_FAKE",
+        "SQUAD_LEADER_SEAT",
+        "SQUAD_DEBATE_SEAT_A",
+        "SQUAD_DEBATE_SEAT_B",
+        "SQUAD_DEBATE_SEAT_JUDGE",
+    ]
+    .map(|k| (k.into(), "openrouter".into()));
+    s.persist_seat_lines(&lines).unwrap();
+    assert!(s.seats.read().unwrap().router.seats.is_empty());
+    assert!(s.seats.read().unwrap().settings.off);
+    let text = std::fs::read_to_string(file).unwrap();
+    for (key, _) in lines {
+        assert!(text.contains(&format!("{key}=\"openrouter\"")));
+    }
+}

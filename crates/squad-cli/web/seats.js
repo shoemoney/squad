@@ -5,7 +5,7 @@ import { h, optionList, combobox, button, toast } from './ui.js';
 
 export function mount() {
   const v = store.state.seats_config;
-  let text = '';
+  let text = v.input ? (v.input_value || '') : '';
   const send = (command) => {
     act(command.action === 'save' ? { type: 'seats_reload' } : { type: 'seats_configure', command }, { quiet: true }).catch((e) => { toast(e.message, 'error'); detail.textContent = v.detail; paint(); });
     detail.textContent = 'Waiting for the engine. Nothing is sent to a model. Back cancels the check without saving the draft.';
@@ -30,7 +30,7 @@ export function mount() {
   };
   paint();
   const filterable = v.input || ['seats', 'backend'].includes(v.step);
-  const input = combobox({ id: 'seat-input', label: v.input || 'Type to filter choices',
+  const input = combobox({ id: 'seat-input', value: text, autoHighlight: true, typedEnter: true, label: v.input || 'Type to filter choices',
     placeholder: v.input || 'Search seats or backends',
     source: async (q) => {
       if (v.input?.includes('path')) {
@@ -41,11 +41,11 @@ export function mount() {
     },
     onInput: (q) => { text = q; paint(); },
     onPick: (q) => { text = q; },
-    help: v.input?.includes('path') ? 'Type an absolute path; use arrows and Tab to complete, then Confirm path. Esc goes Back without saving.' : 'Known choices filter as you type. Enter picks the focused choice; Esc goes Back without saving.',
+    help: v.input?.includes('path') ? 'Type an absolute path; use arrows and Tab to complete, then Confirm path. Esc goes Back without saving.' : 'Enter uses what you typed; arrows pick a suggestion. Esc goes Back without saving.',
   });
   const submit = v.input ? button({ label: v.input?.includes('path') ? 'Confirm path' : 'Use typed model', onclick: () => send({ action: 'input', value: input.input.value }) }) : null;
   const el = h('section', { class: 'stack', 'aria-label': 'CLI seats walkthrough' },
-    heading, h('p', { class: 'help' }, '1. Pick a seat. 2. Pick a CLI. 3. Confirm the path. 4. Pick a model. 5. Check the login. 6. Save.'),
+    heading,
     detail, filterable ? input : null, submit, listBox);
   input.input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {

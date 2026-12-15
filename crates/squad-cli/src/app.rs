@@ -1363,6 +1363,9 @@ impl App {
         match ev {
             Ev::SeatsConfig(view) => {
                 self.seats_cursor.reset();
+                if let Some(v) = &view {
+                    self.seats_cursor.text = v.input_value.clone();
+                }
                 if view.is_some() {
                     if self.screen != Screen::Seats {
                         self.seats_back = Some(self.screen.clone());

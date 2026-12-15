@@ -139,7 +139,7 @@ export function optionList({ items, label, selected = 0, onKey = true }) {
  * Type-ahead text input. `source(query)` returns a promise of strings. Arrow keys move through the
  * suggestions, Enter or Tab take the highlighted one, Esc closes the list.
  */
-export function combobox({ id, label, value = '', placeholder = '', source, onInput, onPick, help, openOnFocus = false }) {
+export function combobox({ id, label, value = '', placeholder = '', source, onInput, onPick, help, openOnFocus = false, autoHighlight = false, typedEnter = false }) {
   const input = h('input', {
     id, class: 'input', type: 'text', value, placeholder, autocomplete: 'off', spellcheck: 'false',
     role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': id + '-list',
@@ -153,6 +153,7 @@ export function combobox({ id, label, value = '', placeholder = '', source, onIn
   let items = [];
   let at = -1;
   let seq = 0;
+  let explicit = false;
   const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); at = -1; };
   const paint = () => {
     list.replaceChildren(...items.map((text, i) => h('li', {
@@ -176,16 +177,17 @@ export function combobox({ id, label, value = '', placeholder = '', source, onIn
     try { found = await source(input.value); } catch { found = []; }
     if (mine !== seq) return;
     items = found.slice(0, 12);
-    at = items.length ? 0 : -1;
+    explicit = false;
+    at = autoHighlight && items.length ? 0 : -1;
     paint();
   };
   input.addEventListener('input', () => { onInput && onInput(input.value); refresh(); });
   if (openOnFocus) input.addEventListener('focus', () => { if (source) refresh(); });
   input.addEventListener('blur', () => setTimeout(close, 120));
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown' && items.length) { e.preventDefault(); at = (at + 1) % items.length; paint(); }
-    else if (e.key === 'ArrowUp' && items.length) { e.preventDefault(); at = (at + items.length - 1) % items.length; paint(); }
-    else if ((e.key === 'Enter' || e.key === 'Tab') && at >= 0 && !list.hidden) { e.preventDefault(); take(at); }
+    if (e.key === 'ArrowDown' && items.length) { e.preventDefault(); explicit = true; at = (at + 1) % items.length; paint(); }
+    else if (e.key === 'ArrowUp' && items.length) { e.preventDefault(); explicit = true; at = (at + items.length - 1) % items.length; paint(); }
+    else if ((e.key === 'Enter' || e.key === 'Tab') && at >= 0 && !list.hidden && !(typedEnter && e.key === 'Enter' && !explicit)) { e.preventDefault(); take(at); }
     else if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); e.stopPropagation(); close(); }
   });
   wrap.input = input;

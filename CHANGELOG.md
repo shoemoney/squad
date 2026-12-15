@@ -2313,3 +2313,7 @@ are attached to the GitHub Release with SHA-256 checksums.
 - Additional architecture targets, signing and notarisation, multi-room
   operation, remote attachment, tools, and image and file uploads, as tracked in
   the launch PRD.
+
+### CLI seats Phase 6 review repairs
+
+CLI-seat path/model Enter preserves typed values unless a suggestion was explicitly selected. Rejected input stays editable, admission precedes login checks, and completion supports home and dot prefixes. Review while off explains how to re-enable; disabling covers debate roles. Shadow and disable reviews have one safe recommended exit. Back keeps the unsaved draft. Existing non-seat combobox keyboard behavior and failed-writer stage verbs are preserved.
