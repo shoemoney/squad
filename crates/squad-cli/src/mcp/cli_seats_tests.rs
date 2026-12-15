@@ -246,3 +246,29 @@ async fn unconfirmed_leader_only_is_cli_unhealthy() {
     assert_eq!(e.code, "CLI_UNHEALTHY");
     assert!(e.message.contains("Next:"));
 }
+
+#[tokio::test]
+async fn consented_mcp_debate_runs_turns_judge_and_summary_without_paid_calls() {
+    let (_t, server, b) = fixture("ok", true).await;
+    let a = json!({"question":"Tabs or spaces?","model_a":"vendor/own","model_b":"vendor/repair","judge":"vendor/own","rounds":1,"summarize":true,"use_cli_seats":true,"max_usd":1});
+    let q = b
+        .quote(crate::mcp::types::QuoteArgs {
+            tool: Tool::Debate.name().into(),
+            args: a.clone(),
+        })
+        .await
+        .unwrap();
+    assert_eq!(q["cliSeats"].as_array().unwrap().len(), 4);
+    let (_, run) = b.start(Tool::Debate, a).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    assert_eq!(
+        run.status().word(),
+        "completed",
+        "{:?}",
+        run.status_json(false)
+    );
+    assert!(run.status_json(false)["folder"].as_str().is_some());
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+    assert_eq!(server.chat_requests("vendor/repair"), 0);
+}
