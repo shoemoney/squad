@@ -95,7 +95,7 @@ CLI provider under its plan's data and quota terms. Other writers and paid
 stages may receive those answers through OpenRouter. Do not send material the
 providers should not receive. Muse defaults to Contributor mode outside Squad;
 Squad discloses its terms and passes `--contributor-mode off` for model calls;
-the effect is verified only as flag acceptance (plan deviation needing owner sign-off).
+the effect is verified only as flag acceptance (owner-accepted known limitation, signed off by the owner 2026-12-15).
 Private per-call homes, fixed arguments, pinned executables, denied tools and
 cleanup limit customization; these are not a claim of an OS security sandbox.
 
@@ -140,12 +140,12 @@ cannot override those fields. macOS and new pins need a new reviewed record.
 Claude likewise admits only its exact shipped Linux native digest. Engine and
 doctor share this predicate; integrity and plan health remain independent checks.
 Muse's combined prompt cap remains 60,000 tokens; overrides can only lower it.
-The combined limit uses Squad's conservative input estimate plus its reserved answer allowance, rather than Muse's native token count. A 138,433-byte prompt also passed with 64,960 reported input tokens and a complete 3,110-word leader answer (3,910 output tokens). See the [admission record](benchmarks/cli-seats-p3/muse-cap-admission.json). On 2026-12-13, guarded calls passing the Contributor-off flag accepted a 197,041-byte prompt (84,492 reported input tokens) and a 246,433-byte prompt (100,963 reported input tokens). They returned complete 3,281/3,232-word leader answers (4,060/4,039 output tokens), including the requested completion marker and nonce end marker. A repeat of the larger input with a full combine-sized answer reported 100,955 input tokens and 15,809 output tokens: 13,040 words, complete structure, completion marker and valid nonce framing (`cap-100k-long-leader/`). The larger prompt estimates at 82,208 input tokens in Squad, leaving at least 22,208 estimated tokens of margin below that proof even before its answer is counted. Private evidence: the private qualification evidence and `cap-105k/`. Squad passes `--contributor-mode off`; the effect is verified only as flag acceptance (plan deviation needing owner sign-off).
+The combined limit uses Squad's conservative input estimate plus its reserved answer allowance, rather than Muse's native token count. A 138,433-byte prompt also passed with 64,960 reported input tokens and a complete 3,110-word leader answer (3,910 output tokens). See the [admission record](benchmarks/cli-seats-p3/muse-cap-admission.json). On 2026-12-13, guarded calls passing the Contributor-off flag accepted a 197,041-byte prompt (84,492 reported input tokens) and a 246,433-byte prompt (100,963 reported input tokens). They returned complete 3,281/3,232-word leader answers (4,060/4,039 output tokens), including the requested completion marker and nonce end marker. A repeat of the larger input with a full combine-sized answer reported 100,955 input tokens and 15,809 output tokens: 13,040 words, complete structure, completion marker and valid nonce framing (`cap-100k-long-leader/`). The larger prompt estimates at 82,208 input tokens in Squad, leaving at least 22,208 estimated tokens of margin below that proof even before its answer is counted. Private evidence: the private qualification evidence and `cap-105k/`. Squad passes `--contributor-mode off`; the effect is verified only as flag acceptance (owner-accepted known limitation, signed off by the owner 2026-12-15).
 
 
 ### Muse consent before use
 
-Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad passes --contributor-mode off on every model call and preserves your account settings. The effect is verified only as flag acceptance (plan deviation needing owner sign-off). Muse does not report effective sharing for this call; Squad cannot independently verify that data sharing is off or that server-side training excludes this content. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts. Meta subscription help: https://dev.meta.ai/help/subscriptions/what-is-a-muse-code-subscription (checked 2026-12-12).
+Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad passes --contributor-mode off on every model call and preserves your account settings. The effect is verified only as flag acceptance (owner-accepted known limitation, signed off by the owner 2026-12-15). Muse does not report effective sharing for this call; Squad cannot independently verify that data sharing is off or that server-side training excludes this content. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts. Meta subscription help: https://dev.meta.ai/help/subscriptions/what-is-a-muse-code-subscription (checked 2026-12-12).
 
 Use Muse's Meta-account plan login; other API keys bill per token and Squad
 refuses that CLI billing path. This disclosure appears before proof and on the
@@ -174,7 +174,7 @@ The fixed model argv selects Meta, an empty preset, one model step, untrusted
 approvals, restricted sandbox networking, disabled write/shell/web/user-input,
 no foreign personal context, no retained session and no reminder agents.
 `--contributor-mode off` is passed on every model invocation; the effect is
-verified only as flag acceptance (plan deviation needing owner sign-off). Quota-free
+verified only as flag acceptance (owner-accepted known limitation, signed off by the owner 2026-12-15). Quota-free
 subcommands omit it. The owned profile separately disables Contributor mode,
 web search/fetch, telemetry and feedback; `schema_version: 1` is required.
 No account setting is changed. API keys and provider/billing overrides are not
@@ -351,7 +351,7 @@ not proof. The Codex argv draft is test-only; its patch-tool removal remains pen
 Muse subscription content may be used for training with Contributor mode. The
 qualified command passes `--contributor-mode off` on every model call and keeps
 account settings unchanged. The effect is verified only as flag acceptance
-(plan deviation needing owner sign-off). See the verified version and preflight above;
+(owner-accepted known limitation, signed off by the owner 2026-12-15). See the verified version and preflight above;
 writer attempts use the same qualified command.
 
 ## Writer pipeline and current limits
@@ -462,64 +462,23 @@ Transcripts, costs, PRDs and the quota/API-billing/cap/
 savings TUI captures remain outside the repository. Quote savings are estimates;
 this smoke is not an A/B benchmark. Native macOS verification was not repeated.
 
-## Regenerating the default-path golden fixtures
+## Checking the default-path golden fixtures
 
-The capture baseline is unmodified main commit `051b66ba1`. The following exact
-sequence applies only this branch's offline test harness and fixture files to a
-detached worktree of that commit, changes the harness assertions into capture
-writes, runs
-the six golden tests, and compares all eight resulting files. No production
-source, manifest or lockfile in the baseline is changed. Run from this branch's
-repository root on a build worker, after other builds have finished:
+The eight frozen fixtures and default web HTML are unchanged from the merged
+CLI-seat baseline `c7fdcc8d5`. Run from the repository root on a build worker:
 
 ```bash
-set -euo pipefail
-repo=$PWD
-capture=$(mktemp -d /tmp/squad-golden-main.XXXXXX)
-git worktree add --detach "$capture" 051b66ba1
-git diff 051b66ba1 -- crates/squad-cli/tests > "$capture/harness.patch"
-(cd "$capture" && git apply harness.patch)
-python3 - "$capture" <<'PY'
-from pathlib import Path
-import sys
-import re
-root = Path(sys.argv[1]) / "crates/squad-cli/tests"
-p = root / "support/mod.rs"
-s = p.read_text().replace(
-    'assert_eq!(actual, std::fs::read_to_string(path).unwrap(), "{name}");',
-    'std::fs::write(path, actual).unwrap();')
-p.write_text(s)
-p = root / "code_modes.rs"
-s = p.read_text().replace(
-    'assert_eq!(actual, std::fs::read_to_string(path).unwrap());',
-    'std::fs::write(path, actual).unwrap();')
-p.write_text(s)
-p = root / "flow.rs"
-s = p.read_text().replace(
-    'assert_eq!(actual, include_str!("fixtures/golden/idea.json"));',
-    'std::fs::write(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))'
-    '.join("tests/fixtures/golden/idea.json"), actual).unwrap();')
-p.write_text(s)
-p = root / "screens.rs"
-s, count = re.subn(
-    r'assert_eq!\(\s*actual,\s*include_str!\("fixtures/golden/idea-quote-screen.txt"\)\s*\);',
-    'std::fs::write(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))'
-    '.join("tests/fixtures/golden/idea-quote-screen.txt"), actual).unwrap();',
-    p.read_text())
-assert count == 1, f"expected one rendered-quote capture assertion, found {count}"
-p.write_text(s)
-# Prove this fixture is recreated by the capture, rather than merely retained.
-(root / "fixtures/golden/idea-quote-screen.txt").unlink()
-PY
-(cd "$capture" && CARGO_TARGET_DIR=$HOME/.cache/squad/cli-seats-p1 CARGO_BUILD_JOBS=12 nice -n 10 cargo nextest run -p squad-cli -E 'test(no_seats_)' -j 8)
-diff -ru "$repo/crates/squad-cli/tests/fixtures/golden" "$capture/crates/squad-cli/tests/fixtures/golden"
-git -C "$capture" diff --exit-code -- crates/squad-cli/src crates/squad-ui/src Cargo.toml Cargo.lock crates/squad-cli/Cargo.toml
-git worktree remove --force "$capture"
+cargo nextest run -p squad-cli -E 'test(no_seats_)' -j 8
+git diff --exit-code c7fdcc8d5 -- crates/squad-cli/tests/fixtures/golden crates/squad-cli/src/web/index.html
 ```
 
-A successful capture runs six tests and `diff` prints nothing. The temporary
-worktree is removed by the final command. Identical source answers keep the anonymizing
-shuffle stable; only the temporary repository path in review/feature is normalized.
+A successful check passes the no-seat regressions (including the six golden tests) and `git diff` prints
+nothing. This validates the current production code against the frozen answers;
+it does not overwrite fixtures. The former regeneration recipe applied today's
+test harness to `051b66ba1`, whose source predates CLI-seat APIs; it no longer
+compiles. To investigate a mismatch, inspect the failed assertion and diff before
+changing an expected answer. Historical regeneration needs a matching source and
+test-harness revision.
 
 ## Phase 2 review decisions
 
@@ -1454,8 +1413,9 @@ that data sharing is off. Neither effective sharing nor server-side training
 exclusion can be independently verified by Squad. The consent notice states that
 limit. The echo control uses no account or model quota.
 
-**PLAN DEVIATION (plan §4.5 / §7.2): Contributor-off effect verified only as flag
-acceptance; consent notice shown before first use; needs owner sign-off.** Muse
+**Owner-accepted known limitation (signed off by the owner 2026-12-15):
+Contributor-off effect verified only as flag acceptance; consent notice remains
+shown before first use.** Muse
 remains admitted under the supplied decision. The effective per-call sharing
 state and server-side training exclusion are unverified.
 The two non-fixture skills in the positive inventory use `plugin://threejs` and

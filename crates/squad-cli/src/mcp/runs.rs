@@ -887,6 +887,7 @@ pub struct DebateDrive {
     pub setup: crate::debate::runner::Setup,
     pub summarize: bool,
     pub routed: bool,
+    pub allow_openrouter_fallback: bool,
     pub base: PathBuf,
 }
 
@@ -945,7 +946,7 @@ async fn debate_phases(
                 DebateEv::SeatIssue { problems, .. } => return Err(seat_failure(&problems)),
                 DebateEv::SeatConsent { recovery, .. } => {
                     return Err(Stop::Failed(
-                        if recovery {
+                        if recovery && !plan.allow_openrouter_fallback {
                             super::backend::CliError::ConsentRequired
                         } else {
                             super::backend::CliError::PriceChanged
@@ -1072,7 +1073,7 @@ async fn debate_phases(
                 }
                 Wait::Got(Ev::Debate(DebateEv::SeatConsent { recovery, .. })) => {
                     return Err(Stop::Failed(
-                        if recovery {
+                        if recovery && !plan.allow_openrouter_fallback {
                             super::backend::CliError::ConsentRequired
                         } else {
                             super::backend::CliError::PriceChanged
@@ -1116,7 +1117,7 @@ async fn debate_phases(
                 }
                 Wait::Got(Ev::Debate(DebateEv::SeatConsent { recovery, .. })) => {
                     return Err(Stop::Failed(
-                        if recovery {
+                        if recovery && !plan.allow_openrouter_fallback {
                             super::backend::CliError::ConsentRequired
                         } else {
                             super::backend::CliError::PriceChanged
@@ -1274,37 +1275,45 @@ mod consent_regression {
     use super::*;
     #[tokio::test]
     async fn mid_debate_paid_consent_is_not_a_health_failure() {
-        let root = tempfile::tempdir().unwrap();
-        let (cmd, _commands) = tokio::sync::mpsc::unbounded_channel();
-        let (events, ev) = tokio::sync::mpsc::unbounded_channel();
-        let session = Session { cmd, ev };
-        let run = RunHandle::new("test-consent".into(), "squad_debate", Some(100), 0, vec![]);
-        events
-            .send(Ev::Debate(DebateEv::SeatConsent {
-                recovery: false,
-                can_fallback: true,
-                role: crate::debate::runner::Role::A,
-                quote: crate::money::Quote::default(),
-            }))
-            .unwrap();
-        let plan = DebateDrive {
-            setup: crate::debate::runner::Setup {
-                prompt: "Question".into(),
-                a: "a".into(),
-                b: "b".into(),
-                judge: "judge".into(),
-                rounds: 1,
-            },
-            summarize: false,
-            routed: false,
-            base: root.path().into(),
-        };
-        drive_debate(run.clone(), session, plan).await;
-        let status = run.status_json(false);
-        let error = status["error"].as_str().unwrap();
-        assert!(error.starts_with("PRICE_CHANGED:"), "{error}");
-        assert!(error.contains("Next:"));
-        assert!(error.contains("approve the new price"));
-        assert!(!error.contains("allow_openrouter_fallback"));
+        for (recovery, allowed) in [(false, false), (true, false), (true, true)] {
+            let root = tempfile::tempdir().unwrap();
+            let (cmd, _commands) = tokio::sync::mpsc::unbounded_channel();
+            let (events, ev) = tokio::sync::mpsc::unbounded_channel();
+            let session = Session { cmd, ev };
+            let run = RunHandle::new("test-consent".into(), "squad_debate", Some(100), 0, vec![]);
+            events
+                .send(Ev::Debate(DebateEv::SeatConsent {
+                    recovery,
+                    can_fallback: true,
+                    role: crate::debate::runner::Role::A,
+                    quote: crate::money::Quote::default(),
+                }))
+                .unwrap();
+            let plan = DebateDrive {
+                setup: crate::debate::runner::Setup {
+                    prompt: "Question".into(),
+                    a: "a".into(),
+                    b: "b".into(),
+                    judge: "judge".into(),
+                    rounds: 1,
+                },
+                summarize: false,
+                routed: false,
+                allow_openrouter_fallback: allowed,
+                base: root.path().into(),
+            };
+            drive_debate(run.clone(), session, plan).await;
+            let status = run.status_json(false);
+            let error = status["error"].as_str().unwrap();
+            if recovery && !allowed {
+                assert!(error.starts_with("CLI_CONSENT_REQUIRED:"), "{error}");
+                assert!(error.contains("allow_openrouter_fallback: true"));
+                continue;
+            }
+            assert!(error.starts_with("PRICE_CHANGED:"), "{error}");
+            assert!(error.contains("Next:"));
+            assert!(error.contains("approve the new price"));
+            assert!(!error.contains("allow_openrouter_fallback"));
+        }
     }
 }
