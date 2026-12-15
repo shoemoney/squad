@@ -386,7 +386,10 @@ test('remote web refuses setup, save, shadow and host path completion', async ({
   const context=await browser.newContext({ignoreHTTPSErrors:true});
   const page=await context.newPage();
   try {
-    await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible(); await page.keyboard.press('Shift+S');
+    await page.goto(stack.url);
+    await page.locator('#token').fill(stack.token);
+    await page.getByRole('button',{name:'Sign in',exact:true}).click();
+    await expect(menuHeading(page)).toBeVisible(); await page.keyboard.press('Shift+S');
     await expect(page.locator('#toasts')).toContainText('Seat setup is only available on the machine running Squad');
     const result=await page.evaluate(async () => {
       const name='/assets/core.js'; const core=await import(name);
