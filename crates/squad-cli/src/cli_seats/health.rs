@@ -883,7 +883,7 @@ mod synthetic_tests {
     #[tokio::test]
     async fn health_hashes_each_file_once_and_honors_loaded_gates() {
         let (t, p, e) = fixture("echo unknown");
-        for surface in [super::super::Surface::Mcp, super::super::Surface::RemoteWeb] {
+        for surface in [super::super::Surface::RemoteWeb] {
             let mut settings = CliSettings::default();
             super::super::gate(&mut settings, surface);
             let h = check(CliKind::Codex, &p, &e, &settings).await;

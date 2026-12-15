@@ -1389,6 +1389,10 @@ const TOOLS: [&str; 11] = [
 ];
 
 fn check_tools(list: &Value) {
+    // Captured from main 19274acfe; both default stdio and HTTP must match.
+    let expected: Value =
+        serde_json::from_str(include_str!("fixtures/mcp-default-tools.json")).unwrap();
+    assert_eq!(list["result"], expected);
     let tools = list["result"]["tools"]
         .as_array()
         .unwrap_or_else(|| panic!("{list}"));
@@ -2542,4 +2546,86 @@ async fn seats_forced_off_quote_omits_later_counterfactual_field() {
         "{q}"
     );
     assert!(rig.server.chat_bodies().is_empty());
+}
+
+#[tokio::test]
+async fn default_mcp_wire_matches_main_baseline() {
+    let rig = rig().await;
+    plan_server(&rig.server, 0);
+    let a = json!({"idea":"A habit tracker","blow_it_up":false});
+    let quote = rig.quote("squad_plan_idea", a.clone()).await;
+    let roster = rig.backend.roster().await.unwrap();
+    let (quote_only, run) = rig.start(Tool::PlanIdea, a).await.unwrap();
+    assert!(run.is_none());
+    let (started, run) = rig
+        .start(
+            Tool::PlanIdea,
+            json!({"idea":"A habit tracker","blow_it_up":false,"max_usd":100}),
+        )
+        .await
+        .unwrap();
+    let run = run.unwrap();
+    rig.finished(&run.id).await;
+    fn normalize(v: &mut Value) {
+        match v {
+            Value::Object(map) => {
+                for (k, v) in map.iter_mut() {
+                    if k == "receiptId" || k == "runId" {
+                        *v = json!("<id>");
+                    } else if k == "allowedPaths" {
+                        *v = json!(["<cwd>"]);
+                    } else {
+                        normalize(v);
+                    }
+                }
+            }
+            Value::Array(values) => {
+                for v in values {
+                    normalize(v)
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut actual =
+        json!({"quote":quote,"roster":roster,"quoteOnlyStart":quote_only,"started":started});
+    normalize(&mut actual);
+    // Baseline captured with this fixture on main 19274acfec6879a6e17ac54888e9f82ca491a7ee.
+    let expected: Value =
+        serde_json::from_str(include_str!("fixtures/mcp-default-wire.json")).unwrap();
+    assert_eq!(actual, expected);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn design_cli_consent_does_not_require_or_advertise_a_saved_leader() {
+    let bin = tempfile::tempdir().unwrap();
+    let chrome = fake_chrome(bin.path());
+    let rig = rig_with(
+        &[
+            ("SQUAD_CHROME", chrome.as_str()),
+            ("SQUAD_LEADER_SEAT", "muse"),
+        ],
+        |opts| opts.allow_cli = true,
+    )
+    .await;
+    let mut a =
+        json!({"url":"localhost:3000","blow_it_up":false,"max_usd":100,"use_cli_seats":false});
+    let base = rig.quote("squad_design_review", a.clone()).await;
+    a["use_cli_seats"] = json!(true);
+    let q = rig
+        .backend
+        .quote(squad::mcp::types::QuoteArgs {
+            tool: "squad_design_review".into(),
+            args: a,
+        })
+        .await
+        .expect("Design Review must ignore the unpinned saved CLI leader");
+    assert_eq!(q["worstCaseUsd"], base["worstCaseUsd"]);
+    assert_eq!(q["cliSeats"], json!([]));
+    assert!(
+        !q.to_string()
+            .contains(squad::cli_seats::prove::MUSE_CONSENT)
+    );
+    assert_eq!(rig.server.chat_requests(LEADER), 0);
 }

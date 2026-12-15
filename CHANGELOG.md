@@ -8,11 +8,17 @@ All notable changes to Squad will be documented in this file, following
 
 ### Added
 
+- Add consented local stdio MCP CLI seats: `--allow-cli`, per-call `use_cli_seats` and `max_usd`, explicit priced fallback consent, seat/counterfactual quotes, pin-bound receipts and actionable CLI errors. HTTP refuses CLI enablement. Publish hardening evidence and admitted-kind release guidance; Muse Contributor-effect owner sign-off remains open.
+
 - Route Debate A, B and Judge through admitted plan CLI seats, and debate summaries through the leader seat. Show $0 routed lines, independent OpenRouter baselines and bounded fallback prices; keep ordered turns and blind judge prompts. Seat failures use current-debate recovery choices, same-step Check again and priced approval of the role's chosen OpenRouter model. Setup, terminal and local-web overlays now assign debate seats; Gemini and Antigravity retain PRD-writer-only admission. Record a real Muse 1.4.28 / Claude Code 2.1.346 one-round debate with a saved log, three plan calls and $0 OpenRouter spend.
 
 - Add Muse qualification smoke receipts with compiled commit and binary hashes, private login copies, source-integrity checks, atomic output and cancellation cleanup. Honor custom login sources without changing output-directory permissions. Keep Grok and Codex deferred for unverified proofs; record the other deferred candidates in the CLI-seat guide.
 
 ### Changed
+
+- With the `fail` CLI policy, writer-only stage refusals offer terminal/web recovery choices recommending the priced paid OpenRouter model; no paid call starts without approval.
+
+- Failed MCP runs cancel and drain in-flight work; failed debates save their log folder.
 
 - PLAN DEVIATION (§7.2): Muse uses shipped-record admission only; local proof cannot enable changed pins. Bundled receipt provenance remains the qualifying candidate build; final-head smoke is separate acceptance evidence.
 
@@ -26,35 +32,27 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Preserve routed MCP debate turn and judge backends in saved logs/results. Deduplicate CLI quote notices, scope receipt integrity to used installations, and distinguish changed OpenRouter prices from CLI fallback consent.
+
+- Preselect the labelled recommended debate recovery option in terminal and browser. Back from configured alternatives accurately stops the debate without claiming a changed-price refusal.
 - Keep CLI-seat debate recovery across later paid turns: Back returns to Check again, and the role keeps its picked model. Return pre-turn spending failures to the prompt without an empty saved log. Preserve no-seat web event bytes, name configured-alternative approvals accurately, stop recommending a failed OpenRouter retry, and remove the dead seat-overview action with single-Back coverage.
-
 - Bind routed debate recovery answers to their displayed question, require a fresh approval keypress, and price configured alternatives with the debate role's output cap before dispatch. Hide unpriced alternatives and restore recovery after failed alternate planning. Settle the previous actor when switching routes and encode unusual saved backend IDs reversibly.
-
 - Retain and save completed debate turns when a later prompt cannot be planned; show the failed row and end choices without calling the judge. Record expanded paid approval bounds, ignore stale initial-price replies, separate preparation cancellation, and clear web judge/summary recovery state.
 - Show actual CLI names before the first answer. A grown OpenRouter prompt shows **Debate price changed** with Approve (recommended), Use another configured model when available, and Stop; Esc stops. Paid recovery failures show the OpenRouter error. Pick a seat recommends the first seat and has one Back/Esc exit.
 - Fix two races for debates with **no CLI seats** too: the terminal ignores a current-id quote received outside its pricing phase instead of sending Decline, which could cancel pending work; web Stop assigns a new debate id so late events cannot reopen the stopped run. Frozen goldens and no-seat web DOM bytes remain unchanged.
-
 - Save the actual backend with each routed debate turn, retain older-log reading and no-seat log bytes, and show the completed paid judge model after recovery.
-
 - Keep newer debate recovery and consent screens when an older background browser snapshot arrives late.
-
 - Consume debate automatic paid fallback allowances when dispatch starts, including failures, once per role across all rounds. Require fresh consent after exhaustion or a larger actual prompt; ignore stale replies during consent. Back returns to recovery choices, and failed-summary Back keeps the completed debate finished. Show the OpenRouter error after a paid override fails, scope health rechecks, and show human prompt labels and routed web headers.
 - Share debate quote labels and summary prompts across both runners; compare scripted prompts, transcripts and logs in a sync test. Add Muse/Claude transport, MCP pricing, automatic-policy exhaustion and duplicate web recovery regressions.
-
 - Debate plan seats isolate queued decisions from later recovery, cancel stopped
   checks and calls, and preserve configured fallback behavior for OpenRouter roles
   in mixed debates. Paid bounds count once per routed role.
 - Debate prices name the CLI actually used; browser and saved-log judge labels
   follow the backend that answered. Routed quotes pause YOLO even at $0.
-
 - Doctor no longer reports "admission failed" for an admitted Muse pin that is not ready, or for `squad doctor --seats --prove muse`.
-
 - Correct Muse pin recovery by failed field; safely reap smoke runs on interrupt, termination and hangup. Reject special-file credential sources.
-
 - Add a shared six-step optional CLI-seat setup walkthrough after key setup, on the terminal start menu (Shift+S), and in local web (Shift+S). Keep OpenRouter preselected on first setup; reopening configured seats recommends reviewing the current setup. Confirm paths outside the launch/git root, validate CLI models, inspect plan login, stage all edits until Save, atomically save pin/model/seat to seats.env and reload the next quote without restarting. Show exact shadowed selected trusted-config lines without editing .env. Include honest Muse, Claude Code, Workspace Gemini, unadmitted Qwen and personal Google Antigravity guidance. Preserve the eight start options, no-seat web HTML and eight golden fixtures; add the Shift+S CLI seats hint to the terminal menu footer. Filtering selects matching items; Save requires an admitted version, and the interpreter can be accepted or replaced. Back keeps staged edits and never writes.
-
 - Repair CLI-seat path/model Enter so it preserves typed values unless a suggestion was explicitly selected. Keep rejected input editable, check version admission before login, and complete home/dot prefixes. Explain how to re-enable saved seats while off; disable all saved debate roles too. Give shadow and disable reviews one safe recommended option. Keep paths, digests and models visible in the compact Save review, with an explicit scroll cue for longer details.
-
 - Prevent OpenRouter escape/Back panics and repeated web replies leaving a waiting screen. Keep typed input and suggestion selection consistent, make unmatched filters stay put, list Qwen/Codex as unavailable, and restrict seat setup and host path details to local web. Disable all clears saved debate roles, which can now be assigned through the same walkthrough.
 
 ### Also changes

@@ -601,10 +601,7 @@ impl Shared {
             return Ok(());
         };
         match self.seats.read().unwrap().settings.on_failure {
-            cli_seats::FailurePolicy::Fail => Err(QuoteErr::Msg(
-                format!("{} cannot run this stage locally and the seat policy is fail. No paid OpenRouter call was sent. Next: change the seat policy (recommended), choose OpenRouter explicitly, or Back.", kind.bin_name())
-            )),
-            cli_seats::FailurePolicy::Ask => Err(QuoteErr::Seat(vec![self.seat_problem(
+            cli_seats::FailurePolicy::Ask | cli_seats::FailurePolicy::Fail => Err(QuoteErr::Seat(vec![self.seat_problem(
                 seat, model, kind, CliOutcome::NotAdmitted,
                 format!("{} is not offered for this stage. Choose this seat's priced OpenRouter model (recommended), change seats.env, or Back; nothing sent.", kind.bin_name()),
             )])),
@@ -931,18 +928,18 @@ impl Shared {
         openrouter_typical: Micros,
         cli_typical: Option<Micros>,
     ) {
-        if self.estimating.load(std::sync::atomic::Ordering::Relaxed) {
-            return;
-        }
+        let estimating = self.estimating.load(std::sync::atomic::Ordering::Relaxed);
         let key = stage.record_key();
-        self.seat_baseline.lock().unwrap().insert(
-            key.clone(),
-            cli_seats::record::StageEstimate {
-                stage: key,
-                counterfactual: typical,
-                openrouter_typical,
-            },
-        );
+        if !estimating {
+            self.seat_baseline.lock().unwrap().insert(
+                key.clone(),
+                cli_seats::record::StageEstimate {
+                    stage: key,
+                    counterfactual: typical,
+                    openrouter_typical,
+                },
+            );
+        }
         if cli.is_empty() {
             return;
         }
@@ -961,6 +958,9 @@ impl Shared {
                 cli_typical,
             },
         }));
+        if estimating {
+            return;
+        }
         let cap = self.seats.read().unwrap().settings.daily_max_calls;
         let count = cli_seats::calls::CallCounter::open(&self.cfg.data_dir)
             .today(&tokio_util::sync::CancellationToken::new())

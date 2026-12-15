@@ -106,7 +106,7 @@ export async function copyText(text) {
  * A labelled list of choices: one is preselected (and its label says "(recommended)"), the number
  * keys 1-9 and the arrow keys work, Enter takes the focused one. Items: {label, hint, icon, act, danger, disabled}.
  */
-export function optionList({ items, label, selected = 0, onKey = true }) {
+export function optionList({ items, label, selected = Math.max(0, items.findIndex(item => item.label.includes('(recommended)'))), onKey = true }) {
   const root = h('ol', { class: 'opts', role: 'list', 'aria-label': label || 'Choices' });
   const buttons = [];
   items.forEach((item, i) => {

@@ -1,0 +1,956 @@
+//! Offline acceptance for Phase 8: production MCP gates with a synthetic child.
+use super::*;
+use crate::{
+    cli_seats::{self, CliKind, Pin, fakecli, workspace},
+    config,
+    engine::cli_test_support::{OfflineServer, Reply, full_prd, price_entry},
+    money::Ledger,
+};
+use serde_json::{Value, json};
+use std::{
+    sync::{Arc, Mutex},
+    time::Duration,
+};
+
+async fn fixture(mode: &str, allow: bool) -> (tempfile::TempDir, OfflineServer, Backend) {
+    let t = workspace::test_dir();
+    let server = OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    // Cheap format repair makes the all-CLI remainder strictly below the baseline.
+    server.set_listing(json!({"data":[price_entry("vendor/own","0.000001","0.000004"),price_entry("vendor/repair","0.00000001","0.00000004")]}));
+    let bin = fakecli::write(&t.path().join("fixture"), &format!("muse-{mode}"));
+    let interp = fakecli::interpreter();
+    let mut env = fakecli::env(t.path());
+    let muse_home = std::path::PathBuf::from(&env["HOME"]).join(".config/muse");
+    std::fs::create_dir_all(&muse_home).unwrap();
+    std::fs::write(
+        muse_home.join("auth.json"),
+        r#"{"providers":{"meta":{"mechanism":"oauth","access_token":"synthetic"}}}"#,
+    )
+    .unwrap();
+    env.insert("OPENROUTER_API_KEY".into(), "synthetic-key".into());
+    let mut cfg = config::from_entries(&[], &env, None).unwrap();
+    cfg.base_url = server.base_url.clone();
+    cfg.members = ["a", "b"]
+        .into_iter()
+        .map(|nick| config::Member {
+            nick: nick.into(),
+            model: "vendor/own".into(),
+        })
+        .collect();
+    cfg.leader = "vendor/own".into();
+    cfg.format_model = "vendor/repair".into();
+    cfg.fallback_models.clear();
+    cfg.cli.fake = true;
+    cfg.cli.fake_env = env;
+    cfg.cli.token_limits.insert(CliKind::Muse, 1_000_000);
+    cfg.cli.pins.insert(
+        CliKind::Muse,
+        Pin {
+            bin: bin.clone(),
+            sha256: cli_seats::detect::hash(&bin).unwrap(),
+            version: "synthetic-1".into(),
+            runtime_sha256: cli_seats::detect::runtime_hash(CliKind::Muse, &bin),
+            interp: Some(interp.clone()),
+            interp_sha256: cli_seats::detect::hash(&interp),
+        },
+    );
+    for seat in [
+        "member:a",
+        "member:b",
+        "leader",
+        "debate_a",
+        "debate_b",
+        "debate_judge",
+    ] {
+        cfg.seats.insert(seat.into(), CliKind::Muse);
+    }
+    std::fs::write(t.path().join("fixture/answer"), full_prd("Synthetic", 2600)).unwrap();
+    let backend = Backend::new(
+        cfg,
+        t.path().into(),
+        Arc::new(Mutex::new(Ledger::in_memory())),
+        Options {
+            allow_cli: allow,
+            allow_self_confirm: true,
+            tuning: crate::engine::Tuning {
+                retry_wait: Duration::ZERO,
+            },
+            ..Options::default()
+        },
+    )
+    .unwrap();
+    (t, server, backend)
+}
+fn args() -> Value {
+    json!({"idea":"A scheduling app","blow_it_up":false,"use_cli_seats":true,"max_usd":100})
+}
+async fn quote(b: &Backend, args: Value) -> Value {
+    tokio::time::timeout(
+        Duration::from_secs(20),
+        b.quote(crate::mcp::types::QuoteArgs {
+            tool: Tool::PlanIdea.name().into(),
+            args,
+        }),
+    )
+    .await
+    .unwrap()
+    .unwrap()
+}
+async fn terminal(run: &Arc<crate::mcp::runs::RunHandle>) {
+    tokio::time::timeout(Duration::from_secs(30), async {
+        let mut tick = run.subscribe();
+        while !run.is_terminal() {
+            tick.changed().await.unwrap();
+        }
+    })
+    .await
+    .unwrap();
+}
+#[tokio::test]
+async fn missing_required_gate_routes_openrouter_and_all_three_run_fake_cli() {
+    for missing in ["server", "call", "ceiling", "none"] {
+        let (t, server, b) = fixture("ok", missing != "server").await;
+        let mut a = args();
+        if missing == "call" {
+            a["use_cli_seats"] = json!(false);
+        }
+        if missing == "ceiling" {
+            a.as_object_mut().unwrap().remove("max_usd");
+        }
+        let q = quote(&b, a.clone()).await;
+        assert_eq!(
+            q["cliSeats"].as_array().map_or(0, Vec::len),
+            if missing == "none" { 3 } else { 0 }
+        );
+        assert!(
+            !t.path().join("fixture/spawns").exists(),
+            "quote cannot spend plan quota"
+        );
+        server.behave("vendor/own", Reply::Text(full_prd("Paid", 2600)), 0, None);
+        if missing != "none" {
+            let (view, run) = b.start(Tool::PlanIdea, a.clone()).await.unwrap();
+            if missing == "ceiling" {
+                assert!(run.is_none());
+                assert_eq!(view["started"], false);
+            } else {
+                let run = run.unwrap();
+                terminal(&run).await;
+                assert_eq!(run.status().word(), "completed");
+                assert!(server.chat_requests("vendor/own") > 0);
+            }
+            assert!(!t.path().join("fixture/spawns").exists());
+        }
+        if missing == "none" {
+            let notes = q["notes"].to_string();
+            assert_eq!(
+                notes.matches(crate::cli_seats::prove::MUSE_CONSENT).count(),
+                1
+            );
+            assert_eq!(notes.matches("on your plans").count(), 1);
+            assert!(notes.contains("3 seats on your plans"), "{notes}");
+            assert!(q["counterfactualUsd"].as_f64().unwrap() > 0.0);
+            let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+            let run = run.unwrap();
+            terminal(&run).await;
+            assert_eq!(
+                run.status().word(),
+                "completed",
+                "{:?}",
+                run.status_json(false)
+            );
+            assert!(t.path().join("fixture/spawns").exists());
+            assert_eq!(server.chat_requests("vendor/own"), 0);
+        }
+        b.shutdown().await;
+    }
+}
+#[tokio::test]
+async fn max_usd_below_remainder_refuses_above_remainder_below_baseline_starts() {
+    let (_t, _server, b) = fixture("ok", true).await;
+    let q = quote(&b, args()).await;
+    let remainder = q["worstCaseUsd"].as_f64().unwrap();
+    let baseline = q["counterfactualUsd"].as_f64().unwrap();
+    assert!(remainder > 0.0 && remainder < baseline, "{q}");
+    let mut a = args();
+    a["max_usd"] = json!(remainder / 2.0);
+    assert_eq!(
+        b.start(Tool::PlanIdea, a.clone()).await.err().unwrap().code,
+        "OVER_MAX_USD"
+    );
+    a["max_usd"] = json!((remainder + baseline) / 2.0);
+    let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+    assert!(run.is_some());
+    let run = run.unwrap();
+    terminal(&run).await;
+    assert_eq!(
+        run.status().word(),
+        "completed",
+        "{:?}",
+        run.status_json(false)
+    );
+}
+#[tokio::test]
+async fn changed_seat_map_or_pin_invalidates_receipt() {
+    for pin in [false, true] {
+        let (t, _server, mut b) = fixture("ok", true).await;
+        let mut a = args();
+        let q = quote(&b, a.clone()).await;
+        a["receipt_id"] = q["receiptId"].clone();
+        if pin {
+            std::fs::write(t.path().join("fixture/fake-cli.py"), "replaced binary").unwrap();
+        } else {
+            b.cfg.seats.remove("member:a");
+            // Hold the approved price above either plan, so only the map can invalidate it.
+            lock(&b.receipts)
+                .get_mut(q["receiptId"].as_str().unwrap())
+                .unwrap()
+                .worst = u64::MAX;
+        }
+        let e = b.start(Tool::PlanIdea, a).await.err().unwrap();
+        assert_eq!(e.code, "RECEIPT_INVALID");
+        assert!(e.message.contains("different arguments"), "{}", e.message);
+        assert!(!e.message.contains("price rose"));
+    }
+}
+#[tokio::test]
+async fn unconfirmed_binary_returns_cli_unhealthy_with_next() {
+    let (t, _server, mut b) = fixture("ok", true).await;
+    b.cfg.cli.pins.clear();
+    let seats = config::seats_file(&b.cfg.cli.fake_env).unwrap();
+    std::fs::create_dir_all(seats.parent().unwrap()).unwrap();
+    std::fs::write(&seats, "# operator settings\nSQUAD_SEAT_A=muse\n").unwrap();
+    let before = std::fs::read(&seats).unwrap();
+    let e = b
+        .quote(crate::mcp::types::QuoteArgs {
+            tool: Tool::PlanIdea.name().into(),
+            args: args(),
+        })
+        .await
+        .err()
+        .unwrap();
+    assert_eq!(e.code, "CLI_UNHEALTHY");
+    assert!(e.message.contains("Next:"));
+    assert_eq!(std::fs::read(&seats).unwrap(), before);
+    assert!(!t.path().join("fixture/spawns").exists());
+}
+#[tokio::test]
+async fn quota_without_fallback_consent_fails_and_saves_files() {
+    let (_t, server, b) = fixture("quota", true).await;
+    let (_, run) = b.start(Tool::PlanIdea, args()).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    assert_eq!(run.status().word(), "failed");
+    let status = run.status_json(false);
+    assert!(
+        status["error"].as_str().unwrap().contains("CLI_QUOTA"),
+        "{status}"
+    );
+    let folder = status["folder"].as_str().expect("failed run folder");
+    assert!(std::path::Path::new(folder).join("run.json").is_file());
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+}
+#[test]
+fn cli_errors_have_next_lines() {
+    for code in ["CLI_NOT_ALLOWED", "CLI_CONSENT_REQUIRED"] {
+        assert!(McpError::new(code, "test").message.contains("Next:"));
+    }
+}
+
+#[tokio::test]
+async fn explicit_fallback_is_priced_and_does_not_grant_the_next_call_consent() {
+    let (t, server, mut b) = fixture("quota", true).await;
+    b.cfg.cli.daily_max_calls = 3;
+    server.behave(
+        "vendor/own",
+        Reply::Text(full_prd("Paid recovery", 2600)),
+        0,
+        None,
+    );
+    let mut a = args();
+    a["allow_openrouter_fallback"] = json!(true);
+    let paid = quote(&b, a.clone()).await;
+    let fail = quote(&b, args()).await;
+    assert!(paid["worstCaseUsd"].as_f64().unwrap() > fail["worstCaseUsd"].as_f64().unwrap());
+    let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    assert_eq!(
+        run.status().word(),
+        "completed",
+        "{:?}",
+        run.status_json(false)
+    );
+    assert!(server.chat_requests("vendor/own") > 0);
+    let paid_calls = server.chat_requests("vendor/own");
+    let spawns = std::fs::read_to_string(t.path().join("fixture/spawns")).unwrap();
+    let (_, run) = b.start(Tool::PlanIdea, args()).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    assert_eq!(run.status().word(), "failed");
+    assert!(
+        run.status_json(false)["error"]
+            .as_str()
+            .unwrap()
+            .contains("CLI_QUOTA")
+    );
+    assert_eq!(server.chat_requests("vendor/own"), paid_calls);
+    assert_eq!(
+        std::fs::read_to_string(t.path().join("fixture/spawns")).unwrap(),
+        spawns
+    );
+}
+
+#[tokio::test]
+async fn unconfirmed_leader_only_is_cli_unhealthy() {
+    let (_t, _server, mut b) = fixture("ok", true).await;
+    b.cfg.seats.retain(|seat, _| seat == "leader");
+    b.cfg.cli.pins.clear();
+    let e = b
+        .quote(crate::mcp::types::QuoteArgs {
+            tool: Tool::PlanIdea.name().into(),
+            args: args(),
+        })
+        .await
+        .err()
+        .unwrap();
+    assert_eq!(e.code, "CLI_UNHEALTHY");
+    assert!(e.message.contains("Next:"));
+}
+
+#[tokio::test]
+async fn consented_mcp_debate_runs_turns_judge_and_summary_without_paid_calls() {
+    let (_t, server, b) = fixture("ok", true).await;
+    let a = json!({"question":"Tabs or spaces?","model_a":"vendor/own","model_b":"vendor/repair","judge":"vendor/own","rounds":1,"summarize":true,"use_cli_seats":true,"max_usd":1});
+    let q = b
+        .quote(crate::mcp::types::QuoteArgs {
+            tool: Tool::Debate.name().into(),
+            args: a.clone(),
+        })
+        .await
+        .unwrap();
+    assert_eq!(q["cliSeats"].as_array().map_or(0, Vec::len), 4);
+    let (_, run) = b.start(Tool::Debate, a).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    assert_eq!(
+        run.status().word(),
+        "completed",
+        "{:?}",
+        run.status_json(false)
+    );
+    assert!(run.status_json(false)["folder"].as_str().is_some());
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+    assert_eq!(server.chat_requests("vendor/repair"), 0);
+}
+
+#[tokio::test]
+async fn roster_hides_operator_seats_unless_stdio_cli_is_enabled() {
+    for allow in [false, true] {
+        let (_t, _server, b) = fixture("ok", allow).await;
+        let roster = b.roster().await.unwrap();
+        if !allow {
+            assert!(roster.get("cliAllowed").is_none());
+            assert!(roster.get("cliSeats").is_none());
+            continue;
+        }
+        assert_eq!(roster["cliAllowed"], json!(allow));
+        assert_eq!(
+            roster["cliSeats"].as_array().unwrap().len(),
+            if allow { 6 } else { 0 }
+        );
+    }
+}
+
+#[tokio::test]
+async fn operator_off_returns_cli_not_allowed() {
+    let (_t, _server, mut b) = fixture("ok", true).await;
+    b.cfg.cli.off = true;
+    let e = b.start(Tool::PlanIdea, args()).await.err().unwrap();
+    assert_eq!(e.code, "CLI_NOT_ALLOWED");
+    assert!(e.message.contains("Next:"));
+    assert!(!e.message.contains("restart"));
+}
+#[tokio::test]
+async fn leader_integrity_passes_but_size_refusal_keeps_cli_code() {
+    let (t, server, mut b) = fixture("ok", true).await;
+    b.cfg.seats.retain(|s, _| s == "leader");
+    b.cfg.cli.token_limits.insert(CliKind::Muse, 1);
+    let e = b.start(Tool::PlanIdea, args()).await.err().unwrap();
+    assert_eq!(e.code, "CLI_UNHEALTHY");
+    assert!(e.message.contains("Next:"));
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+    assert!(!t.path().join("fixture/spawns").exists());
+}
+#[tokio::test]
+async fn muse_notices_in_quote_and_start_for_debate_summary_and_leader() {
+    for role in ["debate", "summary", "leader"] {
+        let (t, server, mut b) = fixture("ok", true).await;
+        if role != "debate" {
+            b.cfg.seats.retain(|s, _| s == "leader");
+        }
+        let (tool, a) = if role == "leader" {
+            (Tool::PlanIdea, args())
+        } else {
+            (
+                Tool::Debate,
+                json!({"question":"Tabs or spaces?","model_a":"vendor/own","model_b":"vendor/repair","judge":"vendor/own","rounds":1,"summarize":true,"use_cli_seats":true,"max_usd":1}),
+            )
+        };
+        let q = b
+            .quote(crate::mcp::types::QuoteArgs {
+                tool: tool.name().into(),
+                args: a.clone(),
+            })
+            .await
+            .unwrap();
+        assert!(
+            q.to_string()
+                .contains(crate::cli_seats::prove::MUSE_CONSENT),
+            "{q}"
+        );
+        assert!(!t.path().join("fixture/spawns").exists());
+        assert_eq!(server.chat_requests("vendor/own"), 0);
+        assert_eq!(
+            q["notes"]
+                .to_string()
+                .matches(crate::cli_seats::prove::MUSE_CONSENT)
+                .count(),
+            1
+        );
+        assert_eq!(q["notes"].to_string().matches("on your plans").count(), 1);
+        server.behave(
+            "vendor/own",
+            Reply::Text(full_prd("Paid writer", 2600)),
+            0,
+            None,
+        );
+        let (view, run) = b.start(tool, a).await.unwrap();
+        assert!(
+            view.to_string()
+                .contains(crate::cli_seats::prove::MUSE_CONSENT),
+            "{view}"
+        );
+        let run = run.unwrap();
+        terminal(&run).await;
+        assert!(
+            t.path().join("fixture/spawns").exists(),
+            "run must reach dispatch"
+        );
+        assert_eq!(
+            run.status().word(),
+            "completed",
+            "{:?}",
+            run.status_json(false)
+        );
+        if role == "debate" {
+            let result = run.result_value().unwrap();
+            assert_eq!(result["judge"], "cli:muse");
+            assert_eq!(result["costUsd"], 0.0);
+            assert_eq!(server.chat_requests("vendor/own"), 0);
+            let log = result["logText"].as_str().unwrap();
+            let parsed = crate::debate::rules::parse_log(log).unwrap();
+            assert_eq!(parsed.transcript.len(), 2);
+            assert!(
+                parsed
+                    .transcript
+                    .iter()
+                    .all(|turn| turn.backend.as_deref() == Some("cli:muse")),
+                "{log}"
+            );
+            assert!(
+                log.lines()
+                    .any(|line| line.starts_with("- Judge:") && line.contains("`cli:muse`")),
+                "{log}"
+            );
+        }
+        if role == "debate" || role == "leader" {
+            // Writers use OpenRouter for leader-only, while a full CLI debate uses none.
+            assert_eq!(server.chat_requests("vendor/repair"), 0);
+        }
+        b.shutdown().await;
+    }
+}
+#[tokio::test]
+async fn cancelling_live_mcp_cli_reaps_process() {
+    let (t, _server, b) = fixture("hang", true).await;
+    let (_, run) = b.start(Tool::PlanIdea, args()).await.unwrap();
+    let run = run.unwrap();
+    let path = t.path().join("fixture/assert.json");
+    tokio::time::timeout(Duration::from_secs(10), async {
+        while !path.exists() {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap();
+    let record: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let pid = record["pid"].as_i64().unwrap() as i32;
+    run.request_cancel();
+    terminal(&run).await;
+    b.shutdown().await;
+    assert!(
+        !std::process::Command::new("kill")
+            .args(["-0", &pid.to_string()])
+            .status()
+            .unwrap()
+            .success()
+    );
+}
+#[tokio::test]
+async fn writer_only_stage_refusal_has_mcp_recovery() {
+    for kind in [CliKind::Gemini, CliKind::Antigravity] {
+        let (_t, _server, mut b) = fixture("ok", true).await;
+        b.cfg.seats.clear();
+        b.cfg.seats.insert("member:a".into(), kind);
+        let bin = fakecli::write(
+            &_t.path().join("writer"),
+            if kind == CliKind::Gemini {
+                "gemini-ok"
+            } else {
+                "agy-ok"
+            },
+        );
+        let mut pin = b.cfg.cli.pins[&CliKind::Muse].clone();
+        pin.bin = bin.clone();
+        pin.sha256 = cli_seats::detect::hash(&bin).unwrap();
+        pin.runtime_sha256 = cli_seats::detect::runtime_hash(kind, &bin);
+        b.cfg.cli.pins.insert(kind, pin);
+        b.cfg.cli.token_limits.insert(kind, 1_000_000);
+        let mut a = args();
+        a["blow_it_up"] = json!(true);
+        let e = b.start(Tool::PlanIdea, a).await.err().unwrap();
+        assert_eq!(e.code, "CLI_UNHEALTHY");
+        assert!(e.message.contains("blow_it_up: false"), "{}", e.message);
+        assert_eq!(e.message.matches("Next:").count(), 1);
+        for unwanted in ["Back", "recommended", "doctor", "1."] {
+            assert!(!e.message.contains(unwanted), "{}", e.message);
+        }
+    }
+}
+
+#[tokio::test]
+async fn default_wire_matches_normalized_no_seat_baseline() {
+    let (_t, _server, b) = fixture("ok", false).await;
+    let (_t2, _server2, mut baseline) = fixture("ok", false).await;
+    baseline.cfg.seats.clear();
+    baseline.cfg.cli.pins.clear();
+    fn normalize(mut v: Value) -> Value {
+        for key in ["receiptId", "allowedPaths", "runId"] {
+            v.as_object_mut().unwrap().remove(key);
+        }
+        v
+    }
+    let a = json!({"idea":"A scheduling app","blow_it_up":false});
+    let q = quote(&b, a.clone()).await;
+    assert!(q.get("cliSeats").is_none());
+    assert!(q.get("counterfactualUsd").is_none());
+    assert_eq!(normalize(q), normalize(quote(&baseline, a.clone()).await));
+    let roster = b.roster().await.unwrap();
+    assert!(roster.get("cliSeats").is_none());
+    assert!(roster.get("cliAllowed").is_none());
+    assert_eq!(
+        normalize(roster),
+        normalize(baseline.roster().await.unwrap())
+    );
+    let (view, run) = b.start(Tool::PlanIdea, a.clone()).await.unwrap();
+    let (old, old_run) = baseline.start(Tool::PlanIdea, a).await.unwrap();
+    assert!(run.is_none() && old_run.is_none());
+    assert!(view.get("cliSeats").is_none());
+    assert!(view.get("counterfactualUsd").is_none());
+    assert_eq!(normalize(view), normalize(old));
+    for server in [&_server, &_server2] {
+        server.behave(
+            "vendor/own",
+            Reply::Text(full_prd("Paid baseline", 2600)),
+            0,
+            None,
+        );
+    }
+    let a = json!({"idea":"A scheduling app","blow_it_up":false,"max_usd":100});
+    let (view, run) = b.start(Tool::PlanIdea, a.clone()).await.unwrap();
+    let (old, old_run) = baseline.start(Tool::PlanIdea, a).await.unwrap();
+    assert_eq!(normalize(view), normalize(old));
+    for run in [run.unwrap(), old_run.unwrap()] {
+        terminal(&run).await;
+        assert_eq!(run.status().word(), "completed");
+    }
+}
+#[test]
+fn quota_guidance_distinguishes_own_cap_from_plan_quota() {
+    use crate::cli_seats::health::CliOutcome;
+    for (outcome, wanted, absent) in [
+        (
+            CliOutcome::CallCap,
+            "Squad daily CLI call cap",
+            "wait for plan quota",
+        ),
+        (CliOutcome::Quota, "Vendor plan quota", "raise the daily"),
+    ] {
+        let e = Backend::seat_error(&[engine::SeatProblem {
+            who: "a".into(),
+            seat: "member:a".into(),
+            kind: CliKind::Muse,
+            openrouter_model: "vendor/own".into(),
+            leader_capacity_writers: None,
+            during_run: false,
+            proof: false,
+            candidate: None,
+            outcome,
+            detail: "test".into(),
+        }]);
+        assert_eq!(e.code, "CLI_QUOTA");
+        assert!(e.message.contains(wanted), "{}", e.message);
+        assert!(!e.message.contains(absent));
+    }
+}
+
+#[tokio::test]
+async fn debate_missing_gates_start_paid_or_quote_only_without_cli() {
+    for missing in ["server", "call", "ceiling", "default"] {
+        let (t, server, b) = fixture("ok", missing != "server").await;
+        for model in ["vendor/own", "vendor/repair"] {
+            server.behave(model, Reply::Text("A reasoned answer.".into()), 0, None);
+        }
+        let mut a = json!({"question":"Tabs or spaces?","model_a":"vendor/own","model_b":"vendor/repair","judge":"vendor/own","rounds":1,"summarize":false,"use_cli_seats":true,"max_usd":1});
+        if missing == "call" {
+            a["use_cli_seats"] = json!(false);
+        }
+        if missing == "ceiling" {
+            a.as_object_mut().unwrap().remove("max_usd");
+        }
+        if missing == "default" {
+            a.as_object_mut().unwrap().remove("use_cli_seats");
+            a.as_object_mut()
+                .unwrap()
+                .remove("allow_openrouter_fallback");
+        }
+        let (view, run) = b.start(Tool::Debate, a).await.unwrap();
+        if missing == "ceiling" {
+            assert!(run.is_none());
+            assert_eq!(view["started"], false);
+        } else {
+            let run = run.unwrap();
+            terminal(&run).await;
+            assert_eq!(
+                run.status().word(),
+                "completed",
+                "{:?}",
+                run.status_json(false)
+            );
+            assert!(server.chat_requests("vendor/own") > 0);
+        }
+        assert!(!t.path().join("fixture/spawns").exists());
+        b.shutdown().await;
+    }
+}
+
+#[tokio::test]
+async fn design_consent_ignores_unpinned_or_pinned_muse_leader() {
+    use std::os::unix::fs::PermissionsExt;
+    let (t, server, mut b) = fixture("ok", true).await;
+    let chrome = t.path().join("chrome");
+    std::fs::write(
+        &chrome,
+        r#"#!/bin/bash
+for a in "$@"; do case "$a" in --screenshot=*) f="${a#--screenshot=}";; esac; done
+printf '\x89PNG\r\n\x1a\n' > "$f"
+head -c 400 /dev/zero >> "$f"
+"#,
+    )
+    .unwrap();
+    std::fs::set_permissions(&chrome, std::fs::Permissions::from_mode(0o755)).unwrap();
+    b.cfg.chrome = Some(chrome.display().to_string());
+    let mut listing = json!({"data":[price_entry("vendor/own","0.000001","0.000004"),price_entry("vendor/repair","0.00000001","0.00000004")]});
+    for entry in listing["data"].as_array_mut().unwrap() {
+        entry["architecture"] = json!({"input_modalities":["text","image"]});
+    }
+    server.set_listing(listing);
+    b.cfg.seats.retain(|s, _| s == "leader");
+    let pin = b.cfg.cli.pins[&CliKind::Muse].clone();
+    let mut baseline: Option<Value> = None;
+    for pinned in [false, true] {
+        if pinned {
+            b.cfg.cli.pins.insert(CliKind::Muse, pin.clone());
+        } else {
+            b.cfg.cli.pins.clear();
+        }
+        for consent in [false, true] {
+            let q = b.quote(crate::mcp::types::QuoteArgs { tool: Tool::DesignReview.name().into(), args: json!({"url":"localhost:3000","blow_it_up":false,"max_usd":100,"use_cli_seats":consent}) }).await.unwrap();
+            assert_eq!(q["cliSeats"], json!([]), "{q}");
+            assert!(
+                !q.to_string()
+                    .contains(crate::cli_seats::prove::MUSE_CONSENT)
+            );
+            assert_eq!(q["counterfactualUsd"], Value::Null);
+            assert_eq!(
+                q["notes"]
+                    .to_string()
+                    .contains("Design Review uses OpenRouter"),
+                consent
+            );
+            if let Some(cost) = &baseline {
+                assert_eq!(&q["worstCaseUsd"], cost);
+            } else {
+                baseline = Some(q["worstCaseUsd"].clone());
+            }
+        }
+    }
+    assert!(!t.path().join("fixture/spawns").exists());
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+}
+
+#[tokio::test]
+async fn missing_ceiling_explains_requote_and_uses_new_receipt() {
+    let (t, server, b) = fixture("ok", true).await;
+    let mut a = args();
+    a.as_object_mut().unwrap().remove("max_usd");
+    let q = quote(&b, a.clone()).await;
+    assert_eq!(q["cliSeats"], json!([]));
+    let notes = q["notes"].to_string();
+    for text in [
+        "not priced because max_usd is missing",
+        "enables configured CLI seats",
+        "fresh squad_quote",
+        "This receipt cannot authorize",
+    ] {
+        assert!(notes.contains(text), "{notes}");
+    }
+    a["max_usd"] = json!(100);
+    a["receipt_id"] = q["receiptId"].clone();
+    assert_eq!(
+        b.start(Tool::PlanIdea, a.clone()).await.err().unwrap().code,
+        "RECEIPT_INVALID"
+    );
+    a.as_object_mut().unwrap().remove("receipt_id");
+    let q = quote(&b, a.clone()).await;
+    assert_eq!(q["cliSeats"].as_array().unwrap().len(), 3);
+    a["receipt_id"] = q["receiptId"].clone();
+    let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    assert_eq!(run.status().word(), "completed");
+    assert!(t.path().join("fixture/spawns").exists());
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+}
+
+#[tokio::test]
+async fn receipt_binds_each_consent_toggle_in_both_directions() {
+    for toggle in ["use_cli_seats", "allow_openrouter_fallback"] {
+        for initial in [false, true] {
+            let (t, server, b) = fixture("ok", true).await;
+            let mut a = args();
+            a[toggle] = json!(initial);
+            let q = quote(&b, a.clone()).await;
+            a["receipt_id"] = q["receiptId"].clone();
+            a[toggle] = json!(!initial);
+            assert_eq!(
+                b.start(Tool::PlanIdea, a).await.err().unwrap().code,
+                "RECEIPT_INVALID"
+            );
+            assert!(!t.path().join("fixture/spawns").exists());
+            assert_eq!(server.chat_requests("vendor/own"), 0);
+        }
+    }
+}
+
+#[tokio::test]
+async fn tool_schemas_expose_cli_args_only_with_server_consent() {
+    for allow in [false, true] {
+        let (_t, _server, b) = fixture("ok", allow).await;
+        let mcp = crate::mcp::SquadMcp::new(Arc::new(b));
+        for route in mcp.tool_router.map.values() {
+            let name = route.attr.name.as_ref();
+            if [
+                "squad_plan_idea",
+                "squad_plan_feature",
+                "squad_code_review",
+                "squad_design_review",
+                "squad_debate",
+            ]
+            .contains(&name)
+            {
+                for arg in ["use_cli_seats", "allow_openrouter_fallback"] {
+                    assert_eq!(
+                        route.attr.input_schema["properties"].get(arg).is_some(),
+                        allow,
+                        "{name} {arg}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn cli_failures_do_not_leak_interactive_recovery_lists() {
+    for outcome in cli_seats::health::all_test_outcomes() {
+        let e = Backend::seat_error(&[engine::SeatProblem {
+            who: "a".into(),
+            seat: "member:a".into(),
+            kind: CliKind::Muse,
+            openrouter_model: "vendor/own".into(),
+            leader_capacity_writers: None,
+            during_run: true,
+            proof: false,
+            candidate: None,
+            outcome,
+            detail:
+                "Refused. Next: 1. Keep OpenRouter (recommended); 2. Retry (recommended); 3. Back."
+                    .into(),
+        }]);
+        assert_eq!(e.message.matches("Next:").count(), 1);
+        assert!(e.message.contains("call squad_quote with"));
+        for unwanted in ["Back", "recommended", "doctor", "1.", "2."] {
+            assert!(!e.message.contains(unwanted), "{}", e.message);
+        }
+    }
+    let e = McpError::from(super::CliError::ConsentRequired);
+    assert_eq!(e.code, "CLI_CONSENT_REQUIRED");
+    assert_eq!(e.message.matches("(recommended)").count(), 1);
+    assert_eq!(e.message.matches("Next:").count(), 1);
+    assert!(e.message.contains("allow_openrouter_fallback: true"));
+}
+
+#[tokio::test]
+async fn missing_ceiling_without_effective_seats_keeps_receipt_valid() {
+    for off in [false, true] {
+        let (_t, server, mut b) = fixture("ok", true).await;
+        if off {
+            b.cfg.cli.off = true;
+        } else {
+            b.cfg.seats.clear();
+        }
+        let mut a = args();
+        a.as_object_mut().unwrap().remove("max_usd");
+        let q = quote(&b, a.clone()).await;
+        assert!(!q["notes"].to_string().contains("max_usd is missing"));
+        a["max_usd"] = json!(100);
+        a["receipt_id"] = q["receiptId"].clone();
+        if off {
+            let initial = b
+                .parse(Tool::PlanIdea, {
+                    let mut initial = a.clone();
+                    initial.as_object_mut().unwrap().remove("max_usd");
+                    initial
+                })
+                .unwrap();
+            let with_ceiling = b.parse(Tool::PlanIdea, a).unwrap();
+            assert_eq!(
+                b.fingerprint(&initial).await,
+                b.fingerprint(&with_ceiling).await
+            );
+            continue; // Explicit consent remains an operator-off refusal.
+        }
+        server.behave("vendor/own", Reply::Text(full_prd("Paid", 2600)), 0, None);
+        let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+        terminal(&run.unwrap()).await;
+    }
+}
+
+#[tokio::test]
+async fn unrelated_installation_does_not_change_receipt() {
+    let (t, _server, mut b) = fixture("ok", true).await;
+    let mut a = args();
+    let q = quote(&b, a.clone()).await;
+    a["receipt_id"] = q["receiptId"].clone();
+    let mut unrelated = b.cfg.cli.pins[&CliKind::Muse].clone();
+    unrelated.bin = t.path().join("not-used");
+    b.cfg.cli.pins.insert(CliKind::Claude, unrelated);
+    let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    assert_eq!(run.status().word(), "completed");
+}
+
+#[tokio::test]
+async fn failing_debate_cli_uses_explicit_paid_fallback_and_records_it() {
+    for mode in ["ok", "quota"] {
+        let (t, server, mut b) = fixture(mode, true).await;
+        // Keep the fixture argument inside the prepared paid transcript bound.
+        std::fs::write(t.path().join("fixture/answer"), "A short CLI argument.").unwrap();
+        b.cfg.seats.retain(|s, _| s == "debate_a");
+        server.behave(
+            "vendor/own",
+            Reply::Text("A paid argument.".into()),
+            0,
+            None,
+        );
+        server.behave(
+            "vendor/repair",
+            Reply::Text("Another paid argument.".into()),
+            0,
+            None,
+        );
+        let a = json!({"question":"Tabs or spaces?","model_a":"vendor/own","model_b":"vendor/repair","judge":"vendor/own","rounds":1,"summarize":false,"use_cli_seats":true,"allow_openrouter_fallback":true,"max_usd":100});
+        let (_, run) = b.start(Tool::Debate, a).await.unwrap();
+        let run = run.unwrap();
+        terminal(&run).await;
+        assert_eq!(
+            run.status().word(),
+            "completed",
+            "{:?}",
+            run.status_json(false)
+        );
+        assert!(server.chat_requests("vendor/own") > 0);
+        let result = run.result_value().unwrap();
+        assert_eq!(result["judge"], "vendor/own");
+        let parsed = crate::debate::rules::parse_log(result["logText"].as_str().unwrap()).unwrap();
+        assert_eq!(parsed.transcript.len(), 2);
+        assert_eq!(
+            parsed.transcript[0].backend.as_deref(),
+            Some(if mode == "ok" {
+                "cli:muse"
+            } else {
+                "vendor/own"
+            })
+        );
+        assert_eq!(
+            parsed.transcript[1].backend.as_deref(),
+            Some("vendor/repair")
+        );
+    }
+}
+
+#[tokio::test]
+async fn debate_without_server_cli_consent_has_identical_wire_and_log() {
+    let (_t, server, configured) = fixture("ok", false).await;
+    let (_t2, server2, mut baseline) = fixture("ok", false).await;
+    baseline.cfg.seats.clear();
+    baseline.cfg.cli.pins.clear();
+    fn normalize(mut v: Value) -> Value {
+        for key in ["receiptId", "allowedPaths", "runId", "folder", "logPath"] {
+            v.as_object_mut().unwrap().remove(key);
+        }
+        v
+    }
+    let a = json!({"question":"Tabs or spaces?","model_a":"vendor/own","model_b":"vendor/repair","judge":"vendor/own","rounds":1,"summarize":false,"max_usd":100});
+    let mut quotes = Vec::new();
+    let mut starts = Vec::new();
+    let mut results = Vec::new();
+    for (b, mock) in [(&configured, &server), (&baseline, &server2)] {
+        for model in ["vendor/own", "vendor/repair"] {
+            mock.behave(model, Reply::Text("A paid argument.".into()), 0, None);
+        }
+        let q = b
+            .quote(crate::mcp::types::QuoteArgs {
+                tool: Tool::Debate.name().into(),
+                args: a.clone(),
+            })
+            .await
+            .unwrap();
+        assert!(q.get("cliSeats").is_none());
+        quotes.push(normalize(q));
+        let (view, run) = b.start(Tool::Debate, a.clone()).await.unwrap();
+        starts.push(normalize(view));
+        let run = run.unwrap();
+        terminal(&run).await;
+        assert_eq!(run.status().word(), "completed");
+        let result = run.result_value().unwrap();
+        let parsed = crate::debate::rules::parse_log(result["logText"].as_str().unwrap()).unwrap();
+        assert!(parsed.transcript.iter().all(|t| t.backend.is_none()));
+        results.push(normalize(result));
+    }
+    assert_eq!(quotes[0], quotes[1]);
+    assert_eq!(starts[0], starts[1]);
+    assert_eq!(results[0], results[1]);
+}

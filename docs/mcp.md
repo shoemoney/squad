@@ -21,6 +21,7 @@ Setup recipes for each client are in [mcp-clients.md](mcp-clients.md).
 | `--public-url URL` | The client-facing HTTPS `/mcp` URL when a TLS proxy fronts the server. Needed with `--allow-remote`. |
 | `--allow-remote` | Permit a non-loopback listener. Only behind a TLS proxy, with `--public-url`. |
 | `--allow-path DIR` | A folder clients may read with `repo_path` (repeatable). Default: the folder you start the server in, and nothing else. |
+| `--allow-cli` | Enable saved CLI seats for local stdio only; each call also needs use_cli_seats: true and max_usd. HTTP refuses this flag. |
 | `--allow-self-confirm` | Let clients start runs above `SQUAD_CONFIRM_USD` (see Money). |
 
 Bearer tokens only. OAuth from the earlier Squad was not ported.
@@ -136,9 +137,10 @@ These are the rules the old server proved, applied to the new engine.
 7. **`receipt_id`** (optional) ties a start to a quote: unknown, used, expired (15 minutes), other-argument
    and price-rose receipts are `RECEIPT_INVALID`. A receipt is checked and marked used under one lock, so two
    simultaneous starts cannot both use it.
+8. **Local CLI seats need three gates:** stdio `--allow-cli`, `use_cli_seats: true`, and `max_usd`. Each call requires its own fallback consent. See [local CLI seat consent](#local-cli-seat-consent).
 
 Error codes: `INVALID_ARGUMENT`, `MISSING_ARGUMENT` (a required field was left out), `NOT_FOUND`, `PATH_NOT_ALLOWED`, `PRICING_FAILED`, `FIT_PROBLEM`,
-`OVER_MAX_USD`, `NEEDS_SELF_CONFIRM`, `DAILY_CAP`, `RECEIPT_INVALID`, `REQUEST_ID_REUSED`,
+`CLI_NOT_ALLOWED`, `CLI_UNHEALTHY`, `CLI_QUOTA`, `CLI_CONSENT_REQUIRED`, `PRICE_CHANGED`, `OVER_MAX_USD`, `NEEDS_SELF_CONFIRM`, `DAILY_CAP`, `RECEIPT_INVALID`, `REQUEST_ID_REUSED`,
 `REQUEST_IN_PROGRESS`, `TOO_MANY_RUNS` (8 at once), `NOT_READY`. A refusal is a tool result with
 `isError: true`, `code`, `message` and, where useful, the quote. Every `message` ends with `Next: ...`, the step that
 fixes it. `NEEDS_SELF_CONFIRM` says whether lowering `max_usd` can help (only when the worst case already fits under `SQUAD_CONFIRM_USD`); otherwise it asks for a human confirmation or `--allow-self-confirm` and a smaller scope. In `squad_quote`, the notes label the writers' typical cost ("Writers: typical about $X") and give the whole run's ("Total typical ...", the same as `typicalUsd`). After `squad_run_cancel`, `squad_run_status` shows `cancelling` until the drain ends, then `cancelled` (for a missing or bad `repo_path`, the allowed folders; for an unknown run id, `squad_runs_list`).
@@ -172,3 +174,77 @@ and readable the same way.
 
 Results are proposals written by models. They are not evidence that anything was built or tested.
 Never send credentials in an idea or a question.
+
+
+## Local CLI seat consent
+
+Start a local stdio server with `squad mcp --allow-cli`. Configure and confirm
+seats first in local `squad setup` / Shift+S; MCP never pins a binary or runs an
+interactive recovery list. `--allow-cli --http ...` is a parse refusal, including
+loopback HTTP. The operator's seats-off setting remains authoritative.
+
+All five paid tools (and their arguments inside `squad_quote`) accept:
+
+| Argument | Default | Effect |
+| --- | --- | --- |
+| `use_cli_seats` | `false` | Consent to spending configured local plan quota for this call. |
+| `max_usd` | omitted | Required for CLI dispatch; bounds the complete OpenRouter remainder including repair/retries. |
+| `allow_openrouter_fallback` | `false` | With CLI consent, permit the seat's picked OpenRouter model as a priced fallback. |
+
+Without the server flag, call consent or ceiling, routed configuration uses
+OpenRouter. With all three, eligible stages use the admitted local seats. Every
+call resets the failure policy: `fail` by default, `openrouter` only with explicit
+fallback consent. A prior request cannot grant consent to a later request.
+Format repair and Design Review remain OpenRouter work. A ceiling above the
+routed remainder can start even below the all-OpenRouter baseline.
+
+For example, call `squad_quote` with:
+
+```json
+{"tool":"squad_plan_idea","args":{"idea":"A scheduling app","use_cli_seats":true,"max_usd":1.0,"allow_openrouter_fallback":false}}
+```
+
+With `--allow-cli`, inspect `cliSeats` (who, kind, model and pinned version), `worstCaseUsd` (the
+OpenRouter remainder), `counterfactualUsd` (all-OpenRouter typical estimate for PRD/review runs and worst-case estimate for debates, null
+when unavailable), and the existing blockers. Without `--allow-cli`, quote/start and roster replies retain their original fields. Quote inspection does not start a
+model call. Plan quota is separate from USD. Muse notices disclose its
+Contributor-mode limitation before use. Start with the same arguments and the
+returned `receiptId` as `receipt_id`. Receipts are one-use, expire after 15
+minutes, and bind consent, fallback policy, seat map, models, proof and full
+installation pins/integrity for the roster in use; unrelated installed pins do not affect the receipt. A changed seat map/pin or raised price returns
+`RECEIPT_INVALID`; get a fresh quote before starting.
+
+| Code | MCP recovery |
+| --- | --- |
+| `CLI_NOT_ALLOWED` | Call `squad_quote` with `use_cli_seats: false`. |
+| `CLI_UNHEALTHY` | Call `squad_quote` with `use_cli_seats: false`; for a writer-only attack refusal, set `blow_it_up: false` instead. |
+| `CLI_QUOTA` | The message identifies Squad's daily call cap or vendor plan quota; call `squad_quote` with `use_cli_seats: false` to price an OpenRouter run. |
+| `CLI_CONSENT_REQUIRED` | Call `squad_quote` with `allow_openrouter_fallback: true` to price paid recovery (recommended). |
+| `PRICE_CHANGED` | Request a fresh quote, inspect and approve the new OpenRouter price, then start with its new receipt. |
+| `OVER_MAX_USD` | Raise the ceiling to the remainder; narrow scope; or stop. |
+| `RECEIPT_INVALID` | Request a new quote; start with fresh explicit arguments; or stop. |
+
+When `max_usd` is missing and configured seats could run, CLI seats are not priced and the quote uses OpenRouter.
+Adding the ceiling with `use_cli_seats: true` enables configured seats: request a
+fresh quote, inspect its seat plan and notices, and start with its new receipt.
+The earlier receipt cannot authorize the changed arguments. Design Review always
+uses OpenRouter, regardless of saved seats or per-call CLI consent; an explicit CLI request includes a note explaining this. Routed debate logs retain each turn’s successful backend and results identify the actual judge backend.
+
+Every CLI error includes one client-actionable `Next:` step. Unconfirmed/changed binaries cannot be pinned
+by MCP. Quota failures without fallback consent terminate as `failed` and retain
+run files and any completed documents/turns. Read `squad_run_status` and
+`squad_run_result`; retry with a new request ID after choosing a recovery path.
+Cancellation uses the same supervised process groups and private-home cleanup as
+local runs.
+
+The admitted Linux kinds are Claude Code 2.1.346, Muse Code 1.4.28 (default model
+`muse-wonder-1.0`), Gemini CLI 0.73.0 for Code Assist Standard/Enterprise Workspace,
+and Antigravity 1.5.30 (default `gemini-4-neon-medium`, PRD writers only).
+Gemini is also PRD-writer-only. Muse and Claude can use the supported leader and
+debate stages. Muse passes `--contributor-mode off`, but only flag acceptance is
+verified: owner sign-off on its Contributor effect is **STILL OPEN**. Qwen Code
+0.29.10 remains unadmitted pending live qualification; Kimi is excluded after
+failed stdin transport proof; Grok and Codex are deferred. None is enabled by
+MCP consent. See the [seat guide](cli-seats.md), [measured benchmark](benchmarks/cli-seats-p4/README.md)
+and [hardening checks](cli-seats-hardening.md). No release tag or packaging change
+is implied by this feature.

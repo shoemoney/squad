@@ -30,7 +30,7 @@ An OpenRouter key is still required. After the key screen, `squad setup` offers:
 Later, press **Shift+S** on the terminal start menu or in **local web**
 (`squad -w local`). The eight start-menu options remain unchanged. Finish or
 cancel the current quote/run before changing seats in web. Remote web (`-w all`)
-cannot open seat setup, complete host paths or show host shadow lines. MCP cannot enable seats. `SQUAD_SEATS_OFF=1` prevents CLI probes and assignments for this launch; reviewing, disabling and saving OpenRouter choices remain available for the next normal launch.
+cannot open seat setup, complete host paths or show host shadow lines. Local stdio MCP may use saved seats with --allow-cli, per-call use_cli_seats: true and max_usd; HTTP cannot enable seats. `SQUAD_SEATS_OFF=1` prevents CLI probes and assignments for this launch; reviewing, disabling and saving OpenRouter choices remain available for the next normal launch.
 
 1. **Pick a seat.** The list shows every configured writer and the Squad Leader,
    with its current backend. Debate A, B and Judge are assignable to admitted Muse and Claude Code. Disable all covers these roles. Type to filter known choices; use arrows and Enter
@@ -432,8 +432,7 @@ Process groups use in-process rustix TERM/KILL and non-reaping exit checks rathe
 than a `kill` executable. macOS zombie-group EPERM is accepted only after positive
 leader-exit evidence; canonical temp paths retain `/private/var`. Locks use Rust's
 file-lock API, and hashes run on the blocking pool. Known runtime inventories bind
-filenames, links and bytes; unknown layouts fail closed. Remote web and MCP force
-seats off; TUI and local web retain the user's off switch.
+filenames, links and bytes; unknown layouts fail closed. Remote web forces seats off; consented stdio MCP, TUI and local web retain the user's off switch.
 
 Muse uses its proven 60,000-token combined cap and reserves 4096 tokens for the
 writer answer. Muse has no OpenRouter `max_tokens` argument. The 64,000-token
@@ -677,9 +676,9 @@ plan calls record `auth: "plan"`. Fake-CLI tests explicitly supply synthetic
 health results. Per-turn dispatch, outcome and nonce framing are recorded
 separately. Muse input/output/cache-read usage is retained; absent cache-write
 data stays null. Supervisors finish turn records after cleanup, including
-cancellation; destructors perform no record I/O. MCP forces seats off and omits
-`stages.laterCounterfactualTypicalUsd`; the engine's estimate event then carries
-no plan counterfactual. Skipped writers are excluded from later-stage prices.
+cancellation; destructors perform no record I/O. Default MCP keeps seats off and omits
+`stages.laterCounterfactualTypicalUsd`. Consented stdio MCP includes that later-stage
+all-OpenRouter typical estimate when seats are active (null if unavailable). Skipped writers are excluded from later-stage prices.
 
 A longer-answer repeat at 64,959 native input tokens returned 9,217 output tokens and valid markers, but its 6,851 words were below the requested 8,800-word minimum. That length check is recorded as failed and is not used to qualify the raised cap. Eight real capacity calls, including short-answer repeats, are retained in the benchmark evidence.
 
@@ -1347,7 +1346,7 @@ and contain no inserted model or CLI identity. Routed log headings preserve the 
 when a later turn switches backend. Older logs remain readable. With no debate seats, the existing OpenRouter engine and screens
 remain in use.
 
-If an OpenRouter-only role's prompt grows beyond the approved bound, **Debate price changed** offers **Approve OpenRouter price and continue (recommended)**, **Use another configured model** when available, and **Stop**. Esc stops this step; it never opens an empty seat-problem screen. Approval updates the bound for retries. Choosing a configured alternative opens its own price for all selected models and their retries, capped to the debate role. Unlisted or unpriceable alternatives are not offered. Each recovery question has a distinct key: another tab cannot approve a later question with an older key. Paid browser recovery choices arm after 700 ms and reject held-key repeats. Terminal recovery approval requires a brief quiet gap before a fresh keypress, including terminals that report repeats as ordinary presses. Switching between legacy debate and routed summary cancels and settles the previous actor. CLI-seat roles retain **Back to the choices** and **Check again** on later paid turns, with an earlier-CLI-problem note; configured fallback models are available only to OpenRouter-only roles. A failed paid override reports the OpenRouter error rather than repeating an older CLI diagnostic, and its paid retry is not marked recommended. Hard planning failures show the normal failure row, retain completed turns, save their log in the terminal, and offer the end menu without calling the judge or claiming a successful debate. A refusal before any completed turn returns to the prompt without saving an empty log. Configured-alternative approval is titled **Run the configured debate alternatives**.
+If an OpenRouter-only role's prompt grows beyond the approved bound, **Debate price changed** offers **Approve OpenRouter price and continue (recommended)**, **Use another configured model** when available, and **Stop**. Esc stops this step; it never opens an empty seat-problem screen. Approval updates the bound for retries. Choosing a configured alternative opens its own price for all selected models and their retries, capped to the debate role. Unlisted or unpriceable alternatives are not offered. Each recovery question has a distinct key: another tab cannot approve a later question with an older key. Paid browser recovery choices arm after 700 ms and reject held-key repeats. Terminal recovery approval requires a brief quiet gap before a fresh keypress, including terminals that report repeats as ordinary presses. Switching between legacy debate and routed summary cancels and settles the previous actor. CLI-seat roles retain **Back to the choices** and **Check again** on later paid turns, with an earlier-CLI-problem note; configured fallback models are available only to OpenRouter-only roles. A failed paid override reports the OpenRouter error rather than repeating an older CLI diagnostic, and its paid retry is not marked recommended. Hard planning failures show the normal failure row, retain completed turns, save their log in the terminal, and offer the end menu without calling the judge or claiming a successful debate. A refusal before any completed turn returns to the prompt without saving an empty log. Configured-alternative approval is titled **Run the configured debate alternatives**. Esc/Back stops the debate at that screen.
 
 Two intentional race fixes also apply with no CLI seats: a terminal current-id quote received outside its pricing phase is ignored without sending Decline, and web Stop advances the debate id so late quotes cannot reopen the stopped run. Tests `no_seat_stale_current_id_quote_does_not_decline_pending_work` and `no_seat_web_stop_invalidates_old_run_events` cover these changes. The eight goldens and no-seat web DOM remain byte-identical.
 

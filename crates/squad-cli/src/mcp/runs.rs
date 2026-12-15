@@ -412,7 +412,11 @@ pub async fn drive_prd(run: Arc<RunHandle>, mut s: Session, plan: PrdDrive) {
             };
             (Status::Cancelled, Some(note.to_owned()))
         }
-        Err(Stop::Failed(message)) => (Status::Failed, Some(message)),
+        Err(Stop::Failed(message)) => {
+            s.send(Cmd::Cancel);
+            drain_after_cancel(&run, &mut s, &plan, &mut found).await;
+            (Status::Failed, Some(message))
+        }
     };
     save_costs(&run, &plan, &found);
     let result = prd_result(&run, &plan, &found, status);
@@ -436,6 +440,7 @@ async fn drain_after_cancel(
             _ => return false,
         };
         match ev {
+            Ev::Saved { index, path } if index < n => found.member_paths[index] = Some(path),
             Ev::Member(i, MemberEv::Done { cost, .. } | MemberEv::Failed { cost, .. })
                 if i < n && !found.member_ended[i] =>
             {
@@ -483,6 +488,11 @@ fn over_budget(run: &RunHandle, stage: &str, need: Micros) -> Result<(), Stop> {
     Ok(())
 }
 
+fn seat_failure(problems: &[crate::engine::SeatProblem]) -> Stop {
+    let e = super::backend::Backend::seat_error(problems);
+    Stop::Failed(format!("{}: {}", e.code, e.message))
+}
+
 /// Wait for the quote of `kind` (answering a fit problem as the client chose).
 async fn priced(
     run: &RunHandle,
@@ -496,6 +506,7 @@ async fn priced(
         match s.recv(cancel).await {
             Wait::Cancelled => return Err(Stop::Cancelled),
             Wait::Closed => return Err(Stop::Failed("The engine stopped unexpectedly.".into())),
+            Wait::Got(Ev::SeatIssue { problems, .. }) => return Err(seat_failure(&problems)),
             Wait::Got(Ev::Quote { kind: k, quote, .. }) if k == kind => return Ok(quote.total()),
             Wait::Got(Ev::Failed { kind: k, message }) if k == kind => {
                 return Err(Stop::Failed(message));
@@ -549,6 +560,7 @@ async fn prd_phases(
                     *lock = Some(RunLock::take(&folder)?);
                     run.set_folder(folder);
                 }
+                Ev::SeatIssue { problems, .. } => return Err(seat_failure(&problems)),
                 Ev::Failed { message, .. } => return Err(Stop::Failed(message)),
                 Ev::Saved { index, path } if index < n => found.member_paths[index] = Some(path),
                 Ev::Member(i, ev) if i < n => {
@@ -874,6 +886,7 @@ fn prd_result(run: &RunHandle, plan: &PrdDrive, found: &Found, status: Status) -
 pub struct DebateDrive {
     pub setup: crate::debate::runner::Setup,
     pub summarize: bool,
+    pub routed: bool,
     pub base: PathBuf,
 }
 
@@ -889,7 +902,13 @@ pub async fn drive_debate(run: Arc<RunHandle>, mut s: Session, plan: DebateDrive
                 Some("Cancelled by the client.".to_owned()),
             )
         }
-        Err(Stop::Failed(m)) => (Status::Failed, Some(m)),
+        Err(Stop::Failed(m)) => {
+            s.debate(DebateCmd::Stop);
+            if !out.transcript.is_empty() {
+                let _ = finish_debate_files(&run, &plan, &mut out);
+            }
+            (Status::Failed, Some(m))
+        }
     };
     let result = debate_result(&run, &plan, &mut out, status);
     run.finish(status, result, error);
@@ -901,6 +920,7 @@ struct DebateOut {
     verdict: Option<rules::Verdict>,
     summary: Option<String>,
     models: Option<[String; 2]>,
+    judge: Option<String>,
 }
 
 async fn debate_phases(
@@ -922,6 +942,17 @@ async fn debate_phases(
             Wait::Cancelled => return Err(Stop::Cancelled),
             Wait::Closed => return Err(Stop::Failed("The engine stopped unexpectedly.".into())),
             Wait::Got(Ev::Debate(ev)) => match ev {
+                DebateEv::SeatIssue { problems, .. } => return Err(seat_failure(&problems)),
+                DebateEv::SeatConsent { recovery, .. } => {
+                    return Err(Stop::Failed(
+                        if recovery {
+                            super::backend::CliError::ConsentRequired
+                        } else {
+                            super::backend::CliError::PriceChanged
+                        }
+                        .to_string(),
+                    ));
+                }
                 DebateEv::Failed(message) => return Err(Stop::Failed(message)),
                 DebateEv::Turn(i, ev) => {
                     let side = rules::speaker(i);
@@ -952,10 +983,10 @@ async fn debate_phases(
                             if let Some(models) = &mut out.models
                                 && models[side.index()] != model
                             {
-                                models[side.index()] = model;
+                                models[side.index()] = model.clone();
                             }
                             out.transcript.push(Turn {
-                                backend: None,
+                                backend: plan.routed.then_some(model),
                                 round: rules::round_of(i),
                                 side,
                                 text,
@@ -986,8 +1017,11 @@ async fn debate_phases(
                         text,
                         cost,
                         warning,
-                        ..
+                        model,
                     } => {
+                        if plan.routed {
+                            out.judge = Some(model);
+                        }
                         run.add_spent(cost.micros);
                         if let Some(w) = warning {
                             run.warn(format!("judge: {w}"));
@@ -1033,6 +1067,19 @@ async fn debate_phases(
                     quote,
                     summary: true,
                 })) => break quote.total(),
+                Wait::Got(Ev::Debate(DebateEv::SeatIssue { problems, .. })) => {
+                    return Err(seat_failure(&problems));
+                }
+                Wait::Got(Ev::Debate(DebateEv::SeatConsent { recovery, .. })) => {
+                    return Err(Stop::Failed(
+                        if recovery {
+                            super::backend::CliError::ConsentRequired
+                        } else {
+                            super::backend::CliError::PriceChanged
+                        }
+                        .to_string(),
+                    ));
+                }
                 Wait::Got(Ev::Debate(DebateEv::Failed(m))) => {
                     run.warn(format!("The summary could not be priced: {m}"));
                     return finish_debate_files(run, plan, out);
@@ -1064,6 +1111,19 @@ async fn debate_phases(
                     }
                     _ => {}
                 },
+                Wait::Got(Ev::Debate(DebateEv::SeatIssue { problems, .. })) => {
+                    return Err(seat_failure(&problems));
+                }
+                Wait::Got(Ev::Debate(DebateEv::SeatConsent { recovery, .. })) => {
+                    return Err(Stop::Failed(
+                        if recovery {
+                            super::backend::CliError::ConsentRequired
+                        } else {
+                            super::backend::CliError::PriceChanged
+                        }
+                        .to_string(),
+                    ));
+                }
                 Wait::Got(Ev::Debate(DebateEv::Failed(m))) => {
                     run.warn(format!("The summary could not start: {m}"));
                     break;
@@ -1120,7 +1180,7 @@ fn finish_debate_files(
         &setup.prompt,
         [&models[0], &models[1]],
         &rules::positions(&setup.prompt),
-        &setup.judge,
+        out.judge.as_deref().unwrap_or(&setup.judge),
         setup.rounds,
         &out.transcript,
         out.verdict.as_ref(),
@@ -1192,7 +1252,7 @@ fn debate_result(
         "status": status.word(),
         "mode": "debate",
         "question": setup.prompt,
-        "debaterA": models[0], "debaterB": models[1], "judge": setup.judge,
+        "debaterA": models[0], "debaterB": models[1], "judge": out.judge.as_deref().unwrap_or(&setup.judge),
         "rounds": setup.rounds,
         "turnsArgued": out.transcript.len(),
         "winner": winner,
@@ -1207,4 +1267,44 @@ fn debate_result(
         "costUsd": usd(run.spent()),
         "warnings": run.with(|i| i.warnings.clone()),
     })
+}
+
+#[cfg(test)]
+mod consent_regression {
+    use super::*;
+    #[tokio::test]
+    async fn mid_debate_paid_consent_is_not_a_health_failure() {
+        let root = tempfile::tempdir().unwrap();
+        let (cmd, _commands) = tokio::sync::mpsc::unbounded_channel();
+        let (events, ev) = tokio::sync::mpsc::unbounded_channel();
+        let session = Session { cmd, ev };
+        let run = RunHandle::new("test-consent".into(), "squad_debate", Some(100), 0, vec![]);
+        events
+            .send(Ev::Debate(DebateEv::SeatConsent {
+                recovery: false,
+                can_fallback: true,
+                role: crate::debate::runner::Role::A,
+                quote: crate::money::Quote::default(),
+            }))
+            .unwrap();
+        let plan = DebateDrive {
+            setup: crate::debate::runner::Setup {
+                prompt: "Question".into(),
+                a: "a".into(),
+                b: "b".into(),
+                judge: "judge".into(),
+                rounds: 1,
+            },
+            summarize: false,
+            routed: false,
+            base: root.path().into(),
+        };
+        drive_debate(run.clone(), session, plan).await;
+        let status = run.status_json(false);
+        let error = status["error"].as_str().unwrap();
+        assert!(error.starts_with("PRICE_CHANGED:"), "{error}");
+        assert!(error.contains("Next:"));
+        assert!(error.contains("approve the new price"));
+        assert!(!error.contains("allow_openrouter_fallback"));
+    }
 }

@@ -627,7 +627,11 @@ impl Debate {
                         .zip([Act::Fallback, Act::Recheck, Act::SeatBack])
                         .map(|(s, a)| (s.into(), a))
                         .collect(),
-                    selected: 0,
+                    selected: role
+                        .recovery_choices(&problems)
+                        .iter()
+                        .position(|s| s.contains("(recommended)"))
+                        .unwrap_or(0),
                     failure: true,
                 });
                 if let Some(live) = &mut self.live {
@@ -1887,6 +1891,41 @@ pub fn outcome_line(live: &Live, revealed: bool) -> String {
 #[cfg(test)]
 mod review_tests {
     use super::*;
+
+    #[test]
+    fn recovery_preselects_the_recommended_option_after_paid_failure() {
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut d = Debate::open(tx, std::env::temp_dir(), false, Default::default(), true);
+        d.id = 71;
+        d.event(
+            DebateEv::For(
+                71,
+                Box::new(DebateEv::SeatIssue {
+                    role: seats::Role::A,
+                    problems: vec![crate::engine::SeatProblem {
+                        leader_capacity_writers: None,
+                        during_run: true,
+                        proof: false,
+                        seat: "debate_a".into(),
+                        who: "Debater A".into(),
+                        kind: crate::cli_seats::CliKind::Muse,
+                        outcome: crate::cli_seats::health::CliOutcome::Quota,
+                        detail: "The OpenRouter attempt failed: synthetic refusal".into(),
+                        candidate: None,
+                        openrouter_model: "test/a".into(),
+                    }],
+                }),
+            ),
+            Duration::ZERO,
+        );
+        let overlay = d.recovery.as_ref().unwrap();
+        assert_eq!(overlay.selected, 1);
+        assert!(
+            overlay.options[overlay.selected]
+                .0
+                .contains("(recommended)")
+        );
+    }
 
     #[test]
     fn held_terminal_key_cannot_approve_a_new_recovery_price() {

@@ -3007,10 +3007,11 @@ async fn phase3_estimate_refusal_names_the_seat_and_available_action() {
     cfg.cli.pins.clear();
     let (s, _) = shared_fixture(cfg, t.path());
     let message = s.estimate_rest("idea", true, false).await.unwrap_err();
-    assert!(
-        message.contains("Squad Leader on codex: binary needs confirmation; open the seat list"),
-        "{message}"
-    );
+    let QuoteErr::Seat(problems) = message else {
+        panic!("expected typed seat problems")
+    };
+    assert_eq!(problems[0].who, "Squad Leader");
+    assert_eq!(problems[0].outcome, CliOutcome::Unconfirmed);
     assert!(server.chat_bodies().is_empty());
     assert!(!t.path().join("fixture/spawns").exists());
 }
@@ -4276,10 +4277,8 @@ async fn gemini_attack_fail_policy_never_calls_openrouter() {
             .err()
             .unwrap();
         match (policy, err) {
-            (FailurePolicy::Fail, QuoteErr::Msg(text)) => {
-                assert!(text.contains("No paid OpenRouter call was sent"))
-            }
-            (FailurePolicy::Ask, QuoteErr::Seat(problems)) => {
+            (FailurePolicy::Fail | FailurePolicy::Ask, QuoteErr::Seat(problems)) => {
+                assert_eq!(problems[0].outcome, CliOutcome::NotAdmitted);
                 assert!(problems[0].options(false)[0].contains("OpenRouter"))
             }
             (_, other) => panic!("wrong policy result: {other:?}"),
@@ -4464,8 +4463,8 @@ async fn gemini_leader_stages_require_policy_and_price_on_openrouter() {
                 assert!(matches!(blow, Err(QuoteErr::Seat(_))));
             }
             FailurePolicy::Fail => {
-                assert!(matches!(combine, Err(QuoteErr::Msg(_))));
-                assert!(matches!(blow, Err(QuoteErr::Msg(_))));
+                assert!(matches!(combine, Err(QuoteErr::Seat(_))));
+                assert!(matches!(blow, Err(QuoteErr::Seat(_))));
             }
             _ => unreachable!(),
         }
@@ -4618,7 +4617,7 @@ async fn agy_unqualified_stages_obey_policy_and_emit_typed_price_approval() {
             )),
             FailurePolicy::Fail => assert!(matches!(
                 s.quote_combine("idea", s.stand_ins(), false).await,
-                Err(QuoteErr::Msg(_))
+                Err(QuoteErr::Seat(_))
             )),
             FailurePolicy::OpenRouter => {
                 s.announce_combine("idea", s.stand_ins(), &mut None, &mut None)

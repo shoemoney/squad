@@ -1,0 +1,566 @@
+{
+  "quote": {
+    "blockers": [
+      {
+        "code": "MAX_USD_REQUIRED",
+        "message": "No max_usd was given, so this is a quote only. The complete worst case is $13.88; pass max_usd of at least that to start."
+      }
+    ],
+    "blowItUp": false,
+    "confirm": {
+      "aboveThreshold": true,
+      "selfConfirmEnabled": true,
+      "thresholdUsd": 2.0
+    },
+    "dailyCap": {
+      "capUsd": 150.0,
+      "fits": true,
+      "remainingUsd": 150.0,
+      "spentUsd": 0.0
+    },
+    "fit": {
+      "applied": null,
+      "ok": true
+    },
+    "maxUsd": null,
+    "notes": [
+      "Writers: typical about $0.1661 (most runs land near this; the worst case above is the most it can cost).",
+      "Total typical for the whole run (writers, combine and Blow it up): about $0.2507; the worst case is $13.88."
+    ],
+    "pack": null,
+    "receiptId": "<id>",
+    "receiptNote": "One use, 15 minutes, bound to these exact arguments. Pass it as receipt_id on the start call.",
+    "roster": [
+      {
+        "model": "~google/gemini-neon-latest",
+        "nick": "gemini"
+      },
+      {
+        "model": "~anthropic/claude-opus-latest",
+        "nick": "opus"
+      },
+      {
+        "model": "~openai/gpt-sol-latest",
+        "nick": "gpt"
+      },
+      {
+        "model": "~x-ai/grok-latest",
+        "nick": "grok"
+      },
+      {
+        "model": "~deepseek/deepseek-flash-latest",
+        "nick": "deepseek"
+      },
+      {
+        "model": "~moonshotai/kimi-pro-latest",
+        "nick": "kimi"
+      }
+    ],
+    "skippedWriters": [],
+    "stages": {
+      "blowItUpWorstCaseUsd": 0.0,
+      "combineWorstCaseUsd": 3.078384,
+      "note": "The combine and Blow it up are bounded before any PRD exists (each PRD assumed at the 64,000-token ceiling a writer may produce, the combine output at its 128,000-token ceiling); each is priced again from the real text and a stage that would pass max_usd does not start.",
+      "writers": {
+        "calls": [
+          {
+            "label": "gemini",
+            "model": "~google/gemini-neon-latest",
+            "usd": 0.257268
+          },
+          {
+            "label": "opus",
+            "model": "~anthropic/claude-opus-latest",
+            "usd": 0.257268
+          },
+          {
+            "label": "gpt",
+            "model": "~openai/gpt-sol-latest",
+            "usd": 0.257268
+          },
+          {
+            "label": "grok",
+            "model": "~x-ai/grok-latest",
+            "usd": 0.257268
+          },
+          {
+            "label": "deepseek",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.257268
+          },
+          {
+            "label": "kimi",
+            "model": "~moonshotai/kimi-pro-latest",
+            "usd": 0.257268
+          }
+        ],
+        "contingent": [
+          {
+            "label": "gemini format repair",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.34273
+          },
+          {
+            "label": "opus format repair",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.34273
+          },
+          {
+            "label": "gpt format repair",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.34273
+          },
+          {
+            "label": "grok format repair",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.34273
+          },
+          {
+            "label": "deepseek format repair",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.34273
+          },
+          {
+            "label": "kimi format repair",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.34273
+          }
+        ],
+        "retries": {
+          "label": "If a model fails: up to 3 tries",
+          "usd": 7.199976
+        },
+        "title": "Six PRDs written at the same time",
+        "totalUsd": 10.799964
+      }
+    },
+    "startWith": {
+      "max_usd": 13.878348,
+      "needsSelfConfirm": false,
+      "onlyMissingCeiling": true
+    },
+    "tool": "squad_plan_idea",
+    "typicalUsd": 0.2507,
+    "usedPriorReview": null,
+    "withCachingLikelyUsd": 0.2507,
+    "worstCaseMicros": 13878348,
+    "worstCaseUsd": 13.878348,
+    "wouldStart": false
+  },
+  "quoteOnlyStart": {
+    "blockers": [
+      {
+        "code": "MAX_USD_REQUIRED",
+        "message": "No max_usd was given, so this is a quote only. The complete worst case is $13.88; pass max_usd of at least that to start."
+      }
+    ],
+    "blowItUp": false,
+    "confirm": {
+      "aboveThreshold": true,
+      "selfConfirmEnabled": true,
+      "thresholdUsd": 2.0
+    },
+    "dailyCap": {
+      "capUsd": 150.0,
+      "fits": true,
+      "remainingUsd": 150.0,
+      "spentUsd": 0.0
+    },
+    "fit": {
+      "applied": null,
+      "ok": true
+    },
+    "maxUsd": null,
+    "message": "No max_usd was given, so this is a quote only. The complete worst case is $13.88; pass max_usd of at least that to start.",
+    "notes": [
+      "Writers: typical about $0.1661 (most runs land near this; the worst case above is the most it can cost).",
+      "Total typical for the whole run (writers, combine and Blow it up): about $0.2507; the worst case is $13.88."
+    ],
+    "pack": null,
+    "receiptId": "<id>",
+    "roster": [
+      {
+        "model": "~google/gemini-neon-latest",
+        "nick": "gemini"
+      },
+      {
+        "model": "~anthropic/claude-opus-latest",
+        "nick": "opus"
+      },
+      {
+        "model": "~openai/gpt-sol-latest",
+        "nick": "gpt"
+      },
+      {
+        "model": "~x-ai/grok-latest",
+        "nick": "grok"
+      },
+      {
+        "model": "~deepseek/deepseek-flash-latest",
+        "nick": "deepseek"
+      },
+      {
+        "model": "~moonshotai/kimi-pro-latest",
+        "nick": "kimi"
+      }
+    ],
+    "skippedWriters": [],
+    "stages": {
+      "blowItUpWorstCaseUsd": 0.0,
+      "combineWorstCaseUsd": 3.078384,
+      "note": "The combine and Blow it up are bounded before any PRD exists (each PRD assumed at the 64,000-token ceiling a writer may produce, the combine output at its 128,000-token ceiling); each is priced again from the real text and a stage that would pass max_usd does not start.",
+      "writers": {
+        "calls": [
+          {
+            "label": "gemini",
+            "model": "~google/gemini-neon-latest",
+            "usd": 0.257268
+          },
+          {
+            "label": "opus",
+            "model": "~anthropic/claude-opus-latest",
+            "usd": 0.257268
+          },
+          {
+            "label": "gpt",
+            "model": "~openai/gpt-sol-latest",
+            "usd": 0.257268
+          },
+          {
+            "label": "grok",
+            "model": "~x-ai/grok-latest",
+            "usd": 0.257268
+          },
+          {
+            "label": "deepseek",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.257268
+          },
+          {
+            "label": "kimi",
+            "model": "~moonshotai/kimi-pro-latest",
+            "usd": 0.257268
+          }
+        ],
+        "contingent": [
+          {
+            "label": "gemini format repair",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.34273
+          },
+          {
+            "label": "opus format repair",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.34273
+          },
+          {
+            "label": "gpt format repair",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.34273
+          },
+          {
+            "label": "grok format repair",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.34273
+          },
+          {
+            "label": "deepseek format repair",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.34273
+          },
+          {
+            "label": "kimi format repair",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.34273
+          }
+        ],
+        "retries": {
+          "label": "If a model fails: up to 3 tries",
+          "usd": 7.199976
+        },
+        "title": "Six PRDs written at the same time",
+        "totalUsd": 10.799964
+      }
+    },
+    "started": false,
+    "tool": "squad_plan_idea",
+    "typicalUsd": 0.2507,
+    "usedPriorReview": null,
+    "withCachingLikelyUsd": 0.2507,
+    "worstCaseMicros": 13878348,
+    "worstCaseUsd": 13.878348,
+    "wouldStart": false
+  },
+  "roster": {
+    "allowedPaths": [
+      "<cwd>"
+    ],
+    "catalogError": null,
+    "confirmThresholdUsd": 2.0,
+    "dailyBudget": {
+      "capUsd": 150.0,
+      "remainingUsd": 150.0,
+      "spentUsd": 0.0
+    },
+    "debateDefaults": {
+      "judge": "~anthropic/claude-opus-latest",
+      "modelA": "~openai/gpt-sol-latest",
+      "modelB": "~google/gemini-neon-latest",
+      "rounds": 3
+    },
+    "models": [
+      {
+        "cacheReadUsdPerMillion": 0.1,
+        "contextTokens": 1000000,
+        "maxOutputTokens": 128000,
+        "model": "~google/gemini-neon-latest",
+        "nick": "gemini",
+        "outputUsdPerMillion": 4.0,
+        "priced": true,
+        "promptUsdPerMillion": 1.0,
+        "reasoning": true,
+        "role": "writer",
+        "vision": true
+      },
+      {
+        "cacheReadUsdPerMillion": 0.1,
+        "contextTokens": 1000000,
+        "maxOutputTokens": 128000,
+        "model": "~anthropic/claude-opus-latest",
+        "nick": "opus",
+        "outputUsdPerMillion": 4.0,
+        "priced": true,
+        "promptUsdPerMillion": 1.0,
+        "reasoning": true,
+        "role": "writer",
+        "vision": true
+      },
+      {
+        "cacheReadUsdPerMillion": 0.1,
+        "contextTokens": 1000000,
+        "maxOutputTokens": 128000,
+        "model": "~openai/gpt-sol-latest",
+        "nick": "gpt",
+        "outputUsdPerMillion": 4.0,
+        "priced": true,
+        "promptUsdPerMillion": 1.0,
+        "reasoning": true,
+        "role": "writer",
+        "vision": true
+      },
+      {
+        "cacheReadUsdPerMillion": 0.1,
+        "contextTokens": 1000000,
+        "maxOutputTokens": 128000,
+        "model": "~x-ai/grok-latest",
+        "nick": "grok",
+        "outputUsdPerMillion": 4.0,
+        "priced": true,
+        "promptUsdPerMillion": 1.0,
+        "reasoning": true,
+        "role": "writer",
+        "vision": true
+      },
+      {
+        "cacheReadUsdPerMillion": 0.1,
+        "contextTokens": 1000000,
+        "maxOutputTokens": 128000,
+        "model": "~deepseek/deepseek-flash-latest",
+        "nick": "deepseek",
+        "outputUsdPerMillion": 4.0,
+        "priced": true,
+        "promptUsdPerMillion": 1.0,
+        "reasoning": true,
+        "role": "writer",
+        "vision": true
+      },
+      {
+        "cacheReadUsdPerMillion": 0.1,
+        "contextTokens": 1000000,
+        "maxOutputTokens": 128000,
+        "model": "~moonshotai/kimi-pro-latest",
+        "nick": "kimi",
+        "outputUsdPerMillion": 4.0,
+        "priced": true,
+        "promptUsdPerMillion": 1.0,
+        "reasoning": true,
+        "role": "writer",
+        "vision": true
+      },
+      {
+        "cacheReadUsdPerMillion": 0.1,
+        "contextTokens": 1000000,
+        "maxOutputTokens": 128000,
+        "model": "~anthropic/claude-fable-latest",
+        "nick": null,
+        "outputUsdPerMillion": 4.0,
+        "priced": true,
+        "promptUsdPerMillion": 1.0,
+        "reasoning": true,
+        "role": "leader",
+        "vision": true
+      },
+      {
+        "cacheReadUsdPerMillion": 0.1,
+        "contextTokens": 1000000,
+        "maxOutputTokens": 128000,
+        "model": "~deepseek/deepseek-flash-latest",
+        "nick": null,
+        "outputUsdPerMillion": 4.0,
+        "priced": true,
+        "promptUsdPerMillion": 1.0,
+        "reasoning": true,
+        "role": "format",
+        "vision": true
+      }
+    ],
+    "notYetBuilt": [],
+    "selfConfirmEnabled": true,
+    "tools": [
+      "squad_plan_idea",
+      "squad_plan_feature",
+      "squad_code_review",
+      "squad_design_review",
+      "squad_debate"
+    ]
+  },
+  "started": {
+    "blockers": [],
+    "blowItUp": false,
+    "confirm": {
+      "aboveThreshold": true,
+      "selfConfirmEnabled": true,
+      "thresholdUsd": 2.0
+    },
+    "dailyCap": {
+      "capUsd": 150.0,
+      "fits": true,
+      "remainingUsd": 150.0,
+      "spentUsd": 0.0
+    },
+    "fit": {
+      "applied": null,
+      "ok": true
+    },
+    "maxUsd": 100.0,
+    "next": "Poll squad_run_status, then read squad_run_result. Pass wait: true to hold the call open with progress notifications instead.",
+    "notes": [
+      "Writers: typical about $0.1661 (most runs land near this; the worst case above is the most it can cost).",
+      "Total typical for the whole run (writers, combine and Blow it up): about $0.2507; the worst case is $13.88."
+    ],
+    "pack": null,
+    "roster": [
+      {
+        "model": "~google/gemini-neon-latest",
+        "nick": "gemini"
+      },
+      {
+        "model": "~anthropic/claude-opus-latest",
+        "nick": "opus"
+      },
+      {
+        "model": "~openai/gpt-sol-latest",
+        "nick": "gpt"
+      },
+      {
+        "model": "~x-ai/grok-latest",
+        "nick": "grok"
+      },
+      {
+        "model": "~deepseek/deepseek-flash-latest",
+        "nick": "deepseek"
+      },
+      {
+        "model": "~moonshotai/kimi-pro-latest",
+        "nick": "kimi"
+      }
+    ],
+    "runId": "<id>",
+    "skippedWriters": [],
+    "stages": {
+      "blowItUpWorstCaseUsd": 0.0,
+      "combineWorstCaseUsd": 3.078384,
+      "note": "The combine and Blow it up are bounded before any PRD exists (each PRD assumed at the 64,000-token ceiling a writer may produce, the combine output at its 128,000-token ceiling); each is priced again from the real text and a stage that would pass max_usd does not start.",
+      "writers": {
+        "calls": [
+          {
+            "label": "gemini",
+            "model": "~google/gemini-neon-latest",
+            "usd": 0.257268
+          },
+          {
+            "label": "opus",
+            "model": "~anthropic/claude-opus-latest",
+            "usd": 0.257268
+          },
+          {
+            "label": "gpt",
+            "model": "~openai/gpt-sol-latest",
+            "usd": 0.257268
+          },
+          {
+            "label": "grok",
+            "model": "~x-ai/grok-latest",
+            "usd": 0.257268
+          },
+          {
+            "label": "deepseek",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.257268
+          },
+          {
+            "label": "kimi",
+            "model": "~moonshotai/kimi-pro-latest",
+            "usd": 0.257268
+          }
+        ],
+        "contingent": [
+          {
+            "label": "gemini format repair",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.34273
+          },
+          {
+            "label": "opus format repair",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.34273
+          },
+          {
+            "label": "gpt format repair",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.34273
+          },
+          {
+            "label": "grok format repair",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.34273
+          },
+          {
+            "label": "deepseek format repair",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.34273
+          },
+          {
+            "label": "kimi format repair",
+            "model": "~deepseek/deepseek-flash-latest",
+            "usd": 0.34273
+          }
+        ],
+        "retries": {
+          "label": "If a model fails: up to 3 tries",
+          "usd": 7.199976
+        },
+        "title": "Six PRDs written at the same time",
+        "totalUsd": 10.799964
+      }
+    },
+    "started": true,
+    "status": "running",
+    "tool": "squad_plan_idea",
+    "typicalUsd": 0.2507,
+    "usedPriorReview": null,
+    "withCachingLikelyUsd": 0.2507,
+    "worstCaseMicros": 13878348,
+    "worstCaseUsd": 13.878348
+  }
+}
