@@ -51,4 +51,3 @@ Commands:
   upgrade|update [options]      Upgrade Kimi Code to the latest version.
 
 Documentation:        https://moonshotai.github.io/kimi-code/
-

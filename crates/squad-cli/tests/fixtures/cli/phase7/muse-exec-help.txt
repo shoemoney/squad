@@ -105,4 +105,3 @@ Safety (approval and the sandbox are ON by default):
           Disable workspace shell execution
       --enable-shell-tool
           Use the legacy shell tool instead of the managed platform shell
-

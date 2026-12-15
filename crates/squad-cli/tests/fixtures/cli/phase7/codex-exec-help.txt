@@ -18,7 +18,7 @@ Arguments:
 Options:
   -c, --config <key=value>
           Deprecated. Override a legacy configuration key.
-          
+
           Prefer a dedicated flag or set the key in `config.toml`. Use dotted paths for nested keys.
           Values are parsed as TOML or, if parsing fails, as literal strings.
 
@@ -64,7 +64,7 @@ Options:
 
   -s, --sandbox <SANDBOX_MODE>
           Select the sandbox policy to use when executing model-generated shell commands
-          
+
           [possible values: read-only, workspace-write, danger-full-access]
 
       --approve-for-me
@@ -93,7 +93,7 @@ Options:
       --cyber-access-program <PROGRAM>
           Request an experimental Cyber access program for this turn (OpenAI provider only). Omit to
           use server defaults. Not supported with review; fork requires a prompt
-          
+
           [possible values: standard, daybreak_blue, daybreak_red]
 
       --skip-git-repo-check
@@ -118,7 +118,7 @@ Options:
 
       --color <COLOR>
           Specifies color settings for use in the output
-          
+
           [default: auto]
           [possible values: always, never, auto]
 
