@@ -158,6 +158,7 @@ pub struct Debate {
     id: u64,
     pub notice: Option<String>,
     pub recovery: Option<Overlay>,
+    recovery_key_at: Duration,
     pub seat_notes: Vec<String>,
     pub routed: bool,
     pub seat_price_scroll: u16,
@@ -318,6 +319,7 @@ impl Debate {
             id: 0,
             notice: None,
             recovery: None,
+            recovery_key_at: Duration::ZERO,
             seat_notes: vec![],
             routed: false,
             seat_price_scroll: 0,
@@ -640,6 +642,7 @@ impl Debate {
             } => {
                 self.routed = true;
                 self.yolo_run = false;
+                self.recovery_key_at = clock;
                 self.recovery = Some(Overlay {
                     title: if recovery {
                         role.title().into()
@@ -647,7 +650,7 @@ impl Debate {
                         "Debate price changed".into()
                     },
                     note: format!(
-                        "{} · {} · up to {} including retries. Nothing is sent until approval.",
+                        "{} · {} · up to {} including retries. Pause briefly, then use a fresh keypress to approve. Nothing is sent until approval.",
                         quote.title,
                         quote
                             .lines
@@ -1111,6 +1114,16 @@ impl Debate {
             };
             if let Some(i) = pick {
                 let act = overlay.options[i].1;
+                if matches!(act, Act::Consent) {
+                    let ready = key.kind != KeyEventKind::Repeat
+                        && clock.saturating_sub(self.recovery_key_at) >= Duration::from_millis(700);
+                    // Classic terminals label repeats as Press. A held key cannot
+                    // create a quiet gap, so require one before accepting consent.
+                    self.recovery_key_at = clock;
+                    if !ready {
+                        return Out::None;
+                    }
+                }
                 self.recovery = None;
                 return self.run_act(act);
             }
@@ -1869,6 +1882,37 @@ pub fn outcome_line(live: &Live, revealed: bool) -> String {
 #[cfg(test)]
 mod review_tests {
     use super::*;
+
+    #[test]
+    fn held_terminal_key_cannot_approve_a_new_recovery_price() {
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut d = Debate::open(tx, std::env::temp_dir(), false, Default::default(), true);
+        while rx.try_recv().is_ok() {}
+        d.event(
+            DebateEv::SeatConsent {
+                role: runner::Role::A,
+                quote: Quote::default(),
+                recovery: true,
+                can_fallback: false,
+            },
+            Duration::ZERO,
+        );
+        let press = KeyEvent::new(KeyCode::Char('1'), KeyModifiers::NONE);
+        for n in 1..=20 {
+            d.key(press, Duration::from_millis(n * 100));
+        }
+        assert!(rx.try_recv().is_err());
+        assert!(d.recovery.is_some());
+        let mut repeat = press;
+        repeat.kind = KeyEventKind::Repeat;
+        d.key(repeat, Duration::from_secs(3));
+        assert!(rx.try_recv().is_err());
+        d.key(press, Duration::from_secs(4));
+        assert!(matches!(
+            rx.try_recv().unwrap(),
+            Cmd::Debate(DebateCmd::Decide(Decision::Consent))
+        ));
+    }
 
     #[test]
     fn clean_zero_routed_quote_requires_yolo_consent_and_names_live_backends() {
