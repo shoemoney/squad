@@ -55,7 +55,7 @@ pub fn self_confirm_advice(worst: Micros, threshold: Micros) -> String {
 pub fn default_next_step(code: &str) -> Option<&'static str> {
     Some(match code {
         "CLI_NOT_ALLOWED" => {
-            "restart a local stdio server with --allow-cli, or use OpenRouter, or stop."
+            "enable seats in the operator configuration and restart local stdio with --allow-cli (recommended), or call with use_cli_seats: false for OpenRouter, or stop."
         }
         "CLI_UNHEALTHY" => {
             "run squad doctor --seats and confirm or repair the seat in local setup; use OpenRouter or stop."
