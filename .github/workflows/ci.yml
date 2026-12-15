@@ -53,6 +53,9 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The parity regression serves main's complete asset tree from Git.
+          fetch-depth: 0
       - name: Install toolchain
         run: rustup show
       - uses: actions/setup-node@v4
