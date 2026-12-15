@@ -130,7 +130,7 @@ impl CliKind {
                 "This build does not admit Qwen yet: live qualification is pending. Adding a QWEN_TOKENPLAN_KEY does not enable it."
             }
             Self::Claude => {
-                "Claude requires the qualified Linux native binary, a plan token and a successful managed-settings check."
+                "Claude is unavailable without the qualified Linux native binary, a plan token and a successful managed-settings check."
             }
             Self::Grok => {
                 "Grok is excluded: usage --json in a logged-out private home cannot show plan usage; logged-in behaviour and isolation remain unverified. Needs a login or paid plan for Grok; nothing else is blocked."
