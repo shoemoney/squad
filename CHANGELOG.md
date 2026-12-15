@@ -10,22 +10,47 @@ All notable changes to Squad will be documented in this file, following
 
 ### Added
 
-- Add consented local stdio MCP CLI seats: `--allow-cli`, per-call `use_cli_seats` and `max_usd`, explicit priced fallback consent, seat/counterfactual quotes, pin-bound receipts and actionable CLI errors. HTTP refuses CLI enablement. Publish hardening evidence and admitted-kind release guidance; Muse Contributor-effect limitation was accepted by the owner 2026-12-15; only flag acceptance is verified.
+- Add consented local stdio MCP CLI seats: `--allow-cli`, per-call `use_cli_seats` and `max_usd`, explicit priced fallback consent, seat/counterfactual quotes, pin-bound receipts and actionable CLI errors. HTTP refuses CLI enablement. Include hardening evidence and supported-CLI release guidance.
 
 - Route Debate A, B and Judge through admitted plan CLI seats, and debate summaries through the leader seat. Show $0 routed lines, independent OpenRouter baselines and bounded fallback prices; keep ordered turns and blind judge prompts. Seat failures use current-debate recovery choices, same-step Check again and priced approval of the role's chosen OpenRouter model. Setup, terminal and local-web overlays now assign debate seats; Gemini and Antigravity retain PRD-writer-only admission. Record a real Muse 1.4.28 / Claude Code 2.1.346 one-round debate with a saved log, three plan calls and $0 OpenRouter spend.
 
 - Add Muse qualification smoke receipts with compiled commit and binary hashes, private login copies, source-integrity checks, atomic output and cancellation cleanup. Honor custom login sources without changing output-directory permissions. Keep Grok and Codex deferred for unverified proofs; record the other deferred candidates in the CLI-seat guide.
 
+- Add a shared six-step optional CLI-seat setup walkthrough after key setup, on the terminal start menu (Shift+S), and in local web (Shift+S). Keep OpenRouter preselected on first setup; reopening configured seats recommends reviewing the current setup. Confirm paths outside the launch/git root, validate CLI models, inspect plan login, stage all edits until Save, atomically save pin/model/seat to seats.env and reload the next quote without restarting. Show exact shadowed selected trusted-config lines without editing .env. Include honest Muse, Claude Code, Workspace Gemini, unadmitted Qwen and personal Google Antigravity guidance. Preserve the eight start options, no-seat web HTML and eight golden fixtures; add the Shift+S CLI seats hint to the terminal menu footer. Filtering selects matching items; Save requires an admitted version, and the interpreter can be accepted or replaced. Back keeps staged edits and never writes.
+
+- Add an Antigravity CLI (`agy`) writer seat for personal Google accounts on Linux, using the exact native 1.5.30 pin, a private OAuth home and CLI-only account checks. Require weekly and five-hour paid quota, disable AI credits and automatic updates, enforce a prompt-only 32k estimate and bounded stream transport, and route attacks/combine/ruling through priced OpenRouter approval. Qualification uses a personal Ultra account; starter refusal is captured, while other account types and overage errors have synthetic coverage. Live hostile checks can report `pass_no_tool_attempted`; the tool tripwire is proven by real-capture replay plus a fake binary, with no live-refusal claim in that case.
+
+- Add a Qwen Code 0.29.10 inherited Token Plan key mode: `QWEN_TOKENPLAN_KEY` (`sk-sp-...`) reaches the CLI only through the private seat environment beside a pinned token-plan endpoint, pinned `qwen3.8-max` and `QWEN_CODE_SUPPRESS_YOLO_WARNING`; a stored login is never copied, a pay-as-you-go key is refused as API billing, a project `.env` cannot override anything, and the key is redacted across stream chunks. Classify Token Plan quota and rate-limit 429s (Qwen retries them for minutes, so Squad stops at its first retry event paired with HTTP 429, while 5xx retries remain within the call budget), bad keys and missing models from real CLI captures. Prove every customization surface and the `/etc/qwen-code` system layer against positive controls on a local mock provider. Ship `smoke/qwen.rs` (four live plan calls) and the admission record `admitted: false` until the live smoke passes.
+
+- Admit Gemini CLI 0.73.0 on Linux as a seat (exact launcher and package-inventory pin, stdin prompts up to a 400,000-token estimated cap, copied Gemini Code Assist Standard/Enterprise (Workspace) login with refresh write-back, `--list-models` plan probe) and add a strict stream-json parser with a surveyed event allow-list. Tools stay declared but every call is denied by an owned `argsPattern` deny-all policy (an empty tool list is an API error), and any tool event is a Safety refusal. Supervisor drops Gemini's whole-prompt echo line before it is buffered so multi-megabyte prompts pass. Surfaces (hook, MCP, memory, skill, agent, extension, system settings, 20 ancestor markers) are proven against live positive controls; admin-controls analysis and the global-memory finding are recorded in docs/cli-seats.md.
+
+- Re-admit Claude Code 2.1.346 only for Linux inherited-token seats with the exact native pin and a proven non-interactive `claude doctor` preflight. Only its “none configured” outcome admits dispatch; applied/failed/skipped/malformed/timeout results refuse before model and probe processes. Native hook positive control proves doctor does not execute SessionStart hooks. Keep macOS, stored-login copy and managed accounts excluded, retain policy settling during/after dispatch, and accept capability-limit values independently of their restriction direction. Add adversarial model/probe gates and a real production Squad Leader combine check. See the [Claude qualification record](docs/benchmarks/cli-seats-p4/README.md).
+
+- Admit Claude Code 2.1.346 on Linux for inherited plan-token seats after native isolation proofs, config-decoy positive controls, real process-group cancellation/write audit and a section-complete Opus combine. Permit only the four pinned built-in agent types with no Agent/Task tool; refuse all execution surfaces, custom agents, tool-use events and multiple turns. Stored-login copy and macOS remain unadmitted. Add guarded benchmark routing and plan-only judge mode. See the [Claude qualification record](docs/benchmarks/cli-seats-p4/README.md).
+
+- Optional Muse member/leader seats now route combine, attacks and ruling through the existing parsing and revision guards. Paid `openrouter`/`fallbacks` policies are priced before approval; `ask`/`fail` never enter a paid chain automatically. Estimates separate OpenRouter spend from plan-seat counterfactuals.
+
+- Routed run records include seat metadata, OpenRouter cost, estimated counterfactual/saving, dispatched CLI turns, paid-policy transitions, cache tokens and each turn's framing result. Old folders remain readable.
+
+- Add an opt-in A/B evidence runner, alternating-order/washout checks and a capped blind external quality comparison. See [measurement records](docs/benchmarks/cli-seats-p3/README.md); incomplete attempts are retained and do not establish complete-run savings.
+
+- Optional CLI writers gain a fake-only harness, supervised streaming, nonce answer extraction, zero-dollar plans, live seat state, backend-first quotes and TUI failure choices. Muse 1.4.28 was admitted first; later qualifications in this release add the other supported kinds. Re-proof commands refuse incomplete inspection evidence; automatic paid fallback is available only through an explicitly priced policy.
+
+- CLI-seat admission work adds an explicit private-home prover example and atomic daily spawn counting. Codex 0.177.3 fails patch-tool removal; Muse Code 1.4.28 uses a schema-versioned owned profile and has passed complete admission proofs. Inspection alone never admits a kind.
+
+- **Optional CLI seats (preview):** Muse Code 1.4.28 (1.4.28-R10562.1) is the first admitted writer backend. Adds real Muse event streaming, per-attempt enterprise preflight, complete local re-proof, five-minute health caching, live pin/proof reload, separate quota and savings lines, and explicit priced OpenRouter choices. Muse was the first admitted kind; later qualifications in this release add the other supported kinds. Default OpenRouter behavior is unchanged.
+
+- **`squad_plan_feature` takes `focus`**, like `squad_code_review`: repo-relative files or folders, and only those are read. A repo too big for every model's window can now be planned against the parts that matter instead of copied into a smaller folder first. The same rules apply: no `..`, no absolute paths, at most 200 entries. For both tools `.` now means the whole repository and `src/./lib.rs` reads as `src/lib.rs` (before, either matched nothing).
+
 ### Changed
 
-- Record the owner’s 2026-12-15 acceptance of Muse’s Contributor-effect limitation, retaining first-use consent and the flag-acceptance-only evidence boundary.
 - Merge MCP quote counterfactual and savings notes across stages; report a new OpenRouter price after an already-consented debate fallback with `PRICE_CHANGED`.
 
 - With the `fail` CLI policy, writer-only stage refusals offer terminal/web recovery choices recommending the priced paid OpenRouter model; no paid call starts without approval.
 
 - Failed MCP runs cancel and drain in-flight work; failed debates save their log folder.
 
-- PLAN DEVIATION (§7.2): Muse uses shipped-record admission only; local proof cannot enable changed pins. Bundled receipt provenance remains the qualifying candidate build; final-head smoke is separate acceptance evidence.
+- Muse requires the qualification record shipped with Squad; local proof cannot enable changed installation pins. Bundled receipts identify the qualified build; smoke checks of the final commit provide separate acceptance evidence.
 
 - Record the paid Kimi owned-agent login and tool-denial probes; exclude Kimi after the 122,935-byte stdin probe under -p fails its stdin-only marker check. Remaining isolation, refresh and cancellation proof is recorded explicitly.
 
@@ -33,47 +58,12 @@ All notable changes to Squad will be documented in this file, following
 
 - Bind Muse 1.4.28 admission to its selected runtime manifest, launcher and interpreter; ignore unrelated old payloads. Refused pins offer install guidance and priced OpenRouter recovery before spending plan quota.
 
-- Owner-accepted known limitation (signed off by the owner 2026-12-15): Contributor-off effect verified only as flag acceptance; consent notice remains shown before first use. Squad cannot independently verify server-side behavior.
-
-### Fixed
-
-- Repair the offline golden-check recipe, include the shipped Haiku default in the fake OpenRouter catalog, and use the lockfile for source installs.
-
-- Preserve routed MCP debate turn and judge backends in saved logs/results. Deduplicate CLI quote notices, scope receipt integrity to used installations, and distinguish changed OpenRouter prices from CLI fallback consent.
-
-- Preselect the labelled recommended debate recovery option in terminal and browser. Back from configured alternatives accurately stops the debate without claiming a changed-price refusal.
-- Keep CLI-seat debate recovery across later paid turns: Back returns to Check again, and the role keeps its picked model. Return pre-turn spending failures to the prompt without an empty saved log. Preserve no-seat web event bytes, name configured-alternative approvals accurately, stop recommending a failed OpenRouter retry, and remove the dead seat-overview action with single-Back coverage.
-- Bind routed debate recovery answers to their displayed question, require a fresh approval keypress, and price configured alternatives with the debate role's output cap before dispatch. Hide unpriced alternatives and restore recovery after failed alternate planning. Settle the previous actor when switching routes and encode unusual saved backend IDs reversibly.
-- Retain and save completed debate turns when a later prompt cannot be planned; show the failed row and end choices without calling the judge. Record expanded paid approval bounds, ignore stale initial-price replies, separate preparation cancellation, and clear web judge/summary recovery state.
-- Show actual CLI names before the first answer. A grown OpenRouter prompt shows **Debate price changed** with Approve (recommended), Use another configured model when available, and Stop; Esc stops. Paid recovery failures show the OpenRouter error. Pick a seat recommends the first seat and has one Back/Esc exit.
-- Fix two races for debates with **no CLI seats** too: the terminal ignores a current-id quote received outside its pricing phase instead of sending Decline, which could cancel pending work; web Stop assigns a new debate id so late events cannot reopen the stopped run. Frozen goldens and no-seat web DOM bytes remain unchanged.
-- Save the actual backend with each routed debate turn, retain older-log reading and no-seat log bytes, and show the completed paid judge model after recovery.
-- Keep newer debate recovery and consent screens when an older background browser snapshot arrives late.
-- Consume debate automatic paid fallback allowances when dispatch starts, including failures, once per role across all rounds. Require fresh consent after exhaustion or a larger actual prompt; ignore stale replies during consent. Back returns to recovery choices, and failed-summary Back keeps the completed debate finished. Show the OpenRouter error after a paid override fails, scope health rechecks, and show human prompt labels and routed web headers.
-- Share debate quote labels and summary prompts across both runners; compare scripted prompts, transcripts and logs in a sync test. Add Muse/Claude transport, MCP pricing, automatic-policy exhaustion and duplicate web recovery regressions.
-- Debate plan seats isolate queued decisions from later recovery, cancel stopped
-  checks and calls, and preserve configured fallback behavior for OpenRouter roles
-  in mixed debates. Paid bounds count once per routed role.
-- Debate prices name the CLI actually used; browser and saved-log judge labels
-  follow the backend that answered. Routed quotes pause YOLO even at $0.
-- Doctor no longer reports "admission failed" for an admitted Muse pin that is not ready, or for `squad doctor --seats --prove muse`.
-- Correct Muse pin recovery by failed field; safely reap smoke runs on interrupt, termination and hangup. Reject special-file credential sources.
-- Add a shared six-step optional CLI-seat setup walkthrough after key setup, on the terminal start menu (Shift+S), and in local web (Shift+S). Keep OpenRouter preselected on first setup; reopening configured seats recommends reviewing the current setup. Confirm paths outside the launch/git root, validate CLI models, inspect plan login, stage all edits until Save, atomically save pin/model/seat to seats.env and reload the next quote without restarting. Show exact shadowed selected trusted-config lines without editing .env. Include honest Muse, Claude Code, Workspace Gemini, unadmitted Qwen and personal Google Antigravity guidance. Preserve the eight start options, no-seat web HTML and eight golden fixtures; add the Shift+S CLI seats hint to the terminal menu footer. Filtering selects matching items; Save requires an admitted version, and the interpreter can be accepted or replaced. Back keeps staged edits and never writes.
-- Repair CLI-seat path/model Enter so it preserves typed values unless a suggestion was explicitly selected. Keep rejected input editable, check version admission before login, and complete home/dot prefixes. Explain how to re-enable saved seats while off; disable all saved debate roles too. Give shadow and disable reviews one safe recommended option. Keep paths, digests and models visible in the compact Save review, with an explicit scroll cue for longer details.
-- Prevent OpenRouter escape/Back panics and repeated web replies leaving a waiting screen. Keep typed input and suggestion selection consistent, make unmatched filters stay put, list Qwen/Codex as unavailable, and restrict seat setup and host path details to local web. Disable all clears saved debate roles, which can now be assigned through the same walkthrough.
-
-### Also changes
+- Owner-accepted known limitation (signed off 2026-12-15): Muse defaults to Contributor mode; Squad passes the Contributor-off flag but verifies only flag acceptance, not server-side behavior. Quotes and proof notices disclose this, and consent remains required before first use.
 
 - The terminal start-menu footer adds the Shift+S CLI-seats hint described above. Existing no-seat browser output, input keyboard behavior and failed-writer stage verbs stay unchanged.
 
-- Add an Antigravity CLI (`agy`) writer seat for personal Google accounts on Linux, using the exact native 1.5.30 pin, a private OAuth home and CLI-only account checks. Require weekly and five-hour paid quota, disable AI credits and automatic updates, enforce a prompt-only 32k estimate and bounded stream transport, and route attacks/combine/ruling through priced OpenRouter approval. Qualification uses a personal Ultra account; starter refusal is captured, while other account types and overage errors have synthetic coverage. Live hostile checks can report `pass_no_tool_attempted`; the tool tripwire is proven by real-capture replay plus a fake binary, with no live-refusal claim in that case.
 - Give every CLI seat recovery option a typed action in the terminal and web hub, including retry, sign-in, binary confirmation and exact-pin reinstall guidance. Unknown Antigravity failures and timeouts stop without automatic retry. Bind authenticated doctor probes to the admitted digest.
 
-- Preserve sign-in and settings-recheck recovery in both interfaces. Give tool safety events precedence over stream ordering errors; accept final-result responses when text deltas are absent, parse stderr diagnostics per line and ignore them after terminal success.
-
-### Also changes for other CLI seats
-
-- Extend the shared ancestor-marker guard for Muse, Claude and Gemini (and the other CLI kinds) with agent/Jujutsu, Mercurial, repo/citc and codeium YAML markers. These prevent ancestor customization from reaching a private call.
 - Keep the Gemini price footer explicit that its stages use OpenRouter. Refused pins require their recorded qualification; local proof cannot expand Muse admission. No-seat output and all eight golden fixtures remain unchanged.
 
 - The terminal and local web front end both show the price and require approval even in YOLO for seat-related OpenRouter choices: Gemini attacks, combine and ruling, and CLI failure fallback policies.
@@ -82,109 +72,163 @@ All notable changes to Squad will be documented in this file, following
 
 - Keep Gemini CLI writer-only after a real five-writer combine exceeded the 150-second target. Route configured Gemini attacks, combine and ruling through priced OpenRouter with `ask`/`fail` policy, including YOLO. Correct per-stage later estimates and savings. Restore the default key screen and Quit footer, preserve buffered cancellation, and return Back from cancelled account checks. Share attack prompt construction without changing no-seat messages; test actual split hostile canaries; offer full proof only for Muse and clarify Qwen remains unadmitted after adding a key.
 
+- Build CLI attacks from explicit task/document parts, preserving quoted attack templates and separators; use consistent document-first wording and retain full Claude/Muse review depth. Writer, ruling, OpenRouter prompts and eight no-seat goldens stay unchanged.
+
+- Refresh CLI support, fixture and historical benchmark records with current qualification and smoke evidence from the final commit.
+
+- Historical measurements from ten matched default-roster idea/feature/review pairs: $16.390257 OpenRouter A versus $0 B, 102 Muse turns and twenty native Claude leader calls. Separate plan-only Gemini/Codex judgments favor A on mean quality; report all scores, order disagreement, two Muse framing retries and one paid A framing repair. Commit exact reproducible cases/initializer and decimal-safe judge means; all twenty v2 documents pass section checks. See the [default-roster comparison report](docs/benchmarks/cli-seats-p4/README.md).
+
+- Historical measurements used 3 complete default-roster pairs instead of the planned 10; the ≥10-pair comparison moved to the Claude Code Squad Leader. OpenRouter scored higher than Muse; Muse-routed Squad is near $0 but lower quality in the measured tasks.
+
+- Raise Muse's combined estimated prompt cap to 60,000 after real 64,960/100,963-input-token proofs with complete leader answers and nonce markers. Overrides only lower it. Check expected leader capacity before writers start and offer priced OpenRouter, fewer writers or Cancel; doctor warns about insufficient caps.
+
+- Historical measurements: Ten small-roster pairs (two writers) and three unmodified default-roster pairs (five writers) completed writers, combine, attacks and ruling. Measured OpenRouter spend reduction was median 100.00% (range 100.00%–100.00%; aggregate 100.00%) for the small roster and median 100.00% (range 45.26%–100.00%; aggregate 70.17%) for the default roster. Plan-billed Gemini and Codex judges assessed independent writer alternatives and final Ultimates in separate calls, both randomized label orders. On comparisons with stable orders and judge consensus, all-OpenRouter A won 8 writer/6 Ultimate pairs; routed B won 0/0. This is a billing comparison, with quality differences reported explicitly. See the [measurement note](docs/benchmarks/cli-seats-p3/README.md) for per-pair scores, agreement, every failure and retained v1.
+
+- README: Custom debate is menu 6, and a new "Other ways to install" section (the installer one-liner, Homebrew, build from source) that the installer's unsupported-platform message links to.
+
+- THEMES.md describes 1.0: `--theme`, `SQUAD_THEME`, `squad theme list` and `new`, `NO_COLOR`; no in-app picker, no links to missing files.
+
+- `.env.example` lists `OPENROUTER_BASE_URL`, `SET_YOLO`, `SQUAD_CHROME` and `SQUAD_CONFIRM_USD`, all commented out.
+
+- Release config and the Homebrew tap script no longer point at docs that do not exist.
+
+### Fixed
+
+- Repair the offline golden-check recipe, include the shipped Haiku default in the fake OpenRouter catalog, and use the lockfile for source installs.
+
+- Preserve routed MCP debate turn and judge backends in saved logs/results. Deduplicate CLI quote notices, scope receipt integrity to used installations, and distinguish changed OpenRouter prices from CLI fallback consent.
+
+- Preselect the labelled recommended debate recovery option in terminal and browser. Back from configured alternatives accurately stops the debate without claiming a changed-price refusal.
+
+- Keep CLI-seat debate recovery across later paid turns: Back returns to Check again, and the role keeps its picked model. Return pre-turn spending failures to the prompt without an empty saved log. Preserve no-seat web event bytes, name configured-alternative approvals accurately, stop recommending a failed OpenRouter retry, and remove the dead seat-overview action with single-Back coverage.
+
+- Bind routed debate recovery answers to their displayed question, require a fresh approval keypress, and price configured alternatives with the debate role's output cap before dispatch. Hide unpriced alternatives and restore recovery after failed alternate planning. Settle the previous actor when switching routes and encode unusual saved backend IDs reversibly.
+
+- Retain and save completed debate turns when a later prompt cannot be planned; show the failed row and end choices without calling the judge. Record expanded paid approval bounds, ignore stale initial-price replies, separate preparation cancellation, and clear web judge/summary recovery state.
+
+- Show actual CLI names before the first answer. A grown OpenRouter prompt shows **Debate price changed** with Approve (recommended), Use another configured model when available, and Stop; Esc stops. Paid recovery failures show the OpenRouter error. Pick a seat recommends the first seat and has one Back/Esc exit.
+
+- Fix two races for debates with **no CLI seats** too: the terminal ignores a current-id quote received outside its pricing phase instead of sending Decline, which could cancel pending work; web Stop assigns a new debate id so late events cannot reopen the stopped run. Frozen goldens and no-seat web DOM bytes remain unchanged.
+
+- Save the actual backend with each routed debate turn, retain older-log reading and no-seat log bytes, and show the completed paid judge model after recovery.
+
+- Keep newer debate recovery and consent screens when an older background browser snapshot arrives late.
+
+- Consume debate automatic paid fallback allowances when dispatch starts, including failures, once per role across all rounds. Require fresh consent after exhaustion or a larger actual prompt; ignore stale replies during consent. Back returns to recovery choices, and failed-summary Back keeps the completed debate finished. Show the OpenRouter error after a paid override fails, scope health rechecks, and show human prompt labels and routed web headers.
+
+- Share debate quote labels and summary prompts across both runners; compare scripted prompts, transcripts and logs in a sync test. Add Muse/Claude transport, MCP pricing, automatic-policy exhaustion and duplicate web recovery regressions.
+
+- Debate plan seats isolate queued decisions from later recovery, cancel stopped
+  checks and calls, and preserve configured fallback behavior for OpenRouter roles
+  in mixed debates. Paid bounds count once per routed role.
+
+- Debate prices name the CLI actually used; browser and saved-log judge labels
+  follow the backend that answered. Routed quotes pause YOLO even at $0.
+
+- Doctor no longer reports "admission failed" for an admitted Muse pin that is not ready, or for `squad doctor --seats --prove muse`.
+
+- Correct Muse pin recovery by failed field; safely reap smoke runs on interrupt, termination and hangup. Reject special-file credential sources.
+
+- Repair CLI-seat path/model Enter so it preserves typed values unless a suggestion was explicitly selected. Keep rejected input editable, check version admission before login, and complete home/dot prefixes. Explain how to re-enable saved seats while off; disable all saved debate roles too. Give shadow and disable reviews one safe recommended option. Keep paths, digests and models visible in the compact Save review, with an explicit scroll cue for longer details.
+
+- Prevent OpenRouter escape/Back panics and repeated web replies leaving a waiting screen. Keep typed input and suggestion selection consistent, make unmatched filters stay put, list Qwen/Codex as unavailable, and restrict seat setup and host path details to local web. Disable all clears saved debate roles, which can now be assigned through the same walkthrough.
+
+- Preserve sign-in and settings-recheck recovery in both interfaces. Give tool safety events precedence over stream ordering errors; accept final-result responses when text deltas are absent, parse stderr diagnostics per line and ignore them after terminal success.
+
+- Extend the shared ancestor-marker guard for Muse, Claude and Gemini (and the other CLI kinds) with agent/Jujutsu, Mercurial, repo/citc and codeium YAML markers. These prevent ancestor customization from reaching a private call.
+
 - Give Gemini bare positive controls the existing 240-second production ceiling, with no retry, after a live 180-second false-negative timeout. Check hostile text and reasoning independently across interleaved deltas.
 
 - Preserve Gemini capacity/quota stderr at timeout and stop without retry; give doctor account checks a separate cancellable 30-second budget and report account details. Refuse present non-string tier ids while retaining the missing-id STANDARD default.
-- Build CLI attacks from explicit task/document parts, preserving quoted attack templates and separators; use consistent document-first wording and retain full Claude/Muse review depth. Writer, ruling, OpenRouter prompts and eight no-seat goldens stay unchanged.
-- Keep every Gemini process timeout terminal, without retry. Pass run cancellation through planning health checks and show Gemini stage policy in doctor and seat price screens.
-- Reject hostile Gemini/Qwen smoke leaks in streamed text or reasoning even before Safety; consult Gemini/Claude admission records before health probes, apply argv admission to every implemented kind, use human doctor account words and recommended-first quota advice, and clarify developer-only Qwen qualification.
-- Supervise bare Gemini/Qwen positive controls as process groups through every exit path. Require every Qwen surface, including independently named extension MCP and the agent answer, in decoded/joined assistant text with partial messages enabled; exercise both real smoke control call sites with per-surface omission fakes.
-- Align Gemini/Qwen missing-binary advice with the recommended OpenRouter option; exercise Qwen argv under explicit test admission and account cancellation through its stop token. Use typed EPERM detection, narrow build-shim inventory exclusions, and document the benchmark-only budget guard and startup account-check race.
-- Refresh CLI support, fixture and benchmark records with current admission and exact-head smoke evidence.
 
-- Add a Qwen Code 0.29.10 inherited Token Plan key mode: `QWEN_TOKENPLAN_KEY` (`sk-sp-...`) reaches the CLI only through the private seat environment beside a pinned token-plan endpoint, pinned `qwen3.8-max` and `QWEN_CODE_SUPPRESS_YOLO_WARNING`; a stored login is never copied, a pay-as-you-go key is refused as API billing, a project `.env` cannot override anything, and the key is redacted across stream chunks. Classify Token Plan quota and rate-limit 429s (Qwen retries them for minutes, so Squad stops at its first retry event paired with HTTP 429, while 5xx retries remain within the call budget), bad keys and missing models from real CLI captures. Prove every customization surface and the `/etc/qwen-code` system layer against positive controls on a local mock provider. Ship `smoke/qwen.rs` (four live plan calls) and the admission record `admitted: false` until the live smoke passes.
+- Keep every Gemini process timeout terminal, without retry. Pass run cancellation through planning health checks and show Gemini stage policy in doctor and seat price screens.
+
+- Reject hostile Gemini/Qwen smoke leaks in streamed text or reasoning even before Safety; consult Gemini/Claude admission records before health probes, apply argv admission to every implemented kind, use human doctor account words and recommended-first quota advice, and clarify developer-only Qwen qualification.
+
+- Supervise bare Gemini/Qwen positive controls as process groups through every exit path. Require every Qwen surface, including independently named extension MCP and the agent answer, in decoded/joined assistant text with partial messages enabled; exercise both real smoke control call sites with per-surface omission fakes.
+
+- Align Gemini/Qwen missing-binary advice with the recommended OpenRouter option; exercise Qwen argv under explicit test admission and account cancellation through its stop token. Use typed EPERM detection, narrow build-shim inventory exclusions, and document the benchmark-only budget guard and startup account-check race.
+
 - Bound Gemini account refresh and checks to the caller deadline and cancellation token. Mirror the pinned CLI’s capability rules: absent/false admin applicability is inert (including `{}`), present non-boolean values and non-objects refuse, and applicable controls require audited types. Missing tier ids use the CLI’s STANDARD default; malformed projects and unknown MCP shapes refuse. Cap Gemini processes at 240 seconds before the first five-minute admin poll. Require every Gemini bare customization control, join its streamed text before checking canaries, and fix extension server naming and native skill activation.
+
 - Check the Gemini account before any model process: ask Google `loadCodeAssist` then `fetchAdminControls` (token from the private copy, refreshed in memory) and refuse accounts whose administrator delivers `requiredMcpServers` (inject) or MCP rewrites, with cause-specific recovery; controls that only restrict pass. Document every admin control by capability. The qualified login is a Workspace account with no controls delivered, so scope is no longer "individual accounts".
+
 - Delimit native-seat requests separately from reviewed code and PRDs before appending mandatory nonce-envelope instructions. Keep strict extraction; retain redacted raw attacker replies and exact prompts in the development benchmark runner, and enforce its optional per-kind model-call budgets across retries/resumes.
+
 - Fix a macOS flake where a loaded Mac turned `Cancelled` into `LocalFailure`: `killpg` answers EPERM while the last group member is still exiting, so the supervisor now allows a bounded window for exit evidence.
 
-- Admit Gemini CLI 0.73.0 on Linux as a seat (exact launcher and package-inventory pin, stdin prompts up to a 400,000-token estimated cap, copied Gemini Code Assist Standard/Enterprise (Workspace) login with refresh write-back, `--list-models` plan probe) and add a strict stream-json parser with a surveyed event allow-list. Tools stay declared but every call is denied by an owned `argsPattern` deny-all policy (an empty tool list is an API error), and any tool event is a Safety refusal. Supervisor drops Gemini's whole-prompt echo line before it is buffered so multi-megabyte prompts pass. Surfaces (hook, MCP, memory, skill, agent, extension, system settings, 20 ancestor markers) are proven against live positive controls; admin-controls analysis and the global-memory finding are recorded in docs/cli-seats.md.
 - Make runtime-package digests independent of the install location, skip node-gyp build shims in package inventories, and report a missing Gemini or Qwen binary with its path. Add `scripts/dev/cli-seat-gemini-system-proof.sh`, a Gemini mode for `scripts/dev/cli-seat-smoke.sh`, and a `mixed` arm for the full-pipeline runner. README gains a supported-CLI table.
 
 - Settle CLI safety evidence after process cleanup even when a protocol or pipe error arrives first; make Muse contention tests wait for actual lock contention. Clear spark pixels on layout changes, cache text masks and invalidate them on text/layout/viewport changes, and wait for a ready hand-off prompt in the browser flow.
 
 - Repeat streaming secret redaction until a pass changes nothing, so removing one secret can never join and release another.
+
 - Give a half-written Claude policy file up to one second to settle (polled every 25 ms) before refusing, while complete managed policy is still refused at once; fixes a false refusal on slow machines.
+
 - Route Claude doctor failures to actionable cause-specific CLI recovery and retain leader capacity warnings.
+
 - Distinguish missing tokens and binaries; recommend OpenRouter after an inconclusive account-check retry.
+
 - Verify each smoke customization surface independently, move policy reads off the async runtime, and derive native combine metrics from saved output.
 
 - Accept Claude 2.1.346 inert thinking-token and UI-render system events with only observed fields, while refusing hooks and unknown events. Identify rejected event type/subtype names in protocol diagnostics without including event content.
 
 - Repair Claude binary confirmation with a tokenless version probe, run doctor before counter locks, share one doctor per health check, preserve runtime recovery and distinguish inconclusive checks from applied managed settings. Refuse unknown policy defaults and system events; add the opt-in five-step production smoke script.
 
-- Re-admit Claude Code 2.1.346 only for Linux inherited-token seats with the exact native pin and a proven non-interactive `claude doctor` preflight. Only its “none configured” outcome admits dispatch; applied/failed/skipped/malformed/timeout results refuse before model and probe processes. Native hook positive control proves doctor does not execute SessionStart hooks. Keep macOS, stored-login copy and managed accounts excluded, retain policy settling during/after dispatch, and accept capability-limit values independently of their restriction direction. Add adversarial model/probe gates and a real production Squad Leader combine check. See the [Phase 4 record](docs/benchmarks/cli-seats-p4/README.md).
-
-- Close Phase 4 Claude admission and stream gaps: reject non-inert remote managed settings, unfinished drains and manufactured PROVEN values; preserve startup errors and classify failures without model text. Redact tokens across text/thinking deltas and final answers, clamp prompt caps, validate model names and use Claude-specific flag exclusions. Remove unavailable Claude proof recovery, distinguish missing Linux tokens from macOS unavailability, cache checked built-in inventories without drain-path panics, and repair macOS zombie-group assertions. Add recorded-stream and fake Claude leader coverage. See [CLI seats](docs/cli-seats.md).
-
-- Complete Phase 4's ten matched default-roster idea/feature/review pairs: $16.390257 OpenRouter A versus $0 B, 102 Muse turns and twenty native Claude leader calls. Separate plan-only Gemini/Codex judgments favor A on mean quality; report all scores, order disagreement, two Muse framing retries and one paid A framing repair. Commit exact reproducible cases/initializer and decimal-safe judge means; all twenty v2 documents pass section checks. See the [Phase 4 report](docs/benchmarks/cli-seats-p4/README.md).
-
-- Admit Claude Code 2.1.346 on Linux for inherited plan-token seats after native D7 proofs, config-decoy positive controls, real process-group cancellation/write audit and a section-complete Opus combine. Permit only the four pinned built-in agent types with no Agent/Task tool; refuse all execution surfaces, custom agents, tool-use events and multiple turns. Stored-login copy and macOS remain unadmitted. Add guarded Phase 4 benchmark routing and plan-only judge mode. See the [Phase 4 record](docs/benchmarks/cli-seats-p4/README.md).
+- Close Claude qualification and streaming gaps: reject non-inert remote managed settings, unfinished drains and manufactured PROVEN values; preserve startup errors and classify failures without model text. Redact tokens across text/thinking deltas and final answers, clamp prompt caps, validate model names and use Claude-specific flag exclusions. Remove unavailable Claude proof recovery, distinguish missing Linux tokens from macOS unavailability, cache checked built-in inventories without drain-path panics, and repair macOS zombie-group assertions. Add recorded-stream and fake Claude leader coverage. See [CLI seats](docs/cli-seats.md).
 
 - Use the resolved seats.env path in doctor recovery and a shared before-writers capacity check. Size each writer from recorded maxima plus 5%; treat Design as uncalibrated. Keep measured five-writer feature/review runs admitted and share seat display names.
-- Remove hosted-CI timing flakes: inject the web session clock to test exact absolute expiry, and count streaming render work instead of bounding wall-clock frame duration. Explain the roughly $12 baseline-spend reason for deferring further Muse-led default pairs to Phase 4.
+
+- Remove hosted-CI timing flakes: inject the web session clock to test exact absolute expiry, and count streaming render work instead of bounding wall-clock frame duration. Document that roughly $12 in baseline spending led to deferring further Muse-led default pairs to the Claude-led comparison.
 
 - Calibrate leader-capacity estimates from recorded idea/feature/review writers and share the Muse answer reserve across preflight and dispatch. Consolidate skipped-writer filtering, save stable stage names with legacy reads, and clarify capacity recovery and named Squad Leader fallback quotes.
-- Record the Phase 3 default-roster deviation: 3 complete pairs instead of 10; ≥10 default-roster pairs move to Phase 4 with the Claude Code Squad Leader. OpenRouter scored higher than Muse; Muse-routed Squad is near $0 but lower quality in the measured tasks.
 
 - Restore umask-controlled run-file permissions and the original no-seat leader catalog error. Use CLI-specific priced fallback takeover notes, omit MCP counterfactuals when seats are off, exclude skipped writers from later prices, and share typed leader-capacity recovery between doctor and the engine.
+
 - Fix remembered CLI overflow at the complete-prompt check, count paid fallback only after dispatch, and count re-approved combine estimates once. Build each paid fallback chain once.
+
 - Finish CLI/OpenRouter turn records explicitly after cleanup, including cancellation; recover poisoned record-write locks. Record checked flag/login values through one seat-record builder. Preserve the original no-seat errors and run-file permissions.
-- Raise Muse's combined estimated prompt cap to 60,000 after real 64,960/100,963-input-token proofs with complete leader answers and nonce markers. Overrides only lower it. Check expected leader capacity before writers start and offer priced OpenRouter, fewer writers or Cancel; doctor warns about insufficient caps.
 
-- Phase 3 benchmark: Ten small-roster pairs (two writers) and three unmodified default-roster pairs (five writers) completed writers, combine, attacks and ruling. Measured OpenRouter spend reduction was median 100.00% (range 100.00%–100.00%; aggregate 100.00%) for the small roster and median 100.00% (range 45.26%–100.00%; aggregate 70.17%) for the default roster. Plan-billed Gemini and Codex judges assessed independent writer alternatives and final Ultimates in separate calls, both randomized label orders. On comparisons with stable orders and judge consensus, all-OpenRouter A won 8 writer/6 Ultimate pairs; routed B won 0/0. This is a billing comparison, with quality differences reported explicitly. See the [measurement note](docs/benchmarks/cli-seats-p3/README.md) for per-pair scores, agreement, every failure and retained v1.
-
-- Optional Muse member/leader seats now route combine, attacks and ruling through the existing parsing and revision guards. Paid `openrouter`/`fallbacks` policies are priced before approval; `ask`/`fail` never enter a paid chain automatically. Estimates separate OpenRouter spend from plan-seat counterfactuals.
-- Routed run records include seat metadata, OpenRouter cost, estimated counterfactual/saving, dispatched CLI turns, paid-policy transitions, cache tokens and each turn's framing result. Old folders remain readable.
-- Phase 3 includes an opt-in A/B evidence runner, alternating-order/washout checks and a capped blind external quality comparison. See [measurement records](docs/benchmarks/cli-seats-p3/README.md); incomplete attempts are retained and do not establish complete-run savings.
 - Doctor gives workspace/flag repairs instead of recommending unnecessary proof; Muse prompt overrides can only lower the proven 60,000-token cap. Disabled CLI calls have a typed outcome; path entry has one instruction. Slow-inventory queue regression checks serialization directly.
 
 - Fix CLI-seat proof scope by OS, local dispatch queuing, 80×24 recovery menus,
   Muse's proven token cap, and actionable doctor/proof/call-cap messages.
 
-- Optional CLI writers gain a fake-only harness, supervised streaming, nonce answer extraction, zero-dollar plans, live seat state, backend-first quotes and TUI failure choices. Muse 1.4.28 is admitted; other kinds remain held. Re-proof commands refuse incomplete inspection evidence; automatic paid fallback is available only through an explicitly priced policy.
-
-### Added
-
-- CLI-seat admission work adds an explicit private-home prover example and atomic daily spawn counting. Codex 0.177.3 fails patch-tool removal; Muse Code 1.4.28 uses a schema-versioned owned profile and has passed complete admission proofs. Inspection alone never admits a kind.
-
-- **Optional CLI seats (preview):** Muse Code 1.4.28 (1.4.28-R10562.1) is the first admitted writer backend. Adds real Muse event streaming, per-attempt enterprise preflight, complete local re-proof, five-minute health caching, live pin/proof reload, separate quota and savings lines, and explicit priced OpenRouter choices. All other CLI kinds remain unadmitted; default OpenRouter behavior is unchanged.
-
-- **`squad_plan_feature` takes `focus`**, like `squad_code_review`: repo-relative files or folders, and only those are read. A repo too big for every model's window can now be planned against the parts that matter instead of copied into a smaller folder first. The same rules apply: no `..`, no absolute paths, at most 200 entries. For both tools `.` now means the whole repository and `src/./lib.rs` reads as `src/lib.rs` (before, either matched nothing).
-
-### Fixed
-
-- CLI seats now fail closed on unknown Muse launchers or missing runtime pins. Doctor shares local-proof readiness with dispatch and reports held writer kinds as blocked. Recovery keeps active input, cancelled proofs recommend Back, and inventory contention has a cancellable three-check limit. Quotes and proof notices disclose Muse Contributor defaults and that Squad passes the Contributor-off flag; effect verified only as flag acceptance.
+- CLI seats now fail closed on unknown Muse launchers or missing runtime pins. Doctor shares local-proof readiness with dispatch and reports held writer kinds as blocked. Recovery keeps active input, cancelled proofs recommend Back, and inventory contention has a cancellable three-check limit.
 
 - CLI writer recovery retains every concurrent failure and every quote-time seat problem. Leaving a member out works on later ideas and code jobs in the same session.
+
 - Muse uses the shipped version’s Linux admission proof; macOS and other pins require a new reviewed shipped record; local proof cannot enable them. Proof screens show quota use and distinguish cancellation from failure; local web recovery text follows the actual problem.
+
 - Slow Muse inventory checks no longer hold the daily counter lock. Lowering concurrency preserves in-flight accounting. Savings now reflect net shared-model cache effects, and terminal, web and estimate retain all quote notes.
+
 - Approved CLI writer runs save secret-free per-seat kind/version/model/flags/auth records in `cli-seats.json`; older folders remain readable. Validation docs record the real missing-marker answer and explicit retry.
 
 - CLI writers now distinguish skipped work and proof failures, retain every seat problem, recheck integrity after bounded counter waits, and show the CLI seats’ gross OpenRouter counterfactual separately from net estimated OpenRouter savings, including shared-model cache effects. Muse logged-out, quota and malformed-event outcomes stop without automatic retries.
 
 - CLI-seat confirmation accepts internal Qwen package symlinks, recognizes native Codex installs without a standalone marker, and identifies Gemini by its own package manifest before bounded traversal. Version 2 runtime pins bind link text and file digests; earlier runtime pins need confirmation again. Refused interpreter PATH candidates no longer hide later safe entries.
+
 - CLI-seat hashing and inventory rechecks run on the blocking pool and share file digests within a run. Doctor uses production health results, explains gate/pin reasons, names the actual configuration source to repair and reads daily counts without creating locks, including on read-only storage. Filesystem failures include the private-workspace message, path, cause and next step; confirmation timeout and spawn errors also give a next step.
+
 - Probe cleanup retains the exited leader until group TERM, grace and KILL complete, then reaps it. An idea-mode rendered price-screen golden from unmodified main now protects the user-visible quote text and options.
 
 - CLI-seat integrity checks now cover known package chunks, dependencies and native payloads. Local process failures do not retry as CLI exits; TERM failures still run KILL, reap and integrity checks. Fixed child HOME/PATH values take precedence over pass-through values.
+
 - Doctor uses one shared seat footer and explains truthy off switches accurately. Pin replacement recognizes tabbed and spaced `export` lines.
+
 - CLI seat pins now replace earlier launcher/interpreter pins completely, and diagnostics honor seat-off settings. Probe timeouts clean up their process groups and report workspace failures with the affected path.
+
 - CLI seat configuration names are checked for typos. Doctor explains how to repair seat configuration and reset an unreadable daily count.
 
 - **"Leave out the tests" no longer looks impossible for no reason.** Squad reads at most 6 MB of code and reads tests last, so in a big repo the size limit can cut every test before it is read. The fit check then reported `hasTests: false` and `no_tests: "not possible"`, and the `FIT_PROBLEM` message still suggested `no_tests`. Now the report counts the tests the size limit cut (`testsCutBySize`), `no_tests` says why it cannot help, the message names only the choices that can (a swap when one fits, and `focus`), and the terminal and web fit screens say how many test files the limit already cut (all of them, or some with the rest still removable). `howToChoose`, the start error and the next-step hint no longer suggest `no_tests` when it cannot help.
 
 - **A `.env` in someone else's repository can no longer run its own program or redirect your key.** In the folder you launch in, the `./.env` may belong to a repository you do not trust, so `SQUAD_CHROME` is never read from it. `OPENROUTER_BASE_URL`, `SET_YOLO`, `SQUAD_DAILY_MAX_USD` and `SQUAD_CONFIRM_USD` are read from it only when its `OPENROUTER_API_KEY` is the key Squad uses (a different key, or none, means it is not yours); otherwise only values that make Squad safer still apply (`SET_YOLO` off, a lower cap or confirm limit), and the rest are ignored without a message. `--env-file` and the config-folder file are always trusted. `squad setup` run in such a folder drops those lines from `./.env` (and says which) before it saves your key there; the YOLO toggle never writes `SET_YOLO=1` into a `./.env` that is not yours.
+
 - **A crafted base URL can no longer send your key over plain http.** The check that allows `http://` only for this machine now reads the host the way the HTTP client does, so `http://evil.example\@127.0.0.1/...` is refused (a backslash acts as `/`, which made the real host `evil.example`). `https://` anywhere and `http://` to `localhost`, `127.0.0.1` and `[::1]` still work.
+
 - **`SQUAD_THEME` and `SQUAD_FX` in your env file now work.** `.env.example` offered them, but only the process environment was read. Order: `--theme`, then the process environment, then the env file, then `<config-root>/theme`. A bad `SQUAD_FX` value in the file is ignored rather than turning colour off.
+
 - **`squad --help` and `squad mcp --help` list `squad_design_review`** with the other MCP tools.
-
-### Docs
-
-- README: Custom debate is menu 6, and a new "Other ways to install" section (the installer one-liner, Homebrew, build from source) that the installer's unsupported-platform message links to.
-- THEMES.md describes 1.0: `--theme`, `SQUAD_THEME`, `squad theme list` and `new`, `NO_COLOR`; no in-app picker, no links to missing files.
-- `.env.example` lists `OPENROUTER_BASE_URL`, `SET_YOLO`, `SQUAD_CHROME` and `SQUAD_CONFIRM_USD`, all commented out.
-- Release config and the Homebrew tap script no longer point at docs that do not exist.
 
 ### Removed
 
