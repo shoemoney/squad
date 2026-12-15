@@ -7,6 +7,7 @@ use std::{collections::BTreeMap, path::Path, sync::Arc, time::Duration};
 use tokio_util::sync::CancellationToken;
 mod agy;
 mod gemini;
+mod muse;
 mod qwen;
 
 pub async fn run(
@@ -16,11 +17,12 @@ pub async fn run(
     inherited: &BTreeMap<String, String>,
 ) -> Result<(), String> {
     match inherited.get("SQUAD_CLI_SMOKE").map(String::as_str) {
+        Some("muse") => muse::run(binary, output, confirm_only, inherited).await,
         Some("agy" | "agy-surfaces" | "agy-surfaces-ancestor" | "agy-updater") => agy::run(binary, output, confirm_only, inherited).await,
         Some("claude") => run_claude(binary, output, confirm_only, inherited).await,
         Some("gemini") => gemini::run(binary, output, confirm_only, inherited).await,
         Some("qwen") => qwen::run(binary, output, confirm_only, inherited).await,
-        _ => Err("Set SQUAD_CLI_SMOKE=claude, gemini, agy or qwen after reviewing the script (recommended), keep OpenRouter, or exit.".into()),
+        _ => Err("Set SQUAD_CLI_SMOKE=muse, claude, gemini, agy or qwen after reviewing the script (recommended), keep OpenRouter, or exit.".into()),
     }
 }
 

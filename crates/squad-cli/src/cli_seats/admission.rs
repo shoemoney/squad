@@ -143,3 +143,85 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod phase7_tests {
+    use super::*;
+    use crate::cli_seats::{CliKind, CliSettings, Pin};
+
+    #[test]
+    fn phase7_exclusions_have_exact_missing_proofs_and_cannot_enable_a_seat() {
+        let record: Value =
+            serde_json::from_str(include_str!("admission/phase7-exclusions.json")).unwrap();
+        assert_eq!(record["schema_version"], 1);
+        let records = record["records"].as_array().unwrap();
+        assert_eq!(records.len(), 9);
+        let mut names = std::collections::BTreeSet::new();
+        for entry in records {
+            let name = entry["kind"].as_str().unwrap();
+            assert!(names.insert(name));
+            assert_eq!(entry["admitted"], false);
+            assert!(matches!(
+                entry["verdict"].as_str(),
+                Some("excluded" | "deferred")
+            ));
+            assert!(!entry["missing_proof"].as_array().unwrap().is_empty());
+            assert!(
+                entry["missing_proof"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .all(|v| v.as_str().is_some_and(|s| !s.trim().is_empty()))
+            );
+            if let Some(kind) = CliKind::parse(name) {
+                assert!(!kind.admitted());
+                assert!(kind.admitted_versions().is_empty());
+                assert!(kind.admission_platforms().is_empty());
+                // An invented local proof must not turn an excluded kind on.
+                let mut settings = CliSettings::default();
+                settings.proven.insert(kind, "invented:proof".into());
+                assert!(!crate::cli_seats::admitted(kind, &settings));
+                let pin = Pin {
+                    bin: "/not/run".into(),
+                    sha256: String::new(),
+                    version: entry["version"].as_str().unwrap().into(),
+                    runtime_sha256: None,
+                    interp: None,
+                    interp_sha256: None,
+                };
+                let call = crate::cli_seats::CliCall {
+                    kind,
+                    seat: "member:gpt".into(),
+                    bin: pin.bin.clone(),
+                    pin,
+                    model: None,
+                    budget: std::time::Duration::from_secs(60),
+                    flags_ok: true,
+                    auth: crate::cli_seats::health::Auth::Plan,
+                    on_failure: crate::cli_seats::FailurePolicy::Fail,
+                    openrouter_model: String::new(),
+                };
+                assert!(
+                    kind.argv(&call, std::path::Path::new("/private/ws"))
+                        .is_err()
+                );
+            }
+        }
+        assert_eq!(
+            names,
+            [
+                "grok",
+                "codex",
+                "kimi",
+                "opencode",
+                "copilot",
+                "cursor-agent",
+                "droid",
+                "vibe",
+                "iflow"
+            ]
+            .into_iter()
+            .collect()
+        );
+    }
+}

@@ -246,7 +246,7 @@ complete prover is available. Inherited-token forwarding is a deliberate plan
 deviation because stored-login refresh/write-back remains unproven; tokens enter
 only the private child environment. Keep OpenRouter (recommended), inspect the
 [setup guide](docs/cli-seats.md), or Back.
-**Which CLIs can be a seat** (Phase 5):
+**Which CLIs can be a seat** (Phase 7a):
 
 | CLI | Version | Status | Login |
 | --- | --- | --- | --- |
@@ -255,7 +255,12 @@ only the private child environment. Keep OpenRouter (recommended), inspect the
 | Gemini CLI | 0.73.0 | Admitted, Linux; stored Gemini Code Assist Standard/Enterprise (Workspace) login, reported account preflight, terminal capacity/timeouts; writers only; attacks, combine and ruling use priced OpenRouter with seat policy | sign in with `gemini` once |
 | Antigravity CLI (`agy`) | 1.5.30 | Linux, exact native pin; personal Ultra tested; writers only; paid weekly + five-hour quota required; AI credits off | One private login home per account; [install and sign-in instructions](docs/cli-seats.md#antigravity-pinned-install-and-account-setup) |
 | Qwen Code | 0.29.10 | **Not admitted yet**: inherited QwenCloud Token Plan key mode is built and proven on a mock provider; every-surface/process-group controls are enforced; the four live model steps await the key (plan-billed Credits, hard stop, no pay-as-you-go) | No key enables this build; live qualification pending |
-| Codex, Grok, Kimi, opencode | | Held | |
+| Grok | 1.0.112 | **Excluded**: no subscription login; private `usage --json` cannot prove plan billing; leader/socket isolation unverified | Needs Jeremy: login/plan |
+| Codex | 0.177.4 | **Excluded**: built-in patch-tool removal unverified | No new login requested |
+| Kimi | 2.10.0 | **Excluded**: copied subscription login rejects a tiny prompt; stdin, tool-less profile and rotation proofs incomplete | Needs Jeremy: login/plan |
+| opencode | 1.19.6 | **Deferred**: no complete subscription, prompt-input, tool-denial and isolation proof | See [decision record](docs/cli-seats.md#phase-7a-qualification-and-decisions) |
+| Copilot CLI, Cursor agent, droid | Not installed on dev3/dev4 | **Deferred** pending pinned local qualification | See decision record |
+| Mistral Vibe, iFlow | Not installed on dev3/dev4 | **Excluded**: no verified no-execution headless qualification | See decision record |
 
 CLI attacks use explicit task/document parts, with the document first and the nonce contract last. Claude and Muse retain the normal ten-finding review depth. Gemini is offered for writers only. Configured Gemini attacks, combine and ruling use OpenRouter with the seat failure policy: `ask` opens the seat choices, `fail` sends no paid call, and paid choices always show prices even in YOLO. Price-screen choices: **[Enter] Approve priced attacks and ruling (recommended)**; **[Esc] Back without sending** (edit `seats.env` to change seats). See the [current benchmark record](docs/benchmarks/cli-seats-p5/README.md).
 Gemini account checks have a separate 30-second budget, cancelled by the run’s Cancel command. Every Gemini timeout stops automatic retries, including the hard 240-second process cap. Doctor uses human account-status words; all record-backed kinds consult admission before probing. Hostile Gemini/Qwen smoke checks streamed text and reasoning as separate channels even when a subsequent tool event causes Safety. Gemini bare positive controls share production’s 240-second ceiling without retries. Qwen qualification is a developer step that changes the admission gate in an isolated checkout.

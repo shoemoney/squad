@@ -788,7 +788,14 @@ impl Draft {
                     "3. Confirm the path",
                     format!(
                         "{}\nType a path outside the launch folder and its git root. Version is checked only after confirmation, in a private home.",
-                        description(kind)
+                        if kind == CliKind::Muse {
+                            format!(
+                                "{}\nUse the Muse Meta-account plan login; other API keys bill pay-as-you-go.",
+                                super::prove::MUSE_CONSENT
+                            )
+                        } else {
+                            description(kind).to_owned()
+                        }
                     ),
                     Some("Type a path".into()),
                     paths,
@@ -1085,6 +1092,28 @@ mod tests {
     }
     fn choose(s: &str) -> Action {
         Action::Choose(s.into())
+    }
+    #[tokio::test]
+    async fn muse_full_notice_precedes_path_confirmation_and_save() {
+        let t = workspace::test_dir();
+        let env = fakecli::env(t.path());
+        let file = t.path().join("seats.env");
+        let cx = Context {
+            env: &env,
+            launch: t.path(),
+            file: &file,
+            shadow_file: None,
+        };
+        let mut d = draft();
+        for a in [choose("assign"), choose("member:gpt"), choose("muse")] {
+            d.apply(a, &cx).await.unwrap();
+        }
+        let view = d.view(&cx);
+        assert_eq!(view.title, "3. Confirm the path");
+        assert!(view.detail.contains(super::super::prove::MUSE_CONSENT));
+        assert!(view.detail.contains("Meta-account plan login"));
+        assert!(view.detail.contains("pay-as-you-go"));
+        assert!(!file.exists());
     }
     #[test]
     fn completion_sorts_before_limit_and_rejects_odd_paths() {

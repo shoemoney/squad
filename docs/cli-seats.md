@@ -1315,3 +1315,83 @@ The path-completion endpoint is local-only and token-gated. It lists names, neve
 Path completion expands a leading `~/` to your home directory. Dot directories and files are hidden by default and shown when the typed filename prefix starts with a dot. Enter submits the typed path/model; arrows explicitly select a suggestion, and Tab completes it. Rejected values remain editable. CLI version admission is checked immediately after confirming its path, before login checks. Saved seats remain reviewable while off for this launch; restart without the off switch to turn them back on. Disable all includes saved debate roles.
 
 On the first shadow screen, **Show me the line to remove (recommended)** is preselected. After showing it, **Keep it and return to Save (recommended)** is preselected; Show again and Back remain available. The saved screen has one **Return to Squad (recommended) / Esc** action. Qwen and Codex appear as unavailable information in Pick a CLI, without selectable numbers.
+
+## Phase 7a qualification and decisions
+
+Checked on 2026-12-14 from main `230329047`. Phase 2 admitted Muse in place
+of Codex, so Phase 7 also revisits the held Codex replacement slot. Muse's
+existing adapter remains the admitted implementation; this phase does not
+introduce a Grok, Kimi or opencode dispatch path. The complete decision data is
+[phase7-exclusions.json](../crates/squad-cli/src/cli_seats/admission/phase7-exclusions.json).
+All evidence, private homes and captures are outside the repository at
+`/data/cache/cli-seats/evidence-p7a/`. A help capture establishes a surface,
+not successful authentication or isolation.
+
+| CLI | Local inventory | Verdict | Exact missing proof / action |
+| --- | --- | --- | --- |
+| Grok | 1.0.112 (`87734434fd21`), dev3/dev4 | **Excluded** | Dev3 has no native subscription login; its configured aigate model uses OpenRouter. In an empty private HOME, `grok usage --json` exits 1 and says it cannot show plan usage, suggesting interactive `/usage`. No quota-free plan proof, five smokes, isolated user-leader/socket/`.daemon` cleanup, refresh or system isolation proof. Needs Jeremy: login/plan. |
+| Codex | 0.177.4, dev3/dev4 | **Excluded** | Complete removal of the built-in patch tool remains unproven. A read-only sandbox permits reads/execution and cannot satisfy D7. No fresh case-33/five-smoke qualification; the held adapter stays disabled. |
+| Muse Code | 1.4.28 (`1.4.28-R10562.1`), dev3/dev4 | **Admitted on Linux**; macOS needs local proof | Existing D7 admission and 60,000-token fit cap retained. Phase 7 captures `muse exec --help`, reuses the complete prover and makes the full notice visible before path confirmation. See the smoke command below. |
+| Kimi Code | 2.10.0, dev3/dev4 | **Excluded** | A private login/config copy validates with `kimi doctor`; the tiny prompt fails with `Prompt turn ended with reason: failed` and subscription access denial. This is a subscription refusal, not evidence of a skills parser failure or weekly quota exhaustion. `doctor` validates files, not authenticated plan status. Stdin consumption, actual tool-less agent loading, immediate denial, large input and all five smokes remain unproven. Needs Jeremy: login/plan. |
+| opencode | 1.19.6 on dev3; absent on dev4 | **Deferred** | `run --help` captured. No pinned, isolated subscription status, stdin/file transport, immediate shell/file/web denial, system/customization isolation, refresh or five-step smoke proof. Current [official commands](https://opencode.ai/docs/cli/commands/) document installation via `@opencode/cli`; that newer package is not evidence for the installed 1.19.6 binary. |
+| GitHub Copilot CLI | Absent on dev3/dev4 | **Deferred** | [Official install guidance](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli) and [command reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference) exist. No local help/version/digest, copied subscription login, stdin/file proof, complete tool denial, isolation or five smokes. Login/plan may need Jeremy after a future installation. |
+| Cursor agent | Neither `cursor-agent` nor `agent` on dev3/dev4 | **Deferred** | The researched [Cursor installation URL](https://cursor.com/docs/cli/installation.md) currently returns Grok Build documentation. No distinct Cursor artifact/install contract, version/pin, copied subscription login, stdin/file transport, tool-denial/isolation or smoke proof was established. Do not treat Grok's documentation as Cursor qualification. |
+| Factory droid | Absent on dev3/dev4 | **Deferred** | [Official quickstart](https://docs.factory.ai/cli/getting-started/quickstart) documents Linux installation; [Droid Exec](https://docs.factory.com/docs/droid-exec/overview) documents one-shot, `-f` and stdin input, and tool-selection flags. No pinned local help, plan-login copy, immediate denial of every tool, system/customization isolation, refresh or five smokes. |
+| Mistral Vibe | Absent on dev3/dev4 | **Excluded** | [Official repository](https://github.com/mistralai/mistral-vibe) documents macOS/Linux installation and Mistral-account or API-key login. No pinned local no-execution headless qualification, stdin/file proof, plan-billing distinction, isolation or five smokes. Installation support alone does not admit it. |
+| iFlow | Absent on dev3/dev4 | **Excluded** | [Official repository](https://github.com/iflow-ai/iflow-cli) documents npm `@iflow-ai/iflow-cli` and Homebrew installation. No local pin/help, authenticated plan-only probe, stdin/file proof, immediate tool denial, customization/system isolation or five smokes. |
+
+Kimi was invoked with the exact owned `agent.yaml` frontmatter (`name`,
+`description`, `tools: []`, `subagents: []`) and an empty `--skills-dir`.
+The fixed `-p` stub carried no task data; the tiny request arrived only on stdin.
+Failure before a successful answer proves neither that stdin was consumed nor
+that the profile removed every tool. Its managed OAuth configuration references
+`credentials/kimi-code-env-*.json`, whereas Squad's held login allow-list names
+`credentials/kimi-code.json`. Broadening that allow-list without a verified
+refresh/lock/write-back contract would be unsafe. No rotating source login was
+updated, no login flow was started, and no plan was purchased.
+
+### Repeat the Muse five-step proof
+
+Build the current binary, then explicitly opt in (up to four plan turns,
+zero OpenRouter generation):
+
+```sh
+SQUAD_CLI_SMOKE=muse /absolute/path/to/squad cli-seat-smoke \
+  --binary /absolute/path/to/muse --output /private/evidence/muse-smoke
+```
+
+This entry point uses `prove::complete` with an additional disposable source
+login. It records the version, binary/runtime/interpreter digests and full proof
+binding; it does not save `PROVEN` or edit `seats.env`. The actual source login
+is read only. The five checks cover private Power-plan login; framed benign
+file input; hostile immediate tool denial and outside-canary integrity;
+user/project hooks, MCP, skills, memory and plugin isolation with enterprise
+preflight; and streamed cancellation/group cleanup. Failed checks cannot produce
+a success record. The 2026-12-14 rerun passed all five checks with four counted model spawns,
+source login unchanged, and no `PROVEN`/seat save. The version and full Linux
+pin are recorded in [Muse reverification](../crates/squad-cli/src/cli_seats/admission/muse-1.4.28-reverification.json).
+Native positive controls remain explicit opt-in tests.
+
+The confirmation screen now shows the complete Contributor notice, including
+Meta training, repository packs, the per-call `--contributor-mode off` override,
+account-setting preservation and the Zero Data Retention limitation. It also
+names the Meta-account subscription versus pay-as-you-go API-key distinction.
+The quote already repeats the notice before use; every model command retains
+the fixed Contributor override. The MCP pre-use surface is Phase 8 work and
+continues to block CLI seats.
+
+Phase 7a acceptance uses the plan's explicit exclusion alternative for 7.1 and
+7.3 and the Codex replacement. Tests naming those boundaries include
+`phase7_exclusions_have_exact_missing_proofs_and_cannot_enable_a_seat`,
+`muse_full_notice_precedes_path_confirmation_and_save`,
+`muse_contributor_override_is_model_only`, `owned_profiles_match_the_matrix`,
+`complete_muse_proof_pass_fail_cancel_cleanup_and_four_field_binding`,
+`root_and_every_ancestor_marker_refuse`, and
+`system_paths_refuse_and_relocated_layers_are_owned`. A failed Kimi live run
+cannot be promoted by an offline large-stdin or agent-path fixture.
+
+Available choices for held seats:
+
+1. **Keep OpenRouter (recommended; Enter)** in the seat picker.
+2. **Read the qualification record** above and arrange the specific missing login/proof before retrying.
+3. **Back / Esc** to leave setup without saving.

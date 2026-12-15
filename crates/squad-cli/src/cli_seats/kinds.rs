@@ -119,8 +119,14 @@ impl CliKind {
             "This build does not admit Qwen yet: live qualification is pending. Adding a QWEN_TOKENPLAN_KEY does not enable it. Next: keep OpenRouter (recommended), show docs/cli-seats.md, or Back"
         } else if self == Self::Claude {
             "Claude seats are unavailable without the qualified Linux native pin, an inherited plan token, and a successful managed-settings preflight. Next: keep OpenRouter (recommended), show the guide, or Back"
+        } else if self == Self::Grok {
+            "Grok 1.0.112 is excluded: private usage --json cannot prove plan login, and isolated leader socket/.daemon cleanup and tool denial are unverified. Next: 1. Keep OpenRouter (recommended; Enter), 2. Read docs/cli-seats.md, or 3. Back (Esc)"
+        } else if self == Self::Kimi {
+            "Kimi 2.10.0 is excluded: the copied subscription login fails, doctor checks configuration only, and stdin/tool-less agent/refresh proofs are incomplete. Needs Jeremy: login/plan. Next: 1. Keep OpenRouter (recommended; Enter), 2. Read docs/cli-seats.md, or 3. Back (Esc)"
+        } else if self == Self::Codex {
+            "Codex is excluded: complete removal of the patch tool and no-execution isolation are unverified. Next: 1. Keep OpenRouter (recommended; Enter), 2. Read docs/cli-seats.md, or 3. Back (Esc)"
         } else {
-            "tool denial, config isolation, plan login, credential refresh and process cleanup not proven"
+            "OpenCode is deferred: plan login, prompt input, tool denial and complete isolation are unverified. Next: 1. Keep OpenRouter (recommended; Enter), 2. Read docs/cli-seats.md, or 3. Back (Esc)"
         }
     }
     pub fn isolation(self) -> Isolation {

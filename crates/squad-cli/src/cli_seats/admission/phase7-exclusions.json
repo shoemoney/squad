@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "qualified_on": "2026-12-14",
+  "records": [
+    {
+      "kind": "grok",
+      "version": "grok 1.0.112 (87734434fd21)",
+      "verdict": "excluded",
+      "missing_proof": [
+        "No native subscription login on dev3; configured aigate provider bills OpenRouter.",
+        "Private grok usage --json exits 1: cannot show plan usage here; suggests interactive /usage.",
+        "Five live smokes, prompt-file tool denial, isolated leader socket/.daemon cleanup, login refresh and system customization proof not established."
+      ],
+      "needs_jeremy": "login/plan",
+      "admitted": false
+    },
+    {
+      "kind": "codex",
+      "version": "codex-cli 0.177.4",
+      "verdict": "excluded",
+      "missing_proof": [
+        "Muse replaced Codex in Phase 2; Codex remains held in the Phase 7 replacement slot.",
+        "No verified removal of the built-in patch tool; read-only sandbox alone is not no execution.",
+        "Case 33, immediate tool denial, complete login-copy/system isolation and five live smokes not requalified."
+      ],
+      "needs_jeremy": null,
+      "admitted": false
+    },
+    {
+      "kind": "kimi",
+      "version": "2.10.0",
+      "verdict": "excluded",
+      "missing_proof": [
+        "Copied managed subscription login and owned agent.yaml pass doctor configuration validation, but the tiny live prompt fails with subscription does not have access.",
+        "doctor validates configuration only; it does not prove plan authentication.",
+        "Large stdin under -p, actual tool-less profile loading, immediate tool denial, customization/system isolation and five smokes not proven.",
+        "Installed OAuth credential uses a managed env-derived filename absent from the shipped login-file allow-list. Forced refresh/write-back and interprocess login proof remain unverified."
+      ],
+      "needs_jeremy": "login/plan",
+      "admitted": false
+    },
+    {
+      "kind": "opencode",
+      "version": "1.19.6",
+      "verdict": "deferred",
+      "missing_proof": [
+        "Installed on dev3 only. run --help captured; no complete pinned subscription login, stdin/file transport, immediate tool denial, customization/system isolation or five-step smoke qualification."
+      ],
+      "needs_jeremy": null,
+      "admitted": false
+    },
+    {
+      "kind": "copilot",
+      "version": null,
+      "verdict": "deferred",
+      "missing_proof": [
+        "Not installed on dev3/dev4. Official CLI documentation exists; no local help/version/pin, copied plan login, prompt transport, immediate tool denial, isolation or five-step smokes."
+      ],
+      "needs_jeremy": "login/plan if installed",
+      "admitted": false
+    },
+    {
+      "kind": "cursor-agent",
+      "version": null,
+      "verdict": "deferred",
+      "missing_proof": [
+        "Neither cursor-agent nor agent installed on dev3/dev4. The requested official Cursor installation URL now resolves to Grok Build documentation; no distinct Cursor artifact was qualified.",
+        "No local version/pin, copied plan login, prompt transport, immediate tool denial, isolation or five-step smokes."
+      ],
+      "needs_jeremy": "login/plan if installed",
+      "admitted": false
+    },
+    {
+      "kind": "droid",
+      "version": null,
+      "verdict": "deferred",
+      "missing_proof": [
+        "Not installed on dev3/dev4. Factory documents Linux installation and headless Droid exec; no local help/version/pin, copied plan login, prompt transport, immediate tool denial, isolation or five-step smokes."
+      ],
+      "needs_jeremy": "login/plan if installed",
+      "admitted": false
+    },
+    {
+      "kind": "vibe",
+      "version": null,
+      "verdict": "excluded",
+      "missing_proof": [
+        "Not installed on dev3/dev4. Official repository documents Linux installation and account/API-key login; no local plan-billing proof or verified no-execution headless mode, transport, isolation or five-step smokes."
+      ],
+      "needs_jeremy": null,
+      "admitted": false
+    },
+    {
+      "kind": "iflow",
+      "version": null,
+      "verdict": "excluded",
+      "missing_proof": [
+        "Not installed on dev3/dev4. Official repository documents npm/Homebrew installation; no local plan-billing proof or verified no-execution headless mode, transport, isolation or five-step smokes."
+      ],
+      "needs_jeremy": null,
+      "admitted": false
+    }
+  ]
+}
