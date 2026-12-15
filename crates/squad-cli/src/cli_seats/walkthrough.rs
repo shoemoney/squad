@@ -746,6 +746,16 @@ impl Draft {
                     paths.retain(|p| p != &path);
                     paths.insert(0, path);
                 }
+                // Synthetic drafts must not execute CLIs installed on the test host.
+                #[cfg(test)]
+                if self.settings.fake {
+                    paths.retain(|p| {
+                        cx.env
+                            .get("HOME")
+                            .and_then(|home| Path::new(home).parent())
+                            .is_some_and(|root| Path::new(p).starts_with(root))
+                    });
+                }
                 for (i, path) in paths.iter().enumerate() {
                     add(
                         format!(
@@ -1601,8 +1611,6 @@ mod tests {
                 .replace(CliKind::Claude.admitted_versions()[0], "0.0.1"),
         )
         .unwrap();
-        // fake admission accepts fixture versions; use a real version policy here.
-        unsupported.settings.fake = false;
         unsupported.step = Step::Path;
         unsupported
             .apply(Action::Input(old.display().to_string()), &cx)
