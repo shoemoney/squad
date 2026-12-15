@@ -5640,7 +5640,14 @@ mod debate_phase7 {
     async fn debate_stop_reaps_running_cli_process_group() {
         let t = workspace::test_dir();
         let server = server().await;
-        let cfg = cfg(t.path(), &server.base_url, "grandchild", None);
+        let mut cfg = cfg(t.path(), &server.base_url, "grandchild", None);
+        let pin = cfg.cli.pins.get_mut(&CliKind::Codex).unwrap();
+        let script = std::fs::read_to_string(&pin.bin).unwrap().replace(
+            "with open(ROOT+'/pid','w') as f: f.write(str(p.pid))",
+            "with open(ROOT+'/pid.tmp','w') as f: f.write(str(p.pid))\n    os.replace(ROOT+'/pid.tmp',ROOT+'/pid')",
+        );
+        std::fs::write(&pin.bin, script).unwrap();
+        pin.sha256 = cli_seats::detect::hash(&pin.bin).unwrap();
         let ledger = Arc::new(Mutex::new(money::Ledger::in_memory()));
         let (cmd, mut rx) = spawn(cfg, t.path().into(), ledger.clone()).unwrap();
         let id = next_id();
@@ -5910,7 +5917,7 @@ mod debate_phase7 {
         let mut cfg = cfg(t.path(), &server.base_url, "ok", None);
         cfg.cli.fake_gemini_endpoints = Some("http://127.0.0.1:1".into());
         let pin = cfg.cli.pins.get_mut(&CliKind::Codex).unwrap();
-        let script=std::fs::read_to_string(&pin.bin).unwrap().replace("if args == ['--help']:","if args == ['--help']:\n    open(ROOT+'/probe-pid','w').write(str(os.getpid()))\n    time.sleep(60)");
+        let script=std::fs::read_to_string(&pin.bin).unwrap().replace("if args == ['--help']:","if args == ['--help']:\n    with open(ROOT+'/probe-pid.tmp','w') as f: f.write(str(os.getpid()))\n    os.replace(ROOT+'/probe-pid.tmp',ROOT+'/probe-pid')\n    time.sleep(60)");
         std::fs::write(&pin.bin, script).unwrap();
         pin.sha256 = cli_seats::detect::hash(&pin.bin).unwrap();
         let (cmd, mut rx) = spawn(
