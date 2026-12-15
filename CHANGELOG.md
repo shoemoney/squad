@@ -8,6 +8,13 @@ All notable changes to Squad will be documented in this file, following
 
 - Add a shared six-step optional CLI-seat setup walkthrough after key setup, on the terminal start menu (Shift+S), and in local web (Shift+S). Keep OpenRouter preselected on first setup; reopening configured seats recommends reviewing the current setup. Confirm paths outside the launch/git root, validate CLI models, inspect plan login, stage all edits until Save, atomically save pin/model/seat to seats.env and reload the next quote without restarting. Show exact shadowed selected trusted-config lines without editing .env. Include honest Muse, Claude Code, Workspace Gemini, unadmitted Qwen and personal Google Antigravity guidance. Preserve the eight start options, no-seat web HTML and eight golden fixtures; add the Shift+S CLI seats hint to the terminal menu footer. Filtering selects matching items; Save requires an admitted version, and the interpreter can be accepted or replaced. Back keeps staged edits and never writes.
 
+- Repair CLI-seat path/model Enter so it preserves typed values unless a suggestion was explicitly selected. Keep rejected input editable, check version admission before login, and complete home/dot prefixes. Explain how to re-enable saved seats while off; disable all saved debate roles too. Give shadow and disable reviews one safe recommended option. Keep paths, digests and models visible in the compact Save review, with an explicit scroll cue for longer details.
+
+### Also changes
+
+- The terminal start-menu footer adds the Shift+S CLI-seats hint described above. Existing no-seat browser output, input keyboard behavior and failed-writer stage verbs stay unchanged.
+
+
 - Add an Antigravity CLI (`agy`) writer seat for personal Google accounts on Linux, using the exact native 1.5.30 pin, a private OAuth home and CLI-only account checks. Require weekly and five-hour paid quota, disable AI credits and automatic updates, enforce a prompt-only 32k estimate and bounded stream transport, and route attacks/combine/ruling through priced OpenRouter approval. Qualification uses a personal Ultra account; starter refusal is captured, while other account types and overage errors have synthetic coverage. Live hostile checks can report `pass_no_tool_attempted`; the tool tripwire is proven by real-capture replay plus a fake binary, with no live-refusal claim in that case.
 - Give every CLI seat recovery option a typed action in the terminal and web hub, including retry, sign-in, binary confirmation and exact-pin reinstall guidance. Unknown Antigravity failures and timeouts stop without automatic retry. Bind authenticated doctor probes to the admitted digest.
 
@@ -2313,7 +2320,3 @@ are attached to the GitHub Release with SHA-256 checksums.
 - Additional architecture targets, signing and notarisation, multi-room
   operation, remote attachment, tools, and image and file uploads, as tracked in
   the launch PRD.
-
-### CLI seats Phase 6 review repairs
-
-CLI-seat path/model Enter preserves typed values unless a suggestion was explicitly selected. Rejected input stays editable, admission precedes login checks, and completion supports home and dot prefixes. Review while off explains how to re-enable; disabling covers debate roles. Shadow and disable reviews have one safe recommended exit. Back keeps the unsaved draft. Existing non-seat combobox keyboard behavior and failed-writer stage verbs are preserved.

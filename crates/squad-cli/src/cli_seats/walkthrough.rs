@@ -248,7 +248,9 @@ impl Draft {
                 self.notice="OpenRouter selected for every configured seat. Review and Save, or Back without changing the file.".into();
             }
             (Step::Seats, Action::Choose(v))
-                if v == "leader" || self.members.iter().any(|m| super::member_seat(m) == v) =>
+                if v == "leader"
+                    || self.members.iter().any(|m| super::member_seat(m) == v)
+                    || (v.starts_with("debate_") && self.seats.contains_key(&v)) =>
             {
                 self.seat = v;
                 self.kind = None;
@@ -1397,6 +1399,9 @@ mod tests {
         assert!(d.view(&cx).detail.contains("Debater A"));
         d.apply(choose("assign"), &cx).await.unwrap();
         assert_eq!(d.step, Step::Seats);
+        d.apply(choose("debate_a"), &cx).await.unwrap();
+        assert_eq!(d.step, Step::Backend);
+        d.apply(Action::Back, &cx).await.unwrap();
         d.apply(Action::Back, &cx).await.unwrap();
         d.apply(choose("keep"), &cx).await.unwrap();
         let view = d.view(&cx);
