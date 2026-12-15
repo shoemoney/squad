@@ -721,6 +721,9 @@ async fn step(
                 plan: p.clone(),
             }]
         };
+        // §4.10's Debate row / case 38 takes precedence over generic D17 member
+        // lists: both automatic policies use this debate role's pick. A roster's
+        // writer fallback must never silently replace the chosen debater or judge.
         if !approval.used.contains(role.seat())
             && p.cli.as_ref().is_some_and(|c| {
                 matches!(
