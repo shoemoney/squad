@@ -730,17 +730,19 @@ fn seat_consent(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
         .flat_map(|s| wrap_words(s, width))
         .map(Line::raw)
         .collect();
-    Paragraph::new(lines)
-        .scroll((d.seat_price_scroll, 0))
-        .render(
-            Rect::new(
-                body.x,
-                body.y + 2,
-                body.width,
-                body.height.saturating_sub(5),
-            ),
-            buf,
-        );
+    let visible = body.height.saturating_sub(5) as usize;
+    let max_scroll = lines.len().saturating_sub(visible).min(u16::MAX as usize) as u16;
+    d.seat_price_max_scroll.set(max_scroll);
+    let scroll = d.seat_price_scroll.min(max_scroll);
+    Paragraph::new(lines).scroll((scroll, 0)).render(
+        Rect::new(
+            body.x,
+            body.y + 2,
+            body.width,
+            body.height.saturating_sub(5),
+        ),
+        buf,
+    );
     Paragraph::new("▸ 1 [Enter] Approve this price and start (recommended)")
         .style(theme.chrome())
         .render(Rect::new(body.x, body.bottom() - 2, body.width, 1), buf);

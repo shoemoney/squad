@@ -295,6 +295,10 @@ have cost about $12 of OpenRouter baseline spend for a result already measured:
 lower quality. Phase 4 completed ten default-roster pairs after Linux Claude Code
 Squad Leader admission; its measured costs, quality and limits are recorded above.
 
+Debate paid fallback allowances are consumed on dispatch, even on failure,
+once per role across all rounds. Check again retries the CLI; further paid
+work requires a new price approval. Back from that price returns to recovery.
+
 ## MCP server: every mode for coding agents
 
 `squad mcp` lets Claude Code, Codex, Cursor and any MCP client use Squad. Tools: `squad_plan_idea`,

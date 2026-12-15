@@ -41,7 +41,7 @@ cannot open seat setup, complete host paths or show host shadow lines. MCP canno
    | CLI | Account and stage boundaries |
    | --- | --- |
    | Muse | Meta Power plan; Contributor data-sharing terms disclosed before use |
-   | Claude Code | Linux plan token from `claude setup-token`; writers and leader |
+   | Claude Code | Linux plan token from `claude setup-token`; writers, leader, Debate A, Debate B and Judge |
    | Gemini | Linux Code Assist Standard/Enterprise **Workspace** login; writers only |
    | Codex | **Not available**; held because the patch tool cannot be disabled |
    | Qwen | **Not available**; not admitted; a Token Plan key alone does not admit it |
@@ -1372,3 +1372,28 @@ money settlement, stale-decision boundaries and actual-backend saving in sync.
 Routed roles add health checks, role recovery and explicit paid consent. Mixed
 rosters keep the original configured fallback chain for OpenRouter debaters;
 judges do not offer that chain. Human labels are separate from internal seat IDs.
+
+
+### Debate approval bounds and recovery
+
+A debate's `openrouter` and `fallbacks` policies both mean the model picked for
+that role in this debate, including Custom picks. The generic D17 member rule
+includes member fallback lists, while §4.10's Debate row and case 38 require the
+role's pick. The debate-specific rule takes precedence: a member roster must not
+silently select another debater or judge. Only OpenRouter debaters already in a
+mixed roster retain their configured member fallback chains. The quote uses the
+same rule as dispatch.
+
+The initial automatic allowance covers at most three paid attempts once per
+routed role across every round. It is consumed when the first paid attempt
+starts, including failed or possibly billed requests, and is never refunded by
+failure. Check again rechecks the CLI only. Any further paid batch requires a
+new price approval. Actual paid prompts are compared with their quoted bounds;
+a larger prompt needs a new price even when the role was previously approved.
+Back from that price returns to the three recovery choices; Stop cancels the
+work. Back after a failed summary preserves the completed debate.
+
+Both runners share quote requests, price planning, summary prompt assembly and
+human labels. A scripted all-OpenRouter sync regression compares prompts,
+transcripts and saved-log text across the routed and original paths. The
+separate session adapter preserves the no-seat event and screen path.

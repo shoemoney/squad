@@ -460,8 +460,10 @@ impl SeatProblem {
     }
 }
 impl Shared {
-    pub(crate) fn clear_debate_health(&self) {
-        self.cli_health.lock().unwrap().clear();
+    pub(crate) fn clear_debate_health(&self, seat: &str) {
+        if let Some(kind) = self.seat_kind(seat) {
+            self.cli_health.lock().unwrap().remove(&kind);
+        }
     }
     /// Keep seat-related OpenRouter decisions visible in both local front ends.
     pub(super) fn seat_price_approval(&self, stage: Kind) -> bool {
@@ -710,8 +712,26 @@ impl Shared {
         attack: Option<Arc<crate::prompts::CliAttack>>,
         cap: u64,
     ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
+        self.plan_seat_capped_with_cancel(seat, model, info, system, user, attack, cap, None)
+            .await
+    }
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) async fn plan_seat_capped_with_cancel(
+        &self,
+        seat: &str,
+        model: &str,
+        info: Option<&ModelInfo>,
+        system: &str,
+        user: &str,
+        attack: Option<Arc<crate::prompts::CliAttack>>,
+        cap: u64,
+        cancel: Option<&tokio_util::sync::CancellationToken>,
+    ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
+        let cancel = cancel
+            .cloned()
+            .unwrap_or_else(|| self.run_cancel.lock().unwrap().clone());
         let chars = system.chars().count() + user.chars().count();
-        if self.run_cancel.lock().unwrap().is_cancelled() {
+        if cancel.is_cancelled() {
             return Err(QuoteErr::Msg("Pricing cancelled; nothing sent".into()));
         }
         let Some(kind) = self.seat_kind(seat) else {
@@ -778,7 +798,6 @@ impl Shared {
             let h = match cached {
                 Some(h) => h,
                 None => {
-                    let cancel = self.run_cancel.lock().unwrap().clone();
                     let h = cli_seats::health::check_with(
                         kind,
                         pin,
@@ -1358,7 +1377,7 @@ impl Shared {
 
 #[cfg(all(test, unix))]
 #[path = "../../tests/support/mod.rs"]
-mod support;
+pub(crate) mod support;
 #[cfg(all(test, unix))]
 #[path = "seats_tests.rs"]
 mod tests;

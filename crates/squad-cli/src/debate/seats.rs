@@ -14,7 +14,7 @@ use crate::{
     openrouter::Catalog,
 };
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     sync::{Arc, Mutex},
 };
 use tokio::sync::{
@@ -55,6 +55,14 @@ impl Role {
             Self::Summary => "The summary failed",
         }
     }
+    fn consent_title(self) -> &'static str {
+        match self {
+            Self::A => "Run Debater A on OpenRouter",
+            Self::B => "Run Debater B on OpenRouter",
+            Self::Judge => "Run the judge on OpenRouter",
+            Self::Summary => "Write the summary on OpenRouter",
+        }
+    }
     pub fn choices(self) -> [&'static str; 3] {
         if self == Self::Summary {
             [
@@ -93,7 +101,7 @@ impl Job {
         matches!(self, Self::Summary(_))
     }
 }
-pub(super) fn spawn(s: Arc<Shared>) -> UnboundedSender<DebateCmd> {
+pub(crate) fn spawn(s: Arc<Shared>) -> UnboundedSender<DebateCmd> {
     let (tx, mut rx) = unbounded_channel();
     tokio::spawn(async move {
         let mut active: Option<(UnboundedSender<DebateCmd>, watch::Sender<bool>)> = None;
@@ -155,6 +163,33 @@ async fn input(
 ) -> Option<DebateCmd> {
     tokio::select! { cmd = rx.recv() => cmd, () = skipped(stop) => None }
 }
+async fn answer(
+    rx: &mut UnboundedReceiver<DebateCmd>,
+    stop: &mut watch::Receiver<bool>,
+    accepts: impl Fn(&DebateCmd) -> bool,
+) -> Option<DebateCmd> {
+    loop {
+        let cmd = input(rx, stop).await?;
+        if accepts(&cmd) {
+            return Some(cmd);
+        }
+    }
+}
+fn recovery_answer(cmd: &DebateCmd) -> bool {
+    matches!(
+        cmd,
+        DebateCmd::Decide(
+            Decision::Fallback | Decision::Recheck | Decision::Retry | Decision::EndAndJudge
+        )
+    )
+}
+// One automatic batch per role for the whole run. Dispatch consumes it even on failure.
+#[derive(Default)]
+struct Approval {
+    paid: BTreeMap<String, u64>,
+    automatic: BTreeMap<&'static str, u64>,
+    used: BTreeSet<&'static str>,
+}
 fn paid(
     catalog: &Catalog,
     model: &str,
@@ -178,6 +213,7 @@ fn paid(
         money::LEADER_EFFORT,
     )?)
 }
+#[allow(clippy::too_many_arguments)]
 async fn plan(
     s: &Shared,
     catalog: &Catalog,
@@ -186,6 +222,7 @@ async fn plan(
     system: &str,
     user: &str,
     off: &BTreeSet<&'static str>,
+    independent: bool,
 ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
     if !off.contains(role.seat())
         && let Some(kind) = s.seat_kind(role.seat())
@@ -203,8 +240,9 @@ async fn plan(
                 DETAIL,
             )]));
         }
+        let cancel = independent.then(tokio_util::sync::CancellationToken::new);
         let (mut p, line) = s
-            .plan_seat_capped(
+            .plan_seat_capped_with_cancel(
                 role.seat(),
                 model,
                 catalog.0.get(model),
@@ -216,6 +254,7 @@ async fn plan(
                     Role::Judge => rules::JUDGE_TOKENS,
                     _ => rules::TURN_TOKENS,
                 },
+                cancel.as_ref(),
             )
             .await?;
         // A debate never inherits a repository pack from a preceding code run.
@@ -223,18 +262,6 @@ async fn plan(
         return Ok((p, line));
     }
     Ok((paid(catalog, model, system, user, role)?, None))
-}
-fn summary_prompt(job: &SummaryJob) -> (String, String) {
-    (
-        rules::summary_system(),
-        rules::summary_user(
-            &job.prompt,
-            &rules::positions(&job.prompt),
-            job.rounds,
-            &job.transcript,
-            &job.ruling,
-        ),
-    )
 }
 fn requests(job: &Job, leader: &str) -> Vec<(Role, String, String, String)> {
     match job {
@@ -250,14 +277,13 @@ async fn quote(
     catalog: &Catalog,
     job: &Job,
     off: &BTreeSet<&'static str>,
+    estimate: bool,
 ) -> Result<(Quote, Option<SeatQuote>), (Role, QuoteErr)> {
     let mut quote = Quote {
-        title: if job.summary() {
-            "Summarize the debate"
-        } else {
-            "Model Debate"
-        }
-        .into(),
+        title: match job {
+            Job::Summary(_) => "Summarize the debate".into(),
+            Job::Debate(setup) => quote_title(setup),
+        },
         lines: vec![],
         contingent: vec![],
         extra: None,
@@ -270,7 +296,7 @@ async fn quote(
     let mut role_bounds = std::collections::BTreeMap::new();
     let mut actual_typical = 0;
     for (role, model, system, user) in requests(job, &s.cfg.leader) {
-        let (p, line) = plan(s, catalog, &model, role, &system, &user, off)
+        let (p, line) = plan(s, catalog, &model, role, &system, &user, off, estimate)
             .await
             .map_err(|e| (role, e))?;
         // Baseline uses the same bounded prompt and chosen OpenRouter role model.
@@ -324,11 +350,15 @@ async fn quote(
             actual_typical += counter.unwrap_or(p.max_micros);
             retries += p.max_micros * 2;
         }
-        if let Some(line) = quote.lines.iter_mut().find(|l| l.label == role.label()) {
+        let label = match job {
+            Job::Debate(setup) => quote_label(role, setup.rounds),
+            Job::Summary(_) => role.label().into(),
+        };
+        if let Some(line) = quote.lines.iter_mut().find(|l| l.label == label) {
             line.micros += p.max_micros;
         } else {
             quote.lines.push(QuoteLine {
-                label: role.label().into(),
+                label,
                 model: display_model.unwrap_or(model),
                 micros: p.max_micros,
             });
@@ -376,21 +406,37 @@ async fn session(
         }
     };
     let mut off = BTreeSet::new();
-    let (total, approved_paid) = loop {
+    let (total, mut approval) = loop {
         emit(&s, id, DebateEv::Pricing);
         let result = tokio::select! {
-            result = quote(&s, &catalog, &job, &off) => result,
+            result = quote(&s, &catalog, &job, &off, estimate) => result,
             () = skipped(&mut stop) => return,
         };
+        if *stop.borrow() {
+            return;
+        }
         match result {
             Ok((quote, seats)) => {
                 let total = quote.base_total();
-                let approved_paid: BTreeSet<String> = quote
-                    .lines
-                    .iter()
-                    .filter(|l| l.micros > 0)
-                    .map(|l| l.label.clone())
-                    .collect();
+                if *stop.borrow() {
+                    return;
+                }
+                let mut approval = Approval::default();
+                for (i, (role, model, system, user)) in
+                    requests(&job, &s.cfg.leader).into_iter().enumerate()
+                {
+                    if let Ok(p) = paid(&catalog, &model, &system, &user, role) {
+                        let label = match &job {
+                            Job::Debate(setup) => request_label(role, i, setup.rounds),
+                            Job::Summary(_) => summary_label().into(),
+                        };
+                        if off.contains(role.seat()) || s.seat_kind(role.seat()).is_none() {
+                            approval.paid.insert(label, p.max_micros);
+                        }
+                        let bound = approval.automatic.entry(role.seat()).or_default();
+                        *bound = (*bound).max(p.max_micros);
+                    }
+                }
                 if let Some(seats) = seats {
                     emit(&s, id, DebateEv::Seats(seats));
                 }
@@ -405,19 +451,25 @@ async fn session(
                 if estimate {
                     return;
                 }
-                match input(&mut rx, &mut stop).await {
-                    Some(DebateCmd::Approve) => break (total, approved_paid),
-                    Some(DebateCmd::Decide(Decision::Recheck)) => s.clear_debate_health(),
+                match answer(&mut rx, &mut stop, |c| {
+                    matches!(c, DebateCmd::Approve) || recovery_answer(c)
+                })
+                .await
+                {
+                    Some(DebateCmd::Approve) => break (total, approval),
+                    Some(DebateCmd::Decide(Decision::Recheck)) => s.clear_debate_health("leader"),
                     _ => return,
                 }
             }
             Err((role, QuoteErr::Seat(problems))) => {
                 emit(&s, id, DebateEv::SeatIssue { role, problems });
-                match input(&mut rx, &mut stop).await {
+                match answer(&mut rx, &mut stop, recovery_answer).await {
                     Some(DebateCmd::Decide(Decision::Fallback)) => {
                         off.insert(role.seat());
                     }
-                    Some(DebateCmd::Decide(Decision::Recheck)) => s.clear_debate_health(),
+                    Some(DebateCmd::Decide(Decision::Recheck)) => {
+                        s.clear_debate_health(role.seat())
+                    }
                     _ => return,
                 }
             }
@@ -461,12 +513,13 @@ async fn session(
                 id,
                 &catalog,
                 role,
+                &turn_label(t, setup.rounds),
                 model,
                 &system,
                 &user,
                 &mut off,
                 &preapproved,
-                &approved_paid,
+                &mut approval,
                 &pool,
                 &mut rx,
                 &mut stop,
@@ -497,12 +550,13 @@ async fn session(
                 id,
                 &catalog,
                 Role::Judge,
+                judge_label(),
                 &setup.judge,
                 &rules::judge_system(),
                 &user,
                 &mut off,
                 &preapproved,
-                &approved_paid,
+                &mut approval,
                 &pool,
                 &mut rx,
                 &mut stop,
@@ -521,12 +575,13 @@ async fn session(
             id,
             &catalog,
             Role::Summary,
+            summary_label(),
             &s.cfg.leader,
             &system,
             &user,
             &mut off,
             &preapproved,
-            &approved_paid,
+            &mut approval,
             &pool,
             &mut rx,
             &mut stop,
@@ -535,8 +590,7 @@ async fn session(
         )
         .await;
     }
-    let left = std::mem::take(&mut *pool.lock().unwrap());
-    s.release(left);
+    release_pool(&s, &pool);
 }
 fn error(e: QuoteErr) -> String {
     match e {
@@ -557,12 +611,13 @@ async fn step(
     id: u64,
     catalog: &Catalog,
     role: Role,
+    label: &str,
     model: &str,
     system: &str,
     user: &str,
     off: &mut BTreeSet<&'static str>,
     preapproved: &BTreeSet<&'static str>,
-    approved_paid: &BTreeSet<String>,
+    approval: &mut Approval,
     pool: &Mutex<u64>,
     rx: &mut UnboundedReceiver<DebateCmd>,
     stop: &mut watch::Receiver<bool>,
@@ -573,26 +628,28 @@ async fn step(
     // the pool still holds money for a different role.
     let mut consent = off.contains(role.seat()) && !preapproved.contains(role.seat());
     let mut fallback = false;
+    let mut recovery = Vec::new();
     loop {
         if *stop.borrow() {
             return None;
         }
         let planned = tokio::select! {
-            result = plan(s, catalog, model, role, system, user, off) => result,
+            result = plan(s, catalog, model, role, system, user, off, false) => result,
             () = skipped(stop) => return None,
         };
         let (p, _) = match planned {
             Ok(p) => p,
             Err(QuoteErr::Seat(problems)) => {
+                recovery = problems.clone();
                 emit(s, id, DebateEv::SeatIssue { role, problems });
-                match input(rx, stop).await {
+                match answer(rx, stop, recovery_answer).await {
                     Some(DebateCmd::Decide(Decision::Fallback)) => {
                         off.insert(role.seat());
                         consent = true;
                         continue;
                     }
                     Some(DebateCmd::Decide(Decision::Recheck)) => {
-                        s.clear_debate_health();
+                        s.clear_debate_health(role.seat());
                         continue;
                     }
                     _ => return None,
@@ -604,10 +661,11 @@ async fn step(
                 return None;
             }
         };
-        if consent || (p.cli.is_none() && p.max_micros > 0 && !approved_paid.contains(role.label()))
+        if consent
+            || (p.cli.is_none() && p.max_micros > approval.paid.get(label).copied().unwrap_or(0))
         {
             let quote = Quote {
-                title: format!("{} on OpenRouter", role.title()),
+                title: role.consent_title().into(),
                 lines: vec![QuoteLine {
                     label: role.label().into(),
                     model: model.into(),
@@ -621,11 +679,36 @@ async fn step(
                 }),
             };
             emit(s, id, DebateEv::SeatConsent { role, quote });
-            if !matches!(
-                input(rx, stop).await,
-                Some(DebateCmd::Decide(Decision::Consent))
-            ) {
-                return None;
+            match answer(rx, stop, |c| {
+                matches!(c, DebateCmd::Decide(Decision::Consent | Decision::Back))
+            })
+            .await
+            {
+                Some(DebateCmd::Decide(Decision::Consent)) => {}
+                Some(DebateCmd::Decide(Decision::Back)) => {
+                    emit(
+                        s,
+                        id,
+                        DebateEv::SeatIssue {
+                            role,
+                            problems: recovery.clone(),
+                        },
+                    );
+                    match answer(rx, stop, recovery_answer).await {
+                        Some(DebateCmd::Decide(Decision::Fallback)) => {
+                            consent = true;
+                            continue;
+                        }
+                        Some(DebateCmd::Decide(Decision::Recheck | Decision::Retry)) => {
+                            off.remove(role.seat());
+                            s.clear_debate_health(role.seat());
+                            consent = false;
+                            continue;
+                        }
+                        _ => return None,
+                    }
+                }
+                _ => return None,
             }
             consent = false;
         }
@@ -638,12 +721,14 @@ async fn step(
                 plan: p.clone(),
             }]
         };
-        if p.cli.as_ref().is_some_and(|c| {
-            matches!(
-                c.on_failure,
-                FailurePolicy::OpenRouter | FailurePolicy::Fallbacks
-            )
-        }) {
+        if !approval.used.contains(role.seat())
+            && p.cli.as_ref().is_some_and(|c| {
+                matches!(
+                    c.on_failure,
+                    FailurePolicy::OpenRouter | FailurePolicy::Fallbacks
+                )
+            })
+        {
             let paid = match paid(catalog, model, system, user, role) {
                 Ok(p) => p,
                 Err(e) => {
@@ -652,37 +737,45 @@ async fn step(
                     return None;
                 }
             };
-            steps.push(Step {
-                model: model.into(),
-                plan: paid,
-            });
+            if paid.max_micros <= approval.automatic.get(role.seat()).copied().unwrap_or(0) {
+                steps.push(Step {
+                    model: model.into(),
+                    plan: paid,
+                });
+            }
         }
         if steps.is_empty() {
-            *failed = true;
             const NO_FALLBACK: &str =
                 "None of the fallback models is listed and priced. Choose another model or Back.";
-            emit(s, id, DebateEv::Failed(NO_FALLBACK.into()));
-            return None;
-        }
-        let prepaid = !fallback && {
-            let mut pool = pool.lock().unwrap();
-            if *pool >= p.max_micros {
-                *pool -= p.max_micros;
-                true
-            } else {
-                false
+            turn(TurnEv::Failed {
+                reason: NO_FALLBACK.into(),
+                cost: Default::default(),
+                can_fallback: false,
+                seat: None,
+            });
+            match answer(rx, stop, recovery_answer).await {
+                Some(DebateCmd::Decide(Decision::Retry | Decision::Recheck)) => {
+                    fallback = false;
+                    continue;
+                }
+                _ => return None,
             }
-        };
+        }
+        let prepaid = !fallback && take(pool, p.max_micros);
         turn(TurnEv::Running);
+        let automatic_started = std::sync::atomic::AtomicBool::new(false);
         let chain = s
             .run_chain_skippable(
                 &steps,
                 Some(system.into()),
                 user.into(),
                 prepaid,
-                role.seat(),
+                label,
                 |d| send_delta(&d, |t| turn(TurnEv::Text(t)), |t| turn(TurnEv::Think(t))),
                 |a| {
+                    if p.cli.is_some() && a.step > 0 {
+                        automatic_started.store(true, std::sync::atomic::Ordering::Relaxed);
+                    }
                     if a.step > 0 || fallback {
                         turn(TurnEv::Fallback(a.model.clone()));
                     }
@@ -697,6 +790,9 @@ async fn step(
                 Some(stop.clone()),
             )
             .await;
+        if automatic_started.load(std::sync::atomic::Ordering::Relaxed) {
+            approval.used.insert(role.seat());
+        }
         if *stop.borrow() {
             return None;
         }
@@ -707,33 +803,31 @@ async fn step(
                     text: text.clone(),
                     model: steps[index].model.clone(),
                     cost: chain.cost,
-                    warning: completion
-                        .truncated()
-                        .then(|| "The answer hit its output limit.".into()),
+                    warning: output_warning(completion.truncated()),
                 });
-                if p.cli.is_some() && index > 0 {
-                    // The quoted automatic paid allowance is once per role. Later paid
-                    // turns require their own consent instead of silently reusing it.
-                    off.insert(role.seat());
-                }
                 return Some((text, steps[index].model.clone()));
             }
             Err(reason) => {
                 // Replies queued before this failure belong to the running call.
                 while rx.try_recv().is_ok() {}
-                let problem = p.cli.as_ref().filter(|_| !fallback).map(|c| {
-                    let mut p = s.seat_problem(
-                        role.seat(),
-                        model,
-                        c.kind,
-                        chain
-                            .cli
-                            .unwrap_or(cli_seats::health::CliOutcome::Failed(-1)),
-                        &reason,
-                    );
-                    p.during_run = true;
-                    p
-                });
+                let problem = p
+                    .cli
+                    .as_ref()
+                    .filter(|_| !fallback)
+                    .map(|c| {
+                        let mut p = s.seat_problem(
+                            role.seat(),
+                            model,
+                            c.kind,
+                            chain
+                                .cli
+                                .unwrap_or(cli_seats::health::CliOutcome::Failed(-1)),
+                            &reason,
+                        );
+                        p.during_run = true;
+                        p
+                    })
+                    .or_else(|| (!fallback).then(|| recovery.first().cloned()).flatten());
                 turn(TurnEv::Failed {
                     reason,
                     cost: chain.cost,
@@ -747,6 +841,7 @@ async fn step(
                     return None;
                 }
                 if let Some(problem) = problem {
+                    recovery = vec![problem.clone()];
                     emit(
                         s,
                         id,
@@ -756,9 +851,9 @@ async fn step(
                         },
                     );
                 }
-                match input(rx, stop).await {
+                match answer(rx, stop, recovery_answer).await {
                     Some(DebateCmd::Decide(Decision::Fallback)) => {
-                        if p.cli.is_some() {
+                        if p.cli.is_some() || s.seat_kind(role.seat()).is_some() {
                             off.insert(role.seat());
                             consent = true;
                         } else if matches!(role, Role::A | Role::B)
@@ -768,7 +863,9 @@ async fn step(
                         }
                     }
                     Some(DebateCmd::Decide(Decision::Retry | Decision::Recheck)) => {
-                        s.clear_debate_health()
+                        off.remove(role.seat());
+                        consent = false;
+                        s.clear_debate_health(role.seat())
                     }
                     _ => return None,
                 }

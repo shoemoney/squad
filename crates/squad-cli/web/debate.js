@@ -25,7 +25,7 @@ export function mount() {
     const d = store.state.debate;
     const turn = d.turns.find((t) => t.side === side && t.model);
     const setup = d.setup || {};
-    return friendly(turn ? turn.model : side === 'A' ? setup.a : setup.b);
+    return friendly(turn ? turn.model : d.seat_models?.[side.toLowerCase()] || (side === 'A' ? setup.a : setup.b));
   }
 
   function head() {
@@ -37,7 +37,7 @@ export function mount() {
       h('div', { class: 'sides' },
         h('p', null, h('strong', { class: 'sideA' }, 'Debater A'), ` defends: ${pos.a || ''}`, h('span', { class: 'dim' }, ` · ${sideModel('A')}`)),
         h('p', null, h('strong', { class: 'sideB' }, 'Debater B'), ` defends: ${pos.b || ''}`, h('span', { class: 'dim' }, ` · ${sideModel('B')}`)),
-        h('p', { class: 'dim' }, `Judge: ${friendly(setup.judge)} · ${setup.rounds} round${setup.rounds === 1 ? '' : 's'}`)),
+        h('p', { class: 'dim' }, `Judge: ${friendly(d.judge.model || d.seat_models?.judge || setup.judge)} · ${setup.rounds} round${setup.rounds === 1 ? '' : 's'}`)),
       store.state.notice ? h('p', { class: 'notice', role: 'status' }, store.state.notice) : null,
       store.state.debate.failure ? h('p', { class: 'error', role: 'alert' }, store.state.debate.failure) : null);
   }
@@ -81,7 +81,7 @@ export function mount() {
     if (t.via) kids.push(h('p', { class: 'notice' }, `Answering through ${friendly(t.via)}.`));
     if (t.status === 'failed') {
       kids.push(h('p', { class: 'error', role: 'alert' }, t.reason || 'This turn failed.'));
-      if (d.status === 'running') kids.push(decisionBox(t));
+      if (d.status === 'running' && !d.recovery_pending) kids.push(decisionBox(t));
     }
     if (t.text || live(t)) {
       const box = h('div', { class: 'turn-text', tabindex: '0', 'aria-label': `Debater ${side}, round ${round}` });
@@ -238,7 +238,7 @@ export function mount() {
     back() {
       const s = store.state;
       if (s.quote && consent) { consent.decline(); return true; }
-      if (s.debate.recovery) { act({ type: 'debate_decide', decision: 'stop' }).catch(() => {}); return true; }
+      if (s.debate.recovery) { act({ type: 'debate_decide', decision: s.debate.recovery.decisions.includes('back') ? 'back' : 'stop' }).catch(() => {}); return true; }
       const st = s.debate.status;
       if (st === 'running') { act({ type: 'debate_stop' }).catch(() => {}); return true; }
       if (st === 'idle' || st === 'finished' || st === 'stopped') { act({ type: 'reset' }).then(() => go('menu')).catch(() => {}); return true; }

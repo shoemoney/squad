@@ -6,6 +6,9 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Consume debate automatic paid fallback allowances when dispatch starts, including failures, once per role across all rounds. Require fresh consent after exhaustion or a larger actual prompt; ignore stale replies during consent. Back returns to recovery choices, and failed-summary Back keeps the completed debate finished. Preserve quota causes through paid errors, scope health rechecks, and show human prompt labels and routed web headers.
+- Share debate quote labels and summary prompts across both runners; compare scripted prompts, transcripts and logs in a sync test. Add Muse/Claude transport, MCP pricing, automatic-policy exhaustion and duplicate web recovery regressions.
+
 - Debate plan seats isolate queued decisions from later recovery, cancel stopped
   checks and calls, and preserve configured fallback behavior for OpenRouter roles
   in mixed debates. Paid bounds count once per routed role.

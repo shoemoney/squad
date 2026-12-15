@@ -82,6 +82,7 @@ enum Act {
     Recheck,
     Consent,
     SeatBack,
+    ConsentBack,
     FinishAndJudge,
     Leave,
     Retry,
@@ -159,6 +160,7 @@ pub struct Debate {
     pub recovery: Option<Overlay>,
     pub seat_notes: Vec<String>,
     pub seat_price_scroll: u16,
+    pub seat_price_max_scroll: std::cell::Cell<u16>,
     catalog: Vec<ModelRow>,
     pub catalog_error: Option<String>,
     /// What a debate starts with: the built-in models, or the `.env` overrides.
@@ -317,6 +319,7 @@ impl Debate {
             recovery: None,
             seat_notes: vec![],
             seat_price_scroll: 0,
+            seat_price_max_scroll: std::cell::Cell::new(0),
             catalog: Vec::new(),
             catalog_error: None,
             rounds: defaults.rounds,
@@ -583,6 +586,9 @@ impl Debate {
                 self.seat_price_scroll = 0;
             }
             DebateEv::SeatIssue { role, problems } => {
+                if role == runner::Role::Summary {
+                    self.phase = Phase::Summarizing;
+                }
                 self.yolo_run = false;
                 let note = problems
                     .iter()
@@ -625,7 +631,8 @@ impl Debate {
                             "Approve OpenRouter price and continue (recommended)".into(),
                             Act::Consent,
                         ),
-                        ("Back / Stop".into(), Act::SeatBack),
+                        ("Back to the choices".into(), Act::ConsentBack),
+                        ("Stop".into(), Act::SeatBack),
                     ],
                     selected: 0,
                     failure: true,
@@ -636,7 +643,6 @@ impl Debate {
             }
             DebateEv::Quote { quote, summary } => {
                 if self.phase != (Phase::Pricing { summary }) {
-                    self.send(DebateCmd::Decline);
                     return;
                 }
                 if self.auto_approves() {
@@ -887,7 +893,9 @@ impl Debate {
                 }
                 self.phase = Phase::End;
             }
-            TurnEv::Failed { reason, cost, .. } => {
+            TurnEv::Failed {
+                reason, cost, seat, ..
+            } => {
                 self.summary_cost.micros += cost.micros;
                 self.summary_cost.unknown |= cost.unknown;
                 self.summary_pane.transcript.note(true, reason);
@@ -895,7 +903,15 @@ impl Debate {
                     "The summary could not be written: {}",
                     plain::summarize(reason).unwrap_or_else(|| plain::ellipsize(reason, 160))
                 ));
-                self.phase = self.after_summary();
+                self.phase = if seat.is_some() {
+                    Phase::Summarizing
+                } else {
+                    self.after_summary()
+                };
+            }
+            TurnEv::Running => {
+                self.phase = Phase::Summarizing;
+                stream_into(&mut self.summary_pane, &ev);
             }
             other => {
                 stream_into(&mut self.summary_pane, other);
@@ -1019,7 +1035,17 @@ impl Debate {
                     None
                 }
                 KeyCode::Enter => Some(overlay.selected),
-                KeyCode::Esc => Some(count - 1),
+                KeyCode::Esc => Some(
+                    if overlay
+                        .options
+                        .iter()
+                        .any(|(_, act)| matches!(act, Act::ConsentBack))
+                    {
+                        1
+                    } else {
+                        count - 1
+                    },
+                ),
                 KeyCode::Char(c) if c.is_ascii_digit() => c.to_digit(10).and_then(|n| {
                     (1..=count)
                         .contains(&(n as usize))
@@ -1088,7 +1114,10 @@ impl Debate {
                     self.seat_price_scroll = self.seat_price_scroll.saturating_sub(5)
                 }
                 KeyCode::Down | KeyCode::PageDown if !self.seat_notes.is_empty() => {
-                    self.seat_price_scroll = self.seat_price_scroll.saturating_add(5)
+                    self.seat_price_scroll = self
+                        .seat_price_scroll
+                        .saturating_add(5)
+                        .min(self.seat_price_max_scroll.get())
                 }
                 KeyCode::Home if !self.seat_notes.is_empty() => self.seat_price_scroll = 0,
                 KeyCode::Enter | KeyCode::Char('y' | 'a') => self.approve(summary),
@@ -1433,6 +1462,7 @@ impl Debate {
         match act {
             Act::Keep => {}
             Act::Recheck => self.send(DebateCmd::Decide(Decision::Recheck)),
+            Act::ConsentBack => self.send(DebateCmd::Decide(Decision::Back)),
             Act::Consent => self.send(DebateCmd::Decide(Decision::Consent)),
             Act::SeatBack => {
                 self.send(DebateCmd::Stop);
@@ -1785,6 +1815,43 @@ mod review_tests {
     use super::*;
 
     #[test]
+    fn summary_recovery_stays_active_and_consent_back_restores_choices() {
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut d = Debate::open(tx, std::env::temp_dir(), false, Default::default(), true);
+        while rx.try_recv().is_ok() {}
+        d.phase = Phase::End;
+        d.event(
+            DebateEv::SeatIssue {
+                role: runner::Role::Summary,
+                problems: vec![],
+            },
+            Duration::ZERO,
+        );
+        assert_eq!(d.phase, Phase::Summarizing);
+        d.run_act(Act::Recheck);
+        assert_eq!(d.phase, Phase::Summarizing);
+        assert!(matches!(
+            rx.try_recv().unwrap(),
+            Cmd::Debate(DebateCmd::Decide(Decision::Recheck))
+        ));
+        d.event(
+            DebateEv::SeatConsent {
+                role: runner::Role::Summary,
+                quote: Quote::default(),
+            },
+            Duration::ZERO,
+        );
+        d.key(
+            KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE),
+            Duration::ZERO,
+        );
+        assert!(matches!(
+            rx.try_recv().unwrap(),
+            Cmd::Debate(DebateCmd::Decide(Decision::Back))
+        ));
+        assert_eq!(d.phase, Phase::Summarizing);
+    }
+    #[test]
     fn debate_seat_lists_case34_case38_keep_current_id_and_use_debate_channel() {
         use crate::cli_seats::{CliKind, health::CliOutcome};
         for role in [
@@ -1883,7 +1950,7 @@ mod review_tests {
             crate::cli_seats::prove::MUSE_CONSENT.into(),
             "Long version and model details. ".repeat(100),
         ];
-        for scroll in [0, 5, 10] {
+        for scroll in [0, 5, 10, u16::MAX] {
             d.seat_price_scroll = scroll;
             let mut buffer =
                 ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));

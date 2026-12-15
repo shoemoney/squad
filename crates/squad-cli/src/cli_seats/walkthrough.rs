@@ -266,6 +266,9 @@ impl Draft {
                 self.step = Step::Review;
                 self.notice="OpenRouter selected for every configured seat. Review and Save, or Back without changing the file.".into();
             }
+            (Step::Seats, Action::Choose(v)) if v == "overview" => {
+                self.step = Step::Home;
+            }
             (Step::Seats, Action::Choose(v))
                 if v == "leader"
                     || self.members.iter().any(|m| super::member_seat(m) == v)
@@ -666,6 +669,7 @@ impl Draft {
                 )
             }
             Step::Seats => {
+                add("Back to seat overview (recommended)".into(), "overview");
                 for seat in self.seat_ids() {
                     let backend = self
                         .lines
@@ -683,11 +687,7 @@ impl Draft {
                             } else {
                                 backend.to_string()
                             },
-                            if is_recommended_seat(&seat, &self.members) {
-                                " (recommended)"
-                            } else {
-                                ""
-                            }
+                            ""
                         ),
                         &seat,
                     );
@@ -714,7 +714,7 @@ impl Draft {
                 }
                 (
                     "2. Pick a CLI",
-                    "qwen — not available: not admitted; Token Plan key does not qualify.\ncodex — not available: held; patch tool cannot be disabled.\nA CLI seat is opt-in. Prompts go directly to that provider under its plan and data terms; OpenRouter remains required for paid stages. Muse Contributor mode may share data. Never pool accounts.".into(), None, vec![])
+                    "gemini and agy are PRD writers only; they are hidden for leader and debate seats.\nqwen — not available: not admitted; Token Plan key does not qualify.\ncodex — not available: held; patch tool cannot be disabled.\nA CLI seat is opt-in. Prompts go directly to that provider under its plan and data terms; OpenRouter remains required for paid stages. Muse Contributor mode may share data. Never pool accounts.".into(), None, vec![])
             }
             Step::Path => {
                 let Some(kind) = kind else {
@@ -970,12 +970,6 @@ fn seat_key(seat: &str) -> String {
             seat.trim_start_matches("member:").to_ascii_uppercase()
         )
     }
-}
-fn is_recommended_seat(seat: &str, members: &[String]) -> bool {
-    members
-        .first()
-        .is_some_and(|m| super::member_seat(m) == seat)
-        || members.is_empty() && seat == "leader"
 }
 pub fn offered() -> [CliKind; 6] {
     [
@@ -1740,7 +1734,7 @@ mod tests {
             }
             d.apply(choose("muse"), &cx).await.unwrap();
             assert_eq!(d.step, Step::Path);
-            d.kind = Some(CliKind::Muse);
+            assert_eq!(d.kind, Some(CliKind::Muse));
             d.stage();
             assert_eq!(d.lines[&seat_key(seat)], "muse");
         }

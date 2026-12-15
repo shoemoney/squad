@@ -1,27 +1,22 @@
 # Phase 7b debate routing evidence
 
-On 2026-12-14, the Linux release binary at `9c59e001a7bf6467c42a7a4cf57716c786f8dd8d`
-completed a real one-round debate on dev3 and saved its debate log. A used Muse
-Code 1.4.28 (1.4.28-R10562.1), CLI default; B and the judge used Claude Code
-2.1.346, `haiku`. All three calls completed with valid framing. The blind ruling
-parsed successfully (B, 7–8); both turns and the ruling were saved. The durable
-CLI counter records exactly three calls. OpenRouter session spend was 0 micros;
-no paid fallback choice was made. The run used a $0 OpenRouter cap and `fail`
-policy, a temporary Muse login-only copy and Claude's private seat token in the
-process environment. No real Claude login or `--bare` was used. Login copies and
-runtime workspaces were removed after process cleanup.
+The final pushed-head run for review round 2 is recorded outside the repository
+at `/data/cache/cli-seats/evidence-p7b/r2fix/real/milestones.json`, with source
+commit, binary SHA-256, parsed ruling, saved-log hash, CLI counter and spend.
+The verification report is `r2fix/final-report.md`; receipts are refreshed after
+the final push. A real one-round run uses Muse A and Claude Code B/judge, three
+plan calls and zero OpenRouter spend. Claude uses only a private seat token;
+Muse uses a temporary login-only copy. No real Claude login or `--bare` is used.
 
-Private evidence is outside this repository under
-`/data/cache/cli-seats/evidence-p7b/real/`: `milestones.json` binds the source head,
-quote, final role states, saved path and zero spend; `private/runs/cli-calls.json`
-records the three counted spawns. The generated transcript stays there. A prior
-debug-binary attempt was cancelled during integrity work before its first
-counted model call; it is retained separately as `real-debug-cancelled/`.
+The preceding verified run at `c3cee5cbdd8bedef3a403ac5a173397015bbd058`
+completed on 2026-12-15: A won 7–6, with three CLI calls and zero OpenRouter
+micros. Its complete receipt is `r1fix/real/milestones.json`. The older
+`9c59e001` run (B, 7–8) is historical and superseded.
 
 ## Review round 1
 
-The original receipt above predates the review repairs and its judge header was
-incorrect. The replacement final-head native receipt is outside the repository
+The historical 9c59e001 receipt predates the repairs and had an incorrect judge
+header. The round-1 replacement native receipt is outside the repository
 at `/data/cache/cli-seats/evidence-p7b/r1fix/real/milestones.json`. It records the
 pushed source commit and binary SHA-256 alongside the actual A/B/judge backends,
 saved readable ruling, CLI counter and OpenRouter spend. Gate results and

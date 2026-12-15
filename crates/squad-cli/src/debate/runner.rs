@@ -54,6 +54,7 @@ pub enum Decision {
     Retry,
     Recheck,
     Consent,
+    Back,
     /// Call the configured fallback models instead of the debater.
     Fallback,
     /// Stop arguing and judge what exists (or, for a failed judge, finish without a ruling).
@@ -344,7 +345,7 @@ pub(crate) fn spawn(shared: Arc<Shared>) -> UnboundedSender<DebateCmd> {
     tx
 }
 
-fn release_pool(s: &Shared, pool: &Mutex<Micros>) {
+pub(crate) fn release_pool(s: &Shared, pool: &Mutex<Micros>) {
     let left = pool
         .lock()
         .map(|mut p| std::mem::take(&mut *p))
@@ -353,7 +354,7 @@ fn release_pool(s: &Shared, pool: &Mutex<Micros>) {
 }
 
 /// Take `need` out of the approved pool; false when the pool is short (the call then holds its own).
-fn take(pool: &Mutex<Micros>, need: Micros) -> bool {
+pub(crate) fn take(pool: &Mutex<Micros>, need: Micros) -> bool {
     match pool.lock() {
         Ok(mut p) if *p >= need => {
             *p -= need;
@@ -425,6 +426,49 @@ pub(crate) fn quote_requests(setup: &Setup) -> Vec<(Role, String, String, String
     result
 }
 
+pub(crate) fn turn_label(t: usize, rounds: usize) -> String {
+    format!(
+        "Round {} of {} · Debater {}",
+        rules::round_of(t),
+        rounds,
+        rules::speaker(t).letter()
+    )
+}
+pub(crate) fn judge_label() -> &'static str {
+    "The judge's ruling"
+}
+pub(crate) fn summary_label() -> &'static str {
+    "The Squad Leader's summary"
+}
+pub(crate) fn request_label(role: Role, t: usize, rounds: usize) -> String {
+    match role {
+        Role::A | Role::B => turn_label(t, rounds),
+        Role::Judge => judge_label().into(),
+        Role::Summary => summary_label().into(),
+    }
+}
+pub(crate) fn quote_title(setup: &Setup) -> String {
+    let names = rules::names(&setup.a, &setup.b);
+    format!(
+        "Model Debate: {} round{}, {} vs {}",
+        setup.rounds,
+        if setup.rounds == 1 { "" } else { "s" },
+        names[0],
+        names[1]
+    )
+}
+pub(crate) fn quote_label(role: Role, turns: usize) -> String {
+    match role {
+        Role::A | Role::B => format!(
+            "Debater {} · {} {}",
+            if role == Role::A { "A" } else { "B" },
+            turns,
+            if turns == 1 { "turn" } else { "turns" }
+        ),
+        Role::Judge => "Judge".into(),
+        Role::Summary => "Squad Leader".into(),
+    }
+}
 async fn quote_debate(s: &Shared, setup: &Setup) -> Result<(Quote, Micros), String> {
     let catalog = s.catalog().await?;
     let mut sides = [(0usize, 0u64); 2];
@@ -450,24 +494,16 @@ async fn quote_debate(s: &Shared, setup: &Setup) -> Result<(Quote, Micros), Stri
             _ => judge_micros = plan.max_micros,
         }
     }
-    let names = rules::names(&setup.a, &setup.b);
-    let plural = |n: usize| if n == 1 { "turn" } else { "turns" };
     let mut quote = Quote {
-        title: format!(
-            "Model Debate: {} round{}, {} vs {}",
-            setup.rounds,
-            if setup.rounds == 1 { "" } else { "s" },
-            names[0],
-            names[1]
-        ),
+        title: quote_title(setup),
         lines: vec![
             QuoteLine {
-                label: format!("Debater A · {} {}", sides[0].0, plural(sides[0].0)),
+                label: quote_label(Role::A, sides[0].0),
                 model: setup.a.clone(),
                 micros: sides[0].1,
             },
             QuoteLine {
-                label: format!("Debater B · {} {}", sides[1].0, plural(sides[1].0)),
+                label: quote_label(Role::B, sides[1].0),
                 model: setup.b.clone(),
                 micros: sides[1].1,
             },
@@ -489,20 +525,24 @@ async fn quote_debate(s: &Shared, setup: &Setup) -> Result<(Quote, Micros), Stri
     Ok((quote, total))
 }
 
+pub(crate) fn summary_prompt(job: &SummaryJob) -> (String, String) {
+    (
+        rules::summary_system(),
+        rules::summary_user(
+            &job.prompt,
+            &rules::positions(&job.prompt),
+            job.rounds,
+            &job.transcript,
+            &job.ruling,
+        ),
+    )
+}
 async fn quote_summary(
     s: &Shared,
     job: &SummaryJob,
 ) -> Result<(Quote, CallPlan, String, String), String> {
     let catalog = s.catalog().await?;
-    let positions = rules::positions(&job.prompt);
-    let system = rules::summary_system();
-    let user = rules::summary_user(
-        &job.prompt,
-        &positions,
-        job.rounds,
-        &job.transcript,
-        &job.ruling,
-    );
+    let (system, user) = summary_prompt(job);
     let info = catalog.priced(&s.cfg.leader)?;
     let plan = money::plan_call_capped(
         info,
@@ -525,6 +565,10 @@ async fn quote_summary(
         }),
     };
     Ok((quote, plan, system, user))
+}
+
+pub(crate) fn output_warning(truncated: bool) -> Option<String> {
+    truncated.then(|| "The model hit its output limit, so this turn may be cut off.".to_owned())
 }
 
 /// One call through the retry chain, reporting as a [`TurnEv`] stream.
@@ -576,9 +620,7 @@ impl Call<'_> {
             .await;
         match chain.result {
             Ok((completion, step)) => {
-                let warning = completion.truncated().then(|| {
-                    "The model hit its output limit, so this turn may be cut off.".to_owned()
-                });
+                let warning = output_warning(completion.truncated());
                 Ok((
                     completion.text.trim().to_owned(),
                     self.steps[step].model.clone(),
@@ -593,14 +635,24 @@ impl Call<'_> {
 
 /// Wait for the user's answer to a failure. Answers given earlier (a stale "finish and judge")
 /// are dropped first; `None` means the run was stopped or the screen went away.
+enum RecoveryDecision {
+    Retry,
+    Fallback,
+    End,
+}
 async fn ask(
     decide: &mut UnboundedReceiver<Decision>,
     stop: &mut watch::Receiver<bool>,
-) -> Option<Decision> {
+) -> Option<RecoveryDecision> {
     while decide.try_recv().is_ok() {}
-    tokio::select! {
-        d = decide.recv() => d,
-        () = skipped(stop) => None,
+    loop {
+        let d = tokio::select! { d = decide.recv() => d?, () = skipped(stop) => return None };
+        match d {
+            Decision::Retry => return Some(RecoveryDecision::Retry),
+            Decision::Fallback => return Some(RecoveryDecision::Fallback),
+            Decision::EndAndJudge => return Some(RecoveryDecision::End),
+            _ => {}
+        }
     }
 }
 
@@ -641,12 +693,7 @@ async fn run_debate(
         let system = rules::debater_system(side, &positions, &setup.prompt);
         let user = rules::debater_user(&setup.prompt, t, setup.rounds, &transcript);
         let chars = system.chars().count() + user.chars().count();
-        let label = format!(
-            "Round {} of {} · Debater {}",
-            rules::round_of(t),
-            setup.rounds,
-            side.letter()
-        );
+        let label = turn_label(t, setup.rounds);
         let (mut first, mut fallback) = (true, false);
         loop {
             turn(TurnEv::Running);
@@ -712,10 +759,9 @@ async fn run_debate(
                         seat: None,
                     });
                     match ask(&mut decide, &mut stop).await {
-                        Some(Decision::Retry | Decision::Recheck) => {}
-                        Some(Decision::Consent) => {}
-                        Some(Decision::Fallback) => fallback = true,
-                        Some(Decision::EndAndJudge) | None => break 'turns,
+                        Some(RecoveryDecision::Retry) => {}
+                        Some(RecoveryDecision::Fallback) => fallback = true,
+                        Some(RecoveryDecision::End) | None => break 'turns,
                     }
                 }
             }
@@ -752,7 +798,7 @@ async fn run_debate(
                     }],
                     system: system.clone(),
                     user: user.clone(),
-                    label: "The judge's ruling".into(),
+                    label: judge_label().into(),
                     prepaid,
                     all_fallbacks: false,
                     stop: stop.clone(),
@@ -785,7 +831,7 @@ async fn run_debate(
                     seat: None,
                 });
                 match ask(&mut decide, &mut stop).await {
-                    Some(Decision::Retry) => {}
+                    Some(RecoveryDecision::Retry) => {}
                     _ => break,
                 }
             }
@@ -817,7 +863,7 @@ async fn run_summary(
         }],
         system,
         user,
-        label: "The Squad Leader's summary".into(),
+        label: summary_label().into(),
         prepaid,
         all_fallbacks: false,
         stop: stop.clone(),

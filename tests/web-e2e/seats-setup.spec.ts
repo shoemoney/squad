@@ -30,7 +30,7 @@ nonces=re.findall(r'<<<SQUAD_ANSWER:([0-9a-f]{16})>>>',text)
 nonce=nonces[-1]
 names=['Product summary','Decisions made','Scope','Users and key scenarios','Functional requirements','Non-functional requirements','Technical design','Phases and milestones','Definition of done','Testing plan','Release and operations','Risks','Ready-to-code checklist']
 body='# Browser CLI plan\\n\\n'+'\\n\\n'.join('## '+str(i)+'. '+name+'\\n\\nThe fixture implements this section with a concrete acceptance check and a bounded local test.' for i,name in enumerate(names,1))
-if 'WINNER: A or B or TIE' in text: body='WINNER: B\\nROUND 1: A=7 B=8\\nSTRONGEST_A: Easy navigation.\\nSTRONGEST_B: Stable formatting.\\nWOULD_CHANGE: Editor evidence.\\nREASON: Spaces preserve alignment.'
+if 'You are Debater A' in text: body='A argues for tabs with explicit editor settings.'\nif 'You are Debater B' in text: body='B argues for spaces with stable alignment.'\nif 'WINNER: A or B or TIE' in text: body='WINNER: B\\nROUND 1: A=7 B=8\\nSTRONGEST_A: Easy navigation.\\nSTRONGEST_B: Stable formatting.\\nWOULD_CHANGE: Editor evidence.\\nREASON: Spaces preserve alignment.'
 answer='<<<SQUAD_ANSWER:'+nonce+'>>>\\n'+body+'\\n<<<END_SQUAD_ANSWER:'+nonce+'>>>'
 print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}))
 sys.exit(0)
@@ -45,7 +45,8 @@ async function configure(page: import('@playwright/test').Page, bin: string, sea
   await page.keyboard.press('Shift+S');
   await expect(page.getByRole('heading', { name: 'Optional CLI seats' })).toBeVisible();
   if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({path:path.join(process.env.SQUAD_P6_EVIDENCE,'web-first-home.png'),fullPage:true});
-  await pick(page, /Assign seats|Review current seats/);
+  const hasSavedSeats = existsSync(path.join(path.dirname(path.dirname(bin)), 'home/.config/squad/seats.env'));
+  await pick(page, hasSavedSeats ? /^Review current seats \(recommended\)$/ : /^Assign seats$/);
   if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({path:path.join(process.env.SQUAD_P6_EVIDENCE,'web-seats.png'),fullPage:true});
   await pick(page, new RegExp(seat));
   await expect(page.getByRole('button', { name: /OpenRouter \(recommended\)/ })).toHaveAttribute('data-selected', 'true');
@@ -199,7 +200,7 @@ test('Phase 6 keyboard filtering selects leader, Claude and exact known model', 
   const f = fixture(); const stack = await startStack({ env: { HOME: f.home } });
   try {
     await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible();
-    await page.keyboard.press('Shift+S'); await pick(page, /Assign seats|Review current seats/);
+    await page.keyboard.press('Shift+S'); await pick(page, /Assign seats/);
     await page.getByLabel('Type to filter choices', {exact:true}).fill('leader');
     await page.getByLabel('Type to filter choices', {exact:true}).press('Enter');
     await expect(page.getByRole('heading', {name:'2. Pick a CLI'})).toBeVisible();
@@ -228,7 +229,7 @@ test('Phase 6 web Back cancels a waiting probe and keeps disk unchanged', async 
   const f = fixture(false, false, true); const stack = await startStack({env:{HOME:f.home}});
   try {
     await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible();
-    await page.keyboard.press('Shift+S'); await pick(page, /Assign seats|Review current seats/); await pick(page, /gemini/); await pick(page, /muse/);
+    await page.keyboard.press('Shift+S'); await pick(page, /Assign seats/); await pick(page, /gemini/); await pick(page, /muse/);
     await page.getByLabel('Type a path', {exact:true}).fill(f.bin);
     await page.getByRole('button', {name:'Confirm path'}).click();
     await expect(page.getByRole('region', {name:'CLI seats walkthrough'})).toContainText('Back cancels');
@@ -458,6 +459,8 @@ test('Phase 7b: assign A B judge, save a one-round CLI log, zero OpenRouter turn
     expect(result.saved.some((p)=>p.endsWith('debate-log.md'))).toBe(true);
     const log=result.saved.find((p)=>p.endsWith('debate-log.md'))!;
     expect(readFileSync(log,'utf8')).toContain('## Round 1');
+    expect(readFileSync(log,'utf8')).toMatch(/### Debater A[^]*A argues for tabs with explicit editor settings\./);
+    expect(readFileSync(log,'utf8')).toMatch(/### Debater B[^]*B argues for spaces with stable alignment\./);
     expect(readFileSync(log,'utf8').split('\n').find((l)=>l.startsWith('- Judge:'))).toContain('cli:muse');
     await expect(page.locator('.run-head')).toContainText('Judge: Muse (Meta plan)');
     await expect(page.locator('#view')).not.toContainText("The judge's answer could not be read");

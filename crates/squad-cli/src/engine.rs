@@ -17,6 +17,8 @@ use crate::cli_seats;
 use rand::seq::SliceRandom;
 #[cfg(test)]
 pub(crate) use seats::assert_recovery_label_action;
+#[cfg(all(test, unix))]
+pub(crate) use seats::support as cli_test_support;
 pub use seats::{RecoveryAction, RecoveryOption, RecoveryResolution, SeatProblem, SeatSize};
 use std::{
     path::PathBuf,
@@ -2798,7 +2800,9 @@ impl Shared {
                     }
                     Err(error) => error,
                 };
-                cli_error = error.cli.clone();
+                if error.cli.is_some() {
+                    cli_error = error.cli.clone();
+                }
                 if error.cli == Some(cli_seats::health::CliOutcome::Overflow)
                     && let Some(call) = &step.plan.cli
                 {

@@ -173,7 +173,7 @@ sys.exit(17)
                     self.assertTrue((home / '.config/squad/.env').exists())
                     return
                 send(b'2')
-                wait('1. Pick a seat'); capture('tui-seats'); send((debate.encode() + b'\r') if debate else b'1')
+                wait('1. Pick a seat'); capture('tui-seats'); send((debate.encode() + b'\r') if debate else b'2')
                 wait('2. Pick a CLI'); capture('tui-backends')
                 if paths:
                     send(b'clau\r'); wait('3. Confirm the path'); capture('tui-path-missing')
