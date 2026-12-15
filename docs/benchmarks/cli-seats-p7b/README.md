@@ -1,16 +1,16 @@
 # Phase 7b debate routing evidence
 
-The final implementation's native run completed on 2026-12-15. The receipt below names the measured code commit; this documentation-only receipt update follows it. A second run on the final pushed documentation commit is stamped in the closing implementation report. Local cache paths are not needed to assess this summary.
+The final implementation's native run completed on 2026-12-15 after the consent-key and alternative-chain guards. The receipt below names the measured code commit; this documentation-only receipt update follows it. A second run on the final pushed documentation commit is stamped in the closing implementation report. Local cache paths are not needed to assess this summary.
 
 | Measurement | Native run |
 |---|---|
-| Measured code commit | `002b8f8627ce4dbabc4eec8e28d408529f0918ad` |
-| Release binary SHA-256 | `f31e9b7223ee912fc608df5f5a0cff6f1a74961ecdbbc164fe4bfd332ec0dc10` |
+| Measured code commit | `d7a01e18d1b176dcb75f395bb8d0cd19c0a151d2` |
+| Release binary SHA-256 | `b2557644063d94f7465b07c3020892229fcf25d6f4b52c6c2dda09ecca94e632` |
 | A / B / judge | Muse 1.4.28 default / Claude Code 2.1.346 haiku / Muse default |
 | Rounds / completed turns | 1 / 2 plus parsed ruling |
 | CLI calls / OpenRouter micros | 3 / 0 |
-| Ruling | B wins, A 7–B 8 |
-| Saved log SHA-256 | `b0a4a22a8cafe296ab67bfc5fd6c348a84c8a291396f8039373dc5af7290a4fe` |
+| Ruling | B wins, A 6–B 7 |
+| Saved log SHA-256 | `4bebdcacf9e126c788fd09fbd999d405e8e25dd9e63ef48b623814074182874f` |
 | Authentication | Temporary Muse login-only copy; Claude private seat token; no real Claude login or `--bare` |
 
 The replacement final-pass checks retain completed turns on planning failure, record changed price approval, reject stale quote answers, and clear judge/summary web recovery state. Clean $0 routed quotes require consent under YOLO in both interfaces. No-seat race fixes (late quote Decline and web Stop id invalidation) are intentional and regression-tested; frozen golden and DOM output remains unchanged.
