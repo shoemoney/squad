@@ -23,11 +23,21 @@ CLI seats are optional. Muse’s Contributor effect is an owner-accepted known l
 
 ## Other ways to install
 
-The installer downloads the latest release, checks its SHA-256 checksum and puts one binary, `squad`, in `~/.local/bin`. No sudo.
+The installer downloads the latest stable release, checks its SHA-256 checksum and puts one binary, `squad`, in `~/.local/bin`. No sudo.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 ```
+
+**v1.1.0-beta.1 is a prerelease.** Stable **v1.0.1** remains the default install; to try the beta, explicitly pin its version:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/v1.1.0-beta.1/install.sh -o /tmp/squad-beta-install.sh
+bash /tmp/squad-beta-install.sh --version v1.1.0-beta.1
+~/.local/bin/squad --version
+```
+
+If you chose a different install directory, run `squad --version` at that installed path. CLI seats stay disabled until configured explicitly.
 
 With Homebrew:
 
@@ -35,9 +45,10 @@ With Homebrew:
 brew install shoemoney/tap/squad
 ```
 
-From source (needs a Rust toolchain), from a clone of this repository:
+To build the beta from source (needs a Rust toolchain), check out its tag in a clone of this repository:
 
 ```bash
+git checkout v1.1.0-beta.1
 cargo install --locked --path crates/squad-cli
 ```
 
@@ -241,7 +252,7 @@ Models ending in `-latest` are OpenRouter aliases, priced from OpenRouter's own 
 
 ### Optional CLI seats
 
-The CLI-seat changes below are unreleased. Build from this branch to try them; the installer and Homebrew continue to install the latest published release.
+**v1.1.0-beta.1 is a prerelease** with optional CLI seats. Stable **v1.0.1** remains the default for the installer and Homebrew; the beta requires `install.sh --version v1.1.0-beta.1` as shown above. Savings figures above are historical measurements.
 
 `squad setup` now offers **Keep every seat on OpenRouter (recommended)** after the key. This adds one optional screen; its first Enter keeps OpenRouter and closes it when no CLI seats are configured. To inspect or change seats later, press **Shift+S** on the terminal start menu or in local web (`squad -w local`). Follow the six numbered steps, confirm a CLI outside the project, choose its model and check its plan login. **Save** atomically writes the pin, model and seat to `~/.config/squad/seats.env` (or `$XDG_CONFIG_HOME/squad/seats.env`) and reloads the next quote without restarting. **Esc / Back** returns one step without writing; Back from Review returns one step and keeps the draft; closing the walkthrough discards the unsaved draft. First setup recommends OpenRouter; reopened setup recommends reviewing saved seats. CLI seats are opt-in. Admitted Muse, Claude Code, Workspace Gemini and personal Google Antigravity show their account and stage limits. Debate A, B and Judge can also be assigned to admitted Muse or Claude Code seats; summaries use the leader seat. Gemini and Antigravity remain PRD writers only. Debate failures offer the picked OpenRouter role model (priced before approval), Check again, or Stop/Back. Disable all includes debate roles. A [real one-round Muse/Claude debate](docs/benchmarks/cli-seats-p7b/README.md) saved both turns and its ruling with three plan calls and $0 OpenRouter spend. Remote web cannot open setup or inspect host paths. The eight start-menu options are unchanged.
 
