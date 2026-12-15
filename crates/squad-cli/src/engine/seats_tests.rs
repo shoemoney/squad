@@ -5569,6 +5569,14 @@ mod debate_phase7 {
                 let server = server().await;
                 let mut cfg = cfg(t.path(), &server.base_url, "quota", Some(seat));
                 cfg.cli.on_failure = policy;
+                let defaults_file = t.path().join("debate-defaults.env");
+                std::fs::write(&defaults_file,"SQUAD_DEBATE_MODEL_A=defaults/a\nSQUAD_DEBATE_MODEL_B=defaults/b\nSQUAD_DEBATE_JUDGE=defaults/judge\n").unwrap();
+                let defaults = rules::Defaults::from_env(t.path(), Some(&defaults_file));
+                assert_ne!(defaults.ids[0], setup().a);
+                assert_ne!(defaults.ids[1], setup().b);
+                assert_ne!(defaults.ids[2], setup().judge);
+                cfg.env_file = Some(defaults_file);
+
                 let (cmd, mut rx) = spawn(
                     cfg,
                     t.path().into(),

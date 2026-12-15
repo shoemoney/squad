@@ -1893,7 +1893,20 @@ mod review_tests {
                     d.event(DebateEv::For(71, Box::new(issue())), Duration::ZERO);
                     let overlay = d.recovery.as_ref().unwrap();
                     assert_eq!(overlay.selected, 0);
-                    assert_eq!(overlay.labels().collect::<Vec<_>>(), role.choices());
+                    let expected = if role == runner::Role::Summary {
+                        [
+                            "Write the summary on OpenRouter (price shown next) (recommended)",
+                            "Check again",
+                            "Back",
+                        ]
+                    } else {
+                        [
+                            "Use the OpenRouter model picked for this debate (price shown next) (recommended)",
+                            "Check again",
+                            "Stop the debate",
+                        ]
+                    };
+                    assert_eq!(overlay.labels().collect::<Vec<_>>(), expected);
                     assert!(!overlay.labels().any(|s| s.contains("Leave this seat out")));
                     assert!(!d.auto_approves());
                     let mut buffer =
