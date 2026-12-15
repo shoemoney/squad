@@ -45,6 +45,7 @@ async function configure(page: import('@playwright/test').Page, bin: string, sea
   await expect(page.getByRole('heading', { name: 'Optional CLI seats' })).toBeVisible();
   if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({path:path.join(process.env.SQUAD_P6_EVIDENCE,'web-first-home.png'),fullPage:true});
   await pick(page, /Assign seats/);
+  if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({path:path.join(process.env.SQUAD_P6_EVIDENCE,'web-seats.png'),fullPage:true});
   await pick(page, new RegExp(seat));
   await expect(page.getByRole('button', { name: /OpenRouter \(recommended\)/ })).toHaveAttribute('data-selected', 'true');
   if(seat==='gemini') await expect(page.getByRole('button', { name: /agy.*personal Google.*Workspace unsupported/ })).toBeVisible();
@@ -354,6 +355,7 @@ test('identical Save failures and invalid models always redraw the real walkthro
     }
     await page.getByLabel('Type a model',{exact:true}).fill('muse-w');
     await expect(page.getByRole('option',{name:'muse-wonder-1.0',exact:true})).toHaveAttribute('aria-selected','false');
+    if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({path:path.join(process.env.SQUAD_P6_EVIDENCE,'web-model-typed.png'),fullPage:true});
     await page.getByLabel('Type a model',{exact:true}).press('Enter'); await pick(page,/Check the login/);
     await expect(page.getByRole('heading',{name:'6. Save'})).toBeVisible();
     await expect(page.getByRole('region',{name:'CLI seats walkthrough'})).toContainText('muse model: muse-w');

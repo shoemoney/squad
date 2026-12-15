@@ -173,7 +173,7 @@ sys.exit(17)
                     self.assertTrue((home / '.config/squad/.env').exists())
                     return
                 send(b'2')
-                wait('1. Pick a seat'); send(b'1')
+                wait('1. Pick a seat'); capture('tui-seats'); send(b'1')
                 wait('2. Pick a CLI'); capture('tui-backends')
                 if paths:
                     send(b'clau\r'); wait('3. Confirm the path'); capture('tui-path-missing')
@@ -192,7 +192,7 @@ sys.exit(17)
                     wait('Checking CLI seat'); send(b'\x1b'); wait('2. Pick a CLI')
                     self.assertFalse(file.exists())
                     return
-                wait('3. Confirm the interpreter'); capture('tui-interpreter'); send(b'\r'); wait('4. Pick a model'); capture('tui-model'); send(b'fixture-model\r')
+                wait('3. Confirm the interpreter'); capture('tui-interpreter'); send(b'\r'); wait('4. Pick a model'); capture('tui-model'); send(b'fixture-model'); capture('tui-model-typed'); send(b'\r')
                 wait('5. Check the login'); send(b'1')
                 if auth_mode != 'oauth':
                     wait('Sign in with your plan' if auth_mode == 'api_key' else 'Check again (after you sign in)')
