@@ -162,7 +162,7 @@ async fn run_inner(
     let result = async {
         let launch=std::env::current_dir().map_err(io_error)?;
         let pin = detect::confirm_with(CliKind::Muse, binary, &launch, &settings, &env, None,
-            detect::ProbeControl { cancel: &cancel, budget: std::time::Duration::from_secs(10) }).await?;
+            detect::ProbeControl { cancel, budget: std::time::Duration::from_secs(10) }).await?;
         if !confirm_only && !prove::version_is_proven(CliKind::Muse, &pin, &settings) {
             return Err(CliKind::Muse.missing_proof().into());
         }
@@ -175,11 +175,11 @@ async fn run_inner(
         write_receipt(&output.join("confirm.json"), &provenance)?;
         if confirm_only { return Ok(None); }
         let counter=super::super::calls::CallCounter::open(&output.join("data"));
-        let before=counter.today(&cancel).await.map_err(|e| e.to_string())?;
-        let proof = prove::complete(CliKind::Muse, &pin, &env, &settings, &cancel).await.map_err(|e| e.message)?;
-        let model_spawns=counter.today(&cancel).await.map_err(|e| e.to_string())?.checked_sub(before).ok_or("Smoke call counter moved backwards")?;
+        let before=counter.today(cancel).await.map_err(|e| e.to_string())?;
+        let proof = prove::complete(CliKind::Muse, &pin, &env, &settings, cancel).await.map_err(|e| e.message)?;
+        let model_spawns=counter.today(cancel).await.map_err(|e| e.to_string())?.checked_sub(before).ok_or("Smoke call counter moved backwards")?;
         if model_spawns != 4 { return Err("Muse smoke did not count exactly four model calls. Next:\n1. inspect the isolated counter (recommended)\n2. keep OpenRouter\n3. Exit.".into()); }
-        let login_after=super::super::health::check_with(CliKind::Muse, &pin, &env, &settings, &cancel).await;
+        let login_after=super::super::health::check_with(CliKind::Muse, &pin, &env, &settings, cancel).await;
         if login_after.outcome.is_some() || login_after.auth != super::super::health::Auth::Plan {
             return Err("Disposable Muse login failed its post-write-back plan check. Next:\n1. inspect the login copy receipt (recommended)\n2. keep OpenRouter\n3. Exit.".into());
         }

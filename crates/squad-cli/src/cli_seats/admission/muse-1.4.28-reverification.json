@@ -21,5 +21,8 @@
   "runtime_manifest": [
     ".muse-version",
     "muse-bin-1.4.28-R10562.1"
-  ]
+  ],
+  "qualification_receipt_sha256": "30fda669736432d6db3cc7c7716c74b37ad8a61f68918988cec6c1b82abf17d6",
+  "qualification_squad_commit": "eb5d042a453ffe67e729b763f31df7567d346ea5",
+  "qualification_squad_binary_sha256": "5bdf0f7c9325d3b2e003427d814b2bf23fa8d62db29cbe4150a44015c5161012"
 }

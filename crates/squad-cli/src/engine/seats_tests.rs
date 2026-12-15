@@ -1016,12 +1016,10 @@ async fn muse_proven_token_cap_accepts_small_prompts_and_refuses_large_ones() {
     let mut cfg = config(t.path(), "http://localhost/", "muse-success");
     let mut pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
     pin.version = CliKind::Muse.admitted_versions()[0].into();
-    cfg.cli.fake_require_proof = false;
-    if !cfg!(target_os = "linux") {
-        cfg.cli
-            .proven
-            .insert(CliKind::Muse, cli_seats::prove::binding(&pin));
-    }
+    cfg.cli.fake_require_proof = true;
+    cfg.cli
+        .proven
+        .insert(CliKind::Muse, cli_seats::prove::binding(&pin));
     cfg.cli.pins.insert(CliKind::Muse, pin);
     cfg.seats.insert("member:fake".into(), CliKind::Muse);
     let (shared, _) = shared_fixture(cfg, t.path());
@@ -3612,7 +3610,7 @@ fn phase3_muse_leader_config(t: &std::path::Path, base: &str) -> Config {
         .proven
         .insert(CliKind::Muse, cli_seats::prove::binding(&pin));
     cfg.cli.pins.insert(CliKind::Muse, pin);
-    cfg.cli.fake_require_proof = false;
+    cfg.cli.fake_require_proof = true;
     cfg.seats.clear();
     cfg.seats.insert("leader".into(), CliKind::Muse);
     cfg

@@ -1443,3 +1443,11 @@ not an ordered release version. Squad does not guess a newest preset. Neon
 suggestions come first; other listed `gemini-4-*` and `claude-*` models can be
 entered explicitly and must pass the same CLI model check. Neon uses the Gemini
 quota bucket; selecting Claude uses the Claude bucket.
+
+The Muse qualification fields are generated from the bundled completed receipt
+with `python3 crates/squad-cli/src/cli_seats/admission/update_muse_record.py
+/path/to/smoke.json`. The parser checks its SHA-256, five check strings, binding,
+source-login hashes, call count and compiled provenance. That qualification
+receipt identifies its source commit; the final acceptance smoke is separately
+rerun on the pushed head. Native collector receipts stamp their source commit and
+binary hash when generated; earlier associated provenance is superseded.
