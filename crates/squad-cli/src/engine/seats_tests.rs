@@ -5123,6 +5123,11 @@ mod debate_phase7 {
         assert!(d.log_saved, "{:?}", d.notice);
         let log = std::fs::read_to_string(&d.saved[0]).unwrap();
         assert_eq!(rules::parse_log(&log).unwrap().transcript.len(), 2);
+        assert!(
+            log.lines()
+                .any(|line| line.starts_with("- Judge:") && line.contains("cli:codex")),
+            "{log}"
+        );
         for model in [A, B, J] {
             assert_eq!(server.chat_requests(model), 0);
         }

@@ -2261,7 +2261,10 @@ impl Inner {
                 self.stage_ev(&target, StageEv::from_turn(ev));
             }
             DebateEv::Judge(ev) => {
-                if let TurnEv::Done { text, .. } = &ev {
+                if let TurnEv::Done { text, model, .. } = &ev {
+                    if let Some(setup) = &mut self.debate_setup {
+                        setup.judge = model.clone();
+                    }
                     let verdict = rules::parse_verdict(text);
                     let (ta, tb) = verdict.totals();
                     self.state.debate.verdict = Some(json!({

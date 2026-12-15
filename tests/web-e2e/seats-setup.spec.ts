@@ -457,6 +457,7 @@ test('Phase 7b: assign A B judge, save a one-round CLI log, zero OpenRouter turn
     expect(result.saved.some((p)=>p.endsWith('debate-log.md'))).toBe(true);
     const log=result.saved.find((p)=>p.endsWith('debate-log.md'))!;
     expect(readFileSync(log,'utf8')).toContain('## Round 1');
+    expect(readFileSync(log,'utf8').split('\n').find((l)=>l.startsWith('- Judge:'))).toContain('cli:muse');
     if(process.env.SQUAD_P7B_EVIDENCE) await page.screenshot({path:path.join(process.env.SQUAD_P7B_EVIDENCE,'web-cli-debate-finished.png'),fullPage:true});
   } finally {await stack.stop();rmSync(f.root,{recursive:true,force:true});}
 });

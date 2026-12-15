@@ -790,6 +790,7 @@ impl Debate {
             }
             TurnEv::Done {
                 text,
+                model,
                 cost,
                 warning,
                 ..
@@ -799,6 +800,7 @@ impl Debate {
                 }
                 live.cost.micros += cost.micros;
                 live.cost.unknown |= cost.unknown;
+                live.judge = model.clone();
                 live.verdict = Some(rules::parse_verdict(text));
             }
             TurnEv::Failed { reason, cost, .. } => {
