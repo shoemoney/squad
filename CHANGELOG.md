@@ -6,6 +6,12 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Debate plan seats isolate queued decisions from later recovery, cancel stopped
+  checks and calls, and preserve configured fallback behavior for OpenRouter roles
+  in mixed debates. Paid bounds count once per routed role.
+- Debate prices name the CLI actually used; browser and saved-log judge labels
+  follow the backend that answered. Routed quotes pause YOLO even at $0.
+
 - Route Debate A, B and Judge through admitted plan CLI seats, and debate summaries through the leader seat. Show $0 routed lines, independent OpenRouter baselines and bounded fallback prices; keep ordered turns and blind judge prompts. Seat failures use current-debate recovery choices, same-step Check again and priced approval of the role's chosen OpenRouter model. Setup, terminal and local-web overlays now assign debate seats; Gemini and Antigravity retain PRD-writer-only admission. Record a real Muse 1.4.28 / Claude Code 2.1.346 one-round debate with a saved log, three plan calls and $0 OpenRouter spend.
 
 - Add a shared six-step optional CLI-seat setup walkthrough after key setup, on the terminal start menu (Shift+S), and in local web (Shift+S). Keep OpenRouter preselected on first setup; reopening configured seats recommends reviewing the current setup. Confirm paths outside the launch/git root, validate CLI models, inspect plan login, stage all edits until Save, atomically save pin/model/seat to seats.env and reload the next quote without restarting. Show exact shadowed selected trusted-config lines without editing .env. Include honest Muse, Claude Code, Workspace Gemini, unadmitted Qwen and personal Google Antigravity guidance. Preserve the eight start options, no-seat web HTML and eight golden fixtures; add the Shift+S CLI seats hint to the terminal menu footer. Filtering selects matching items; Save requires an admitted version, and the interpreter can be accepted or replaced. Back keeps staged edits and never writes.

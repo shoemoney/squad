@@ -834,18 +834,7 @@ pub fn spawn_tuned(
                             }
                         }
                         Cmd::Debate(command) => {
-                            let routed = {
-                                let state = shared.seats.read().unwrap();
-                                match &command {
-                                    crate::debate::runner::DebateCmd::Prepare(_, _) => [cli_seats::DEBATE_A, cli_seats::DEBATE_B, cli_seats::DEBATE_JUDGE].iter().any(|seat| state.router.route(seat).is_some()),
-                                    crate::debate::runner::DebateCmd::PrepareSummary(_, _) => state.router.route(cli_seats::LEADER).is_some(),
-                                    _ => false,
-                                }
-                            };
-                            if routed {
-                                shared.forget_code();
-                                *shared.run_cancel.lock().unwrap() = tokio_util::sync::CancellationToken::new();
-                            }
+                            shared.prepare_debate(&command);
                             let _ = debate_tx.send(command);
                         }
                         Cmd::SkipMember(index) => {
@@ -1207,6 +1196,33 @@ impl Shared {
                     }
                 }
             }
+        }
+    }
+
+    /// Reset code context only for an admitted, currently enabled debate route.
+    /// An in-run OpenRouter choice continues to apply to every later stage.
+    fn prepare_debate(&self, command: &crate::debate::runner::DebateCmd) {
+        use crate::debate::{runner::DebateCmd, seats};
+        let routed = match command {
+            DebateCmd::Prepare(_, _) => seats::enabled(self, false),
+            DebateCmd::PrepareSummary(_, _) => seats::enabled(self, true),
+            _ => false,
+        };
+        if matches!(command, DebateCmd::Stop | DebateCmd::Decline)
+            && (seats::enabled(self, false) || seats::enabled(self, true))
+        {
+            self.run_cancel.lock().unwrap().cancel();
+        }
+        if routed {
+            let off = self.seat_off.lock().unwrap().clone();
+            let skip = self.seat_skip.lock().unwrap().clone();
+            let overflow = self.cli_overflowed.lock().unwrap().clone();
+            self.forget_code();
+            *self.seat_off.lock().unwrap() = off;
+            *self.seat_skip.lock().unwrap() = skip;
+            *self.cli_overflowed.lock().unwrap() = overflow;
+            self.run_cancel.lock().unwrap().cancel();
+            *self.run_cancel.lock().unwrap() = tokio_util::sync::CancellationToken::new();
         }
     }
 

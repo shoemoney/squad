@@ -2265,6 +2265,16 @@ impl Inner {
                     if let Some(setup) = &mut self.debate_setup {
                         setup.judge = model.clone();
                     }
+                    if let Some(setup) = self
+                        .state
+                        .debate
+                        .setup
+                        .as_mut()
+                        .and_then(|v| v.as_object_mut())
+                    {
+                        setup.insert("judge".into(), json!(model));
+                    }
+                    self.push("debate", json!(self.state.debate));
                     let verdict = rules::parse_verdict(text);
                     let (ta, tb) = verdict.totals();
                     self.state.debate.verdict = Some(json!({
@@ -2291,8 +2301,9 @@ impl Inner {
             }
             DebateEv::Finished => {
                 self.state.debate.status = "finished".into();
+                self.state.debate.recovery = None;
                 self.debate_yolo_run = false;
-                self.push("debate", json!({"status": "finished"}));
+                self.push("debate", json!({"status": "finished", "recovery": null}));
             }
         }
     }

@@ -5042,7 +5042,8 @@ mod debate_phase7 {
     async fn one_round_fake_debate_saves_log_without_openrouter_turns_and_blind_judge() {
         let t = workspace::test_dir();
         let server = server().await;
-        let cfg = cfg(t.path(), &server.base_url, "ok", None);
+        let mut cfg = cfg(t.path(), &server.base_url, "ok", None);
+        cfg.seats.insert("leader".into(), CliKind::Codex);
         let (cmd, mut rx) = spawn(
             cfg,
             t.path().into(),
@@ -5097,6 +5098,28 @@ mod debate_phase7 {
                 }
                 d.event(ev, Duration::ZERO);
                 if matches!(d.phase, debate::Phase::Consent { .. }) {
+                    if let Ok(root) = std::env::var("SQUAD_P7B_CAPTURE") {
+                        let mut buffer = ratatui::buffer::Buffer::empty(
+                            ratatui::layout::Rect::new(0, 0, 80, 24),
+                        );
+                        d.render(
+                            &crate::app::Look::plain(),
+                            Duration::ZERO,
+                            buffer.area,
+                            &mut buffer,
+                        );
+                        let text = buffer
+                            .content
+                            .chunks(80)
+                            .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+                            .collect::<Vec<_>>()
+                            .join("\n");
+                        std::fs::write(
+                            std::path::Path::new(&root).join("tui-actual-quote.txt"),
+                            text,
+                        )
+                        .unwrap();
+                    }
                     d.key(
                         crossterm::event::KeyEvent::new(
                             crossterm::event::KeyCode::Enter,
@@ -5137,6 +5160,40 @@ mod debate_phase7 {
                 .lines()
                 .count(),
             3
+        );
+        d.key(
+            crossterm::event::KeyEvent::new(
+                crossterm::event::KeyCode::Char('3'),
+                crossterm::event::KeyModifiers::NONE,
+            ),
+            Duration::ZERO,
+        );
+        while !d.summary_saved {
+            if let Ev::Debate(ev) = event(&mut rx).await {
+                d.event(ev, Duration::ZERO);
+                if matches!(d.phase, debate::Phase::Consent { .. }) {
+                    d.key(
+                        crossterm::event::KeyEvent::new(
+                            crossterm::event::KeyCode::Enter,
+                            crossterm::event::KeyModifiers::NONE,
+                        ),
+                        Duration::ZERO,
+                    );
+                }
+            }
+        }
+        assert!(
+            d.saved
+                .iter()
+                .any(|p| p.to_string_lossy().contains("summary"))
+        );
+        assert_eq!(server.chat_requests("vendor/own"), 0);
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("fixture/spawns"))
+                .unwrap()
+                .lines()
+                .count(),
+            4
         );
     }
     #[tokio::test]
@@ -5393,6 +5450,555 @@ mod debate_phase7 {
             }
         }
     }
+
+    fn instrument(cfg: &mut Config, extra: &str) {
+        let pin = cfg.cli.pins.get_mut(&CliKind::Codex).unwrap();
+        let script = std::fs::read_to_string(&pin.bin).unwrap().replace(
+            "if BEHAVIOR == 'quota':",
+            &format!("{extra}\nif BEHAVIOR == 'quota':"),
+        );
+        std::fs::write(&pin.bin, script).unwrap();
+        pin.sha256 = cli_seats::detect::hash(&pin.bin).unwrap();
+    }
+    async fn marker(path: &std::path::Path) {
+        tokio::time::timeout(Duration::from_secs(10), async {
+            while !path.exists() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+    }
+
+    #[tokio::test]
+    async fn final_turn_end_decision_cannot_answer_later_judge_recovery() {
+        let t = workspace::test_dir();
+        let server = server().await;
+        let mut cfg = cfg(t.path(), &server.base_url, "ok", None);
+        instrument(
+            &mut cfg,
+            "count=len(open(ROOT+'/spawns').readlines())\nif count == 2:\n    open(ROOT+'/held','w').close()\n    while not os.path.exists(ROOT+'/go'): time.sleep(.005)\nif count == 3: print('quota exceeded',file=sys.stderr); sys.exit(1)",
+        );
+        let (s, mut rx) = shared_fixture(cfg, t.path());
+        let tx = debate::runner::spawn(s);
+        let id = next_id();
+        tx.send(D::Prepare(setup(), id)).unwrap();
+        priced(&mut rx, id).await;
+        tx.send(D::Approve).unwrap();
+        marker(&t.path().join("fixture/held")).await;
+        tx.send(D::Decide(Decision::EndAndJudge)).unwrap();
+        // A one-shot estimate is a command-channel barrier; it must leave the active job alone.
+        let estimate_id = next_id();
+        tx.send(D::EstimateSummary(setup(), estimate_id)).unwrap();
+        loop {
+            if let Ev::Debate(E::For(i, ev)) = event(&mut rx).await
+                && i == estimate_id
+                && matches!(*ev, E::Quote { .. })
+            {
+                break;
+            }
+        }
+        std::fs::write(t.path().join("fixture/go"), "").unwrap();
+        loop {
+            if let E::SeatIssue { role, .. } = next(&mut rx, id).await {
+                assert_eq!(role, Role::Judge);
+                break;
+            }
+        }
+        assert!(
+            tokio::time::timeout(Duration::from_millis(100), rx.recv())
+                .await
+                .is_err(),
+            "judge must wait for its own choice"
+        );
+        tx.send(D::Decide(Decision::Recheck)).unwrap();
+        let mut judge_done = false;
+        loop {
+            match next(&mut rx, id).await {
+                E::Judge(TurnEv::Done { .. }) => judge_done = true,
+                E::Finished => break,
+                E::Failed(e) => panic!("{e}"),
+                _ => {}
+            }
+        }
+        assert!(judge_done);
+    }
+
+    #[tokio::test]
+    async fn mixed_roster_openrouter_failure_uses_only_configured_fallbacks() {
+        for configured in [false, true] {
+            let t = workspace::test_dir();
+            let server = server().await;
+            server.behave(B, support::Reply::Status(400), 0, None);
+            server.behave(
+                "vendor/fallback",
+                support::Reply::Text("Recovered B".into()),
+                0,
+                Some(0.001),
+            );
+            let mut cfg = cfg(t.path(), &server.base_url, "ok", Some("debate_a"));
+            if !configured {
+                cfg.fallback_models.clear();
+            }
+            let (s, mut rx) = shared_fixture(cfg, t.path());
+            let tx = debate::runner::spawn(s);
+            let id = next_id();
+            tx.send(D::Prepare(setup(), id)).unwrap();
+            priced(&mut rx, id).await;
+            tx.send(D::Approve).unwrap();
+            loop {
+                if let E::Turn(
+                    1,
+                    TurnEv::Failed {
+                        can_fallback, seat, ..
+                    },
+                ) = next(&mut rx, id).await
+                {
+                    assert_eq!(can_fallback, configured);
+                    assert!(seat.is_none());
+                    break;
+                }
+            }
+            tx.send(D::Decide(if configured {
+                Decision::Fallback
+            } else {
+                Decision::EndAndJudge
+            }))
+            .unwrap();
+            let mut recovered = false;
+            loop {
+                match next(&mut rx, id).await {
+                    E::Turn(1, TurnEv::Done { model, .. }) => {
+                        assert_eq!(model, "vendor/fallback");
+                        recovered = true;
+                    }
+                    E::SeatConsent { .. } => {
+                        panic!("OpenRouter roles retain the original fallback behavior")
+                    }
+                    E::Finished => break,
+                    E::Failed(e) => panic!("{e}"),
+                    _ => {}
+                }
+            }
+            assert_eq!(recovered, configured);
+            assert_eq!(
+                server.chat_requests("vendor/fallback"),
+                usize::from(configured)
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn multiround_recheck_preserves_turn_order_and_blind_prompts() {
+        let t = workspace::test_dir();
+        let server = server().await;
+        let mut cfg = cfg(t.path(), &server.base_url, "ok", None);
+        instrument(
+            &mut cfg,
+            "count=len(open(ROOT+'/spawns').readlines())\nif count == 4: print('quota exceeded',file=sys.stderr); sys.exit(1)",
+        );
+        let (s, mut rx) = shared_fixture(cfg, t.path());
+        let tx = debate::runner::spawn(s);
+        let id = next_id();
+        let mut setup = setup();
+        setup.rounds = 3;
+        tx.send(D::Prepare(setup, id)).unwrap();
+        priced(&mut rx, id).await;
+        tx.send(D::Approve).unwrap();
+        let mut done = vec![];
+        let mut judged = false;
+        loop {
+            match next(&mut rx, id).await {
+                E::Turn(i, TurnEv::Done { .. }) => done.push(i),
+                E::SeatIssue { role, .. } => {
+                    assert_eq!(role, Role::B);
+                    tx.send(D::Decide(Decision::Recheck)).unwrap();
+                }
+                E::Judge(TurnEv::Prompt { system, user, .. }) => {
+                    let body = format!("{} {user}", system.unwrap_or_default());
+                    for name in [A, B, J, "codex", "muse", "claude"] {
+                        assert!(!body.contains(name), "{body}");
+                    }
+                    for round in 1..=3 {
+                        assert!(body.contains(&format!("Round {round}")), "{body}");
+                    }
+                    judged = true;
+                }
+                E::Finished => break,
+                E::Failed(e) => panic!("{e}"),
+                _ => {}
+            }
+        }
+        assert_eq!(done, [0, 1, 2, 3, 4, 5]);
+        assert!(judged);
+        for m in [A, B, J] {
+            assert_eq!(server.chat_requests(m), 0);
+        }
+    }
+
+    #[tokio::test]
+    async fn debate_stop_reaps_running_cli_process_group() {
+        let t = workspace::test_dir();
+        let server = server().await;
+        let cfg = cfg(t.path(), &server.base_url, "grandchild", None);
+        let ledger = Arc::new(Mutex::new(money::Ledger::in_memory()));
+        let (cmd, mut rx) = spawn(cfg, t.path().into(), ledger.clone()).unwrap();
+        let id = next_id();
+        send(&cmd, D::Prepare(setup(), id));
+        priced(&mut rx, id).await;
+        send(&cmd, D::Approve);
+        let pidfile = t.path().join("fixture/pid");
+        marker(&pidfile).await;
+        let child: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(t.path().join("fixture/assert.json")).unwrap(),
+        )
+        .unwrap();
+        let pids = [
+            child["pid"].as_u64().unwrap() as u32,
+            std::fs::read_to_string(pidfile)
+                .unwrap()
+                .parse::<u32>()
+                .unwrap(),
+        ];
+        send(&cmd, D::Stop);
+        tokio::time::timeout(Duration::from_secs(10), async {
+            loop {
+                let alive = pids.iter().any(|pid| {
+                    let pid = rustix::process::Pid::from_raw(*pid as i32).unwrap();
+                    rustix::process::test_kill_process(pid).is_ok()
+                });
+                if !alive {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+        while let Ok(ev) = rx.try_recv() {
+            assert!(!matches!(ev,Ev::Debate(E::For(_,v)) if matches!(*v,E::Finished)));
+        }
+    }
+
+    #[tokio::test]
+    async fn debate_guard_rejects_writer_only_clis_before_any_spawn() {
+        for kind in [CliKind::Gemini, CliKind::Antigravity] {
+            let t = workspace::test_dir();
+            let server = server().await;
+            let mut cfg = cfg(t.path(), &server.base_url, "ok", Some("debate_a"));
+            cfg.seats.insert("debate_a".into(), kind);
+            let (cmd, mut rx) = spawn(
+                cfg,
+                t.path().into(),
+                Arc::new(Mutex::new(money::Ledger::in_memory())),
+            )
+            .unwrap();
+            let id = next_id();
+            send(&cmd, D::Prepare(setup(), id));
+            loop {
+                if let E::SeatIssue { role, problems } = next(&mut rx, id).await {
+                    assert_eq!(role, Role::A);
+                    assert_eq!(
+                        problems[0].outcome,
+                        cli_seats::health::CliOutcome::NotAdmitted
+                    );
+                    break;
+                }
+            }
+            assert!(!t.path().join("fixture/spawns").exists());
+            send(&cmd, D::Stop);
+        }
+    }
+
+    #[tokio::test]
+    async fn summary_estimate_does_not_redirect_pending_debate_approval() {
+        for debate_routed in [false, true] {
+            let t = workspace::test_dir();
+            let server = server().await;
+            let mut cfg = cfg(
+                t.path(),
+                &server.base_url,
+                "ok",
+                Some(if debate_routed { "debate_a" } else { "leader" }),
+            );
+            cfg.cli.on_failure = FailurePolicy::Ask;
+            let (s, mut rx) = shared_fixture(cfg, t.path());
+            let tx = debate::runner::spawn(s);
+            let id = next_id();
+            tx.send(D::Prepare(setup(), id)).unwrap();
+            priced(&mut rx, id).await;
+            let estimate = next_id();
+            tx.send(D::EstimateSummary(setup(), estimate)).unwrap();
+            priced(&mut rx, estimate).await;
+            tx.send(D::Approve).unwrap();
+            loop {
+                if matches!(next(&mut rx, id).await, E::Finished) {
+                    break;
+                }
+            }
+            assert_eq!(server.chat_requests(A), usize::from(!debate_routed));
+        }
+    }
+
+    #[tokio::test]
+    async fn d17_multiround_counts_maximum_bound_once_per_routed_role() {
+        for policy in [
+            FailurePolicy::Ask,
+            FailurePolicy::Fail,
+            FailurePolicy::OpenRouter,
+            FailurePolicy::Fallbacks,
+        ] {
+            let t = workspace::test_dir();
+            let server = server().await;
+            let mut setup = setup();
+            setup.rounds = 3;
+            let mut cfg = cfg(t.path(), &server.base_url, "ok", None);
+            cfg.cli.on_failure = policy;
+            let (s, mut rx) = shared_fixture(cfg, t.path());
+            let tx = debate::runner::spawn(s.clone());
+            let id = next_id();
+            tx.send(D::Prepare(setup.clone(), id)).unwrap();
+            let quote = priced(&mut rx, id).await;
+            let catalog = s.catalog().await.unwrap();
+            let mut maxima = std::collections::BTreeMap::new();
+            for (role, model, system, user) in debate::runner::quote_requests(&setup) {
+                let cap = if role == Role::Judge {
+                    rules::JUDGE_TOKENS
+                } else {
+                    rules::TURN_TOKENS
+                };
+                let micros = debate::runner::plan_for(
+                    &catalog,
+                    &model,
+                    system.chars().count() + user.chars().count(),
+                    cap,
+                )
+                .unwrap()
+                .max_micros;
+                let old = maxima.entry(format!("{role:?}")).or_insert(0u64);
+                *old = (*old).max(micros);
+            }
+            let expected = if matches!(policy, FailurePolicy::Ask | FailurePolicy::Fail) {
+                0
+            } else {
+                maxima.values().sum::<u64>() * 3
+            };
+            assert_eq!(quote.extra.as_ref().map_or(0, |e| e.micros), expected);
+            assert_eq!(quote.base_total(), 0);
+            for line in quote.lines {
+                assert!(!line.label.contains("debate_"));
+                assert!(line.model.contains("Codex (plan)"));
+                assert!(!line.model.contains("vendor/"));
+            }
+            tx.send(D::Stop).unwrap();
+        }
+    }
+
+    #[tokio::test]
+    async fn hard_plan_error_after_a_turn_never_calls_judge_or_reports_finished() {
+        let t = workspace::test_dir();
+        let server = server().await;
+        server.behave(
+            A,
+            support::Reply::Text("Argument A".into()),
+            200,
+            Some(0.001),
+        );
+        let cfg = cfg(t.path(), &server.base_url, "ok", Some("debate_b"));
+        let (s, mut rx) = shared_fixture(cfg, t.path());
+        let tx = debate::runner::spawn(s.clone());
+        let id = next_id();
+        tx.send(D::Prepare(setup(), id)).unwrap();
+        priced(&mut rx, id).await;
+        tx.send(D::Approve).unwrap();
+        loop {
+            if matches!(next(&mut rx, id).await, E::Turn(0, TurnEv::Running)) {
+                break;
+            }
+        }
+        s.run_cancel.lock().unwrap().cancel();
+        loop {
+            match next(&mut rx, id).await {
+                E::Failed(e) => {
+                    assert!(e.contains("cancelled"), "{e}");
+                    break;
+                }
+                E::Judge(_) | E::Finished => panic!("hard failure must terminate the actor"),
+                _ => {}
+            }
+        }
+        assert_eq!(server.chat_requests(J), 0);
+        assert!(!t.path().join("fixture/spawns").exists());
+        assert!(
+            tokio::time::timeout(Duration::from_millis(50), rx.recv())
+                .await
+                .is_err()
+        );
+    }
+
+    #[tokio::test]
+    async fn poisoned_debate_ledger_is_reported_as_storage_failure() {
+        let t = workspace::test_dir();
+        let server = server().await;
+        let cfg = cfg(t.path(), &server.base_url, "ok", None);
+        let (s, mut rx) = shared_fixture(cfg, t.path());
+        let tx = debate::runner::spawn(s.clone());
+        let id = next_id();
+        tx.send(D::Prepare(setup(), id)).unwrap();
+        priced(&mut rx, id).await;
+        let ledger = s.ledger.clone();
+        assert!(
+            std::thread::spawn(move || {
+                let _lock = ledger.lock().unwrap();
+                panic!("synthetic poison");
+            })
+            .join()
+            .is_err()
+        );
+        tx.send(D::Approve).unwrap();
+        assert!(matches!(next(&mut rx, id).await, E::Failed(_)));
+        assert!(!t.path().join("fixture/spawns").exists());
+    }
+
+    #[tokio::test]
+    async fn debate_prepare_respects_run_seat_off_and_design_bypass() {
+        let t = workspace::test_dir();
+        let server = server().await;
+        let cfg = cfg(t.path(), &server.base_url, "ok", Some("debate_a"));
+        let (s, _) = shared_fixture(cfg, t.path());
+        s.seat_off.lock().unwrap().insert("debate_a".into());
+        *s.run_folder.lock().unwrap() = Some(t.path().into());
+        s.prepare_debate(&D::Prepare(setup(), next_id()));
+        assert!(s.run_folder.lock().unwrap().is_some());
+        assert!(s.seat_kind("debate_a").is_none());
+        s.seat_off.lock().unwrap().clear();
+        let pack = Arc::new(codepack::Pack::from_saved(
+            "design",
+            t.path(),
+            "image evidence".into(),
+        ));
+        *s.code.lock().unwrap() = Some(Arc::new(CodeCtx {
+            job: CodeJob {
+                mode: Mode::Design,
+                repo: t.path().into(),
+                opts: Default::default(),
+                feature: String::new(),
+                context: None,
+            },
+            text: pack.text.clone(),
+            tokens: pack.tokens,
+            est_tokens: pack.est_tokens,
+            chars: pack.chars(),
+            pack,
+            idea: "design".into(),
+            evidence: None,
+            images: Arc::new(vec![]),
+        }));
+        s.prepare_debate(&D::Prepare(setup(), next_id()));
+        assert!(s.run_folder.lock().unwrap().is_some());
+        *s.code.lock().unwrap() = None;
+        s.seat_off.lock().unwrap().insert("leader".into());
+        s.prepare_debate(&D::Prepare(setup(), next_id()));
+        assert!(s.run_folder.lock().unwrap().is_none());
+        assert!(s.seat_off.lock().unwrap().contains("leader"));
+    }
+
+    #[tokio::test]
+    async fn debate_stop_cancels_preflight_probe_before_any_model_call() {
+        let t = workspace::test_dir();
+        let server = server().await;
+        let mut cfg = cfg(t.path(), &server.base_url, "ok", None);
+        cfg.cli.fake_gemini_endpoints = Some("http://127.0.0.1:1".into());
+        let pin = cfg.cli.pins.get_mut(&CliKind::Codex).unwrap();
+        let script=std::fs::read_to_string(&pin.bin).unwrap().replace("if args == ['--help']:","if args == ['--help']:\n    open(ROOT+'/probe-pid','w').write(str(os.getpid()))\n    time.sleep(60)");
+        std::fs::write(&pin.bin, script).unwrap();
+        pin.sha256 = cli_seats::detect::hash(&pin.bin).unwrap();
+        let (cmd, mut rx) = spawn(
+            cfg,
+            t.path().into(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+        )
+        .unwrap();
+        send(&cmd, D::Prepare(setup(), next_id()));
+        let file = t.path().join("fixture/probe-pid");
+        marker(&file).await;
+        let pid = rustix::process::Pid::from_raw(
+            std::fs::read_to_string(file)
+                .unwrap()
+                .parse::<i32>()
+                .unwrap(),
+        )
+        .unwrap();
+        send(&cmd, D::Stop);
+        tokio::time::timeout(Duration::from_secs(5), async {
+            while rustix::process::test_kill_process(pid).is_ok() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+        assert!(!t.path().join("fixture/spawns").exists());
+        while let Ok(ev) = rx.try_recv() {
+            assert!(!matches!(ev,Ev::Debate(E::For(_,v)) if matches!(*v,E::Quote{..}|E::Finished)));
+        }
+    }
+
+    #[tokio::test]
+    async fn shared_quote_builder_preserves_original_no_seat_price_arithmetic() {
+        let t = workspace::test_dir();
+        let server = server().await;
+        let (s, mut rx) = shared_fixture(cfg_for_plain(t.path(), &server.base_url), t.path());
+        let tx = debate::runner::spawn(s.clone());
+        let catalog = s.catalog().await.unwrap();
+        for rounds in [1, 3, 10] {
+            let mut setup = setup();
+            setup.rounds = rounds;
+            let id = next_id();
+            tx.send(D::Prepare(setup.clone(), id)).unwrap();
+            let q = priced(&mut rx, id).await;
+            let positions = rules::positions(QUESTION);
+            let mut expected = [0u64; 3];
+            for turn in 0..rounds * 2 {
+                let side = rules::speaker(turn);
+                let i = side.index();
+                let model = if i == 0 { A } else { B };
+                let chars = rules::debater_system(side, &positions, QUESTION)
+                    .chars()
+                    .count()
+                    + rules::debater_user(QUESTION, turn, rounds, &[])
+                        .chars()
+                        .count()
+                    + turn * rules::TURN_TOKENS as usize * 3;
+                expected[i] += money::plan_call_capped(
+                    catalog.priced(model).unwrap(),
+                    chars,
+                    rules::TURN_TOKENS,
+                    money::MEMBER_EFFORT,
+                )
+                .unwrap()
+                .max_micros;
+            }
+            let chars = rules::judge_system().chars().count()
+                + rules::judge_user(QUESTION, &positions, rounds, &[])
+                    .chars()
+                    .count()
+                + rounds * 2 * rules::TURN_TOKENS as usize * 3;
+            expected[2] = money::plan_call_capped(
+                catalog.priced(J).unwrap(),
+                chars,
+                rules::JUDGE_TOKENS,
+                money::MEMBER_EFFORT,
+            )
+            .unwrap()
+            .max_micros;
+            assert_eq!(
+                q.lines.iter().map(|l| l.micros).collect::<Vec<_>>(),
+                expected
+            );
+            assert_eq!(q.extra.unwrap().micros, expected.iter().sum::<u64>() * 2);
+        }
+    }
+
     fn cfg_for_plain(t: &std::path::Path, base: &str) -> Config {
         let mut c = cfg(t, base, "ok", None);
         c.seats.clear();

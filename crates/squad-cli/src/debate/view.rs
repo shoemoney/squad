@@ -610,9 +610,6 @@ fn consent(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer, summary: boo
         ),
         Line::raw(""),
     ];
-    for note in &d.seat_notes {
-        lines.push(Line::styled(note.clone(), theme.quiet_chrome()));
-    }
     let name_width = quote
         .lines
         .iter()
@@ -693,7 +690,7 @@ fn seat_consent(d: &Debate, theme: &Theme, area: Rect, buf: &mut Buffer) {
         theme,
         area,
         buf,
-        "Squad · Before the debate seat is spent",
+        "Squad · Debate price (plan seats)",
         &[
             ("PgUp/PgDn", "Read details"),
             ("Enter/1", "Approve"),

@@ -30,6 +30,7 @@ nonces=re.findall(r'<<<SQUAD_ANSWER:([0-9a-f]{16})>>>',text)
 nonce=nonces[-1]
 names=['Product summary','Decisions made','Scope','Users and key scenarios','Functional requirements','Non-functional requirements','Technical design','Phases and milestones','Definition of done','Testing plan','Release and operations','Risks','Ready-to-code checklist']
 body='# Browser CLI plan\\n\\n'+'\\n\\n'.join('## '+str(i)+'. '+name+'\\n\\nThe fixture implements this section with a concrete acceptance check and a bounded local test.' for i,name in enumerate(names,1))
+if 'WINNER: A or B or TIE' in text: body='WINNER: B\\nROUND 1: A=7 B=8\\nSTRONGEST_A: Easy navigation.\\nSTRONGEST_B: Stable formatting.\\nWOULD_CHANGE: Editor evidence.\\nREASON: Spaces preserve alignment.'
 answer='<<<SQUAD_ANSWER:'+nonce+'>>>\\n'+body+'\\n<<<END_SQUAD_ANSWER:'+nonce+'>>>'
 print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}))
 sys.exit(0)
@@ -458,6 +459,9 @@ test('Phase 7b: assign A B judge, save a one-round CLI log, zero OpenRouter turn
     const log=result.saved.find((p)=>p.endsWith('debate-log.md'))!;
     expect(readFileSync(log,'utf8')).toContain('## Round 1');
     expect(readFileSync(log,'utf8').split('\n').find((l)=>l.startsWith('- Judge:'))).toContain('cli:muse');
+    await expect(page.locator('.run-head')).toContainText('Judge: Muse (Meta plan)');
+    await expect(page.locator('#view')).not.toContainText("The judge's answer could not be read");
+    await expect(page.locator('#view')).not.toContainText('Cli:muse');
     if(process.env.SQUAD_P7B_EVIDENCE) await page.screenshot({path:path.join(process.env.SQUAD_P7B_EVIDENCE,'web-cli-debate-finished.png'),fullPage:true});
   } finally {await stack.stop();rmSync(f.root,{recursive:true,force:true});}
 });

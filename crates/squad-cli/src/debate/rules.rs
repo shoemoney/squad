@@ -753,6 +753,14 @@ pub fn parse_log(md: &str) -> Option<SavedLog> {
 
 /// `~openai/gpt-sol-latest` is `GPT Sol`; `anthropic/claude-opus-5` is `Claude Opus 5`.
 pub fn label(id: &str) -> String {
+    if let Some(kind) = id.strip_prefix("cli:") {
+        return match kind {
+            "muse" => "Muse (Meta plan)".into(),
+            "claude" => "Claude Code (plan)".into(),
+            "codex" => "Codex (plan)".into(),
+            other => format!("{other} (plan)"),
+        };
+    }
     let tail = id.rsplit('/').next().unwrap_or(id).trim_start_matches('~');
     let tail = tail.strip_suffix("-latest").unwrap_or(tail);
     tail.split(['-', '_'])

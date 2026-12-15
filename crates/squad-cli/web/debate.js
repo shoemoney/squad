@@ -8,7 +8,7 @@ import { bindLive, clearLive, queueLive } from './run.js';
 import { motion } from './ui.js';
 
 const live = (st) => ['pricing', 'running', 'repairing'].includes(st.status);
-const friendly = (id) => (id || '').replace(/^~/, '');
+const friendly = (id) => ({ 'cli:muse': 'Muse (Meta plan)', 'cli:claude': 'Claude Code (plan)', 'cli:codex': 'Codex (plan)' }[id] || (id || '').replace(/^~/, ''));
 
 export function mount() {
   const root = h('section', { class: 'screen wide' });

@@ -644,9 +644,8 @@ impl Draft {
                     .into_iter()
                     .map(|seat| {
                         format!(
-                            "{}{}: {}",
+                            "{}: {}",
                             super::seat_display_name(&seat),
-                            "",
                             self.seats.get(&seat).map_or("openrouter", |k| k.bin_name())
                         )
                     })
@@ -991,7 +990,9 @@ pub fn offered() -> [CliKind; 6] {
 fn backend_label(kind: CliKind) -> &'static str {
     match kind {
         CliKind::Muse => "muse — Meta Power plan; Contributor data-sharing terms",
-        CliKind::Claude => "claude — Claude Code plan token; Linux writers and leader",
+        CliKind::Claude => {
+            "claude — Claude Code plan token; Linux writers, leader and debate seats"
+        }
         CliKind::Gemini => "gemini — Workspace Code Assist only; writers only",
         CliKind::Qwen => "qwen — not admitted; Token Plan key does not qualify",
         CliKind::Antigravity => "agy — personal Google plan via agy login; Workspace unsupported",

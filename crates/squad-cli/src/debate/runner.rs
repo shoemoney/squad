@@ -196,12 +196,17 @@ pub(crate) fn spawn(shared: Arc<Shared>) -> UnboundedSender<DebateCmd> {
         while let Some(cmd) = rx.recv().await {
             match &cmd {
                 DebateCmd::Prepare(_, _) => seat_active = super::seats::enabled(&shared, false),
-                DebateCmd::PrepareSummary(_, _) | DebateCmd::EstimateSummary(_, _) => {
+                DebateCmd::PrepareSummary(_, _) => {
                     seat_active = super::seats::enabled(&shared, true)
                 }
                 _ => {}
             }
-            if seat_active && !matches!(cmd, DebateCmd::Catalog) {
+            let routed = if matches!(cmd, DebateCmd::EstimateSummary(_, _)) {
+                super::seats::enabled(&shared, true)
+            } else {
+                seat_active
+            };
+            if routed && !matches!(cmd, DebateCmd::Catalog) {
                 let _ = seat_tx.send(cmd);
                 continue;
             }
@@ -374,7 +379,12 @@ async fn catalog_rows(s: &Shared) -> Result<Vec<ModelRow>, String> {
         .collect())
 }
 
-fn plan_for(catalog: &Catalog, model: &str, chars: usize, cap: u64) -> Result<CallPlan, String> {
+pub(crate) fn plan_for(
+    catalog: &Catalog,
+    model: &str,
+    chars: usize,
+    cap: u64,
+) -> Result<CallPlan, String> {
     catalog
         .priced(model)
         .and_then(|info| money::plan_call_capped(info, chars, cap, money::MEMBER_EFFORT))
@@ -383,31 +393,63 @@ fn plan_for(catalog: &Catalog, model: &str, chars: usize, cap: u64) -> Result<Ca
 /// The most a prior turn can add to a later prompt: a full allowance of output tokens.
 const TURN_CHARS: usize = rules::TURN_TOKENS as usize * 3;
 
-async fn quote_debate(s: &Shared, setup: &Setup) -> Result<(Quote, Micros), String> {
-    let catalog = s.catalog().await?;
+/// Shared bounded quote requests. Keep the original byte/count arithmetic: earlier
+/// turns contribute only their output allowance, not transcript formatting overhead.
+/// These placeholders price a run; actual calls always use the real transcript.
+pub(crate) fn quote_requests(setup: &Setup) -> Vec<(Role, String, String, String)> {
     let positions = rules::positions(&setup.prompt);
-    let mut sides = [(0usize, 0u64); 2];
+    let mut result = Vec::new();
     for t in 0..setup.rounds * 2 {
         let side = rules::speaker(t);
-        let model = if side == Side::A { &setup.a } else { &setup.b };
-        let chars = rules::debater_system(side, &positions, &setup.prompt)
-            .chars()
-            .count()
-            + rules::debater_user(&setup.prompt, t, setup.rounds, &[])
-                .chars()
-                .count()
-            + t * TURN_CHARS;
-        let plan = plan_for(&catalog, model, chars, rules::TURN_TOKENS)?;
-        let slot = &mut sides[side.index()];
-        slot.0 += 1;
-        slot.1 += plan.max_micros;
+        let mut user = rules::debater_user(&setup.prompt, t, setup.rounds, &[]);
+        user.push_str(&"x".repeat(t * TURN_CHARS));
+        result.push((
+            if side == Side::A { Role::A } else { Role::B },
+            if side == Side::A {
+                setup.a.clone()
+            } else {
+                setup.b.clone()
+            },
+            rules::debater_system(side, &positions, &setup.prompt),
+            user,
+        ));
     }
-    let judge_chars = rules::judge_system().chars().count()
-        + rules::judge_user(&setup.prompt, &positions, setup.rounds, &[])
-            .chars()
-            .count()
-        + setup.rounds * 2 * TURN_CHARS;
-    let judge = plan_for(&catalog, &setup.judge, judge_chars, rules::JUDGE_TOKENS)?;
+    let mut user = rules::judge_user(&setup.prompt, &positions, setup.rounds, &[]);
+    user.push_str(&"x".repeat(setup.rounds * 2 * TURN_CHARS));
+    result.push((
+        Role::Judge,
+        setup.judge.clone(),
+        rules::judge_system(),
+        user,
+    ));
+    result
+}
+
+async fn quote_debate(s: &Shared, setup: &Setup) -> Result<(Quote, Micros), String> {
+    let catalog = s.catalog().await?;
+    let mut sides = [(0usize, 0u64); 2];
+    let mut judge_micros = 0;
+    for (role, model, system, user) in quote_requests(setup) {
+        let cap = if role == Role::Judge {
+            rules::JUDGE_TOKENS
+        } else {
+            rules::TURN_TOKENS
+        };
+        let plan = plan_for(
+            &catalog,
+            &model,
+            system.chars().count() + user.chars().count(),
+            cap,
+        )?;
+        match role {
+            Role::A | Role::B => {
+                let slot = &mut sides[usize::from(role == Role::B)];
+                slot.0 += 1;
+                slot.1 += plan.max_micros;
+            }
+            _ => judge_micros = plan.max_micros,
+        }
+    }
     let names = rules::names(&setup.a, &setup.b);
     let plural = |n: usize| if n == 1 { "turn" } else { "turns" };
     let mut quote = Quote {
@@ -432,7 +474,7 @@ async fn quote_debate(s: &Shared, setup: &Setup) -> Result<(Quote, Micros), Stri
             QuoteLine {
                 label: "Judge".into(),
                 model: setup.judge.clone(),
-                micros: judge.max_micros,
+                micros: judge_micros,
             },
         ],
         contingent: vec![],

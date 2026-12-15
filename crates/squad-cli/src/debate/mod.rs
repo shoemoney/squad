@@ -5,7 +5,7 @@
 pub mod rules;
 pub mod runner;
 pub mod saved;
-mod seats;
+pub(crate) mod seats;
 mod view;
 
 use crate::{
@@ -825,6 +825,7 @@ impl Debate {
     }
 
     fn finished(&mut self) {
+        self.recovery = None;
         let clock = self.clock;
         let Some(live) = &mut self.live else { return };
         live.stage = Stage::Over;
