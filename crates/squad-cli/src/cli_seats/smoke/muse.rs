@@ -56,6 +56,19 @@ pub(super) async fn run(
     confirm_only: bool,
     inherited: &BTreeMap<String, String>,
 ) -> Result<(), String> {
+    run_inner(binary, output, confirm_only, inherited).await.map_err(|error| {
+        if error.contains("Next:") { error } else {
+            format!("{error}. Next:\n1. Inspect the smoke output and file permissions (recommended)\n2. Keep OpenRouter\n3. Exit.")
+        }
+    })
+}
+
+async fn run_inner(
+    binary: &Path,
+    output: &Path,
+    confirm_only: bool,
+    inherited: &BTreeMap<String, String>,
+) -> Result<(), String> {
     std::fs::create_dir_all(output).map_err(io_error)?;
     // A rerun must never leave an earlier success artifact behind on failure.
     match std::fs::remove_file(output.join("smoke.json")) {
