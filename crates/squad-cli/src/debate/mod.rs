@@ -586,9 +586,6 @@ impl Debate {
                 self.seat_price_scroll = 0;
             }
             DebateEv::SeatIssue { role, problems } => {
-                if role == runner::Role::Summary {
-                    self.phase = Phase::Summarizing;
-                }
                 self.yolo_run = false;
                 let note = problems
                     .iter()
@@ -1815,11 +1812,65 @@ mod review_tests {
     use super::*;
 
     #[test]
+    fn summary_preflight_recovery_keeps_pricing_until_quote_arrives() {
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut d = Debate::open(tx, std::env::temp_dir(), false, Default::default(), true);
+        while rx.try_recv().is_ok() {}
+        d.phase = Phase::Pricing { summary: true };
+        d.event(
+            DebateEv::SeatIssue {
+                role: runner::Role::Summary,
+                problems: vec![],
+            },
+            Duration::ZERO,
+        );
+        assert_eq!(d.phase, Phase::Pricing { summary: true });
+        d.key(
+            KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE),
+            Duration::ZERO,
+        );
+        assert!(matches!(
+            rx.try_recv().unwrap(),
+            Cmd::Debate(DebateCmd::Decide(Decision::Fallback))
+        ));
+        d.event(DebateEv::Pricing, Duration::ZERO);
+        d.event(
+            DebateEv::Quote {
+                quote: Quote::default(),
+                summary: true,
+            },
+            Duration::ZERO,
+        );
+        assert_eq!(d.phase, Phase::Consent { summary: true });
+    }
+    #[test]
     fn summary_recovery_stays_active_and_consent_back_restores_choices() {
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
         let mut d = Debate::open(tx, std::env::temp_dir(), false, Default::default(), true);
         while rx.try_recv().is_ok() {}
-        d.phase = Phase::End;
+        d.phase = Phase::Summarizing;
+        let problem = crate::engine::SeatProblem {
+            leader_capacity_writers: None,
+            during_run: true,
+            proof: false,
+            seat: "leader".into(),
+            who: "Squad Leader".into(),
+            kind: crate::cli_seats::CliKind::Muse,
+            outcome: crate::cli_seats::health::CliOutcome::Quota,
+            detail: "quota".into(),
+            candidate: None,
+            openrouter_model: "chosen/leader".into(),
+        };
+        d.event(
+            DebateEv::Summary(TurnEv::Failed {
+                reason: "quota".into(),
+                cost: Default::default(),
+                can_fallback: true,
+                seat: Some(Box::new(problem)),
+            }),
+            Duration::ZERO,
+        );
+        assert_eq!(d.phase, Phase::Summarizing);
         d.event(
             DebateEv::SeatIssue {
                 role: runner::Role::Summary,
