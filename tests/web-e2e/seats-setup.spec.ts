@@ -54,6 +54,17 @@ test('Phase 6 case 36: shared draft, health escape, D11, atomic save and live re
   try {
     await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible();
     await configure(page, f.bin);
+    await page.keyboard.press('Escape');
+    const unsafe = path.join(stack.work, 'fake-in-project');
+    writeFileSync(unsafe, '#!/bin/sh\nprintf "must not execute\\n"\n'); chmodSync(unsafe, 0o700);
+    await page.getByLabel('Type a path', { exact: true }).fill(unsafe);
+    await page.getByRole('button', { name: 'Confirm path' }).click();
+    await expect(page.getByRole('region', { name: 'CLI seats walkthrough' }).getByRole('status')).toContainText('git root');
+    expect(existsSync(f.file)).toBe(false);
+    await page.getByLabel('Type a path', { exact: true }).fill(f.bin.slice(0, -2));
+    await page.getByRole('option', { name: f.bin, exact: true }).click();
+    await page.getByRole('button', { name: 'Confirm path' }).click();
+    await expect(page.getByRole('heading', { name: '4. Pick a model' })).toBeVisible();
     await page.getByLabel('Type a model', { exact: true }).fill('-unsafe');
     await page.getByRole('button', { name: 'Use typed model' }).click();
     await expect(page.getByRole('region', { name: 'CLI seats walkthrough' }).getByRole('status')).toContainText('Model must not start with a dash');
@@ -73,8 +84,16 @@ test('Phase 6 case 36: shared draft, health escape, D11, atomic save and live re
     await page.getByRole('button', { name: 'Use typed model' }).click(); await pick(page, /Check the login/);
     await expect(page.getByRole('heading', { name: '6. Save' })).toBeVisible();
     if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({ path: path.join(process.env.SQUAD_P6_EVIDENCE, 'web-save.png'), fullPage: true });
+    const shadow = 'export SQUAD_SEAT_GEMINI=openrouter # fixture line to remove\n';
+    writeFileSync(path.join(stack.work, '.env'), shadow);
     await pick(page, /Save \(recommended\)/);
+    await expect(page.getByRole('button', { name: /Show me the line to remove \(recommended\)/ })).toHaveAttribute('data-selected', 'true');
+    await pick(page, /Show me the line to remove/);
+    await expect(page.getByRole('region', { name: 'CLI seats walkthrough' }).getByRole('status')).toContainText(shadow.trim());
+    if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({ path: path.join(process.env.SQUAD_P6_EVIDENCE, 'web-shadow.png'), fullPage: true });
+    await pick(page, /Keep it/); await pick(page, /Save \(recommended\)/);
     await expect(page.getByRole('heading', { name: 'Seats saved' })).toBeVisible();
+    expect(readFileSync(path.join(stack.work, '.env'), 'utf8')).toBe(shadow);
     await expect(page.getByRole('region', { name: 'CLI seats walkthrough' }).getByRole('status')).toContainText(f.file);
     const saved = readFileSync(f.file, 'utf8');
     expect(saved).toContain('SQUAD_SEAT_GEMINI="muse"'); expect(saved).toContain('SQUAD_CLI_MUSE_MODEL="fixture-model"');
