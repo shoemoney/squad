@@ -1,16 +1,16 @@
 # Phase 7b debate routing evidence
 
-The reviewed round-2 native run completed on 2026-12-15. This summary is self-contained; local cache locations are not required to assess it. A closing run is stamped independently in the implementation report after the final push, because a commit cannot contain its own hash.
+The final implementation's native run completed on 2026-12-15. The receipt below names the measured code commit; this documentation-only receipt update follows it. A second run on the final pushed documentation commit is stamped in the closing implementation report. Local cache paths are not needed to assess this summary.
 
 | Measurement | Native run |
 |---|---|
-| Source commit | `281a8f359768b994efea354cdd540ac76c08028a` |
-| Release binary SHA-256 | `2dc2e4e2bb190bb38a0c80f0c6a842ee6a2b3b294fa93ddce3b9f398ed8f62a7` |
+| Measured code commit | `002b8f8627ce4dbabc4eec8e28d408529f0918ad` |
+| Release binary SHA-256 | `f31e9b7223ee912fc608df5f5a0cff6f1a74961ecdbbc164fe4bfd332ec0dc10` |
 | A / B / judge | Muse 1.4.28 default / Claude Code 2.1.346 haiku / Muse default |
 | Rounds / completed turns | 1 / 2 plus parsed ruling |
 | CLI calls / OpenRouter micros | 3 / 0 |
-| Ruling | B wins, A 6–B 7 |
-| Saved log SHA-256 | `36e3f1afc3dc699d17fec1088c413233e3c906e2b29aac2a822c455bc6dafc2e` |
+| Ruling | B wins, A 7–B 8 |
+| Saved log SHA-256 | `b0a4a22a8cafe296ab67bfc5fd6c348a84c8a291396f8039373dc5af7290a4fe` |
 | Authentication | Temporary Muse login-only copy; Claude private seat token; no real Claude login or `--bare` |
 
 The replacement final-pass checks retain completed turns on planning failure, record changed price approval, reject stale quote answers, and clear judge/summary web recovery state. Clean $0 routed quotes require consent under YOLO in both interfaces. No-seat race fixes (late quote Decline and web Stop id invalidation) are intentional and regression-tested; frozen golden and DOM output remains unchanged.
