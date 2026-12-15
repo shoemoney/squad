@@ -1391,7 +1391,8 @@ failure. Check again rechecks the CLI only. Any further paid batch requires a
 new price approval. Actual paid prompts are compared with their quoted bounds;
 a larger prompt needs a new price even when the role was previously approved.
 Back from that price returns to the three recovery choices; Stop cancels the
-work. Back after a failed summary preserves the completed debate.
+work. Back after a failed summary preserves the completed debate. An older background
+browser snapshot cannot replace a newer recovery or priced-consent question.
 
 Both runners share quote requests, price planning, summary prompt assembly and
 human labels. A scripted all-OpenRouter sync regression compares prompts,

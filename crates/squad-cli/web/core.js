@@ -168,9 +168,14 @@ function syncSoon() {
   clearTimeout(syncTimer);
   syncTimer = setTimeout(async () => {
     try {
+      const recovery = store.state?.debate.recovery;
+      const recoveryPending = store.state?.debate.recovery_pending;
       const fresh = await api('/api/state');
       if (store.state) {
-        store.state.debate = fresh.debate; store.state.daily = fresh.daily;
+        // A routed recovery can advance while this snapshot is in flight. Keep
+        // the newer SSE question instead of restoring a failure over its price.
+        if (store.state.debate.recovery === recovery && store.state.debate.recovery_pending === recoveryPending) store.state.debate = fresh.debate;
+        store.state.daily = fresh.daily;
         emit('event', { name: 'sync', data: {} });
       }
     } catch { /* the stream carries on */ }

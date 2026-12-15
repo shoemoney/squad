@@ -297,7 +297,7 @@ Squad Leader admission; its measured costs, quality and limits are recorded abov
 
 Debate paid fallback allowances are consumed on dispatch, even on failure,
 once per role across all rounds. Check again retries the CLI; further paid
-work requires a new price approval. Back from that price returns to recovery.
+work requires a new price approval. Back from that price returns to recovery. Background browser refreshes preserve the current recovery question.
 
 ## MCP server: every mode for coding agents
 

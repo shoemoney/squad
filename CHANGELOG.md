@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Keep newer debate recovery and consent screens when an older background browser snapshot arrives late.
+
 - Consume debate automatic paid fallback allowances when dispatch starts, including failures, once per role across all rounds. Require fresh consent after exhaustion or a larger actual prompt; ignore stale replies during consent. Back returns to recovery choices, and failed-summary Back keeps the completed debate finished. Preserve quota causes through paid errors, scope health rechecks, and show human prompt labels and routed web headers.
 - Share debate quote labels and summary prompts across both runners; compare scripted prompts, transcripts and logs in a sync test. Add Muse/Claude transport, MCP pricing, automatic-policy exhaustion and duplicate web recovery regressions.
 

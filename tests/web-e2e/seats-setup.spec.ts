@@ -506,3 +506,46 @@ for (const [seat,role,model] of [['Debater A','A',debateModels.a],['Debater B','
     } finally {await stack.stop();rmSync(f.root,{recursive:true,force:true});}
   });
 }
+
+test('routed summary consent survives late failure snapshots', async ({page}) => {
+  const f=fixture(false,true); const stack=await startStack({env:{HOME:f.home}});
+  const release: (()=>void)[]=[];
+  let hold=true;
+  try {
+    await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible();
+    await saveDebateSeat(page,f.bin,'Squad Leader');
+    await debateCommand(page,{type:'debate_prepare',prompt:'Tabs or spaces?',rounds:1,...debateModels});
+    await expect(page.locator('#consent-title')).toBeVisible(); await approve(page);
+    await waitState(page,'completed debate before summary',(s)=>s.debate.status==='finished');
+    await debateCommand(page,{type:'debate_summary'});
+    await expect(page.locator('#consent-title')).toBeVisible(); await approve(page);
+    const list=page.getByRole('list',{name:'The summary failed',exact:true});
+    await expect(list).toBeVisible();
+    await page.route('**/api/state',async route=>{
+      const response=await route.fetch(); const body=await response.json();
+      if(hold && body.debate.recovery?.decisions?.[0]==='fallback') await new Promise<void>(resolve=>release.push(resolve));
+      await route.fulfill({response,json:body});
+    });
+    await list.getByRole('button',{name:'Check again',exact:true}).click();
+    // Both background readers capture the failure before the recovery choice.
+    // Holding all matching snapshots guarantees the sync reader participates.
+    await expect.poll(()=>release.length,{timeout:5000}).toBeGreaterThanOrEqual(2);
+    await list.getByRole('button').first().click();
+    const consent=page.getByRole('button',{name:/Approve OpenRouter price and continue/});
+    await expect(consent).toBeVisible();
+    await page.evaluate(async()=>{
+      const name='/assets/core.js';const {on}=await import(name);
+      (window as any).__debateSyncs=0;
+      on((kind:string,data:any)=>{if(kind==='event' && data.name==='sync') (window as any).__debateSyncs++;});
+    });
+    hold=false; release.splice(0).forEach(done=>done());
+    await expect.poll(()=>page.evaluate(()=>(window as any).__debateSyncs)).toBeGreaterThan(0);
+    const decisions=await page.evaluate(async()=>{const name='/assets/core.js';const {store}=await import(name);return store.state.debate.recovery.decisions;});
+    expect(decisions).toEqual(['consent','back','stop']);
+    await expect(consent).toBeVisible();
+    expect(stack.requests().filter(r=>r.model==='~anthropic/claude-fable-latest')).toHaveLength(0);
+    await consent.click();
+    await waitState(page,'summary completes after current consent',(s)=>s.debate.summary.status==='done');
+    expect(stack.requests().filter(r=>r.model==='~anthropic/claude-fable-latest')).toHaveLength(1);
+  } finally {hold=false;release.splice(0).forEach(done=>done());await stack.stop();rmSync(f.root,{recursive:true,force:true});}
+});
