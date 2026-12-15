@@ -4,6 +4,12 @@ Squad asks one question, **"What do you want to plan?"**, then sends your idea t
 
 Everything is saved as Markdown in the folder you started Squad from.
 
+**Pain:** One model gives you one perspective on your plan. Comparing complete proposals and reconciling them takes work.
+
+**Potential:** Get independent plans, a combined PRD and an adversarial review, with prices shown before spending. Optional CLI seats use existing subscriptions; plan quota still applies.
+
+**Proof:** The [recorded Phase 3 default-roster runs](docs/benchmarks/cli-seats-p3/README.md#default-roster-five-writers-plus-default-squad-leader) measured OpenRouter savings of **45.26–100.00%** across three pairs. The [quality review](docs/benchmarks/cli-seats-p3/README.md#independent-quality-judgments-on-plan-billed-clis) found lower quality for Muse-routed plans on those tasks. These are historical measurements, not a savings or quality guarantee.
+
 ## Quick start
 
 1. Get an OpenRouter key (free to create): https://openrouter.ai/keys
@@ -12,6 +18,8 @@ Everything is saved as Markdown in the folder you started Squad from.
 4. Run `squad`. The start menu has eight options: **💡 Plan My Idea** (1, recommended and preselected), **🧩 Plan a New Feature** (2: plan a feature against the real code of a repository), **🔍 Code Review** (3: every model reads all of a repository and reviews it), **🎨 Design Review** (4: models look at screenshots of a page and review its design, see below), **🥊 Start Debate** (5: two models argue a question and a third judges them, with the defaults, see below), **🔧 Custom debate** (6: pick the models and rounds first), **📂 Open a saved plan or debate** (7: a type-ahead list of your `./squad-prds/` plans, 🔍 reviews, 🧩 feature plans and 🥊 `./squad-debates/` debates, newest first) and **🚪 Quit** (8 or Esc). Choose Plan My Idea, type your idea, press Enter. Esc in the idea box returns to the menu. Each run saves your idea as `idea.txt` in its folder.
 
 Squad first shows the **worst-case price** and asks before spending anything. A typical idea costs a few dollars: about $2-4 for the five PRDs and $2-4 for the combine, at today's OpenRouter prices.
+
+CLI seats are optional. Muse’s Contributor effect is an owner-accepted known limitation (signed off 2026-12-15): Squad passes `--contributor-mode off`, verifies only flag acceptance, and cannot independently verify server-side behavior. The consent notice remains required before first use. See [CLI seats](docs/cli-seats.md).
 
 ## Other ways to install
 
@@ -242,7 +250,7 @@ OpenRouter remainder. HTTP MCP and remote web cannot use plan seats. Quotes name
 `cliSeats` and `counterfactualUsd`; receipts bind the seat map and installation
 pins used by that roster. Saved routed debates retain each turn’s backend and the actual judge backend; changed paid prices require a fresh approved quote. See [MCP consent and recovery](docs/mcp.md#local-cli-seat-consent).
 
-Opt individual member seats and the Squad Leader into your local Muse plan. Members can write PRDs and attacks; the leader can combine, rule and revise. Format repair and Design Review stay on OpenRouter. Admitted Muse and Claude Code seats can argue and judge debates; summaries use the leader seat. Verified Muse version: **Muse Code 1.4.28 (1.4.28-R10562.1)**. Streaming answers run in private homes with tools disabled. Squad passes `--contributor-mode off`; the effect is verified only as flag acceptance (plan deviation; owner sign-off on the Contributor effect is STILL OPEN). Muse defaults to Contributor mode, which permits Meta to train on sent content; the quote and proof notices disclose this before use. Linux requires the recorded version, launcher, runtime and interpreter digests. macOS and other pins are unqualified; local proof strings cannot expand admission. Doctor shares this rule. Unknown launchers or missing runtime hashes are refused; changed installations require a new reviewed qualification record. The price screen separates plan quota, OpenRouter cost and the CLI seats’ gross counterfactual and the net estimated OpenRouter saving, including shared-model cache effects. Terminal and local web share typed seat recovery choices, including explicit priced fallback. Recovery menus fit 80×24 terminals. Concurrent seat failures remain reachable, and approved CLI runs save secret-free seat and per-turn measurements alongside the PRDs. Paid failure policies require bounds in the approved quote; `ask` remains the default. Muse’s combined estimated prompt cap is 60,000, backed by complete leader-answer proofs up to 100,963 native input tokens. Overrides only lower it. A leader-cap choice appears before writers start. Routing stays on OpenRouter until CLI seats are explicitly saved. See [CLI seats](docs/cli-seats.md) for setup, proof, limits and rollback, and the [Phase 3 measurement note](docs/benchmarks/cli-seats-p3/README.md) for complete-pipeline costs, quality and every failure. Savings estimates are not measured savings.
+Opt individual member seats and the Squad Leader into your local Muse plan. Members can write PRDs and attacks; the leader can combine, rule and revise. Format repair and Design Review stay on OpenRouter. Admitted Muse and Claude Code seats can argue and judge debates; summaries use the leader seat. Verified Muse version: **Muse Code 1.4.28 (1.4.28-R10562.1)**. Streaming answers run in private homes with tools disabled. Squad passes `--contributor-mode off`; the effect is verified only as flag acceptance (owner-accepted known limitation, signed off by the owner 2026-12-15). Muse defaults to Contributor mode, which permits Meta to train on sent content; the quote and proof notices disclose this before use. Linux requires the recorded version, launcher, runtime and interpreter digests. macOS and other pins are unqualified; local proof strings cannot expand admission. Doctor shares this rule. Unknown launchers or missing runtime hashes are refused; changed installations require a new reviewed qualification record. The price screen separates plan quota, OpenRouter cost and the CLI seats’ gross counterfactual and the net estimated OpenRouter saving, including shared-model cache effects. Terminal and local web share typed seat recovery choices, including explicit priced fallback. Recovery menus fit 80×24 terminals. Concurrent seat failures remain reachable, and approved CLI runs save secret-free seat and per-turn measurements alongside the PRDs. Paid failure policies require bounds in the approved quote; `ask` remains the default. Muse’s combined estimated prompt cap is 60,000, backed by complete leader-answer proofs up to 100,963 native input tokens. Overrides only lower it. A leader-cap choice appears before writers start. Routing stays on OpenRouter until CLI seats are explicitly saved. See [CLI seats](docs/cli-seats.md) for setup, proof, limits and rollback, and the [Phase 3 measurement note](docs/benchmarks/cli-seats-p3/README.md) for complete-pipeline costs, quality and every failure. Savings estimates are not measured savings.
 
 Claude Code **2.1.346** seats are admitted on Linux with the exact qualified
 native binary and an inherited `CLAUDE_CODE_OAUTH_TOKEN`. Before each model or
@@ -359,7 +367,7 @@ interpreter. Old unselected payloads do not affect admission. A refused pin name
 reinstall is offered for version/launcher/runtime mismatches, while bash/OS
 mismatches require a new reviewed record;
 local proof cannot unlock it. Contributor-off is verified only as flag acceptance;
-read the consent limits and plan deviation in [CLI seats](docs/cli-seats.md).
+read the consent limits and owner-accepted known limitation in [CLI seats](docs/cli-seats.md).
 
 Antigravity defaults to `gemini-4-neon-medium`, validated by `agy models`; other listed Gemini 4 or Claude models can be entered explicitly.
 

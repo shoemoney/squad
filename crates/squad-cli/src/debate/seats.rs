@@ -772,7 +772,9 @@ async fn step(
                     can_fallback,
                     role,
                     quote,
-                    recovery: seat_kind.is_some(),
+                    // A paid override approved in the opening quote needs a new
+                    // price, not another grant of CLI fallback consent.
+                    recovery: seat_kind.is_some() && !preapproved.contains(role.seat()),
                 },
             );
             match answer(rx, stop, |c| {

@@ -954,3 +954,30 @@ async fn debate_without_server_cli_consent_has_identical_wire_and_log() {
     assert_eq!(starts[0], starts[1]);
     assert_eq!(results[0], results[1]);
 }
+
+#[tokio::test]
+async fn whole_prd_quote_merges_stage_counterfactual_and_saving_notes() {
+    let (_t, _server, b) = fixture("ok", true).await;
+    let q = quote(&b, args()).await;
+    let notes = q["notes"].as_array().unwrap();
+    for prefix in [
+        "If these seats were OpenRouter:",
+        "Estimated OpenRouter saving:",
+    ] {
+        assert_eq!(
+            notes
+                .iter()
+                .filter(|n| n.as_str().unwrap().starts_with(prefix))
+                .count(),
+            1,
+            "{q}"
+        );
+    }
+    assert_eq!(
+        notes
+            .iter()
+            .filter(|n| n.as_str() == Some(cli_seats::prove::MUSE_CONSENT))
+            .count(),
+        1
+    );
+}

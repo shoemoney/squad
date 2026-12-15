@@ -242,7 +242,7 @@ The admitted Linux kinds are Claude Code 2.1.346, Muse Code 1.4.28 (default mode
 and Antigravity 1.5.30 (default `gemini-4-neon-medium`, PRD writers only).
 Gemini is also PRD-writer-only. Muse and Claude can use the supported leader and
 debate stages. Muse passes `--contributor-mode off`, but only flag acceptance is
-verified: owner sign-off on its Contributor effect is **STILL OPEN**. Qwen Code
+verified: its Contributor effect is an owner-accepted known limitation (signed off by the owner 2026-12-15). Squad cannot independently verify server-side behavior. Qwen Code
 0.29.10 remains unadmitted pending live qualification; Kimi is excluded after
 failed stdin transport proof; Grok and Codex are deferred. None is enabled by
 MCP consent. See the [seat guide](cli-seats.md), [measured benchmark](benchmarks/cli-seats-p4/README.md)

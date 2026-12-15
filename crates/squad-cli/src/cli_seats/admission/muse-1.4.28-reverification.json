@@ -17,7 +17,7 @@
   },
   "model_spawns": 4,
   "source_login_unchanged": true,
-  "scope": "Reverification of existing Linux admission. macOS and changed pins require a new reviewed admission record. All recorded digests are enforced at dispatch. Pending owner sign-off: Contributor effect unverified; flag acceptance only. Disposable-source write-back tested; real-source atomic write-back relies on earlier-phase tests. Bundled receipt is the qualifying candidate build, not final-head acceptance.",
+  "scope": "Reverification of existing Linux admission. macOS and changed pins require a new reviewed admission record. All recorded digests are enforced at dispatch. Owner-accepted known limitation (signed off by the owner 2026-12-15): Contributor effect unverified; flag acceptance only. Squad cannot independently verify server-side behavior. Disposable-source write-back tested; real-source atomic write-back relies on earlier-phase tests. Bundled receipt is the qualifying candidate build, not final-head acceptance.",
   "runtime_manifest": [
     ".muse-version",
     "muse-bin-1.4.28-R10562.1"

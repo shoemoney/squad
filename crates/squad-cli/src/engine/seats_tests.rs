@@ -6395,6 +6395,58 @@ mod debate_phase7 {
     }
 
     #[tokio::test]
+    async fn already_paid_debate_seat_price_growth_is_not_new_cli_consent() {
+        let t = workspace::test_dir();
+        let server = server().await;
+        server.behave(
+            A,
+            support::Reply::Text("Short paid argument.".into()),
+            0,
+            None,
+        );
+        server.behave(
+            B,
+            support::Reply::Text("Long rebuttal. ".repeat(5000)),
+            0,
+            None,
+        );
+        let mut cfg = cfg(t.path(), &server.base_url, "ok", Some("debate_a"));
+        cfg.cli.on_failure = FailurePolicy::OpenRouter;
+        std::fs::remove_file(&cfg.cli.pins[&CliKind::Muse].bin).unwrap();
+        let (s, mut rx) = shared_fixture(cfg, t.path());
+        let tx = debate::runner::spawn(s);
+        let id = next_id();
+        let mut setup = setup();
+        setup.rounds = 2;
+        tx.send(D::Prepare(setup, id)).unwrap();
+        while !matches!(next(&mut rx, id).await, E::SeatIssue { role: Role::A, .. }) {}
+        tx.send(D::Decide(Decision::Fallback)).unwrap();
+        priced(&mut rx, id).await;
+        tx.send(D::Approve).unwrap();
+        loop {
+            match next(&mut rx, id).await {
+                E::SeatConsent {
+                    role,
+                    recovery,
+                    quote,
+                    ..
+                } => {
+                    assert_eq!(role, Role::A);
+                    assert!(!recovery, "already priced paid role needs PRICE_CHANGED");
+                    assert!(quote.total() > 0);
+                    assert_eq!(server.chat_requests(A), 1);
+                    assert_eq!(server.chat_requests(B), 1);
+                    tx.send(D::Stop).unwrap();
+                    break;
+                }
+                E::SeatIssue { problems, .. } => panic!("{problems:?}"),
+                E::Failed(e) => panic!("{e}"),
+                _ => {}
+            }
+        }
+    }
+
+    #[tokio::test]
     async fn multiround_paid_override_keeps_cli_recovery_and_never_configured_fallbacks() {
         let t = workspace::test_dir();
         let server = server().await;

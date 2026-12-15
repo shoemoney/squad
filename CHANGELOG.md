@@ -8,13 +8,16 @@ All notable changes to Squad will be documented in this file, following
 
 ### Added
 
-- Add consented local stdio MCP CLI seats: `--allow-cli`, per-call `use_cli_seats` and `max_usd`, explicit priced fallback consent, seat/counterfactual quotes, pin-bound receipts and actionable CLI errors. HTTP refuses CLI enablement. Publish hardening evidence and admitted-kind release guidance; Muse Contributor-effect owner sign-off remains open.
+- Add consented local stdio MCP CLI seats: `--allow-cli`, per-call `use_cli_seats` and `max_usd`, explicit priced fallback consent, seat/counterfactual quotes, pin-bound receipts and actionable CLI errors. HTTP refuses CLI enablement. Publish hardening evidence and admitted-kind release guidance; Muse Contributor-effect limitation was accepted by the owner 2026-12-15; only flag acceptance is verified.
 
 - Route Debate A, B and Judge through admitted plan CLI seats, and debate summaries through the leader seat. Show $0 routed lines, independent OpenRouter baselines and bounded fallback prices; keep ordered turns and blind judge prompts. Seat failures use current-debate recovery choices, same-step Check again and priced approval of the role's chosen OpenRouter model. Setup, terminal and local-web overlays now assign debate seats; Gemini and Antigravity retain PRD-writer-only admission. Record a real Muse 1.4.28 / Claude Code 2.1.346 one-round debate with a saved log, three plan calls and $0 OpenRouter spend.
 
 - Add Muse qualification smoke receipts with compiled commit and binary hashes, private login copies, source-integrity checks, atomic output and cancellation cleanup. Honor custom login sources without changing output-directory permissions. Keep Grok and Codex deferred for unverified proofs; record the other deferred candidates in the CLI-seat guide.
 
 ### Changed
+
+- Record the owner’s 2026-12-15 acceptance of Muse’s Contributor-effect limitation, retaining first-use consent and the flag-acceptance-only evidence boundary.
+- Merge MCP quote counterfactual and savings notes across stages; report a new OpenRouter price after an already-consented debate fallback with `PRICE_CHANGED`.
 
 - With the `fail` CLI policy, writer-only stage refusals offer terminal/web recovery choices recommending the priced paid OpenRouter model; no paid call starts without approval.
 
@@ -28,7 +31,7 @@ All notable changes to Squad will be documented in this file, following
 
 - Bind Muse 1.4.28 admission to its selected runtime manifest, launcher and interpreter; ignore unrelated old payloads. Refused pins offer install guidance and priced OpenRouter recovery before spending plan quota.
 
-- PLAN DEVIATION: Contributor-off effect verified only as flag acceptance; consent notice shown before first use; needs owner sign-off.
+- Owner-accepted known limitation (signed off by the owner 2026-12-15): Contributor-off effect verified only as flag acceptance; consent notice remains shown before first use. Squad cannot independently verify server-side behavior.
 
 ### Fixed
 
