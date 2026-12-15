@@ -165,7 +165,7 @@ fn muse_refusal_on(pin: Option<&Pin>, os: &str) -> String {
         }
         if fields.is_empty() {
             return format!(
-                "Muse {} is already admitted by the shipped record; nothing to prove. Next: run squad doctor --seats (recommended), keep OpenRouter, or exit doctor.",
+                "{} is already admitted by the shipped record; nothing to prove. Next: run squad doctor --seats (recommended), keep OpenRouter, or exit doctor.",
                 pin.version
             );
         }
@@ -188,8 +188,13 @@ fn muse_refusal_on(pin: Option<&Pin>, os: &str) -> String {
         actions.push("This machine's bash/OS is not covered yet; a new reviewed record is needed. Inspect docs/cli-seats.md for qualification requirements");
     }
     format!(
-        "Muse admission failed: {} differs from the qualified record. Local proof cannot change this refusal. Options:\n1. Use OpenRouter (recommended)\n2. {}\n3. Back.",
+        "Muse admission failed: {} {} from the qualified record. Local proof cannot change this refusal. Options:\n1. Use OpenRouter (recommended)\n2. {}\n3. Back.",
         fields.join(", "),
+        if fields.len() == 1 {
+            "differs"
+        } else {
+            "differ"
+        },
         actions.join(". ")
     )
 }
@@ -2367,6 +2372,7 @@ mod local_admission_tests {
             }
             let text = muse_refusal_on(Some(&bad), "linux");
             assert!(text.contains(name), "{text}");
+            assert!(text.contains("differs from the qualified record"), "{text}");
             assert_eq!(
                 text.contains("Install the pinned Muse"),
                 field < 3,
@@ -2388,12 +2394,17 @@ mod local_admission_tests {
         }
         assert!(text.contains("Install the pinned Muse"));
         assert!(text.contains("new reviewed record"));
+        assert!(
+            text.contains("OS, version, interpreter digest differ from the qualified record"),
+            "{text}"
+        );
         let text = muse_refusal_on(Some(&pin), "linux");
         assert!(
             text.contains("already admitted by the shipped record; nothing to prove"),
             "{text}"
         );
         assert!(!text.contains("admission failed"));
+        assert!(!text.contains("Muse Muse"), "{text}");
         assert!(include_str!("../../../../docs/cli-seats.md").contains(MUSE_CONSENT));
         assert!(COMPLETE_NOTICE.starts_with(MUSE_CONSENT));
     }

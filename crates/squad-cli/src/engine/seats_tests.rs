@@ -4401,6 +4401,37 @@ fn muse_interpreter_and_os_recovery_never_offers_an_ineffective_reinstall() {
     }
 }
 
+#[test]
+#[cfg(target_os = "linux")]
+fn muse_mixed_recovery_offers_install_for_every_reinstall_fixable_field() {
+    let t = workspace::test_dir();
+    let (s, _) = shared_fixture(config(t.path(), "http://localhost/", "success"), t.path());
+    for fields in [
+        "launcher digest, runtime digest, interpreter digest",
+        "version, interpreter digest",
+        "runtime digest, interpreter digest",
+        "OS, unconfirmed installation",
+    ] {
+        let detail = format!(
+            "Muse admission failed: {fields} differ from the qualified record. Local proof cannot change this refusal."
+        );
+        let p = s.seat_problem(
+            "member:fake",
+            "vendor/own",
+            CliKind::Muse,
+            CliOutcome::Unproven,
+            &detail,
+        );
+        let choices = p.options(false);
+        assert!(choices[0].contains("OpenRouter") && choices[0].contains("recommended"));
+        assert!(
+            choices[1].contains("Install the pinned Muse 1.4.28"),
+            "{fields}: {choices:?}"
+        );
+        assert_eq!(choices.last().unwrap(), "Back");
+    }
+}
+
 #[tokio::test]
 async fn gemini_leader_stages_require_policy_and_price_on_openrouter() {
     for policy in [

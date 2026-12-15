@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Fixed
+
+- Doctor no longer reports "admission failed" for an admitted Muse pin that is not ready, or for `squad doctor --seats --prove muse`.
+
 - Correct Muse pin recovery by failed field; safely reap smoke runs on interrupt, termination and hangup. Reject special-file credential sources.
 - PLAN DEVIATION (§7.2): Muse uses shipped-record admission only; local proof cannot enable changed pins. Bundled receipt provenance remains the qualifying candidate build; final-head smoke is separate acceptance evidence.
 

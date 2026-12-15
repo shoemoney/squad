@@ -637,7 +637,7 @@ pub async fn run_with_proof(
         Ok(cfg) => match crate::cli_seats::CliKind::parse(name) {
             Some(crate::cli_seats::CliKind::Muse) if cfg.cli.pins.get(&crate::cli_seats::CliKind::Muse).is_some_and(|pin| crate::cli_seats::prove::version_is_proven(crate::cli_seats::CliKind::Muse, pin, &cfg.cli)) => {
                 let message = crate::cli_seats::prove::muse_refusal(cfg.cli.pins.get(&crate::cli_seats::CliKind::Muse));
-                return (format!("Squad doctor\nPASS CLI proof: {message}\n"), 0);
+                return (format!("Squad doctor\nPASS CLI admission (proof not needed): {message}\n"), 0);
             },
             Some(crate::cli_seats::CliKind::Muse) => crate::cli_seats::prove::muse_refusal(cfg.cli.pins.get(&crate::cli_seats::CliKind::Muse)),
             Some(crate::cli_seats::CliKind::Claude) => "No complete prover for Claude. Options: 1. Keep OpenRouter (recommended): run squad normally. 2. Read docs/cli-seats.md for qualification requirements. 3. Exit doctor: this command has finished.".into(),
@@ -758,6 +758,11 @@ mod seat_tests {
                 "{text}"
             );
             assert!(!text.contains("admission failed"), "{text}");
+            assert!(
+                text.contains("PASS CLI admission (proof not needed)"),
+                "{text}"
+            );
+            assert!(!text.contains("PASS CLI proof"), "{text}");
         } else {
             assert!(text.contains("failed: OS"), "{text}");
         }

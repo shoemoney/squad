@@ -294,10 +294,17 @@ impl SeatProblem {
                     RecoveryAction::OpenRouter,
                 ),
                 RecoveryOption::new(
-                    if !cfg!(target_os = "linux")
+                    if (!cfg!(target_os = "linux")
                         || self.detail.contains("interpreter digest")
-                        || self.detail.contains("failed: OS")
-                        || self.detail.contains("local proof override")
+                        || self.detail.contains("failed: OS"))
+                        && ![
+                            "version",
+                            "launcher digest",
+                            "runtime digest",
+                            "unconfirmed installation",
+                        ]
+                        .iter()
+                        .any(|field| self.detail.contains(field))
                     {
                         "Why this machine needs a reviewed record (shows instructions)"
                     } else {
