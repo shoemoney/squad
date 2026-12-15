@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Changed
+
+- Added recordings and web screenshots of the released v1.1.0-beta.1 frontend, CLI-seat walkthrough and MCP quote using clearly labelled offline demo fixtures (documentation only).
+
 ## [1.1.0-beta.1] - 2026-12-15
 
 ### Added

@@ -26,6 +26,14 @@ Setup recipes for each client are in [mcp-clients.md](mcp-clients.md).
 
 Bearer tokens only. OAuth from the earlier Squad was not ported.
 
+## Recorded quote
+
+![MCP stdio tool list and read-only quote with --allow-cli against a mock endpoint](media/terminal-mcp.gif)
+
+*Demo: released v1.1.0-beta.1, mock OpenRouter, no paid calls. The client starts `squad mcp --allow-cli`, lists all 11 tools, and calls `squad_quote`. No CLI seats are configured (`cliSeats: []`); the flag permits inspecting saved seats when present. The fixture raises the confirmation threshold and requests a $50 ceiling only to demonstrate an unblocked quote; it never calls a start tool. Prices are mock catalogue data. Next: inspect the quote, change the arguments, or quit.*
+
+[Capture sources and media index](media/README.md).
+
 ## Tools
 
 Each start tool returns `runId`. Results use camelCase; arguments are snake_case.
