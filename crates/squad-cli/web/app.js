@@ -215,7 +215,7 @@ function showKeys() {
 // ---------------------------------------------------------------- router
 
 function routeFor(s) {
-  if (s.seats_config) return { key: 'seats:' + s.revision + ':' + JSON.stringify(s.seats_config), mod: seats, name: 'seats' };
+  if (s.seats_config) return { key: 'seats:' + JSON.stringify(s.seats_config), mod: seats, name: 'seats' };
   if (ui.reader) return { key: 'reader:' + ui.reader.path, mod: run, name: 'reader' };
   if (ui.handoff) return { key: 'handoff:' + ui.handoff.path, mod: run, name: 'handoff' };
   if (s.screen === 'run') return { key: 'run', mod: run, name: 'run' };

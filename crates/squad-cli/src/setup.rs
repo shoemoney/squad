@@ -320,7 +320,7 @@ pub fn run(
     println!("Saved {} (mode 600). Run `squad` to start.", path.display());
     if let Err(error) = run_seats(options, env) {
         println!(
-            "Optional CLI seat setup skipped: {error}\n1. Continue with OpenRouter (recommended).\n2. Run squad and press Shift+S to try seat setup again.\n3. Exit with Esc / Ctrl+C."
+            "Optional CLI seat setup skipped: {error}\nNext: run squad with OpenRouter; Shift+S opens seat setup."
         );
     }
     Ok(Some(path))
@@ -390,6 +390,8 @@ fn run_seats(options: &LoadOptions, env: &BTreeMap<String, String>) -> Result<()
                 if let Some(lines) = lines {
                     config::save_seat_lines(&file, &lines).map_err(|e| e.to_string())?;
                     draft.saved(&file);
+                    let overrides = lines.iter().filter(|(k, v)| env.get(k).is_some_and(|actual| actual != v)).map(|(k, _)| k.as_str()).collect::<Vec<_>>();
+                    if !overrides.is_empty() { draft.problem(format!("Saved {}. Exported process settings override: {}. Unset those names before restarting to use the saved choices.", file.display(), overrides.join(", "))); }
                     saved = true;
                 }
                 Ok(true)
@@ -417,7 +419,7 @@ fn run_seats(options: &LoadOptions, env: &BTreeMap<String, String>) -> Result<()
                             if event::poll(std::time::Duration::ZERO).map_err(|e| e.to_string())?
                                 && let Event::Key(key) = event::read().map_err(|e| e.to_string())?
                                 && key.kind != KeyEventKind::Release
-                                && matches!(key.code, KeyCode::Esc | KeyCode::Char('2'))
+                                && (matches!(key.code, KeyCode::Esc | KeyCode::Char('2')) || (key.modifiers.contains(KeyModifiers::CONTROL) && matches!(key.code, KeyCode::Char('c' | 'd'))))
                             {
                                 back = true;
                                 cancel.cancel();
@@ -443,7 +445,7 @@ fn run_seats(options: &LoadOptions, env: &BTreeMap<String, String>) -> Result<()
     drop(raw);
     if saved {
         println!(
-            "Saved CLI seats: {}.\n1. Start squad (recommended).\n2. Run squad doctor --seats.\n3. Exit.",
+            "Saved CLI seats: {}. Next: run squad, or squad doctor --seats to inspect the saved configuration.",
             file.display()
         );
     }
@@ -453,6 +455,18 @@ fn run_seats(options: &LoadOptions, env: &BTreeMap<String, String>) -> Result<()
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn run_seats_rejects_unloadable_config_before_opening_terminal() {
+        let root = crate::cli_seats::workspace::test_dir();
+        let options = LoadOptions {
+            working_dir: root.path().to_path_buf(),
+            env_file: None,
+        };
+        let result = run_seats(&options, &BTreeMap::new());
+        assert!(result.is_err());
+        assert!(!root.path().join("seats.env").exists());
+    }
 
     #[test]
     fn key_screen_render_matches_main_text_and_quit_footer() {

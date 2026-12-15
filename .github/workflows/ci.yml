@@ -62,6 +62,8 @@ jobs:
           cache-dependency-path: tests/web-e2e/package-lock.json
       - name: Build the release binary
         run: cargo build --release --locked
+      - name: Run real terminal walkthrough proof
+        run: SQUAD_BIN="$PWD/target/release/squad" python3 -m unittest -v scripts/dev/test_cli_seat_walkthrough_pty.py
       - name: Install the suite and Chromium
         working-directory: tests/web-e2e
         run: |

@@ -334,3 +334,8 @@ cargo nextest run --workspace
 Earlier versions had many more features (modes, `run plan`, sessions). The MCP server is back, rebuilt on this engine. They were removed on purpose and live in git history on the branch `archive/full-squad-1.0`; `docs/steps/parked.md` lists what to bring back. The plan for this version is in `docs/steps/step-1.md`.
 
 License: Apache-2.0.
+
+CLI-seat setup recommends reviewing existing seats when reopened. First setup can
+keep OpenRouter without writing a file. Script launchers offer interpreter
+confirmation; unknown CLI versions require isolation proof before Save. Back
+retains the draft and never writes. See [CLI seats](docs/cli-seats.md).

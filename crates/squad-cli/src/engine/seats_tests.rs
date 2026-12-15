@@ -4803,6 +4803,7 @@ async fn phase6_tui_shared_draft_save_reloads_next_quote_model_argv_without_rest
         Action::Choose("member:fake".into()),
         Action::Choose("claude".into()),
         Action::Input(bin.display().to_string()),
+        Action::Choose("accept".into()),
         Action::Choose("sonnet".into()),
         Action::Choose("check".into()),
     ] {

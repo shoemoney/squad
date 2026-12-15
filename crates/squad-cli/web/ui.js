@@ -176,7 +176,7 @@ export function combobox({ id, label, value = '', placeholder = '', source, onIn
     try { found = await source(input.value); } catch { found = []; }
     if (mine !== seq) return;
     items = found.slice(0, 12);
-    at = -1;
+    at = items.length ? 0 : -1;
     paint();
   };
   input.addEventListener('input', () => { onInput && onInput(input.value); refresh(); });

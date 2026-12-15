@@ -68,9 +68,13 @@ class Screen:
         return '\n'.join(''.join(row) for row in self.rows)
 
 
-@unittest.skipUnless(os.environ.get('SQUAD_BIN'), 'set SQUAD_BIN to run the real PTY proof')
 class WalkthroughPTY(unittest.TestCase):
-    def run_session(self, setup=False, invalid=False, cancel=False):
+    @classmethod
+    def setUpClass(cls):
+        if not os.environ.get('SQUAD_BIN'):
+            raise RuntimeError('SQUAD_BIN is required: build squad and set its absolute path; PTY proof cannot skip')
+
+    def run_session(self, setup=False, invalid=False, cancel=False, keep=False):
         with tempfile.TemporaryDirectory(prefix='squad-seats-pty-') as root:
             root = Path(root)
             home, work, outside = (root / n for n in ('home', 'work', 'outside'))
@@ -83,7 +87,7 @@ class WalkthroughPTY(unittest.TestCase):
 # https://api.meta.ai/muse-launcher.sh
 import sys,json
 args=sys.argv[1:]
-if args==['--version']: print('synthetic-p6'); sys.exit(0)
+if args==['--version']: print('Muse Code 1.4.28 (1.4.28-R10562.1)'); sys.exit(0)
 if args==['--help']: print('--disable-shell --disable-write --contributor-mode'); sys.exit(0)
 if args==['usage','--json']: print(json.dumps({'allowance':{'tier':'Muse Code Power Usage'}})); sys.exit(0)
 if args==['config','status','--json']: print(json.dumps({'schema_version':1,'sources':[{'source_class':'system_file','plane':'policy','state':'absent'}]})); sys.exit(0)
@@ -141,7 +145,15 @@ sys.exit(17)
                         return
                 else:
                     wait('Plan My Idea'); send(b'S')
-                wait('Optional CLI seats'); capture('tui-home'); send(b'2')
+                wait('Optional CLI seats'); capture('tui-home')
+                if keep:
+                    send(b'\r'); wait('All seats stay on OpenRouter. Nothing was written.')
+                    self.assertFalse(file.exists())
+                    send(b'\r')
+                    self.assertEqual(proc.wait(timeout=10), 0)
+                    self.assertTrue((home / '.config/squad/.env').exists())
+                    return
+                send(b'2')
                 wait('1. Pick a seat'); send(b'1')
                 wait('2. Pick a CLI'); capture('tui-backends'); send(b'2')
                 wait('3. Confirm the path'); send(str(binary).encode() + b'\r')
@@ -149,13 +161,11 @@ sys.exit(17)
                     wait('Checking CLI seat'); send(b'\x1b'); wait('2. Pick a CLI')
                     self.assertFalse(file.exists())
                     return
-                wait('4. Pick a model'); send(b'fixture-model\r')
+                wait('3. Confirm the interpreter'); send(b'\r'); wait('4. Pick a model'); send(b'fixture-model\r')
                 wait('5. Check the login'); send(b'1')
                 wait('6. Save'); capture('tui-save'); self.assertFalse(file.exists())
-                send(b'\x1b'); wait('1. Pick a seat'); self.assertFalse(file.exists())
-                send(b'1'); wait('2. Pick a CLI'); send(b'2'); wait('3. Confirm the path')
-                send(str(binary).encode() + b'\r'); wait('4. Pick a model'); send(b'fixture-model\r')
-                wait('5. Check the login'); send(b'1'); wait('6. Save'); send(b'1'); wait('Seats saved')
+                send(b'\x1b'); wait('5. Check the login'); self.assertFalse(file.exists())
+                send(b'1'); wait('6. Save'); send(b'1'); wait('Seats saved')
                 capture('tui-saved')
                 saved = file.read_text()
                 self.assertIn('SQUAD_CLI_MUSE_MODEL="fixture-model"', saved)
@@ -181,3 +191,6 @@ sys.exit(17)
 
     def test_setup_back_cancels_inflight_confirmation(self):
         self.run_session(setup=True, cancel=True)
+
+    def test_setup_first_enter_keeps_openrouter_without_writing(self):
+        self.run_session(setup=True, keep=True)

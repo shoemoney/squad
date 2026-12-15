@@ -43,10 +43,25 @@ impl View {
     }
     pub fn waiting() -> Self {
         Self {
-            step: "waiting".into(), title: "Checking CLI seat".into(),
-            detail: "Waiting for the bounded version or health check. Nothing is sent to a model. Back cancels the check without saving the draft.".into(),
-            choices: vec![Choice { label: "Keep waiting (recommended)".into(), value: "wait".into() }, Choice { label: "Back / Esc".into(), value: "back".into() }],
-            input: None, suggestions: vec![],
+            step: "waiting".into(),
+            title: "Checking CLI seat".into(),
+            detail: concat!(
+                "Waiting for the bounded version or health check. Nothing is sent to a model. ",
+                "Back cancels the check without saving the draft."
+            )
+            .into(),
+            choices: vec![
+                Choice {
+                    label: "Keep waiting (recommended)".into(),
+                    value: "wait".into(),
+                },
+                Choice {
+                    label: "Back / Esc".into(),
+                    value: "back".into(),
+                },
+            ],
+            input: None,
+            suggestions: vec![],
         }
     }
 }
@@ -56,6 +71,7 @@ enum Step {
     Seats,
     Backend,
     Path,
+    Interpreter,
     Model,
     Check,
     Review,
@@ -76,6 +92,10 @@ pub struct Draft {
     shadow: Vec<String>,
     shadow_checked: bool,
     api_billing: bool,
+    login_shown: bool,
+    review_from: Step,
+    disabling: bool,
+    disable_prior: BTreeMap<String, String>,
 }
 pub struct Context<'a> {
     pub env: &'a BTreeMap<String, String>,
@@ -99,6 +119,10 @@ impl Draft {
             shadow: vec![],
             shadow_checked: false,
             api_billing: false,
+            login_shown: false,
+            review_from: Step::Backend,
+            disabling: false,
+            disable_prior: BTreeMap::new(),
         }
     }
     fn stage(&mut self) {
@@ -113,6 +137,20 @@ impl Draft {
                 self.model.clone().unwrap_or_default(),
             );
         }
+        // Drop staged pin/model settings once no staged seat uses that backend.
+        let used = self
+            .lines
+            .iter()
+            .filter(|(k, _)| k.starts_with("SQUAD_SEAT_") || k.as_str() == "SQUAD_LEADER_SEAT")
+            .map(|(_, v)| v.clone())
+            .collect::<Vec<_>>();
+        for kind in offered() {
+            if !used.iter().any(|v| v == kind.bin_name()) {
+                let prefix = format!("SQUAD_CLI_{}_", kind.env_name());
+                self.lines.retain(|k, _| !k.starts_with(&prefix));
+            }
+        }
+        self.review_from = self.step;
         self.shadow_checked = false;
         self.step = Step::Review;
     }
@@ -135,11 +173,21 @@ impl Draft {
                 Step::Seats => Step::Home,
                 Step::Backend => Step::Seats,
                 Step::Path => Step::Backend,
-                Step::Model => Step::Path,
+                Step::Interpreter => Step::Path,
+                Step::Model => {
+                    if self.pin.as_ref().is_some_and(|p| p.interp.is_some()) {
+                        Step::Interpreter
+                    } else {
+                        Step::Path
+                    }
+                }
                 Step::Check => Step::Model,
                 Step::Review => {
-                    self.lines.clear();
-                    Step::Seats
+                    if self.disabling {
+                        self.lines = std::mem::take(&mut self.disable_prior);
+                        self.disabling = false;
+                    }
+                    self.review_from
                 }
                 Step::Shadow => Step::Review,
                 Step::Saved => return Ok(false),
@@ -156,8 +204,13 @@ impl Draft {
             }
             (Step::Home, Action::Choose(v)) if v == "keep" => {
                 if self.settings.off || self.seats.is_empty() {
-                    return Ok(false);
+                    self.step = Step::Saved;
+                    self.notice = "All seats stay on OpenRouter. Nothing was written.".into();
+                    return Ok(true);
                 }
+                self.disable_prior = self.lines.clone();
+                self.disabling = true;
+                self.review_from = Step::Home;
                 self.lines.clear();
                 for seat in self
                     .members
@@ -193,7 +246,22 @@ impl Draft {
                 if matches!(kind, CliKind::Gemini | CliKind::Antigravity) && self.seat == "leader" {
                     return Err("This CLI is writers only. Choose OpenRouter (recommended), another CLI, or Back.".into());
                 }
+                if !super::admitted(kind, &self.settings) {
+                    self.notice = format!(
+                        "{} is not admitted in this release. Nothing to set up; nothing changed. Choose OpenRouter (recommended), another CLI, or Back.",
+                        kind.bin_name()
+                    );
+                    return Ok(true);
+                }
+                if kind == CliKind::Qwen {
+                    self.notice =
+                        "Qwen is not admitted in this release. Nothing to set up; nothing changed."
+                            .into();
+                    return Ok(true);
+                }
                 self.api_billing = false;
+                self.login_shown = false;
+                self.disabling = false;
                 self.kind = Some(kind);
                 self.step = Step::Path;
             }
@@ -216,6 +284,29 @@ impl Draft {
                 )
                 .await?;
                 self.notice = format!("Confirmed {} — {}", pin.bin.display(), pin.version);
+                let scripted = pin.interp.is_some();
+                self.pin = Some(pin);
+                self.step = if scripted {
+                    Step::Interpreter
+                } else {
+                    Step::Model
+                };
+            }
+            (Step::Interpreter, Action::Choose(v)) if v == "accept" => self.step = Step::Model,
+            (Step::Interpreter, Action::Input(v) | Action::Choose(v)) => {
+                let pin = detect::confirm_with(
+                    self.kind.unwrap(),
+                    &self.pin.as_ref().unwrap().bin,
+                    cx.launch,
+                    &self.settings,
+                    cx.env,
+                    Some(Path::new(&v)),
+                    detect::ProbeControl {
+                        cancel,
+                        budget: std::time::Duration::from_secs(10),
+                    },
+                )
+                .await?;
                 self.pin = Some(pin);
                 self.step = Step::Model;
             }
@@ -247,8 +338,21 @@ impl Draft {
                     _ => "Plan login is not ready.",
                 }
                 .into();
+                if health.auth != health::Auth::Plan {
+                    self.api_billing = true;
+                }
                 if !health.detail.is_empty() {
                     self.notice.push_str(&format!(" {}", health.detail));
+                }
+                let version_ok = kind
+                    .admitted_versions()
+                    .contains(&self.pin.as_ref().unwrap().version.as_str());
+                if !version_ok {
+                    self.notice = format!(
+                        "This version still needs the isolation proof. Admitted versions: {}. Use OpenRouter (recommended), confirm an admitted version via Back, or Back without saving.",
+                        kind.admitted_versions().join(", ")
+                    );
+                    return Ok(true);
                 }
                 if health.flags_ok && health.auth == health::Auth::Plan && health.outcome.is_none()
                 {
@@ -258,6 +362,7 @@ impl Draft {
                 }
             }
             (Step::Check, Action::Choose(v)) if v == "login" => {
+                self.login_shown = true;
                 self.notice = self.kind.unwrap().login_guidance()
             }
             (Step::Check, Action::Choose(v)) if v == "openrouter" => {
@@ -294,6 +399,9 @@ impl Draft {
                 "CLI seats are off; no file was changed. Keep OpenRouter (recommended), or Back."
                     .into(),
             );
+        }
+        if self.step == Step::Saved {
+            return Ok(None);
         }
         if self.step != Step::Review {
             return Err(
@@ -419,9 +527,14 @@ impl Draft {
         };
         let (title, detail, input, suggestions) = match self.step {
             Step::Home => {
-                add("Keep every seat on OpenRouter (recommended)".into(), "keep");
-                if !self.settings.off {
-                    add("Assign seats".into(), "assign");
+                if self.seats.is_empty() {
+                    add("Keep every seat on OpenRouter (recommended)".into(), "keep");
+                    if !self.settings.off {
+                        add("Assign seats".into(), "assign");
+                    }
+                } else {
+                    add("Review current seats (recommended)".into(), "assign");
+                    add("Disable all CLI seats and use OpenRouter".into(), "keep");
                 }
                 let current = self
                     .members
@@ -488,14 +601,23 @@ impl Draft {
                 }) {
                     add(backend_label(kind).into(), kind.bin_name());
                 }
-                ("2. Pick a CLI", "A CLI seat is opt-in. Prompts go directly to that provider under its plan and data terms; OpenRouter remains required for paid stages. Muse Contributor mode may share data. Never pool accounts.".into(), None, vec![])
+                (
+                    "2. Pick a CLI",
+                    "A CLI seat is opt-in. Prompts go directly to that provider under its plan and data terms; OpenRouter remains required for paid stages. Muse Contributor mode may share data. Never pool accounts.".into(), None, vec![])
             }
             Step::Path => {
                 let kind = self.kind.unwrap();
-                let paths: Vec<_> = detect::candidates(kind, cx.env, cx.launch)
+                let mut paths: Vec<_> = detect::candidates(kind, cx.env, cx.launch)
                     .into_iter()
                     .map(|c| c.bin.display().to_string())
                     .collect();
+                if let Some(pin) = self.settings.pins.get(&kind)
+                    && let Ok(path) = detect::check_path(&pin.bin, cx.launch)
+                {
+                    let path = path.display().to_string();
+                    paths.retain(|p| p != &path);
+                    paths.insert(0, path);
+                }
                 for (i, path) in paths.iter().enumerate() {
                     add(
                         format!(
@@ -524,13 +646,27 @@ impl Draft {
                 (
                     "3. Confirm the path",
                     format!(
-                        "{}\nType a path outside the launch folder and its git root. Version is checked only after confirmation, in a private home. {}",
-                        description(kind),
-                        kind.login_guidance()
+                        "{}\nType a path outside the launch folder and its git root. Version is checked only after confirmation, in a private home.",
+                        description(kind)
                     ),
                     Some("Type a path".into()),
                     paths,
                 )
+            }
+            Step::Interpreter => {
+                let path = self
+                    .pin
+                    .as_ref()
+                    .unwrap()
+                    .interp
+                    .as_ref()
+                    .unwrap()
+                    .display()
+                    .to_string();
+                add(format!("Accept {path} (recommended)"), "accept");
+                (
+                    "3. Confirm the interpreter",
+                    "Accept the detected interpreter or type an absolute replacement outside the project. Nothing is saved.".into(), Some("Type an interpreter path".into()), vec![path])
             }
             Step::Model => {
                 add("CLI default (recommended)".into(), "");
@@ -550,29 +686,68 @@ impl Draft {
                 )
             }
             Step::Check => {
-                add(
-                    if self.api_billing {
-                        "Check again (recommended after you sign in)"
-                    } else {
-                        "Check the login (recommended)"
-                    }
-                    .into(),
-                    "check",
-                );
-                add("Sign in with your plan (shows the command)".into(), "login");
-                add(
-                    "Use this seat's OpenRouter model (price shown next)".into(),
-                    "openrouter",
-                );
-                ("5. Check the login", "Quota-free health checks only. No generation or login command runs automatically. Save is available after a ready plan login.".into(), None, vec![])
+                let unadmitted = self.pin.as_ref().is_some_and(|p| {
+                    !self
+                        .kind
+                        .unwrap()
+                        .admitted_versions()
+                        .contains(&p.version.as_str())
+                });
+                if unadmitted {
+                    add(
+                        "Use this seat's OpenRouter model (recommended; priced at the next quote)"
+                            .into(),
+                        "openrouter",
+                    );
+                    add("Check the login".into(), "check");
+                } else if self.api_billing && !self.login_shown {
+                    add(
+                        "Sign in with your plan (shows the command) (recommended)".into(),
+                        "login",
+                    );
+                    add("Check again after signing in".into(), "check");
+                    add(
+                        "Use this seat's OpenRouter model (priced at the next quote)".into(),
+                        "openrouter",
+                    );
+                } else {
+                    add(
+                        if self.login_shown {
+                            "Check again (recommended)"
+                        } else {
+                            "Check the login (recommended)"
+                        }
+                        .into(),
+                        "check",
+                    );
+                    add("Sign in with your plan (shows the command)".into(), "login");
+                    add(
+                        "Use this seat's OpenRouter model (priced at the next quote)".into(),
+                        "openrouter",
+                    );
+                }
+                (
+                    "5. Check the login",
+                    "Quota-free health checks only. No generation or login command runs automatically. Save is available after a ready plan login.".into(), None, vec![])
             }
             Step::Review => {
-                add("Save (recommended)".into(), "save");
+                if self.disabling {
+                    add("Back to current seats (recommended)".into(), "back");
+                }
+                add(
+                    if self.disabling {
+                        "Disable listed CLI seats and Save"
+                    } else {
+                        "Save (recommended)"
+                    }
+                    .into(),
+                    "save",
+                );
                 add("Assign another seat".into(), "another");
                 (
                     "6. Save",
                     format!(
-                        "{}\n{}\nBack clears staged changes and returns to the seat list. Nothing is written until Save.",
+                        "Will write to: {}\n{}\nBack returns one step and keeps this draft. Nothing is written until Save.",
                         cx.file.display(),
                         self.summary()
                     ),
@@ -581,13 +756,38 @@ impl Draft {
                 )
             }
             Step::Shadow => {
-                add("Show me the line to remove (recommended)".into(), "show");
+                if self.shadow_checked {
+                    add(
+                        "Return to Save with this draft (recommended)".into(),
+                        "keep",
+                    );
+                }
+                add(
+                    if self.shadow_checked {
+                        "Show me the line to remove"
+                    } else {
+                        "Show me the line to remove (recommended)"
+                    }
+                    .into(),
+                    "show",
+                );
                 add("Keep it".into(), "keep");
-                ("Selected configuration contains a shadowed seat line", "Squad never edits .env. seats.env overrides these lines in the selected trusted configuration. Show the exact line and remove it yourself, Keep it, or Back to Save.".into(), None, vec![])
+                (
+                    "Selected configuration contains a shadowed seat line",
+                    "Squad never edits .env. seats.env overrides these lines in the selected trusted configuration. Show the exact line and remove it yourself, Keep it, or Back to the Save review without writing.".into(), None, vec![])
             }
             Step::Saved => {
                 add("Return to Squad (recommended)".into(), "done");
-                ("Seats saved", STEPS.into(), None, vec![])
+                (
+                    if self.lines.is_empty() {
+                        "OpenRouter unchanged"
+                    } else {
+                        "Seats saved"
+                    },
+                    STEPS.into(),
+                    None,
+                    vec![],
+                )
             }
         };
         add("Back / Esc".into(), "back");
@@ -597,6 +797,7 @@ impl Draft {
                 Step::Seats => "seats",
                 Step::Backend => "backend",
                 Step::Path => "path",
+                Step::Interpreter => "interpreter",
                 Step::Model => "model",
                 Step::Check => "check",
                 Step::Review => "review",
@@ -664,17 +865,18 @@ fn description(kind: CliKind) -> &'static str {
             "not admitted in this release; live isolation/account admission is incomplete; a Token Plan key does not qualify it; keep OpenRouter"
         }
         CliKind::Antigravity => {
-            "personal Google plan via agy login; writers only; Workspace unsupported; pinned Linux 1.5.30"
+            "personal Google plan via agy login; writers only; Workspace unsupported; requires an admitted Linux pin"
         }
         _ => "not admitted",
     }
 }
 fn install_guidance(kind: CliKind) -> String {
+    let versions = kind.admitted_versions().join(", ");
     let guide = match kind {
         CliKind::Antigravity => super::antigravity::reinstall_guidance(),
-        CliKind::Claude => format!("Install the qualified Linux native Claude Code 2.1.346 from the official Claude Code distribution. {}", super::recovery::GUIDE),
-        CliKind::Muse => "Install Muse Code from https://dev.meta.ai/docs/muse-code/ and keep the Meta launcher with its adjacent versioned payloads. The admitted version is Muse Code 1.4.28 (1.4.28-R10562.1).".into(),
-        CliKind::Gemini => "Install the qualified Gemini CLI 0.73.0 package from https://github.com/google-gemini/gemini-cli/releases/tag/v0.73.0 outside this project. A Workspace Code Assist Standard/Enterprise login is required.".into(),
+        CliKind::Claude => format!("Install the qualified Linux native Claude Code {versions} from the official Claude Code distribution. {}", super::recovery::GUIDE),
+        CliKind::Muse => format!("Install Muse Code from https://dev.meta.ai/docs/muse-code/ and keep the Meta launcher with its adjacent versioned payloads. Admitted: {versions}."),
+        CliKind::Gemini => format!("Install the qualified Gemini CLI {versions} package from https://github.com/google-gemini/gemini-cli/releases outside this project. A Workspace Code Assist Standard/Enterprise login is required."),
         CliKind::Qwen => "Qwen remains not admitted. Installation or a Token Plan key does not qualify it. Keep OpenRouter until live admission is recorded.".into(),
         _ => "This CLI is not offered.".into(),
     };
@@ -705,217 +907,9 @@ fn models(kind: CliKind) -> Vec<String> {
 }
 
 /// Terminal-only cursor/input; all decisions and disk operations stay in Draft.
-#[derive(Default)]
-pub struct TerminalView {
-    pub selected: usize,
-    pub text: String,
-    pub scroll: u16,
-    pub menu_focus: bool,
-}
-impl TerminalView {
-    pub fn reset(&mut self) {
-        *self = Self::default();
-    }
-    pub fn paste(&mut self, text: &str) {
-        self.text.extend(
-            text.chars()
-                .filter(|c| !c.is_control() || c.is_whitespace())
-                .take(4096),
-        );
-        self.selected = 0;
-        self.menu_focus = false;
-    }
-    fn choices<'a>(&self, view: &'a View) -> Vec<&'a Choice> {
-        view.choices
-            .iter()
-            .filter(|c| {
-                !filterable(view)
-                    || self.text.is_empty()
-                    || c.value == "back"
-                    || c.label.contains("(recommended)")
-                    || c.label.to_lowercase().contains(&self.text.to_lowercase())
-            })
-            .collect()
-    }
-    pub fn key(&mut self, view: &View, key: crossterm::event::KeyEvent) -> Option<Action> {
-        use crossterm::event::KeyCode;
-        let count = self.choices(view).len();
-        match key.code {
-            KeyCode::Esc => return Some(Action::Back),
-            KeyCode::Up => {
-                self.selected = self.selected.saturating_sub(1);
-                self.menu_focus = true;
-            }
-            KeyCode::Down => {
-                self.selected = (self.selected + 1).min(count.saturating_sub(1));
-                self.menu_focus = true;
-            }
-            KeyCode::PageDown => self.scroll = self.scroll.saturating_add(5),
-            KeyCode::PageUp => self.scroll = self.scroll.saturating_sub(5),
-            KeyCode::Tab if view.input.as_deref() == Some("Type a path") => {
-                if let Some(path) = complete_paths(&self.text).first() {
-                    self.text = path.clone();
-                }
-            }
-            KeyCode::Tab if view.input.is_some() => {
-                if let Some(model) = view
-                    .suggestions
-                    .iter()
-                    .find(|s| s.to_lowercase().starts_with(&self.text.to_lowercase()))
-                {
-                    self.text = model.clone();
-                }
-            }
-            KeyCode::Char(c @ '1'..='9') if view.input.is_none() => {
-                return self
-                    .choices(view)
-                    .get(usize::from(c as u8 - b'1'))
-                    .and_then(|c| choice_action(c));
-            }
-            KeyCode::Char(c) if filterable(view) => {
-                self.menu_focus = false;
-                self.text.push(c);
-                self.selected = 0;
-            }
-            KeyCode::Backspace if filterable(view) => {
-                self.menu_focus = false;
-                self.text.pop();
-                self.selected = 0;
-            }
-            KeyCode::Enter => {
-                if view.input.is_some() && !self.text.is_empty() && !self.menu_focus {
-                    return Some(Action::Input(self.text.clone()));
-                }
-                if let Some(choice) = self.choices(view).get(self.selected) {
-                    return choice_action(choice);
-                }
-            }
-            _ => {}
-        }
-        None
-    }
-    pub fn render(
-        &self,
-        view: &View,
-        theme: &squad_ui::theme::Theme,
-        area: ratatui::layout::Rect,
-        buf: &mut ratatui::buffer::Buffer,
-    ) {
-        use ratatui::{
-            layout::{Constraint, Layout},
-            text::Line,
-            widgets::{Paragraph, Widget, Wrap},
-        };
-        let body = squad_ui::frame::frame(
-            theme,
-            area,
-            buf,
-            &view.title,
-            &[
-                ("↑↓ / Enter", "Choose"),
-                ("Esc", "Back"),
-                ("PgUp/Dn", "Details"),
-            ],
-        );
-        let choices = self.choices(view);
-        let heights = choices
-            .iter()
-            .map(|c| {
-                (squad_ui::text::display_width(&c.label) + 5)
-                    .div_ceil(usize::from(body.width.max(1)))
-            })
-            .collect::<Vec<_>>();
-        let rows = Layout::vertical([
-            Constraint::Min(2),
-            Constraint::Length(2),
-            Constraint::Length((heights.iter().sum::<usize>() + 1).min(11) as u16),
-        ])
-        .split(body);
-        Paragraph::new(view.detail.clone())
-            .wrap(Wrap { trim: false })
-            .scroll((self.scroll, 0))
-            .render(rows[0], buf);
-        if filterable(view) {
-            Paragraph::new(format!(
-                "{}: {}",
-                view.input.as_deref().unwrap_or("Type to filter"),
-                self.text
-            ))
-            .render(rows[1], buf);
-        }
-        let selected_row = heights.iter().take(self.selected).sum::<usize>();
-        let offset = selected_row.saturating_sub(
-            usize::from(rows[2].height)
-                .saturating_sub(heights.get(self.selected).copied().unwrap_or(1)),
-        );
-        let lines = choices
-            .iter()
-            .enumerate()
-            .map(|(i, c)| {
-                Line::styled(
-                    format!(
-                        "{} {}. {}",
-                        if i == self.selected { "›" } else { " " },
-                        i + 1,
-                        c.label
-                    ),
-                    if i == self.selected {
-                        theme.chrome()
-                    } else {
-                        theme.quiet_chrome()
-                    },
-                )
-            })
-            .collect::<Vec<_>>();
-        Paragraph::new(lines)
-            .wrap(Wrap { trim: false })
-            .scroll((offset as u16, 0))
-            .render(rows[2], buf);
-    }
-}
-
-fn choice_action(choice: &Choice) -> Option<Action> {
-    Some(match choice.value.as_str() {
-        "wait" => return None,
-        "back" => Action::Back,
-        "save" => Action::Save,
-        _ => Action::Choose(choice.value.clone()),
-    })
-}
-pub fn filterable(view: &View) -> bool {
-    view.input.is_some() || matches!(view.step.as_str(), "seats" | "backend")
-}
-/// Filesystem completion shared by terminal and authenticated local web. Never reads file contents.
-pub fn complete_paths(text: &str) -> Vec<String> {
-    let p = Path::new(text);
-    if !p.is_absolute() {
-        return vec![];
-    }
-    let parent = if text.ends_with('/') {
-        p
-    } else {
-        p.parent().unwrap_or(Path::new("/"))
-    };
-    let prefix = if text.ends_with('/') {
-        ""
-    } else {
-        p.file_name().and_then(|p| p.to_str()).unwrap_or("")
-    };
-    let mut paths = std::fs::read_dir(parent)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|e| e.file_name().to_string_lossy().starts_with(prefix))
-        .map(|e| {
-            let p = e.path();
-            format!("{}{}", p.display(), if p.is_dir() { "/" } else { "" })
-        })
-        .take(40)
-        .collect::<Vec<_>>();
-    paths.retain(|p| p != text);
-    paths.sort();
-    paths
-}
+#[path = "walkthrough_terminal.rs"]
+mod terminal;
+pub use terminal::{TerminalView, complete_paths, filterable};
 
 #[cfg(all(test, unix))]
 mod tests {
@@ -934,18 +928,129 @@ mod tests {
     fn choose(s: &str) -> Action {
         Action::Choose(s.into())
     }
+    #[test]
+    fn completion_sorts_before_limit_and_rejects_odd_paths() {
+        let t = workspace::test_dir();
+        for n in (0..60).rev() {
+            std::fs::write(t.path().join(format!("bin-{n:02}")), "").unwrap();
+        }
+        let paths = complete_paths(&format!("{}/", t.path().display()));
+        assert_eq!(paths.len(), 40);
+        assert!(paths[0].ends_with("bin-00"));
+        assert!(paths[39].ends_with("bin-39"));
+        assert!(complete_paths("/tmp/../etc/").is_empty());
+        assert!(complete_paths("/tmp/\n").is_empty());
+        assert!(complete_paths(&format!("{}/bin-00/", t.path().display())).is_empty());
+    }
+    #[tokio::test]
+    async fn first_enter_keeps_openrouter_and_configured_default_reviews() {
+        let t = workspace::test_dir();
+        let env = fakecli::env(t.path());
+        let file = t.path().join("seats.env");
+        let cx = Context {
+            env: &env,
+            launch: t.path(),
+            file: &file,
+            shadow_file: None,
+        };
+        let mut d = draft();
+        let mut cursor = TerminalView::default();
+        let action = cursor
+            .key(&d.view(&cx), key(crossterm::event::KeyCode::Enter))
+            .unwrap();
+        d.apply(action, &cx).await.unwrap();
+        assert!(d.view(&cx).detail.contains("Nothing was written"));
+        assert!(!file.exists());
+        let d = Draft::new(
+            vec!["gpt".into()],
+            SeatMap::from([("member:gpt".into(), CliKind::Muse)]),
+            CliSettings::default(),
+        );
+        assert_eq!(d.view(&cx).choices[0].value, "assign");
+    }
+    #[tokio::test]
+    async fn unadmitted_version_never_reaches_save_and_double_save_is_noop() {
+        let t = workspace::test_dir();
+        let env = fakecli::env(t.path());
+        let launch = t.path().join("launch");
+        std::fs::create_dir(&launch).unwrap();
+        let bin = fakecli::write(&t.path().join("outside"), "muse-ok");
+        let file = t.path().join("seats.env");
+        let cx = Context {
+            env: &env,
+            launch: &launch,
+            file: &file,
+            shadow_file: None,
+        };
+        let mut d = draft();
+        for a in [
+            choose("assign"),
+            choose("member:gpt"),
+            choose("muse"),
+            Action::Input(bin.display().to_string()),
+            choose("accept"),
+            choose(""),
+            choose("check"),
+        ] {
+            d.apply(a, &cx).await.unwrap();
+        }
+        assert_eq!(d.step, Step::Check);
+        assert!(d.notice.contains("still needs the isolation proof"));
+        assert_eq!(d.view(&cx).choices[0].value, "openrouter");
+        assert!(d.save_lines(&cx).is_err());
+        d.apply(choose("openrouter"), &cx).await.unwrap();
+        assert!(d.save_lines(&cx).unwrap().is_some());
+        d.saved(&file);
+        let notice = d.notice.clone();
+        assert!(d.save_lines(&cx).unwrap().is_none());
+        assert_eq!(d.notice, notice);
+    }
+    #[tokio::test]
+    async fn qwen_cannot_advance_and_saved_custom_pin_is_discovered() {
+        let t = workspace::test_dir();
+        let env = fakecli::env(t.path());
+        let launch = t.path().join("launch");
+        std::fs::create_dir(&launch).unwrap();
+        let file = t.path().join("seats.env");
+        let cx = Context {
+            env: &env,
+            launch: &launch,
+            file: &file,
+            shadow_file: None,
+        };
+        let mut d = draft();
+        for a in [choose("assign"), choose("leader"), choose("qwen")] {
+            d.apply(a, &cx).await.unwrap();
+        }
+        assert_eq!(d.step, Step::Backend);
+        assert!(d.notice.contains("not admitted"));
+        let bin = fakecli::write(&t.path().join("custom"), "claude-ok");
+        let pin = detect::confirm(CliKind::Claude, &bin, &launch, &d.settings, &env)
+            .await
+            .unwrap();
+        d.settings.pins.insert(CliKind::Claude, pin.clone());
+        d.apply(choose("claude"), &cx).await.unwrap();
+        assert!(
+            d.view(&cx)
+                .choices
+                .iter()
+                .any(|c| c.value == pin.bin.display().to_string())
+        );
+    }
     #[tokio::test]
     async fn setup_case36_confirm_health_escape_and_atomic_save_model_restart() {
         let t = workspace::test_dir();
         let launch = t.path().join("launch");
         std::fs::create_dir(&launch).unwrap();
+        let launch_source = "# preserved project file\nSQUAD_SEAT_GPT=qwen\n";
+        std::fs::write(launch.join(".env"), launch_source).unwrap();
         let bin = fakecli::write(&t.path().join("outside"), "claude-ok");
         let mut env = fakecli::env(t.path());
         env.insert(
             "CLAUDE_CODE_OAUTH_TOKEN".into(),
             "synthetic-walkthrough-token".into(),
         );
-        let file = t.path().join("config/squad/seats.env");
+        let file = crate::config::seats_file(&env).unwrap();
         let cx = Context {
             env: &env,
             launch: &launch,
@@ -959,6 +1064,7 @@ mod tests {
             choose("member:gpt"),
             choose("claude"),
             Action::Input(bin.display().to_string()),
+            choose("accept"),
         ] {
             d.apply(action, &cx).await.unwrap();
         }
@@ -973,11 +1079,17 @@ mod tests {
         assert!(!file.exists(), "health must never save");
         d.apply(Action::Back, &cx).await.unwrap();
         assert!(!file.exists());
+        d.apply(Action::Back, &cx).await.unwrap();
+        d.apply(Action::Back, &cx).await.unwrap();
+        d.apply(Action::Back, &cx).await.unwrap();
+        d.apply(Action::Back, &cx).await.unwrap();
+        d.apply(Action::Back, &cx).await.unwrap();
         // Repeat and save all three pieces in a single atomic operation.
         for action in [
             choose("member:gpt"),
             choose("claude"),
             Action::Input(bin.display().to_string()),
+            choose("accept"),
             choose("sonnet"),
             choose("check"),
         ] {
@@ -1008,7 +1120,26 @@ mod tests {
         let before = std::fs::read(&file).unwrap();
         d.apply(Action::Back, &cx).await.unwrap();
         assert_eq!(std::fs::read(&file).unwrap(), before);
-        assert!(!launch.join(".env").exists());
+        assert_eq!(
+            std::fs::read_to_string(launch.join(".env")).unwrap(),
+            launch_source
+        );
+        env.insert("OPENROUTER_API_KEY".into(), "synthetic-config-key".into());
+        let loaded = crate::config::load(
+            &crate::config::LoadOptions {
+                env_file: None,
+                working_dir: launch.clone(),
+            },
+            &env,
+        )
+        .unwrap();
+        assert_eq!(loaded.seats["member:gpt"], CliKind::Claude);
+        assert!(
+            loaded
+                .seat_notes
+                .iter()
+                .any(|n| n.contains("Ignored SQUAD_SEAT_GPT"))
+        );
     }
     #[tokio::test]
     async fn walkthrough_case36_path_rejection_shadow_exact_line_and_back_never_writes() {
@@ -1111,8 +1242,12 @@ mod tests {
             text: "clau".into(),
             ..Default::default()
         };
-        assert_eq!(cursor.choices(&v)[0].value, "openrouter");
-        assert_eq!(cursor.choices(&v)[1].value, "claude");
+        assert_eq!(cursor.choices(&v)[0].value, "claude");
+        let mut cursor = cursor;
+        assert_eq!(
+            cursor.key(&v, key(crossterm::event::KeyCode::Enter)),
+            Some(choose("claude"))
+        );
     }
     fn key(code: crossterm::event::KeyCode) -> crossterm::event::KeyEvent {
         crossterm::event::KeyEvent::new(code, crossterm::event::KeyModifiers::NONE)
@@ -1153,14 +1288,12 @@ mod tests {
                     .iter()
                     .map(|c| c.value.as_str())
                     .collect::<Vec<_>>(),
-                vec!["", "sonnet", "back"]
+                vec!["sonnet", "back"]
             );
-            c.key(&v, key(Down));
             c.key(&v, key(Down));
             assert_eq!(c.key(&v, key(Enter)), Some(Action::Back));
             c.key(&v, key(Up));
-            c.key(&v, key(Up));
-            assert_eq!(c.key(&v, key(Enter)), Some(choose("")));
+            assert_eq!(c.key(&v, key(Enter)), Some(choose("sonnet")));
             c.reset();
             assert_eq!(c.key(&v, key(Char('1'))), None);
             assert_eq!(c.text, "1");
@@ -1249,6 +1382,10 @@ mod tests {
         let launch = t.path().join("launch");
         std::fs::create_dir(&launch).unwrap();
         let bin = fakecli::write(&t.path().join("outside"), "muse-ok");
+        let script = std::fs::read_to_string(&bin)
+            .unwrap()
+            .replace("synthetic-1", CliKind::Muse.admitted_versions()[0]);
+        std::fs::write(&bin, script).unwrap();
         let env = fakecli::env(t.path());
         let home = std::path::PathBuf::from(&env["HOME"]);
         let auth = home.join(".config/muse/auth.json");
@@ -1272,6 +1409,7 @@ mod tests {
                 choose("member:gpt"),
                 choose("muse"),
                 Action::Input(bin.display().to_string()),
+                choose("accept"),
                 choose(""),
                 choose("check"),
             ] {

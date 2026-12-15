@@ -159,6 +159,7 @@ function combinePanel() {
 
 function nextOptions() {
   const s = store.state;
+  if ((s.seat_recovery || []).length) return [];
   const act1 = (a) => () => act(a).catch(() => {});
   const menuOpt = { label: 'Back to the menu', icon: 'back', act: () => root_.leave && root_.leave('menu') };
   const newPlan = { label: 'New plan', icon: 'idea', act: () => (root_.leave ? root_.leave('plan') : null) };
@@ -349,6 +350,7 @@ function runView() {
   }
 
   function nextBox() {
+    if ((store.state.seat_recovery || []).length) return null;
     if (confirming && unfinished()) return leaveBox();
     confirming = null;
     const opts = nextOptions();
@@ -433,6 +435,7 @@ function runView() {
     panelKey = key;
     const oldStrip = root.querySelector('.tabs');
     const keepScroll = oldStrip ? oldStrip.scrollLeft : 0;
+    zone.hidden = (s.seat_recovery || []).length > 0;
     headText.replaceChildren(...head().filter(Boolean));
     if (root.firstChild !== headWrap) root.prepend(headWrap);
     if (headWrap.nextSibling !== rail.el) headWrap.after(rail.el);
@@ -466,6 +469,8 @@ function runView() {
     if (s.quote && s.quote.scope === 'run' && consent) { consent.focus(); return; }
     if (s.fit && root.fit) { root.fit.focus(); return; }
     if (root.leaveList) { root.leaveList.focusSelected(); return; }
+    const recovery = root.querySelector('[aria-label="CLI seat recovery"] [role="list"]');
+    if (recovery) { recovery.focusSelected(); return; }
     const el = root.nextList || root.querySelector('[role=tab][aria-selected=true]');
     el && (el.focusSelected ? el.focusSelected() : el.focus({ preventScroll: true }));
   };
@@ -506,6 +511,11 @@ function runView() {
       const s = store.state;
       if (s.quote && s.quote.scope === 'run') return consent && consent.onKey ? consent.onKey(e) : false;
       if (s.fit) return root.fit && root.fit.onKey ? root.fit.onKey(e) : false;
+      if ((s.seat_recovery || []).length) {
+        const list = root.querySelector('[aria-label="CLI seat recovery"] [role="list"]');
+        if (/^[1-9]$/.test(e.key)) { list?.pick(+e.key - 1); return true; }
+        if (e.key === 'Enter' && !e.repeat && document.activeElement === document.body) { list?.pick(0); return true; }
+      }
       if (confirming) { if (/^[12]$/.test(e.key) && root.leaveList) { root.leaveList.pick(+e.key - 1); return true; } return e.key === 'Enter' && document.activeElement === document.body; }
       if (e.key === 'ArrowRight') { selectTab((ui.tab + 1) % tabCount(), true); return true; }
       if (e.key === 'ArrowLeft') { selectTab((ui.tab + tabCount() - 1) % tabCount(), true); return true; }
@@ -533,6 +543,11 @@ function runView() {
     back() {
       const s = store.state;
       if (s.quote && s.quote.scope === 'run' && consent) { consent.decline(); return true; }
+      if ((s.seat_recovery || []).length) {
+        const problem = s.seat_recovery[0];
+        act({ type:'seat_recover', seat:problem.seat, action:'back' }).catch(() => {});
+        return true;
+      }
       if (confirming) { confirming = null; paint(); return true; }
       if (s.fit) { doLeave('menu'); return true; }
       if (!runBusy()) { root_.leave('menu'); return true; }

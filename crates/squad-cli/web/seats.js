@@ -8,7 +8,7 @@ export function mount() {
   let text = '';
   const send = (command) => {
     act(command.action === 'save' ? { type: 'seats_reload' } : { type: 'seats_configure', command }, { quiet: true }).catch((e) => { toast(e.message, 'error'); detail.textContent = v.detail; paint(); });
-    detail.textContent = 'Waiting for the engine. Nothing is sent to a model. Back returns after the current bounded check; no draft is saved.';
+    detail.textContent = 'Waiting for the engine. Nothing is sent to a model. Back cancels the check without saving the draft.';
     list = optionList({ label: 'CLI seat choices', selected: 0, items: [
       { label: 'Keep waiting (recommended)', act: () => {} },
       { label: 'Back / Esc', act: () => send({ action: 'back' }) },
@@ -23,7 +23,7 @@ export function mount() {
   const listBox = h('div');
   let list;
   const paint = () => {
-    const choices = v.choices.filter((c) => !text || c.value === 'back' || c.label.includes('(recommended)') || c.label.toLowerCase().includes(text.toLowerCase()));
+    const choices = v.choices.filter((c) => !text || c.value === 'back' || c.label.toLowerCase().includes(text.toLowerCase()));
     list = optionList({ label: 'CLI seat choices', selected: 0,
       items: choices.map((c) => ({ label: c.label, act: () => pick(c.value) })) });
     listBox.replaceChildren(list);
@@ -33,7 +33,7 @@ export function mount() {
   const input = combobox({ id: 'seat-input', label: v.input || 'Type to filter choices',
     placeholder: v.input || 'Search seats or backends',
     source: async (q) => {
-      if (v.input === 'Type a path') {
+      if (v.input?.includes('path')) {
         const res = await api('/api/seats/complete?q=' + encodeURIComponent(q));
         return res.paths;
       }
@@ -41,14 +41,14 @@ export function mount() {
     },
     onInput: (q) => { text = q; paint(); },
     onPick: (q) => { text = q; },
-    help: v.input === 'Type a path' ? 'Type an absolute path; use arrows and Tab to complete, then Confirm path. Esc goes Back without saving.' : 'Known choices filter as you type. Enter picks the focused choice; Esc goes Back without saving.',
+    help: v.input?.includes('path') ? 'Type an absolute path; use arrows and Tab to complete, then Confirm path. Esc goes Back without saving.' : 'Known choices filter as you type. Enter picks the focused choice; Esc goes Back without saving.',
   });
-  const submit = v.input ? button({ label: v.input === 'Type a path' ? 'Confirm path' : 'Use typed model', onclick: () => send({ action: 'input', value: input.input.value }) }) : null;
+  const submit = v.input ? button({ label: v.input?.includes('path') ? 'Confirm path' : 'Use typed model', onclick: () => send({ action: 'input', value: input.input.value }) }) : null;
   const el = h('section', { class: 'stack', 'aria-label': 'CLI seats walkthrough' },
     heading, h('p', { class: 'help' }, '1. Pick a seat. 2. Pick a CLI. 3. Confirm the path. 4. Pick a model. 5. Check the login. 6. Save.'),
     detail, filterable ? input : null, submit, listBox);
   input.input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && input.input.getAttribute('aria-expanded') !== 'true') {
+    if (e.key === 'Enter') {
       e.preventDefault();
       if (v.input && input.input.value) send({ action: 'input', value: input.input.value });
       else list.pick(0);

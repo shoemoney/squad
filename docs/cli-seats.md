@@ -50,18 +50,18 @@ and MCP cannot enable seats; `SQUAD_SEATS_OFF=1` also prevents probes and saving
    installation folders. Listing does not run them; versions are intentionally deferred until confirmation to avoid executing an unconfirmed candidate. Select a candidate or type
    an absolute path; Tab completes filesystem paths in the terminal, and web
    offers suggestions as you type. “Not found” offers install/login guidance.
-   Confirmation uses the same engine pin route as recovery: `detect::confirm`
+   Confirmation uses `detect::confirm_with` directly, without persistence; it
    and `check_path` reject binaries and interpreters inside the launch folder
    or its git root. It records the actual version, binary/runtime digest and
    interpreter pin. The following screen displays the confirmed path/version.
 4. **Pick a model.** **CLI default (recommended)** clears any model override.
-   Known models support filtering and Tab completion in the terminal, and suggestions in web. Muse’s recorded admission names `muse-wonder-1.0`; Gemini suggestions come from the admitted 0.73.0 `list-models` transcript, Claude from its native aliases, and agy from its admission model list. Qwen’s recorded help declares `--model` but supplies no IDs, so it offers CLI default (recommended) and “Type a model”; Qwen is not admitted in this release. On terminal input screens, arrow navigation makes Enter activate the highlighted option, including CLI default or Back; without arrow navigation, Enter submits the typed path/model. Number keys choose numbered entries on menu screens; digits remain text in path/model inputs. Filtering keeps the recommended choice and Back visible; “Type a model” accepts a CLI
+   Known models support filtering and Tab completion in the terminal, and suggestions in web. Muse’s recorded admission names `muse-wonder-1.0`; Gemini suggestions come from the admitted 0.73.0 `list-models` transcript, Claude from its native aliases, and agy from its admission model list. Qwen is not admitted in this release and cannot advance to path confirmation. On terminal input screens, arrow navigation makes Enter activate the highlighted option, including CLI default or Back; without arrow navigation, Enter submits the typed path/model. Number keys choose numbered entries on menu screens; digits remain text in path/model inputs. Filtering highlights the first matching choice, retaining Back as a way out; “Type a model” accepts a CLI
    model identifier. OpenRouter IDs are separate. Dash-prefixed IDs, whitespace
    and control characters are rejected before Save; arbitrary flags are never
    accepted. The override applies to every seat using that CLI kind.
 5. **Check the login.** Only quota-free status/help checks run. Squad does not
    run login for you. A plan login must be ready before this draft can save a
-   CLI assignment. API billing offers **Check again (recommended after you sign in)**, **Sign in with your plan (shows the command)**, **Use this seat's OpenRouter model (price shown next)**, and **Back**. Sign in externally and then choose Check again to repeat health and reach Save. Reading sign-in guidance starts no CLI. Login changes
+   CLI assignment. API billing recommends **Sign in with your plan (shows the command)** until shown, then **Check again**; it also offers **Use this seat's OpenRouter model (priced at the next quote)**, and **Back**. Sign in externally and then choose Check again to repeat health and reach Save. Reading sign-in guidance starts no CLI. Login changes
    that require new environment variables need a Squad restart.
 6. **Save.** Review the complete draft or assign another seat. Pin digests show a 12-character prefix with an ellipsis; Save persists the full digests. Save writes all
    selected seats, pins and models together, atomically and privately (0600),
@@ -72,7 +72,7 @@ and MCP cannot enable seats; `SQUAD_SEATS_OFF=1` also prevents probes and saving
    restarting. An existing price is never an approval for changed routing.
 
 **Esc / Back never writes.** After confirmation and health, Back from review
-clears the staged assignments and returns to the seat list. An existing `seats.env` remains byte-identical;
+returns one step and retains the staged assignments. An existing `seats.env` remains byte-identical;
 a fresh setup leaves it absent. Save is the sole persistence action.
 
 If a staged seat setting also exists in the selected trusted file (the config-folder `.env` or an explicit `--env-file`), Save offers:
@@ -285,7 +285,7 @@ BIN/INTERP must be absolute. Models cannot begin with `-` or contain whitespace 
 control characters. Incomplete pins are not usable. Script pins include a canonical
 interpreter and its hash. Listing does not run programs; confirmation is explicit,
 returns a draft pin and does not save it. Interpreter replacement is supported by
-the confirmation API; interactive acceptance belongs to the later seat picker.
+the confirmation API; interactive acceptance belongs to the seat picker.
 
 Global defaults:
 
@@ -418,7 +418,7 @@ admission; macOS currently requires local proof. See Admission proof scope above
 - Call-cap refusal offers priced OpenRouter and Back, without a CLI retry.
 - Seat lines identify the kind, version and model and say plan quota is consumed.
 
-Complete setup/overlay path and model pickers and debate routing remain later work. Phase 3 adds member attacks, leader routing, persisted measurements and priced paid failure policies.
+Setup, terminal and local-web overlays now include path, interpreter and model pickers. Debate routing remains later work. Phase 3 adds member attacks, leader routing, persisted measurements and priced paid failure policies.
 Web and MCP remain gated as documented above. Measured complete-run results for the small and default rosters are reported separately in the [Phase 3 benchmark](benchmarks/cli-seats-p3/README.md); they do not establish quality equivalence.
 
 ## Rollback and retained data
@@ -436,7 +436,7 @@ workspaces may contain repository context; login copies must always be removed.
 
 - **Enterprise inventory timing:** Muse inventory runs before the counter lock and is re-run after any contended interprocess wait. Pins, runtime files, workspace/system paths and ancestors are rechecked after the lock, immediately before count/spawn. Local dispatches queue on an async mutex, so only cross-process contention consumes the three-check budget.
 
-Muse, Claude Code and Gemini CLI are admitted on their qualified operating systems; Qwen remains held. Debate routing and the full setup/seat overlay remain later-phase work. Phase 3 adds leader/attack routing, paid failure policies and run measurements. A quote is an estimate, not measured
+Muse, Claude Code and Gemini CLI are admitted on their qualified operating systems; Qwen remains held. Debate routing remains later work. The setup/seat overlay is available in the terminal and local web. Phase 3 adds leader/attack routing, paid failure policies and run measurements. A quote is an estimate, not measured
 savings. No default-path golden was regenerated for this phase.
 
 Process groups use in-process rustix TERM/KILL and non-reaping exit checks rather
@@ -1302,3 +1302,11 @@ SUCCESS suppresses them, and a stdout tool event wins as Safety. A held diagnost
 timeout or the leader-exit grace; cancellation remains prompt. A settings symlink
 remains refused; replace it with a bounded regular settings.json file and choose Check again.
 Mid-run sign-in recovery in both interfaces uses the same private-HOME login command.
+
+### Walkthrough defaults and local completion
+
+First setup recommends keeping OpenRouter and confirms that nothing was written. With existing seats, Review current seats is recommended. Disabling all CLI seats lists the changes and recommends Back before an explicit disabling Save. Back moves one step and retains the draft. Only Save writes. The Save review labels its destination `Will write to:`.
+
+Script launchers offer accepting the detected interpreter or entering a replacement before the model picker. Confirmation calls `detect::confirm_with` directly, without persistence. Saved pins are included in discovery after path validation. Qwen is unavailable in this release; choosing it explains that nothing needs setting up. Versions outside admission cannot advance to Save: they still need isolation proof. API billing recommends the sign-in command until it has been shown, then Check again.
+
+The path-completion endpoint is local-only and token-gated. It lists names, never file contents; absolute directories anywhere on the local machine are intentionally supported for custom installations. Dot entries, control characters and parent traversals are excluded; non-directory paths return no suggestions. Results are sorted before the 40-entry limit. Model suggestions are static CLI-native names recorded in help/admission documentation; typing a custom valid model remains supported.

@@ -1969,10 +1969,11 @@ impl Inner {
             }
             Kind::Retry(_) => self.state.notice = Some(message.clone()),
         }
-        self.push(
-            "failed",
-            json!({"kind": kind_name(kind).0, "message": message, "seat_recovery": !self.state.seat_recovery.is_empty()}),
-        );
+        let mut data = json!({"kind": kind_name(kind).0, "message": message});
+        if !self.state.seat_recovery.is_empty() {
+            data["seat_recovery"] = json!(true);
+        }
+        self.push("failed", data);
         self.emit_state_changed("failed");
     }
 
@@ -2454,6 +2455,19 @@ mod seat_review_tests {
         engine::SeatProblem,
         money::Ledger,
     };
+    #[tokio::test]
+    async fn no_seat_failed_event_keeps_original_payload_bytes() {
+        let (hub, _) = yolo_quote_hub();
+        let mut inner = hub.lock();
+        inner.state.yolo.run = false;
+        inner.failed(&hub.cfg, Kind::Combine, "fixture failure".into());
+        let event = inner.ring.iter().find(|e| e.name == "failed").unwrap();
+        assert_eq!(
+            event.data,
+            json!({"kind":"combine", "message":"fixture failure"})
+        );
+        assert!(event.data.get("seat_recovery").is_none());
+    }
     fn yolo_quote_hub() -> (Arc<WebHub>, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
         let cfg = HubConfig {
             members: vec![],
