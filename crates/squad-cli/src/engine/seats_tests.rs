@@ -4360,6 +4360,33 @@ fn unproven_options_offer_only_supported_prover() {
     }
 }
 
+#[test]
+fn muse_interpreter_and_os_recovery_never_offers_an_ineffective_reinstall() {
+    let t = workspace::test_dir();
+    let (s, _) = shared_fixture(config(t.path(), "http://localhost/", "success"), t.path());
+    for field in ["interpreter digest", "OS"] {
+        let detail = format!(
+            "Muse admission failed: {field} differs from the qualified record. This machine's bash/OS is not covered yet; use OpenRouter (recommended). A new reviewed record is needed."
+        );
+        let p = s.seat_problem(
+            "member:fake",
+            "vendor/own",
+            CliKind::Muse,
+            CliOutcome::Unproven,
+            &detail,
+        );
+        let choices = p.options(false);
+        assert!(choices[0].contains("OpenRouter") && choices[0].contains("recommended"));
+        assert!(
+            !choices
+                .iter()
+                .any(|c| c.contains("Install the pinned Muse"))
+        );
+        assert!(choices[1].contains("reviewed record"));
+        assert_eq!(choices.last().unwrap(), "Back");
+    }
+}
+
 #[tokio::test]
 async fn gemini_leader_stages_require_policy_and_price_on_openrouter() {
     for policy in [

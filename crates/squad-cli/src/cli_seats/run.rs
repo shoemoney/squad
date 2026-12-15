@@ -775,7 +775,7 @@ pub(crate) async fn call_tracked(
         if !super::prove::version_is_proven(call.kind, &call.pin, &settings) {
             return Err(workspace::Error::new(
                 CliOutcome::Unproven,
-                "This exact CLI version and full pin need complete isolation proof. Nothing was sent.",
+                if call.kind == super::CliKind::Muse { super::prove::muse_refusal(Some(&call.pin)) } else { "This exact CLI version and full pin need complete isolation proof. Nothing was sent.".into() },
             ));
         }
         let ws = std::sync::Arc::new(
@@ -3812,10 +3812,7 @@ pub(crate) mod writer_tests {
     async fn agy_credit_stderr_stops_immediately_even_with_success() {
         for mode in ["agy-credit-success", "agy-success-credit"] {
             let t = workspace::test_dir();
-            let (mut c, s, e) = agy_fixture(t.path(), mode);
-            if mode == "agy-real-denied-replay" {
-                c.model = Some("gemini-4-hydrogen-medium".into());
-            }
+            let (c, s, e) = agy_fixture(t.path(), mode);
             let started = std::time::Instant::now();
             let error = invoke(&c, &s, &e, None).await.unwrap_err();
             assert_eq!(error.cli, Some(CliOutcome::Quota));

@@ -379,7 +379,7 @@ fn seat_recovery(
     } else if ready {
         "No action needed; keep this plan seat, or remove the seat line to use OpenRouter".into()
     } else if *kind == CliKind::Muse {
-        crate::cli_seats::prove::MUSE_INSTALL_GUIDANCE.into()
+        crate::cli_seats::prove::muse_refusal(cfg.cli.pins.get(kind))
     } else {
         "1. Keep OpenRouter (recommended; remove the seat line); 2. Repair the reported cause and run squad doctor --seats; 3. Exit doctor".into()
     }
@@ -500,7 +500,11 @@ async fn seat_checks(
             None => (
                 "unconfirmed: no complete saved pin; confirm the binary, runtime and interpreter",
                 "not pinned",
-                "no probes run; confirm a CLI path first".into(),
+                if kind.admitted() {
+                    "no probes run; confirm a CLI path first".into()
+                } else {
+                    "no probes run; this kind requires qualification before configuration".into()
+                },
             ),
         };
         let ready = cfg.cli.pins.get(kind).is_some_and(|p| {
@@ -620,8 +624,8 @@ pub async fn run_with_proof(
     let message = match config::load(options, env) {
         Err(errors) => errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "),
         Ok(cfg) if cfg.cli.off => "CLI seats are off; no proof, spawn or configuration write is allowed. Options: 1. Keep OpenRouter (recommended); 2. Enable seats in settings; 3. Exit doctor.".into(),
-        Ok(_) => match crate::cli_seats::CliKind::parse(name) {
-            Some(crate::cli_seats::CliKind::Muse) => crate::cli_seats::prove::MUSE_INSTALL_GUIDANCE.into(),
+        Ok(cfg) => match crate::cli_seats::CliKind::parse(name) {
+            Some(crate::cli_seats::CliKind::Muse) => crate::cli_seats::prove::muse_refusal(cfg.cli.pins.get(&crate::cli_seats::CliKind::Muse)),
             Some(crate::cli_seats::CliKind::Claude) => "No complete prover for Claude. Options: 1. Keep OpenRouter (recommended): run squad normally. 2. Read docs/cli-seats.md for qualification requirements. 3. Exit doctor: this command has finished.".into(),
             Some(_) => "No local proof can change this kind's recorded admission. Options: 1. Keep OpenRouter (recommended); 2. Read docs/cli-seats.md for qualification requirements; 3. Exit doctor.".into(),
             None => format!("Unknown CLI kind: {name}. Options: 1. Keep OpenRouter (recommended); 2. Read docs/cli-seats.md for supported kinds; 3. Exit doctor."),
@@ -1349,9 +1353,23 @@ mod seat_tests {
         cfg.cli.token_limits.insert(CliKind::Muse, 1);
         let advice = seat_recovery(&cfg, "leader", &CliKind::Muse, "fixture", true, None);
         assert!(advice.contains("Squad Leader cap cannot fit"), "{advice}");
-        for text in ["1.", "2.", "3.", "recommended", "exit doctor"] {
+        for text in [
+            "Remove the SQUAD_LEADER_SEAT line from",
+            "SQUAD_LEADER_SEAT=openrouter",
+            "Reduce the member roster",
+            "Keep the settings and exit doctor",
+            "recommended",
+        ] {
             assert!(advice.contains(text), "{advice}");
         }
+        assert!(!advice.contains("Cancel the run"));
+        assert!(!advice.contains("No action needed"));
+        let path = t.path().join("seats.env");
+        cfg.seats_file = Some(path.clone());
+        assert!(
+            seat_recovery(&cfg, "leader", &CliKind::Muse, "fixture", true, None)
+                .contains(&format!("SQUAD_LEADER_SEAT line from {}", path.display()))
+        );
     }
     #[tokio::test]
     async fn doctor_rejects_unqualified_muse_leader_digest_before_capacity_advice() {

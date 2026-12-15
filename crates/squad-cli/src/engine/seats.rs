@@ -177,7 +177,7 @@ impl SeatProblem {
             }
             Reinstall => {
                 return R::Notice(if self.kind == CliKind::Muse {
-                    cli_seats::prove::MUSE_INSTALL_GUIDANCE.into()
+                    self.detail.clone()
                 } else {
                     cli_seats::antigravity::reinstall_guidance()
                 });
@@ -287,7 +287,14 @@ impl SeatProblem {
                     RecoveryAction::OpenRouter,
                 ),
                 RecoveryOption::new(
-                    "Install the pinned Muse 1.4.28 (shows instructions)",
+                    if self.detail.contains("interpreter digest")
+                        || self.detail.contains("failed: OS")
+                        || self.detail.contains("local proof override")
+                    {
+                        "Why this machine needs a reviewed record (shows instructions)"
+                    } else {
+                        "Install the pinned Muse 1.4.28 (shows instructions)"
+                    },
                     RecoveryAction::Reinstall,
                 ),
                 RecoveryOption::new("Back", RecoveryAction::Back),
@@ -763,7 +770,11 @@ impl Shared {
         if !proven {
             return Err(problem(
                 CliOutcome::Unproven,
-                "This version needs complete isolation proof".into(),
+                if kind == CliKind::Muse {
+                    cli_seats::prove::muse_refusal(Some(pin))
+                } else {
+                    "This version needs complete isolation proof".into()
+                },
             ));
         }
         #[cfg(not(test))]

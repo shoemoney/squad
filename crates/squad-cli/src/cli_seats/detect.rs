@@ -203,6 +203,7 @@ pub(crate) struct Integrity {
     bin: PathBuf,
     runtime_files: Vec<PathBuf>,
     files: BTreeMap<PathBuf, FileStamp>,
+    muse_release_info: Option<PathBuf>,
 }
 #[derive(Clone, PartialEq, Eq)]
 struct FileStamp {
@@ -249,6 +250,20 @@ impl Integrity {
             let mut paths = kind.runtime_files(&pin.bin);
             paths.push(pin.bin.clone());
             paths.extend(pin.interp.iter().cloned());
+            let muse_release_info = (kind == CliKind::Muse).then(|| {
+                pin.bin
+                    .parent()
+                    .unwrap_or(Path::new("/"))
+                    .join(".muse-release-info.json")
+            });
+            if let Some(path) = &muse_release_info
+                && fs::symlink_metadata(path).is_ok()
+            {
+                if !fs::symlink_metadata(path).ok()?.is_file() {
+                    return None;
+                }
+                paths.push(path.clone());
+            }
             let before: BTreeMap<_, _> = paths
                 .iter()
                 .map(|p| Some((p.clone(), stamp(p)?)))
@@ -287,6 +302,7 @@ impl Integrity {
                 bin: pin.bin.clone(),
                 runtime_files,
                 files: before,
+                muse_release_info,
             };
             result.unchanged().then_some(result)
         })
@@ -302,6 +318,10 @@ impl Integrity {
     }
     pub(crate) fn unchanged(&self) -> bool {
         self.kind.runtime_files(&self.bin) == self.runtime_files
+            && self
+                .muse_release_info
+                .as_ref()
+                .is_none_or(|p| fs::symlink_metadata(p).is_ok() == self.files.contains_key(p))
             && self
                 .files
                 .iter()
@@ -943,6 +963,25 @@ mod tests {
         .await
         .unwrap();
         assert!(pin.runtime_sha256.is_some());
+        let absent = Integrity::check(CliKind::Muse, &pin).await.unwrap();
+        let metadata = t.path().join(".muse-release-info.json");
+        fs::write(&metadata, "{}").unwrap();
+        assert!(
+            !absent.unchanged(),
+            "new release metadata must invalidate an in-flight check"
+        );
+        let present = Integrity::check(CliKind::Muse, &pin).await.unwrap();
+        fs::write(&metadata, "{\"channel\":\"changed\"}").unwrap();
+        assert!(
+            !present.unchanged(),
+            "metadata modification must invalidate integrity"
+        );
+        let present = Integrity::check(CliKind::Muse, &pin).await.unwrap();
+        fs::remove_file(&metadata).unwrap();
+        assert!(
+            !present.unchanged(),
+            "metadata removal must invalidate integrity"
+        );
         assert!(Integrity::check(CliKind::Muse, &pin).await.is_some());
         let mut missing = pin.clone();
         missing.runtime_sha256 = None;

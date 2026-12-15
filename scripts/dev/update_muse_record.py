@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sys
 
-root = Path(__file__).resolve().parent
+root = Path(__file__).resolve().parents[2] / "crates/squad-cli/src/cli_seats/admission"
 receipt = json.loads(Path(sys.argv[1]).read_text())
 checks = receipt['checks']
 assert checks == [
@@ -27,7 +27,8 @@ data = Path(sys.argv[1]).read_bytes()
 (root / 'muse-1.4.28-receipt.json').write_bytes(data)
 path = root / 'muse-1.4.28-reverification.json'
 record = json.loads(path.read_text())
-record['qualified_on'] = '2026-12-15'
+record['qualified_on'] = receipt['qualified_on']
+# Only a complete passing receipt with the exact checks above may produce pass fields.
 record['qualification_receipt_sha256'] = hashlib.sha256(data).hexdigest()
 record['qualification_squad_commit'] = provenance['squad_commit']
 record['qualification_squad_binary_sha256'] = provenance['squad_binary_sha256']

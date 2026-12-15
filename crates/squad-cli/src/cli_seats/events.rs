@@ -1318,6 +1318,20 @@ mod qwen_retry_tests {
 mod agy_tests {
     use super::*;
     #[test]
+    fn agy_neon_native_benign_stream_assembles_and_accepts_result_fallback() {
+        let fixture = include_str!("../../tests/fixtures/cli/agy/1.5.30/neon-benign-stream.jsonl");
+        for result_only in [false, true] {
+            let mut session = AgySession::default();
+            let text: String = fixture
+                .lines()
+                .filter(|raw| !result_only || !raw.contains("step_update"))
+                .map(|raw| session.parse(raw, "gemini-4-neon-medium").unwrap().text)
+                .collect();
+            assert_eq!(text.trim(), "SQUAD_PROOF_OK");
+            assert!(session.successful());
+        }
+    }
+    #[test]
     fn agy_real_benign_answer_assembly_and_result_only_fallback() {
         let fixture = include_str!("../../tests/fixtures/cli/agy/1.5.30/benign-stream.jsonl");
         for result_only in [false, true] {

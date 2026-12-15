@@ -136,9 +136,50 @@ pub(super) fn version_is_proven_on(
             )
             && settings.proven.get(&kind) == Some(&binding(pin)))
 }
-pub const MUSE_INSTALL_GUIDANCE: &str = "Muse requires the pinned Linux 1.4.28 (1.4.28-R10562.1) launcher, selected payload and interpreter. Local proof cannot change this refusal. Options:\n1. Use OpenRouter (recommended)\n2. Install the pinned Muse 1.4.28: follow docs/cli-seats.md, section Pinned Muse installation, then confirm its path\n3. Back.";
-pub const MUSE_CONSENT: &str = "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad passes --contributor-mode off on every model call and preserves your account settings. Muse does not report effective sharing for this call; Squad cannot independently verify that data sharing is off or that server-side training excludes this content. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts. Meta subscription help: https://dev.meta.ai/help/subscriptions/what-is-a-muse-code-subscription (checked 2026-12-12).";
-pub const COMPLETE_NOTICE: &str = "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad passes --contributor-mode off on every model call and preserves your account settings. Muse does not report effective sharing for this call; Squad cannot independently verify that data sharing is off or that server-side training excludes this content. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts. Meta subscription help: https://dev.meta.ai/help/subscriptions/what-is-a-muse-code-subscription (checked 2026-12-12). Complete Muse proof spends about 4 plan model turns and starts up to 16 processes. It copies your login under the credential lock, may atomically write back CLI login metadata, creates and removes private prompt/canary/hook/MCP/skill/memory/plugin files, and updates the daily CLI counter. This diagnostic cannot admit a changed Muse version, digest or OS. Only the shipped admission record enables Muse; saving PROVEN does not expand it. No OpenRouter generation is used. Private proof homes are removed on pass, failure and cancellation.";
+/// Explain the first admission mismatch without suggesting an ineffective reinstall.
+pub fn muse_refusal(pin: Option<&Pin>) -> String {
+    muse_refusal_on(pin, std::env::consts::OS)
+}
+fn muse_refusal_on(pin: Option<&Pin>, os: &str) -> String {
+    let Ok(record) = super::admission::muse() else {
+        return "Muse admission record is invalid. Use OpenRouter (recommended), inspect docs/cli-seats.md, or Back.".into();
+    };
+    let (field, reinstall) = if record["platform"] != os {
+        ("OS", false)
+    } else if let Some(pin) = pin {
+        if record["version"].as_str() != Some(pin.version.as_str()) {
+            ("version", true)
+        } else if record["binary_sha256"].as_str() != Some(pin.sha256.as_str()) {
+            ("launcher digest", true)
+        } else if record["runtime_sha256"].as_str() != pin.runtime_sha256.as_deref() {
+            ("runtime digest", true)
+        } else if record["interp"].as_str().map(std::path::Path::new) != pin.interp.as_deref()
+            || record["interp_sha256"].as_str() != pin.interp_sha256.as_deref()
+        {
+            ("interpreter digest", false)
+        } else {
+            ("local proof override", false)
+        }
+    } else {
+        ("unconfirmed installation", true)
+    };
+    let action = if reinstall {
+        "Install the pinned Muse 1.4.28: follow docs/cli-seats.md, section Pinned Muse installation, then confirm its path"
+    } else {
+        "This machine's bash/OS is not covered yet; a new reviewed record is needed. Inspect docs/cli-seats.md for qualification requirements"
+    };
+    format!(
+        "Muse admission failed: {field} differs from the qualified record. Local proof cannot change this refusal. Options:\n1. Use OpenRouter (recommended)\n2. {action}\n3. Back."
+    )
+}
+macro_rules! muse_consent {
+    () => { "Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad passes --contributor-mode off on every model call and preserves your account settings. The effect is verified only as flag acceptance (plan deviation needing owner sign-off). Muse does not report effective sharing for this call; Squad cannot independently verify that data sharing is off or that server-side training excludes this content. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts. Meta subscription help: https://dev.meta.ai/help/subscriptions/what-is-a-muse-code-subscription (checked 2026-12-12)." };
+}
+pub const MUSE_CONSENT: &str = muse_consent!();
+pub const COMPLETE_NOTICE: &str = concat!(
+    muse_consent!(),
+    " Complete Muse proof spends about 4 plan model turns and starts up to 16 processes. It copies your login under the credential lock, may atomically write back CLI login metadata, creates and removes private prompt/canary/hook/MCP/skill/memory/plugin files, and updates the daily CLI counter. This diagnostic cannot admit a changed Muse version, digest or OS. Only the shipped admission record enables Muse; saving PROVEN does not expand it. No OpenRouter generation is used. Private proof homes are removed on pass, failure and cancellation."
+);
 
 /// Run every D7 challenge with the shipped builder and supervisor. Unsupported
 /// kinds fail closed; cancellation and any failed check cannot yield CompleteProof.
@@ -167,7 +208,7 @@ pub async fn complete(
         if !local_test_proof {
             return Err(workspace::Error::new(
                 CliOutcome::Unproven,
-                MUSE_INSTALL_GUIDANCE,
+                muse_refusal(Some(pin)),
             ));
         }
     }
@@ -2275,6 +2316,49 @@ mod local_admission_tests {
         let help = include_str!("../../tests/fixtures/cli/claude/2.1.346/help.txt");
         assert!(super::super::health::flag_contract(kind, help).is_empty());
         assert!(help.contains("OAuth and"));
+    }
+    #[test]
+    fn muse_refusal_names_each_failed_field_and_an_effective_recovery() {
+        let r = super::super::admission::muse().unwrap();
+        let pin = Pin {
+            bin: "/not/run/muse".into(),
+            version: r["version"].as_str().unwrap().into(),
+            sha256: r["binary_sha256"].as_str().unwrap().into(),
+            runtime_sha256: Some(r["runtime_sha256"].as_str().unwrap().into()),
+            interp: Some(r["interp"].as_str().unwrap().into()),
+            interp_sha256: Some(r["interp_sha256"].as_str().unwrap().into()),
+        };
+        for (field, name) in [
+            "version",
+            "launcher digest",
+            "runtime digest",
+            "interpreter digest",
+        ]
+        .iter()
+        .enumerate()
+        {
+            let mut bad = pin.clone();
+            match field {
+                0 => bad.version.push('x'),
+                1 => bad.sha256.push('x'),
+                2 => bad.runtime_sha256 = None,
+                _ => bad.interp_sha256 = None,
+            }
+            let text = muse_refusal_on(Some(&bad), "linux");
+            assert!(text.contains(name), "{text}");
+            assert_eq!(
+                text.contains("Install the pinned Muse"),
+                field < 3,
+                "{text}"
+            );
+            assert!(text.contains("1. Use OpenRouter (recommended)"));
+            assert!(text.contains("3. Back"));
+        }
+        let text = muse_refusal_on(Some(&pin), "macos");
+        assert!(text.contains("failed: OS"));
+        assert!(text.contains("machine's bash/OS is not covered yet"));
+        assert!(!text.contains("Install the pinned Muse"));
+        assert!(COMPLETE_NOTICE.starts_with(MUSE_CONSENT));
     }
     #[test]
     fn muse_admission_requires_record_pin_and_linux_even_with_local_proof() {

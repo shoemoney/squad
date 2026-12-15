@@ -6,12 +6,16 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
-- Record Kimi as login working with the paid global account; CLI-seat qualification remains deferred.
+- Correct Muse pin recovery by failed field; safely reap smoke runs on interrupt, termination and hangup. Reject special-file credential sources.
+- PLAN DEVIATION (§7.2): Muse uses shipped-record admission only; local proof cannot enable changed pins. Bundled receipt provenance remains the qualifying candidate build; final-head smoke is separate acceptance evidence.
+
+
+- Record the paid Kimi owned-agent login and tool-denial probes; exclude Kimi after the 122,935-byte stdin probe under -p fails its stdin-only marker check. Remaining isolation, refresh and cancellation proof is recorded explicitly.
 - Default Antigravity seats to Gemini 4 Neon medium and suggest Neon presets first; verify availability and the Gemini quota bucket before dispatch.
 - Bind Muse 1.4.28 admission to its selected runtime manifest, launcher and interpreter; ignore unrelated old payloads. Refused pins offer install guidance and priced OpenRouter recovery before spending plan quota.
 - PLAN DEVIATION: Contributor-off effect verified only as flag acceptance; consent notice shown before first use; needs owner sign-off.
 
-- Add Muse qualification smoke receipts with compiled commit and binary hashes, private login copies, source-integrity checks, atomic output and cancellation cleanup. Honor custom login sources without changing output-directory permissions. Keep Grok and Codex excluded for unverified proofs; record the other deferred candidates in the CLI-seat guide.
+- Add Muse qualification smoke receipts with compiled commit and binary hashes, private login copies, source-integrity checks, atomic output and cancellation cleanup. Honor custom login sources without changing output-directory permissions. Keep Grok and Codex deferred for unverified proofs; record the other deferred candidates in the CLI-seat guide.
 
 - Add a shared six-step optional CLI-seat setup walkthrough after key setup, on the terminal start menu (Shift+S), and in local web (Shift+S). Keep OpenRouter preselected on first setup; reopening configured seats recommends reviewing the current setup. Confirm paths outside the launch/git root, validate CLI models, inspect plan login, stage all edits until Save, atomically save pin/model/seat to seats.env and reload the next quote without restarting. Show exact shadowed selected trusted-config lines without editing .env. Include honest Muse, Claude Code, Workspace Gemini, unadmitted Qwen and personal Google Antigravity guidance. Preserve the eight start options, no-seat web HTML and eight golden fixtures; add the Shift+S CLI seats hint to the terminal menu footer. Filtering selects matching items; Save requires an admitted version, and the interpreter can be accepted or replaced. Back keeps staged edits and never writes.
 

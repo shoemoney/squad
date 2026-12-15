@@ -45,8 +45,29 @@ fn copy_login(target: &Path, original: &[u8]) -> Result<(), String> {
         .and_then(|mut f| f.write_all(original))
         .map_err(io_error)
 }
+fn read_login(source: &Path) -> Result<Vec<u8>, String> {
+    use std::io::Read;
+    use std::os::unix::fs::OpenOptionsExt;
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW)
+        .open(source)
+        .map_err(io_error)?;
+    let meta = file.metadata().map_err(io_error)?;
+    if !meta.is_file() || meta.len() > 4 * 1024 * 1024 {
+        return Err("Muse login source must be a regular file of at most 4 MiB. Next: 1. inspect the login path (recommended); 2. keep OpenRouter; 3. Exit.".into());
+    }
+    let mut bytes = Vec::new();
+    file.take(4 * 1024 * 1024 + 1)
+        .read_to_end(&mut bytes)
+        .map_err(io_error)?;
+    if bytes.len() > 4 * 1024 * 1024 {
+        return Err("Muse login source exceeds 4 MiB".into());
+    }
+    Ok(bytes)
+}
 fn unchanged(source: &Path, original: &[u8]) -> Result<(), String> {
-    let now = std::fs::read(source).map_err(|_| "Source Muse login is unreadable; qualification stopped. Next:\n1. inspect the source login permissions (recommended)\n2. keep OpenRouter\n3. Exit.".to_owned())?;
+    let now = read_login(source).map_err(|_| "Source Muse login is unreadable; qualification stopped. Next:\n1. inspect the source login permissions (recommended)\n2. keep OpenRouter\n3. Exit.".to_owned())?;
     if now != original {
         return Err("Source Muse login changed during smoke, possibly by another session; qualification stopped. Next:\n1. inspect the source login (recommended)\n2. keep OpenRouter\n3. Exit.".into());
     }
@@ -80,20 +101,30 @@ pub(super) async fn run(
     // remains installed throughout setup, including before the first await.
     let mut interrupts = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::interrupt())
         .map_err(io_error)?;
+    let mut terminates = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        .map_err(io_error)?;
+    let mut hangups =
+        tokio::signal::unix::signal(tokio::signal::unix::SignalKind::hangup()).map_err(io_error)?;
     let cancel = CancellationToken::new();
+    let stopped_by = std::sync::Arc::new(std::sync::atomic::AtomicI32::new(0));
+    let signal_number = stopped_by.clone();
     let stop = cancel.clone();
     let signal = tokio::spawn(async move {
-        while interrupts.recv().await.is_some() {
-            stop.cancel();
-        }
+        let number = tokio::select! {
+            _ = interrupts.recv() => libc::SIGINT,
+            _ = terminates.recv() => libc::SIGTERM,
+            _ = hangups.recv() => libc::SIGHUP,
+        };
+        signal_number.store(number, std::sync::atomic::Ordering::SeqCst);
+        stop.cancel();
     });
     let result = run_inner(binary, output, confirm_only, inherited, &cancel).await;
     signal.abort();
-    if cancel.is_cancelled() {
+    if result.is_err() && cancel.is_cancelled() {
         eprintln!(
-            "Cancelled by SIGINT after private-home cleanup. Options: 1. Keep OpenRouter (recommended); 2. Inspect smoke output; 3. Exit."
+            "Cancelled by signal after private-home cleanup. Options: 1. Keep OpenRouter (recommended); 2. Inspect smoke output; 3. Exit."
         );
-        std::process::exit(130);
+        std::process::exit(128 + stopped_by.load(std::sync::atomic::Ordering::SeqCst));
     }
     result.map_err(|error| {
         if error.contains("Next:") { error } else {
@@ -153,7 +184,7 @@ async fn run_inner(
         .into_iter()
         .next()
         .ok_or("No Muse login source. Choose the configured Muse login or keep OpenRouter.")?;
-    let original = std::fs::read(&source).map_err(io_error)?;
+    let original = read_login(&source)?;
     if cancel.is_cancelled() {
         return Err("Smoke cancelled before login copy".into());
     }
@@ -186,10 +217,13 @@ async fn run_inner(
         let after = std::fs::read(&target).map_err(io_error)?;
         use sha2::{Digest, Sha256};
         let hash = |bytes: &[u8]| format!("{:x}", Sha256::digest(bytes));
-        let receipt = serde_json::json!({"provenance":provenance,"checks":proof.checks,"model_spawns":model_spawns,"binding":proof.binding(),"invoker_login_untouched":hash(&std::fs::read(&source).map_err(io_error)?) == hash(&original),"invoker_login_before_sha256":hash(&original),"invoker_login_after_sha256":hash(&std::fs::read(&source).map_err(io_error)?),"post_writeback_plan_login_valid":true,"disposable_source_before_sha256":hash(&original),"disposable_source_after_sha256":hash(&after),"login_writeback_observed":after != original,"saved_seats_file_exists":output.join("seats.env").exists()});
+        let receipt = serde_json::json!({"qualified_on":chrono::Utc::now().date_naive().to_string(),"provenance":provenance,"checks":proof.checks,"model_spawns":model_spawns,"binding":proof.binding(),"invoker_login_untouched":hash(&read_login(&source)?) == hash(&original),"invoker_login_before_sha256":hash(&original),"invoker_login_after_sha256":hash(&read_login(&source)?),"post_writeback_plan_login_valid":true,"disposable_source_before_sha256":hash(&original),"disposable_source_after_sha256":hash(&after),"login_writeback_observed":after != original,"saved_seats_file_exists":output.join("seats.env").exists()});
         Ok(Some(receipt))
     }.await;
     match result {
+        Ok(Some(_)) if cancel.is_cancelled() => {
+            Err("Smoke cancelled before publishing receipt".into())
+        }
         Ok(Some(receipt)) => publish(output, &source, &original, &receipt),
         Ok(None) => unchanged(&source, &original),
         Err(error) => {
@@ -202,6 +236,27 @@ async fn run_inner(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn special_login_sources_are_refused_without_waiting_for_a_writer() {
+        let t = tempfile::tempdir().unwrap();
+        let fifo = t.path().join("login.fifo");
+        assert!(
+            std::process::Command::new("mkfifo")
+                .arg(&fifo)
+                .status()
+                .unwrap()
+                .success()
+        );
+        let start = std::time::Instant::now();
+        assert!(read_login(&fifo).unwrap_err().contains("regular file"));
+        assert!(start.elapsed() < std::time::Duration::from_secs(1));
+        assert!(unchanged(&fifo, b"synthetic").is_err());
+        let file = t.path().join("login.json");
+        std::fs::write(&file, b"synthetic").unwrap();
+        let link = t.path().join("link.json");
+        std::os::unix::fs::symlink(file, &link).unwrap();
+        assert!(read_login(&link).is_err());
+    }
     #[tokio::test]
     async fn early_interrupt_before_copy_keeps_credentials_out_of_private_home() {
         let t = tempfile::tempdir().unwrap();

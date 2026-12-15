@@ -99,6 +99,9 @@ const MUSE_CHECKS: [&str; 5] = [
     "system paths refused and enterprise inventory absent before every model turn",
 ];
 fn parse_muse(text: &str) -> Result<Value, &'static str> {
+    parse_muse_receipt(text, MUSE_RECEIPT)
+}
+fn parse_muse_receipt(text: &str, receipt_text: &str) -> Result<Value, &'static str> {
     let bad = "Invalid Muse admission record";
     let v: Value = serde_json::from_str(text).map_err(|_| bad)?;
     let hex = |key: &str| {
@@ -132,7 +135,7 @@ fn parse_muse(text: &str) -> Result<Value, &'static str> {
         return Err(bad);
     }
     use sha2::{Digest, Sha256};
-    let receipt: Value = serde_json::from_str(MUSE_RECEIPT).map_err(|_| bad)?;
+    let receipt: Value = serde_json::from_str(receipt_text).map_err(|_| bad)?;
     let provenance = &receipt["provenance"];
     let binding = format!(
         "{}:{}:{}:{}",
@@ -141,7 +144,7 @@ fn parse_muse(text: &str) -> Result<Value, &'static str> {
         v["runtime_sha256"].as_str().ok_or(bad)?,
         v["interp_sha256"].as_str().ok_or(bad)?
     );
-    if v["qualification_receipt_sha256"] != format!("{:x}", Sha256::digest(MUSE_RECEIPT.as_bytes()))
+    if v["qualification_receipt_sha256"] != format!("{:x}", Sha256::digest(receipt_text.as_bytes()))
         || receipt["binding"] != binding
         || receipt["checks"] != serde_json::json!(MUSE_CHECKS)
         || receipt["model_spawns"] != v["model_spawns"]
@@ -259,6 +262,30 @@ mod muse_tests {
             let mut bad = record.clone();
             bad["five_step_smoke"].as_object_mut().unwrap().remove(step);
             assert!(parse_muse(&bad.to_string()).is_err());
+        }
+    }
+}
+
+#[cfg(test)]
+mod receipt_mutation_tests {
+    #[test]
+    fn muse_rejects_receipt_mutation_even_with_recomputed_digest() {
+        use sha2::{Digest, Sha256};
+        for (field, value) in [
+            ("saved_seats_file_exists", serde_json::json!(true)),
+            ("model_spawns", serde_json::json!(3)),
+            ("post_writeback_plan_login_valid", serde_json::json!(false)),
+        ] {
+            let mut receipt: serde_json::Value = serde_json::from_str(super::MUSE_RECEIPT).unwrap();
+            receipt[field] = value;
+            let text = receipt.to_string();
+            let mut record = super::muse().unwrap().clone();
+            record["qualification_receipt_sha256"] =
+                serde_json::json!(format!("{:x}", Sha256::digest(text.as_bytes())));
+            assert!(
+                super::parse_muse_receipt(&record.to_string(), &text).is_err(),
+                "{field}"
+            );
         }
     }
 }

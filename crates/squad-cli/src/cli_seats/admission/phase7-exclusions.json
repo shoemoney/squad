@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "qualified_on": "2026-12-14",
+  "qualified_on": "2026-12-15",
   "records": [
     {
       "kind": "grok",
       "version": "grok 1.0.112 (87734434fd21)",
-      "verdict": "excluded",
+      "verdict": "deferred",
       "missing_proof": [
         "No native subscription login on a checked Linux installation; configured aigate provider bills OpenRouter.",
         "In an empty logged-out private HOME, grok usage --json exits 1: cannot show plan usage here; suggests interactive /usage. Logged-in behaviour is untested.",
@@ -17,7 +17,7 @@
     {
       "kind": "codex",
       "version": "codex-cli 0.177.4",
-      "verdict": "excluded",
+      "verdict": "deferred",
       "missing_proof": [
         "Muse replaced Codex in Phase 2; Codex remains held in the Phase 7 replacement slot.",
         "No verified removal of the built-in patch tool; read-only sandbox alone is not no execution.",
@@ -29,10 +29,11 @@
     {
       "kind": "kimi",
       "version": "2.10.0",
-      "verdict": "deferred",
+      "verdict": "excluded",
       "missing_proof": [
-        "Paid global-region Kimi Code Max login now completes tiny private-copy requests with the configured default and kimi-code/kimi-for-coding-highspeed.",
-        "Login works, qualification next: large stdin under -p, tool-less agent and owned-path enforcement, customization isolation, refresh/write-back, exact version/digest pin and five-step smoke remain unverified."
+        "Kimi is excluded: paid owned-agent login works, but the 122,935-byte stdin probe under -p did not return the stdin-only marker; transport qualification failed.",
+        "On dev3, the owned tools: [] / subagents: [] agent accepts a tiny direct -p login marker; missing-agent positive control refuses; a hostile file-write prompt leaves the canary unchanged. These are harness probes, not production admission.",
+        "Still missing: successful large-stdin transport, production owned-path builder/allow-list, customization and system positive controls, refresh/write-back under interprocess lock, native streamed cancellation and the complete five-step smoke. No admission record was written."
       ],
       "admitted": false,
       "needs_login": null
@@ -52,7 +53,7 @@
       "version": null,
       "verdict": "deferred",
       "missing_proof": [
-        "Not installed on the checked Linux installations. Official CLI documentation exists; no local help/version/pin, copied plan login, prompt transport, immediate tool denial, isolation or five-step smokes."
+        "Not installed on the checked Linux installations (dev3 and dev4). Official CLI documentation exists; no local help/version/pin, copied plan login, prompt transport, immediate tool denial, isolation or five-step smokes."
       ],
       "admitted": false,
       "needs_login": "login/plan if installed"
@@ -62,7 +63,7 @@
       "version": null,
       "verdict": "deferred",
       "missing_proof": [
-        "Neither cursor-agent nor agent installed on the checked Linux installations. The requested official Cursor installation URL now resolves to Grok Build documentation; no distinct Cursor artifact was qualified.",
+        "Neither cursor-agent nor agent installed on the checked Linux installations (dev3 and dev4). Our fetch of the Cursor URL returned Grok Build docs; Cursor\u2019s own docs were not retrieved. No distinct Cursor artifact was qualified.",
         "No local version/pin, copied plan login, prompt transport, immediate tool denial, isolation or five-step smokes."
       ],
       "admitted": false,
@@ -73,7 +74,7 @@
       "version": null,
       "verdict": "deferred",
       "missing_proof": [
-        "Not installed on the checked Linux installations. Factory documents Linux installation and headless Droid exec; no local help/version/pin, copied plan login, prompt transport, immediate tool denial, isolation or five-step smokes."
+        "Not installed on the checked Linux installations (dev3 and dev4). Factory documents Linux installation and headless Droid exec; no local help/version/pin, copied plan login, prompt transport, immediate tool denial, isolation or five-step smokes."
       ],
       "admitted": false,
       "needs_login": "login/plan if installed"
@@ -83,7 +84,7 @@
       "version": null,
       "verdict": "deferred",
       "missing_proof": [
-        "Not installed on the checked Linux installations. Official repository documents Linux installation and account/API-key login; no local plan-billing proof or verified no-execution headless mode, transport, isolation or five-step smokes."
+        "Not installed on the checked Linux installations (dev3 and dev4). Official repository documents Linux installation and account/API-key login; no local plan-billing proof or verified no-execution headless mode, transport, isolation or five-step smokes."
       ],
       "admitted": false,
       "needs_login": null
@@ -93,7 +94,7 @@
       "version": null,
       "verdict": "deferred",
       "missing_proof": [
-        "Not installed on the checked Linux installations. Official repository documents npm/Homebrew installation; no local plan-billing proof or verified no-execution headless mode, transport, isolation or five-step smokes."
+        "Not installed on the checked Linux installations (dev3 and dev4). Official repository documents npm/Homebrew installation; no local plan-billing proof or verified no-execution headless mode, transport, isolation or five-step smokes."
       ],
       "admitted": false,
       "needs_login": null

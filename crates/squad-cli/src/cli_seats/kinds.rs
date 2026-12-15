@@ -78,8 +78,8 @@ impl CliKind {
     /// Record-gated kinds also require their qualified OS and exact pin at dispatch.
     pub fn admitted(self) -> bool {
         match self {
-            // The adapter can be inspected on both supported systems; the
-            // version predicate separately enforces the record's Linux scope.
+            // Adapter inspection remains available on macOS; dispatch separately
+            // enforces the record's Linux platform and every pin field.
             Self::Muse => {
                 cfg!(any(target_os = "linux", target_os = "macos"))
                     && super::admission::muse().is_ok_and(|r| r["admitted"] == true)
@@ -133,13 +133,13 @@ impl CliKind {
                 "Claude is unavailable without the qualified Linux native binary, a plan token and a successful managed-settings check."
             }
             Self::Grok => {
-                "Grok is excluded: usage --json in a logged-out private home cannot show plan usage; logged-in behaviour and isolation remain unverified."
+                "Grok is deferred: usage --json in a logged-out private home cannot show plan usage; logged-in behaviour and isolation remain unverified."
             }
             Self::Kimi => {
-                "Kimi is deferred: paid private-copy login works; prompt transport, tool denial, customization isolation and five-step qualification remain unverified."
+                "Kimi is excluded: paid owned-agent login works, but the 122,935-byte stdin probe under -p did not return the stdin-only marker; transport qualification failed."
             }
             Self::Codex => {
-                "Codex is excluded: preventing all file changes and command execution remains unverified."
+                "Codex is deferred: preventing all file changes and command execution remains unverified."
             }
             Self::Opencode => {
                 "OpenCode is deferred: plan login, prompt input, tool denial and isolation remain unverified."
@@ -562,6 +562,46 @@ impl CliKind {
         real: &BTreeMap<String, String>,
         private: &BTreeMap<String, String>,
     ) -> Vec<(PathBuf, PathBuf)> {
+        if self == Self::Kimi {
+            let root = |env: &BTreeMap<String, String>| {
+                env.get("KIMI_CODE_HOME")
+                    .map(PathBuf::from)
+                    .unwrap_or_else(|| {
+                        PathBuf::from(env.get("HOME").map_or("", String::as_str)).join(".kimi-code")
+                    })
+            };
+            let source = root(real);
+            let target = root(private);
+            let mut names = vec![PathBuf::from("credentials/kimi-code.json")];
+            if let Ok(entries) = std::fs::read_dir(source.join("credentials")) {
+                let entries: Vec<_> = entries.take(17).collect();
+                if entries.len() > 16 {
+                    return vec![];
+                }
+                for entry in entries.into_iter().flatten() {
+                    let name = entry.file_name();
+                    let Some(name) = name.to_str() else {
+                        continue;
+                    };
+                    if let Some(suffix) = name
+                        .strip_prefix("kimi-code-env-")
+                        .and_then(|s| s.strip_suffix(".json"))
+                        && !suffix.is_empty()
+                        && suffix.len() <= 64
+                        && suffix.bytes().all(|b| b.is_ascii_hexdigit())
+                        && std::fs::symlink_metadata(entry.path())
+                            .is_ok_and(|m| m.is_file() && m.len() <= 1024 * 1024)
+                    {
+                        names.push(Path::new("credentials").join(name));
+                    }
+                }
+            }
+            names.sort();
+            return names
+                .into_iter()
+                .map(|p| (source.join(&p), target.join(p)))
+                .collect();
+        }
         let paths = |env: &BTreeMap<String, String>| {
             let home = PathBuf::from(env.get("HOME").map_or("", String::as_str));
             let (key, default, names): (&str, PathBuf, &[&str]) = match self {
@@ -593,10 +633,7 @@ impl CliKind {
                 Self::Kimi => (
                     "KIMI_CODE_HOME",
                     home.join(".kimi-code"),
-                    &[
-                        "credentials/kimi-code.json",
-                        "credentials/kimi-code-env-0e4f99c69cc27850.json",
-                    ],
+                    &["credentials/kimi-code.json"],
                 ),
                 Self::Muse => {
                     let config = env
@@ -1651,22 +1688,38 @@ mod phase7_tests {
 
     #[test]
     fn kimi_managed_credential_is_in_private_copy_allow_list() {
-        let real = BTreeMap::from([("HOME".into(), "/source".into())]);
+        let t = tempfile::tempdir().unwrap();
+        let source = t.path().join(".kimi-code/credentials");
+        std::fs::create_dir_all(&source).unwrap();
+        for name in [
+            "kimi-code-env-0123456789abcdef.json",
+            "kimi-code-env-fedcba9876543210.json",
+            "foreign.json",
+        ] {
+            std::fs::write(source.join(name), "synthetic").unwrap();
+        }
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(
+            source.join("foreign.json"),
+            source.join("kimi-code-env-deadbeef.json"),
+        )
+        .unwrap();
+        let real = BTreeMap::from([("HOME".into(), t.path().display().to_string())]);
         let private = BTreeMap::from([("HOME".into(), "/private".into())]);
-        assert!(
-            CliKind::Kimi
-                .login_paths(&real, &private)
-                .iter()
-                .any(|(source, target)| source
-                    == Path::new(
-                        "/source/.kimi-code/credentials/kimi-code-env-0e4f99c69cc27850.json"
-                    )
-                    && target
-                        == Path::new(
-                            "/private/.kimi-code/credentials/kimi-code-env-0e4f99c69cc27850.json"
-                        ))
-        );
+        let paths = CliKind::Kimi.login_paths(&real, &private);
+        assert_eq!(paths.len(), 3); // legacy name plus two bounded managed filenames
+        for suffix in ["0123456789abcdef", "fedcba9876543210"] {
+            let name = format!("kimi-code-env-{suffix}.json");
+            assert!(paths.contains(&(
+                source.join(&name),
+                Path::new("/private/.kimi-code/credentials").join(name)
+            )));
+        }
+        assert!(!paths.iter().any(
+            |(p, _)| p.ends_with("foreign.json") || p.ends_with("kimi-code-env-deadbeef.json")
+        ));
     }
+
     #[test]
     fn every_missing_proof_names_its_cli_without_interactive_keys() {
         for kind in CliKind::ALL {
@@ -1730,6 +1783,8 @@ mod phase7_tests {
             "Grok 1.0.106",
             "| Kimi, opencode | Held",
             "Local proof is required for versions outside",
+            "1990a080",
+            "all adjacent versioned",
         ] {
             assert!(!guide.contains(stale), "stale admission copy: {stale}");
         }

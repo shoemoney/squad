@@ -4090,7 +4090,7 @@ impl App {
             if p.outcome == crate::cli_seats::health::CliOutcome::Unproven
                 && p.kind == crate::cli_seats::CliKind::Muse
             {
-                lines.push(Line::raw("Local proof cannot unlock this Muse installation. Install the pinned Muse 1.4.28 or choose OpenRouter; Back keeps the current settings."));
+                lines.push(Line::raw("Local proof cannot unlock this Muse installation. Follow the cause-specific guidance above or choose OpenRouter; Back keeps the current settings."));
             }
             if matches!(
                 p.outcome,
