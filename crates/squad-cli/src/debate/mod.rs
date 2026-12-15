@@ -159,6 +159,7 @@ pub struct Debate {
     pub notice: Option<String>,
     pub recovery: Option<Overlay>,
     pub seat_notes: Vec<String>,
+    pub routed: bool,
     pub seat_price_scroll: u16,
     pub seat_price_max_scroll: std::cell::Cell<u16>,
     catalog: Vec<ModelRow>,
@@ -318,6 +319,7 @@ impl Debate {
             notice: None,
             recovery: None,
             seat_notes: vec![],
+            routed: false,
             seat_price_scroll: 0,
             seat_price_max_scroll: std::cell::Cell::new(0),
             catalog: Vec::new(),
@@ -581,11 +583,13 @@ impl Debate {
                 self.selected = 0;
             }
             DebateEv::Seats(seats) => {
+                self.routed = true;
                 self.yolo_run = false;
                 self.seat_notes = seats.notes();
                 self.seat_price_scroll = 0;
             }
             DebateEv::SeatIssue { role, problems } => {
+                self.routed = true;
                 self.yolo_run = false;
                 let note = problems
                     .iter()
@@ -609,6 +613,7 @@ impl Debate {
                 }
             }
             DebateEv::SeatConsent { role, quote } => {
+                self.routed = true;
                 self.yolo_run = false;
                 self.recovery = Some(Overlay {
                     title: role.title().into(),
@@ -689,7 +694,7 @@ impl Debate {
 
     fn turn_event(&mut self, i: usize, ev: TurnEv) {
         let clock = self.clock;
-        let routed = !self.seat_notes.is_empty();
+        let routed = self.routed;
         let Some(live) = &mut self.live else { return };
         let side = rules::speaker(i);
         let name = live.names[side.index()].clone();
@@ -994,6 +999,7 @@ impl Debate {
         self.log_saved = false;
         self.summary_saved = false;
         self.summary_cost = Cost::default();
+        self.routed = false;
         self.seat_notes.clear();
         self.recovery = None;
         self.id = runner::next_id();
@@ -1827,7 +1833,14 @@ mod review_tests {
         };
         d.live = Some(Live::new(&setup, Duration::ZERO));
         d.setup = Some(setup);
-        d.seat_notes = vec!["Routed seats".into()];
+        // A preflight issue can route the job before any Seats quote exists.
+        d.event(
+            DebateEv::SeatIssue {
+                role: runner::Role::A,
+                problems: vec![],
+            },
+            Duration::ZERO,
+        );
         for (i, model, text) in [
             (0, "cli:muse", "A first"),
             (1, "cli:claude", "B first"),

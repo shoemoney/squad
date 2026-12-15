@@ -2189,6 +2189,22 @@ impl Inner {
                 );
             }
             DebateEv::SeatIssue { role, problems } => {
+                let models = self
+                    .state
+                    .debate
+                    .seat_models
+                    .get_or_insert_with(|| json!({}));
+                if let Some(problem) = problems.first() {
+                    let key = match role {
+                        crate::debate::runner::Role::A => Some("a"),
+                        crate::debate::runner::Role::B => Some("b"),
+                        crate::debate::runner::Role::Judge => Some("judge"),
+                        _ => None,
+                    };
+                    if let Some(key) = key {
+                        models[key] = json!(format!("cli:{}", problem.kind.bin_name()));
+                    }
+                }
                 self.state.debate.recovery_pending = false;
                 self.debate_yolo_run = false;
                 self.state.debate.recovery = Some(
@@ -2196,7 +2212,7 @@ impl Inner {
                 );
                 self.push(
                     "debate",
-                    json!({"recovery":self.state.debate.recovery,"recovery_pending":false}),
+                    json!({"recovery":self.state.debate.recovery,"recovery_pending":false,"seat_models":self.state.debate.seat_models}),
                 );
             }
             DebateEv::SeatConsent { role, quote } => {
@@ -2621,7 +2637,10 @@ mod seat_review_tests {
         };
         let mut inner = hub.lock();
         inner.new_debate(&cfg, setup);
-        inner.state.debate.seat_models = Some(json!({"a":"cli:muse","b":"cli:claude"}));
+        inner.debate_ev(DebateEv::SeatIssue {
+            role: crate::debate::runner::Role::A,
+            problems: vec![],
+        });
         for (i, model, text) in [
             (0, "cli:muse", "A first"),
             (1, "cli:claude", "B first"),

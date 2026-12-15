@@ -5049,6 +5049,55 @@ mod debate_phase7 {
         server
     }
     #[tokio::test]
+    async fn preflight_paid_override_failure_cannot_gain_automatic_spend_on_recheck() {
+        use std::os::unix::fs::PermissionsExt;
+        for policy in [FailurePolicy::OpenRouter, FailurePolicy::Fallbacks] {
+            let t = workspace::test_dir();
+            let server = server().await;
+            server.behave(A, support::Reply::Status(503), 0, None);
+            let mut cfg = cfg(t.path(), &server.base_url, "quota", Some("debate_a"));
+            cfg.cli.on_failure = policy;
+            let bin = cfg.cli.pins[&CliKind::Muse].bin.clone();
+            let bytes = std::fs::read(&bin).unwrap();
+            std::fs::remove_file(&bin).unwrap();
+            let (s, mut rx) = shared_fixture(cfg, t.path());
+            let tx = debate::runner::spawn(s);
+            let id = next_id();
+            tx.send(D::Prepare(setup(), id)).unwrap();
+            while !matches!(next(&mut rx, id).await, E::SeatIssue { .. }) {}
+            tx.send(D::Decide(Decision::Fallback)).unwrap();
+            let quote = priced(&mut rx, id).await;
+            assert!(quote.lines[0].micros > 0);
+            tx.send(D::Approve).unwrap();
+            while !matches!(next(&mut rx, id).await, E::Turn(0, TurnEv::Failed { .. })) {}
+            assert_eq!(server.chat_requests(A), 3);
+            std::fs::write(&bin, bytes).unwrap();
+            std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o700)).unwrap();
+            tx.send(D::Decide(Decision::Recheck)).unwrap();
+            loop {
+                match next(&mut rx, id).await {
+                    E::SeatIssue { role, problems } => {
+                        assert_eq!(role, Role::A);
+                        assert_eq!(problems[0].outcome, cli_seats::health::CliOutcome::Quota);
+                        break;
+                    }
+                    E::Failed(e) => panic!("{e}"),
+                    _ => {}
+                }
+            }
+            assert_eq!(
+                server.chat_requests(A),
+                3,
+                "a paid preflight override already consumed the role allowance"
+            );
+            tx.send(D::Decide(Decision::Fallback)).unwrap();
+            while !matches!(next(&mut rx, id).await, E::SeatConsent { .. }) {}
+            assert_eq!(server.chat_requests(A), 3);
+            assert_eq!(server.chat_requests(J), 0);
+            tx.send(D::Stop).unwrap();
+        }
+    }
+    #[tokio::test]
     async fn debate_recheck_clears_only_the_failing_cli_kind() {
         let t = workspace::test_dir();
         let server = server().await;

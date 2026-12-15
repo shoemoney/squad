@@ -770,7 +770,10 @@ async fn step(
         }
         let prepaid = !fallback && take(pool, p.max_micros);
         turn(TurnEv::Running);
-        let automatic_started = std::sync::atomic::AtomicBool::new(false);
+        // An explicitly priced paid override also closes the automatic allowance.
+        // Rechecking the CLI after that batch fails cannot mint another paid batch.
+        let paid_override = p.cli.is_none() && off.contains(role.seat());
+        let paid_started = std::sync::atomic::AtomicBool::new(false);
         let chain = s
             .run_chain_skippable(
                 &steps,
@@ -780,8 +783,8 @@ async fn step(
                 label,
                 |d| send_delta(&d, |t| turn(TurnEv::Text(t)), |t| turn(TurnEv::Think(t))),
                 |a| {
-                    if p.cli.is_some() && a.step > 0 {
-                        automatic_started.store(true, std::sync::atomic::Ordering::Relaxed);
+                    if paid_override || (p.cli.is_some() && a.step > 0) {
+                        paid_started.store(true, std::sync::atomic::Ordering::Relaxed);
                     }
                     if a.step > 0 || fallback {
                         turn(TurnEv::Fallback(a.model.clone()));
@@ -797,7 +800,7 @@ async fn step(
                 Some(stop.clone()),
             )
             .await;
-        if automatic_started.load(std::sync::atomic::Ordering::Relaxed) {
+        if paid_started.load(std::sync::atomic::Ordering::Relaxed) {
             approval.used.insert(role.seat());
         }
         if *stop.borrow() {
