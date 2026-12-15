@@ -211,6 +211,10 @@ mod tests {
             ("HOME".into(), t.path().display().to_string()),
             ("MUSE_AUTH_PATH".into(), source.display().to_string()),
             (
+                "TMPDIR".into(),
+                t.path().join("runtime").display().to_string(),
+            ),
+            (
                 "XDG_RUNTIME_DIR".into(),
                 t.path().join("runtime").display().to_string(),
             ),

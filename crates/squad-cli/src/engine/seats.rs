@@ -269,7 +269,18 @@ impl SeatProblem {
             .any(|cause| self.detail.contains(cause))
     }
     pub fn choices(&self, can_skip: bool) -> Vec<RecoveryOption> {
-        if self.kind == CliKind::Muse && (self.outcome == CliOutcome::Unproven || self.proof) {
+        if self.kind == CliKind::Muse
+            && (self.outcome == CliOutcome::Unproven
+                || (self.proof
+                    && !matches!(
+                        self.outcome,
+                        CliOutcome::Missing
+                            | CliOutcome::Unconfirmed
+                            | CliOutcome::LoggedOut
+                            | CliOutcome::AuthUnknown
+                            | CliOutcome::ApiBilling
+                    )))
+        {
             return vec![
                 RecoveryOption::new(
                     "Use this seat's OpenRouter model (price shown next) (recommended)",
