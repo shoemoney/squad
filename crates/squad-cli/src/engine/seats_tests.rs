@@ -5754,7 +5754,8 @@ mod debate_phase7 {
 
     #[tokio::test]
     async fn debate_preflight_fallback_is_priced_once_and_recheck_spawns_once() {
-        for recheck in [false, true] {
+        for decision in [Decision::Fallback, Decision::Recheck, Decision::Retry] {
+            let recheck = decision != Decision::Fallback;
             let t = workspace::test_dir();
             let server = server().await;
             let cfg = cfg(t.path(), &server.base_url, "ok", Some("debate_a"));
@@ -5784,14 +5785,7 @@ mod debate_phase7 {
                 use std::os::unix::fs::PermissionsExt;
                 std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o700)).unwrap();
             }
-            send(
-                &cmd,
-                D::Decide(if recheck {
-                    Decision::Recheck
-                } else {
-                    Decision::Fallback
-                }),
-            );
+            send(&cmd, D::Decide(decision));
             let quote = priced(&mut rx, id).await;
             assert_eq!(quote.lines[0].micros == 0, recheck);
             assert!(!t.path().join("fixture/spawns").exists());

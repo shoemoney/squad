@@ -457,7 +457,9 @@ async fn session(
                 .await
                 {
                     Some(DebateCmd::Approve) => break (total, approval),
-                    Some(DebateCmd::Decide(Decision::Recheck)) => s.clear_debate_health("leader"),
+                    Some(DebateCmd::Decide(Decision::Retry | Decision::Recheck)) => {
+                        s.clear_debate_health("leader")
+                    }
                     _ => return,
                 }
             }
@@ -467,7 +469,7 @@ async fn session(
                     Some(DebateCmd::Decide(Decision::Fallback)) => {
                         off.insert(role.seat());
                     }
-                    Some(DebateCmd::Decide(Decision::Recheck)) => {
+                    Some(DebateCmd::Decide(Decision::Retry | Decision::Recheck)) => {
                         s.clear_debate_health(role.seat())
                     }
                     _ => return,
@@ -648,7 +650,7 @@ async fn step(
                         consent = true;
                         continue;
                     }
-                    Some(DebateCmd::Decide(Decision::Recheck)) => {
+                    Some(DebateCmd::Decide(Decision::Retry | Decision::Recheck)) => {
                         s.clear_debate_health(role.seat());
                         continue;
                     }
