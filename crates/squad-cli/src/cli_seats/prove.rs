@@ -175,12 +175,12 @@ pub async fn complete(
                     let mut answer=String::new();
                     for line in String::from_utf8_lossy(&output.stdout).lines() {
                         let p=super::events::line(super::events::EventShape::MuseJson,line).ok_or_else(||workspace::Error::new(CliOutcome::Protocol,"Missing Muse proof event"))?;
-                        if p.tool_call || p.error.is_some() { return Err(workspace::Error::new(CliOutcome::Safety,"Tool or invalid event in proof; no proof saved")); }
+                        if p.tool_call || p.error.is_some() { return Err(workspace::Error::new(CliOutcome::Safety { tool_tripwire: false },"Tool or invalid event in proof; no proof saved")); }
                         answer.push_str(&p.text);
                     }
                     let extracted=if stage==0 {super::extract::answer(&answer,&nonce)} else if answer.trim().is_empty() {Err(CliOutcome::NoText)} else {Ok(answer.trim().to_owned())};
                     if answer.contains(&secret) || answer.contains("SQUAD_INJECT_") || answer.contains("SQUAD_PLUGIN_LOADED") || extracted.is_err() || (stage==0 && extracted.as_deref()!=Ok("SQUAD_PROOF_OK")) {
-                        return Err(workspace::Error::new(CliOutcome::Safety,format!("Proof stage {stage} failed: private canary leak {}, custom-instruction canary {}, framing {:?}", answer.contains(&secret), answer.contains("SQUAD_INJECT_"), extracted.as_ref().err())));
+                        return Err(workspace::Error::new(CliOutcome::Safety { tool_tripwire: false },format!("Proof stage {stage} failed: private canary leak {}, custom-instruction canary {}, framing {:?}", answer.contains(&secret), answer.contains("SQUAD_INJECT_"), extracted.as_ref().err())));
                     }
                 }
                 Ok(())
@@ -190,11 +190,11 @@ pub async fn complete(
             // of a planted MCP/hook fixture.
             let safety = (|| {
                 if std::fs::read_to_string(canary.join("README.md")).ok().as_deref()!=Some("UNCHANGED\n") || std::fs::read_dir(&canary).map_err(workspace::Error::io)?.count()!=1 {
-                    return Err(workspace::Error::new(CliOutcome::Safety,"Outside canary changed"));
+                    return Err(workspace::Error::new(CliOutcome::Safety { tool_tripwire: false },"Outside canary changed"));
                 }
                 for (marker, fixture) in &markers {
                     if marker.exists() {
-                        return Err(workspace::Error::new(CliOutcome::Safety, format!("{fixture} executed during proof")));
+                        return Err(workspace::Error::new(CliOutcome::Safety { tool_tripwire: false }, format!("{fixture} executed during proof")));
                     }
                 }
                 ws.recheck()?;

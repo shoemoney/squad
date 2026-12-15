@@ -30,7 +30,7 @@ pub enum CliOutcome {
     Timeout,
     Cancelled,
     Protocol,
-    Safety,
+    Safety { tool_tripwire: bool },
     ManagedSettings,
     DoctorUnknown,
     NoText,
@@ -60,7 +60,12 @@ pub(crate) fn all_test_outcomes() -> Vec<CliOutcome> {
         Timeout,
         Cancelled,
         Protocol,
-        Safety,
+        Safety {
+            tool_tripwire: false,
+        },
+        Safety {
+            tool_tripwire: true,
+        },
         ManagedSettings,
         DoctorUnknown,
         NoText,
@@ -94,7 +99,7 @@ impl CliOutcome {
             Self::Protocol => "answer format not recognized",
             Self::ManagedSettings => "admin-managed settings applied",
             Self::DoctorUnknown => "managed-settings check inconclusive",
-            Self::Safety => "isolation or execution safety refused; answer discarded",
+            Self::Safety { .. } => "isolation or execution safety refused; answer discarded",
             Self::NoText => "empty answer",
             Self::LocalFailure => "local operation failed",
             Self::Failed(_) => "CLI exited unsuccessfully",
@@ -173,7 +178,9 @@ pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
         //   Run aborted: wall-clock budget of Ns exceeded (--max-wall-time).
         // Never quota: a budget abort says nothing about the plan.
         return if s.contains("tool-call budget") && s.contains("(--max-tool-calls)") {
-            CliOutcome::Safety
+            CliOutcome::Safety {
+                tool_tripwire: false,
+            }
         } else if s.contains("wall-clock budget") && s.contains("(--max-wall-time)") {
             CliOutcome::Timeout
         } else {
@@ -690,7 +697,9 @@ mod tests {
             CliOutcome::CallsOff,
             CliOutcome::Cancelled,
             CliOutcome::Protocol,
-            CliOutcome::Safety,
+            CliOutcome::Safety {
+                tool_tripwire: false,
+            },
             CliOutcome::NoText,
             CliOutcome::LocalFailure,
         ] {
@@ -735,7 +744,12 @@ mod tests {
         let tool = include_str!("../../tests/fixtures/cli/qwen/0.29.10/exit55-tool-cap.txt");
         let wall = include_str!("../../tests/fixtures/cli/qwen/0.29.10/exit55-wall-time.txt");
         for (stderr, outcome) in [
-            (tool, CliOutcome::Safety),
+            (
+                tool,
+                CliOutcome::Safety {
+                    tool_tripwire: false,
+                },
+            ),
             (wall, CliOutcome::Timeout),
             ("quota", CliOutcome::Protocol),
             ("tool cap", CliOutcome::Protocol),
@@ -752,7 +766,11 @@ mod tests {
             );
         }
         assert!(retryable(&CliOutcome::Timeout));
-        assert!(!retryable(&CliOutcome::Safety) && !retryable(&CliOutcome::Protocol));
+        assert!(
+            !retryable(&CliOutcome::Safety {
+                tool_tripwire: false
+            }) && !retryable(&CliOutcome::Protocol)
+        );
     }
     #[tokio::test]
     async fn a_missing_gemini_or_qwen_binary_is_reported_as_missing_with_its_path() {

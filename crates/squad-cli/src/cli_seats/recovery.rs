@@ -218,7 +218,13 @@ mod tests {
         ] {
             assert!(GUIDE.contains(step));
         }
-        assert!(CliOutcome::Safety.label().contains("isolation"));
+        assert!(
+            CliOutcome::Safety {
+                tool_tripwire: false
+            }
+            .label()
+            .contains("isolation")
+        );
     }
 }
 

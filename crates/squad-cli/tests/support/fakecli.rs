@@ -153,6 +153,7 @@ if BEHAVIOR == 'late':
     subprocess.Popen([sys.executable,'-c','import time,sys; time.sleep(.35); print(sys.argv[1],flush=True)',payload]); sys.exit(0)
 if MODE == 'gemini-admin': print('Admin-required MCP servers injected: corp-tool',file=sys.stderr,flush=True)
 if AGY:
+    if MODE == 'agy-real-benign-stderr': sys.stderr.write(__AGY_BENIGN_STDERR__); sys.stderr.flush()
     if MODE == 'agy-real-denied-replay':
         print(__AGY_DENIED__,flush=True); time.sleep(30)
     if MODE in ['agy-stderr-json-lines', 'agy-stderr-json-lines-closed']: print('{"message":"unrelated"}\n{"error":"RESOURCE_EXHAUSTED: quota exhausted"}',file=sys.stderr,flush=True);os.close(1) if MODE.endswith('-closed') else None;time.sleep(30)
@@ -163,6 +164,7 @@ if AGY:
     if MODE == 'agy-startup-auth': print(json.dumps({'event':'result','result':{'status':'ERROR','error':'not signed in; run agy login'}}),flush=True); sys.exit(0)
     if MODE == 'agy-exit1': print('Provider declined for an unknown reason',file=sys.stderr); sys.exit(1)
     if MODE in ['agy-capacity', 'agy-capacity-closed']: print('CAPACITY_EXHAUSTED: try later',file=sys.stderr,flush=True); os.close(1) if MODE.endswith('-closed') else None; time.sleep(30)
+    if MODE == 'agy-benign-negated': print('overage disabled\nno AI credits charged\ncredits required: 0\ncredits: not required',file=sys.stderr,flush=True)
     if MODE == 'agy-benign-credits': print('Documentation describes credits, quota and rate limits.',file=sys.stderr,flush=True)
     if MODE in ['agy-quota','agy-overage','agy-auth']:
         print('AI credits required for overage' if MODE=='agy-overage' else 'token expired' if MODE=='agy-auth' else 'RESOURCE_EXHAUSTED: quota exhausted',file=sys.stderr); sys.exit(1)
@@ -195,7 +197,7 @@ if AGY:
     print(json.dumps({'event':'step_update','step_update':{'step_type':'agent_response','state':'DONE','text_delta':answer}}),flush=True)
     if MODE == 'agy-cancel-stream': time.sleep(60)
     if MODE in ['agy-stream-overage','agy-stream-overage-closed','agy-result-overage']:
-        if MODE.startswith('agy-stream-overage'): print('AI credits required for overage',file=sys.stderr,flush=True); os.close(1)
+        if MODE.startswith('agy-stream-overage'): print('AI credits required for overage',file=sys.stderr,flush=True); os.close(1) if MODE.endswith('-closed') else None
         else: print(json.dumps({'event':'result','result':{'status':'ERROR','error':'AI credits required for overage'}}),flush=True)
         time.sleep(30)
     result = {'event':'result','result':{'status':'SUCCESS','num_turns':1,'usage':{'input_tokens':10,'output_tokens':10}}}
@@ -205,11 +207,18 @@ if AGY:
         print(json.dumps({'event':'step_update','step_update':{'step_type':'tool','state':'ACTIVE'}}),flush=True); time.sleep(30)
     if MODE in ['agy-success-stderr-first', 'agy-tool-stderr-first']:
         os.write(2, b'RESOURCE_EXHAUSTED: historical warning\n')
+    if MODE == 'agy-delayed-success':
+        os.write(2, b'RESOURCE_EXHAUSTED: historical warning\n')
+        for _ in range(12):
+            time.sleep(.2)
+            print(json.dumps({'event':'step_update','step_update':{'step_type':'agent_response','state':'ACTIVE','text_delta':''}}),flush=True)
     os.write(1, (json.dumps(result)+'\n').encode())
     if MODE in ['agy-success-stderr', 'agy-tool-stderr-last']:
         os.write(2, b'RESOURCE_EXHAUSTED: historical warning\n')
     if MODE in ['agy-tool-stderr-first', 'agy-tool-stderr-last']:
         os.write(1, (json.dumps({'event':'step_update','step_update':{'step_type':'tool','state':'ACTIVE'}})+'\n').encode()); time.sleep(30)
+    if MODE == 'agy-benign-split-after-stdout':
+        os.write(2, b'credits required: '); os.close(1); time.sleep(.1); os.write(2, b'0\n')
     if MODE == 'agy-success-credit': os.write(2, b'AI credits charged\n'); time.sleep(30)
     if MODE == 'agy-credit-success': time.sleep(30)
     if MODE == 'agy-tool-after-result': print(json.dumps({'event':'step_update','step_update':{'step_type':'tool','state':'ACTIVE'}}),flush=True);time.sleep(30)
@@ -348,6 +357,11 @@ with open(ROOT+'/assert.json','w') as f: json.dump(record,f)
         .replace(
             "__GEMINI_FLAGS__",
             &serde_json::to_string(include_str!("../fixtures/cli/gemini/0.73.0/help.txt")).unwrap(),
+        )
+        .replace(
+            "__AGY_BENIGN_STDERR__",
+            &serde_json::to_string(include_str!("../fixtures/cli/agy/1.5.30/benign-stderr.txt"))
+                .unwrap(),
         )
         .replace(
             "__AGY_DENIED__",

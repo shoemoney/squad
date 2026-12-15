@@ -356,7 +356,7 @@ impl SeatProblem {
                 RecoveryOption::new("Sign in with your plan (shows the command) (recommended)", RecoveryAction::LoginGuide),
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
             ],
-            CliOutcome::Safety if self.kind == CliKind::Antigravity && self.agy_settings_refusal() => vec![
+            CliOutcome::Safety { .. } if self.kind == CliKind::Antigravity && self.agy_settings_refusal() => vec![
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
                 RecoveryOption::new("Check again after repairing the reported settings", RecoveryAction::Recheck),
             ],
@@ -413,8 +413,10 @@ impl SeatProblem {
         .collect();
         if can_skip
             && !(self.kind == CliKind::Antigravity
-                && self.outcome == CliOutcome::Safety
-                && self.detail.to_ascii_lowercase().contains("tool event"))
+                && self.outcome
+                    == CliOutcome::Safety {
+                        tool_tripwire: true,
+                    })
             && !matches!(
                 self.outcome,
                 CliOutcome::CallCap

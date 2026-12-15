@@ -83,3 +83,22 @@ class AgyExecTrace(unittest.TestCase):
                '3 execveat(AT_FDCWD, "/other", ["other"], 0x0, 0 <unfinished ...>\n'
                '3 <... execveat resumed>) = 0\n')
         self.assertEqual(list(exec_entries(raw)), [('/tmp/updater', [') = -1 ENOENT']), ('/other', [])])
+
+    def test_empty_execveat_path_counts_fexecve(self):
+        from scripts.dev.cli_seat_agy_trace import exec_entries, updater_detectors
+        raw = '1 execveat(3, "", ["updater"], 0x0, AT_EMPTY_PATH) = 0\n'
+        self.assertEqual(list(exec_entries(raw)), [('', [])])
+        with tempfile.TemporaryDirectory() as root:
+            trace = Path(root) / 'trace'
+            trace.write_text(raw)
+            self.assertEqual(updater_detectors(trace, Path('/private/agy')),
+                             {'updater_log': False, 'unexpected_process_execs': 1})
+
+    def test_octal_and_truncated_argv_are_counted(self):
+        from scripts.dev.cli_seat_agy_trace import exec_entries
+        raw = r'1 execve("/tmp/updater", ["updater", "caf\303\251", "long"..., ...], 0x0) = 0'
+        self.assertEqual(list(exec_entries(raw)),
+                         [('/tmp/updater', ['café', 'long', '<strace-truncated>', '<strace-truncated>'])])
+        raw = r'1 execve("/private/agy", ["agy", "models"...], 0x0) = 0'
+        self.assertEqual(list(exec_entries(raw)),
+                         [('/private/agy', ['models', '<strace-truncated>'])])

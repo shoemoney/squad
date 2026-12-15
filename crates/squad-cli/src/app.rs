@@ -7342,7 +7342,13 @@ mod seat_tests {
             ("bad-flags", CliOutcome::BadFlags, false),
             ("not-admitted", CliOutcome::NotAdmitted, false),
             ("too-big", CliOutcome::TooBig, false),
-            ("proof-failed", CliOutcome::Safety, true),
+            (
+                "proof-failed",
+                CliOutcome::Safety {
+                    tool_tripwire: false,
+                },
+                true,
+            ),
             ("proof-no-pin", CliOutcome::Unconfirmed, true),
             ("proof-logged-out", CliOutcome::LoggedOut, true),
             ("proof-cancelled", CliOutcome::Cancelled, true),
@@ -7640,7 +7646,9 @@ mod seat_tests {
                     CliOutcome::CallsOff,
                     CliOutcome::TooBig,
                     CliOutcome::ApiBilling,
-                    CliOutcome::Safety,
+                    CliOutcome::Safety {
+                        tool_tripwire: false,
+                    },
                 ] {
                     let (tx, _) = tokio::sync::mpsc::unbounded_channel();
                     let mut app = App::new(Look::plain(), vec![], tx);

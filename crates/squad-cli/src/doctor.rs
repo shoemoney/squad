@@ -242,7 +242,7 @@ fn seat_recovery(
             health::CliOutcome::BadFlags => {
                 "Choose a model listed by agy models in SQUAD_CLI_AGY_MODEL and confirm the qualified binary, then run squad doctor --seats"
             }
-            health::CliOutcome::Safety | health::CliOutcome::ManagedSettings => {
+            health::CliOutcome::Safety { .. } | health::CliOutcome::ManagedSettings => {
                 "Inspect the reported tool-policy or settings.json safety refusal; replace symlinked settings with a regular file, then run squad doctor --seats"
             }
             health::CliOutcome::UnsafeRoot => {

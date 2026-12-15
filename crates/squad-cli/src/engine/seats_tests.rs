@@ -4704,7 +4704,9 @@ fn agy_safety_rechecks_only_settings_refusals() {
             "member:fake",
             "vendor/own",
             CliKind::Antigravity,
-            CliOutcome::Safety,
+            CliOutcome::Safety {
+                tool_tripwire: !recheck,
+            },
             detail,
         );
         for can_skip in [false, true] {
@@ -4728,7 +4730,11 @@ fn agy_safety_rechecks_only_settings_refusals() {
 fn agy_settings_safety_can_skip_but_tool_tripwire_cannot() {
     for (detail, skip) in [
         ("Invalid agy settings.json", true),
-        ("CLI emitted a tool event; answer discarded", false),
+        ("Execution denied; answer discarded", false),
+        (
+            "Description mentions tool event without observing one",
+            true,
+        ),
     ] {
         for during_run in [false, true] {
             let problem = SeatProblem {
@@ -4738,7 +4744,9 @@ fn agy_settings_safety_can_skip_but_tool_tripwire_cannot() {
                 seat: "member:one".into(),
                 who: "one".into(),
                 kind: CliKind::Antigravity,
-                outcome: CliOutcome::Safety,
+                outcome: CliOutcome::Safety {
+                    tool_tripwire: !skip,
+                },
                 detail: detail.into(),
                 candidate: None,
                 openrouter_model: "vendor/model".into(),

@@ -58,14 +58,21 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
 ) -> std::io::Result<()> {
     let mut block = [0; 8192];
     let agy = stream.filter(|s| s.shape == super::events::EventShape::AntigravityStreamJson);
-    let mut diagnostic_deadline = None;
     let mut reader_open = true;
     loop {
-        // Pipes have independent scheduling. A diagnostic must wait for stdout
-        // EOF or a fixed two-second grace so success and tool Safety can win.
-        // Credit diagnostics bypass that grace and terminal success.
+        // Hold non-money warnings until stdout EOF or supervisor termination.
+        // A successful terminal result overrides them; money stops immediately.
         if *stdout_done.borrow()
-            && let Some(outcome) = agy.and_then(|s| agy_stderr_failure(s, data))
+            && let Some(outcome) = agy.and_then(|s| {
+                agy_stderr_failure(
+                    s,
+                    if reader_open {
+                        &data[..data.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1)]
+                    } else {
+                        data
+                    },
+                )
+            })
         {
             return Err(std::io::Error::other(AgyStop::new(
                 outcome,
@@ -78,15 +85,14 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
         let n = tokio::select! {
             n = reader.read(&mut block), if reader_open => n?,
             _ = stdout_done.changed(), if agy.is_some() && !*stdout_done.borrow() => continue,
-            _ = async { tokio::time::sleep_until(diagnostic_deadline.unwrap()).await }, if diagnostic_deadline.is_some() => {
-                if let Some(outcome) = agy.and_then(|s| agy_stderr_failure(s, data)) {
-                    return Err(std::io::Error::other(AgyStop::new(outcome, &String::from_utf8_lossy(data))));
-                }
-                diagnostic_deadline = None;
-                continue;
-            },
         };
         if n == 0 {
+            if agy.is_some() && agy_money_diagnostic(data) {
+                return Err(std::io::Error::other(AgyStop::new(
+                    CliOutcome::Quota,
+                    &String::from_utf8_lossy(data),
+                )));
+            }
             if agy.is_some() && !*stdout_done.borrow() {
                 reader_open = false;
                 continue;
@@ -109,16 +115,15 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
             audit.feed(true, &block[..n]);
         }
         data.extend_from_slice(&block[..n]);
-        if let Some(stream) = agy {
-            if agy_credit_diagnostic(data) {
-                return Err(std::io::Error::other(AgyStop::new(
-                    CliOutcome::Quota,
-                    &String::from_utf8_lossy(data),
-                )));
-            }
-            if diagnostic_deadline.is_none() && agy_stderr_failure(stream, data).is_some() {
-                diagnostic_deadline = Some(tokio::time::Instant::now() + Duration::from_secs(2));
-            }
+        if agy.is_some()
+            && agy_money_diagnostic(
+                &data[..data.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1)],
+            )
+        {
+            return Err(std::io::Error::other(AgyStop::new(
+                CliOutcome::Quota,
+                &String::from_utf8_lossy(data),
+            )));
         }
         if let Some(stream) =
             stream.filter(|s| s.shape == super::events::EventShape::QwenStreamJson)
@@ -140,14 +145,14 @@ async fn drain_stderr<R: tokio::io::AsyncRead + Unpin>(
         }
     }
 }
-fn agy_credit_diagnostic(bytes: &[u8]) -> bool {
-    let text = String::from_utf8_lossy(bytes).to_ascii_lowercase();
-    super::antigravity::CREDIT_PHRASES
-        .iter()
-        .any(|phrase| text.contains(phrase))
+fn agy_money_diagnostic(bytes: &[u8]) -> bool {
+    String::from_utf8_lossy(bytes)
+        .lines()
+        .filter_map(super::antigravity::diagnostic_detail)
+        .any(|(outcome, money)| money || outcome == CliOutcome::ApiBilling)
 }
 fn agy_stderr_failure(stream: &WriterStream, bytes: &[u8]) -> Option<CliOutcome> {
-    if agy_credit_diagnostic(bytes) {
+    if agy_money_diagnostic(bytes) {
         return Some(CliOutcome::Quota);
     }
     if stream.agy_session.lock().unwrap().successful() {
@@ -334,7 +339,7 @@ pub(super) async fn cancel_proof(
                     return match tokio::time::timeout(Duration::from_secs(3),&mut work).await {
                         Ok(Err(e)) if e.outcome == CliOutcome::Cancelled => Ok(()),
                         Ok(Err(e))=>Err(e),
-                        _=>Err(workspace::Error::new(CliOutcome::Safety,"Cancellation proof failed to reap the model process group within three seconds")),
+                        _=>Err(workspace::Error::new(CliOutcome::Safety { tool_tripwire: false },"Cancellation proof failed to reap the model process group within three seconds")),
                     };
                 }
             }
@@ -512,10 +517,7 @@ struct AgyStop {
 }
 impl AgyStop {
     fn new(outcome: CliOutcome, diagnostic: &str) -> Self {
-        let text = diagnostic.to_ascii_lowercase();
-        let credits = super::antigravity::CREDIT_PHRASES
-            .iter()
-            .any(|s| text.contains(s));
+        let credits = agy_money_diagnostic(diagnostic.as_bytes());
         let cause = match outcome {
             CliOutcome::Quota if credits => {
                 "AI credits required or charged; credit overages remain disabled"
@@ -883,12 +885,12 @@ pub(crate) async fn call_tracked(
             for raw in raw.lines().filter(|_| stream.shape.streams()) {
                 let parsed = if call.kind == super::CliKind::Antigravity {
                     Some(agy_session.parse(raw, call.model.as_deref().unwrap_or(super::antigravity::DEFAULT_MODEL))
-                        .map_err(|e| workspace::Error::new(if e.kind() == std::io::ErrorKind::PermissionDenied { CliOutcome::Safety } else { CliOutcome::Protocol }, e.to_string()))?)
+                        .map_err(|e| workspace::Error::new(if e.kind() == std::io::ErrorKind::PermissionDenied { CliOutcome::Safety { tool_tripwire: true } } else { CliOutcome::Protocol }, e.to_string()))?)
                 } else { super::events::line(stream.shape, raw) };
                 if let Some(p) = parsed {
                     if p.tool_call {
                         return Err(workspace::Error::new(
-                            CliOutcome::Safety,
+                            CliOutcome::Safety { tool_tripwire: true },
                             "Tool event; answer discarded",
                         ));
                     }
@@ -1226,7 +1228,9 @@ async fn supervise(
         && !super::prove::inspection_args(ws.kind, args)
     {
         return Err(workspace::Error::new(
-            CliOutcome::Safety,
+            CliOutcome::Safety {
+                tool_tripwire: false,
+            },
             "Only quota-free CLI probes are available",
         ));
     }
@@ -1449,7 +1453,7 @@ async fn supervise(
         r = tokio::time::timeout(budget, work) => match r {
             Ok(Ok(output)) => Ok(output),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::TimedOut => Err(workspace::Error::new(CliOutcome::Timeout, "CLI stdout was silent for too long")),
-            Ok(Err(e)) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(workspace::Error::new(CliOutcome::Safety, "CLI advertised execution capabilities or emitted a tool event; answer discarded")),
+            Ok(Err(e)) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(workspace::Error::new(CliOutcome::Safety { tool_tripwire: true }, "CLI advertised execution capabilities or emitted a tool event; answer discarded")),
             Ok(Err(ref e)) if let Some(stop) = e.get_ref().and_then(|e| e.downcast_ref::<AgyStop>()) => {
                 Err(workspace::Error::new(stop.outcome.clone(),
                     format!("Antigravity: {}. Squad stopped the process. Next: keep OpenRouter (recommended), {} then check again, or Back.", stop.cause, if matches!(stop.outcome, CliOutcome::LoggedOut | CliOutcome::AuthUnknown | CliOutcome::UnsupportedAccount) { format!("run {};", super::CliKind::Antigravity.login_command()) } else { "wait for the selected model's quota or provider capacity to recover;".into() })))
@@ -2129,7 +2133,12 @@ mod tests {
             )
             .await
             .unwrap_err();
-            assert_eq!(err.outcome, CliOutcome::Safety);
+            assert_eq!(
+                err.outcome,
+                CliOutcome::Safety {
+                    tool_tripwire: false
+                }
+            );
             assert!(!marker.exists());
         }
     }
@@ -2256,7 +2265,12 @@ mod tests {
             )
             .await;
             if unsafe_policy {
-                assert_eq!(result.unwrap_err().outcome, CliOutcome::Safety);
+                assert_eq!(
+                    result.unwrap_err().outcome,
+                    CliOutcome::Safety {
+                        tool_tripwire: false
+                    }
+                );
             } else {
                 assert!(result.unwrap().status.success());
             }
@@ -2278,7 +2292,12 @@ mod tests {
         fs::write(ws.home.join(".claude/remote-settings.json"), "{").unwrap();
         let start = std::time::Instant::now();
         let error = ws.settled_claude_remote_settings().await.unwrap_err();
-        assert_eq!(error.outcome, CliOutcome::Safety);
+        assert_eq!(
+            error.outcome,
+            CliOutcome::Safety {
+                tool_tripwire: false
+            }
+        );
         assert!(
             start.elapsed() >= Duration::from_millis(900),
             "partial content gets the full window"
@@ -2294,7 +2313,9 @@ mod tests {
                 .await
                 .unwrap_err()
                 .outcome,
-            CliOutcome::Safety
+            CliOutcome::Safety {
+                tool_tripwire: false
+            }
         );
         assert!(
             start.elapsed() < Duration::from_millis(500),
@@ -2410,7 +2431,12 @@ mod tests {
             )
             .await
             .unwrap_err();
-            assert_eq!(error.outcome, CliOutcome::Safety);
+            assert_eq!(
+                error.outcome,
+                CliOutcome::Safety {
+                    tool_tripwire: true
+                }
+            );
             assert!(start.elapsed() < Duration::from_secs(5));
             assert!(!ws.home.join("late-answer").exists());
             let pid: i32 = fs::read_to_string(ws.home.join("leader"))
@@ -2959,7 +2985,12 @@ pub(crate) mod writer_tests {
             )
             .await
             .unwrap_err();
-            assert_eq!(error.outcome, CliOutcome::Safety);
+            assert_eq!(
+                error.outcome,
+                CliOutcome::Safety {
+                    tool_tripwire: false
+                }
+            );
             assert!(
                 error.message.contains("user configuration MCP"),
                 "{error:?}"
@@ -3131,7 +3162,12 @@ pub(crate) mod writer_tests {
             ("quota", CliOutcome::Quota),
             ("logout", CliOutcome::LoggedOut),
             ("unknown", CliOutcome::Failed(17)),
-            ("tool", CliOutcome::Safety),
+            (
+                "tool",
+                CliOutcome::Safety {
+                    tool_tripwire: true,
+                },
+            ),
             ("empty", CliOutcome::NoText),
             ("protocol", CliOutcome::Protocol),
             ("malformed", CliOutcome::Protocol),
@@ -3640,22 +3676,59 @@ pub(crate) mod writer_tests {
     #[tokio::test]
     async fn agy_production_stream_and_terminal_failures() {
         for (mode, expected) in [
-            ("agy-tool", CliOutcome::Safety),
-            ("agy-tool-before-init", CliOutcome::Safety),
-            ("agy-tool-after-result", CliOutcome::Safety),
-            ("agy-tool-stderr-first", CliOutcome::Safety),
-            ("agy-tool-stderr-last", CliOutcome::Safety),
-            ("agy-quota-tool-no-success", CliOutcome::Safety),
+            (
+                "agy-tool",
+                CliOutcome::Safety {
+                    tool_tripwire: true,
+                },
+            ),
+            (
+                "agy-tool-before-init",
+                CliOutcome::Safety {
+                    tool_tripwire: true,
+                },
+            ),
+            (
+                "agy-tool-after-result",
+                CliOutcome::Safety {
+                    tool_tripwire: true,
+                },
+            ),
+            (
+                "agy-tool-stderr-first",
+                CliOutcome::Safety {
+                    tool_tripwire: true,
+                },
+            ),
+            (
+                "agy-tool-stderr-last",
+                CliOutcome::Safety {
+                    tool_tripwire: true,
+                },
+            ),
+            (
+                "agy-quota-tool-no-success",
+                CliOutcome::Safety {
+                    tool_tripwire: true,
+                },
+            ),
             ("agy-credit-success", CliOutcome::Quota),
-            ("agy-capacity-leader-exit", CliOutcome::Capacity),
             ("agy-capacity-closed", CliOutcome::Capacity),
             ("agy-stderr-json-lines-closed", CliOutcome::Quota),
             ("agy-glog-capacity-closed", CliOutcome::Capacity),
             ("agy-stream-overage-closed", CliOutcome::Quota),
-            ("agy-stderr-json-lines", CliOutcome::Quota),
-            ("agy-real-denied-replay", CliOutcome::Safety),
-            ("agy-glog-capacity", CliOutcome::Capacity),
-            ("agy-denied", CliOutcome::Safety),
+            (
+                "agy-real-denied-replay",
+                CliOutcome::Safety {
+                    tool_tripwire: true,
+                },
+            ),
+            (
+                "agy-denied",
+                CliOutcome::Safety {
+                    tool_tripwire: true,
+                },
+            ),
             ("agy-nonstrict", CliOutcome::Protocol),
             ("agy-no-init", CliOutcome::Protocol),
             ("agy-repeat-init", CliOutcome::Protocol),
@@ -3670,7 +3743,6 @@ pub(crate) mod writer_tests {
             ("agy-step-quota", CliOutcome::Quota),
             ("agy-step-auth", CliOutcome::LoggedOut),
             ("agy-step-unknown", CliOutcome::Failed(-1)),
-            ("agy-capacity", CliOutcome::Capacity),
             ("agy-stream-overage", CliOutcome::Quota),
             ("agy-result-overage", CliOutcome::Quota),
             ("agy-quota", CliOutcome::Quota),
@@ -3721,6 +3793,10 @@ pub(crate) mod writer_tests {
         for mode in [
             "agy-success-stderr",
             "agy-success-stderr-first",
+            "agy-delayed-success",
+            "agy-benign-negated",
+            "agy-real-benign-stderr",
+            "agy-benign-split-after-stdout",
             "agy-response-only",
             "agy-ok",
         ] {
@@ -3733,7 +3809,7 @@ pub(crate) mod writer_tests {
         }
     }
     #[tokio::test]
-    async fn agy_credit_stderr_stops_before_grace_even_with_success() {
+    async fn agy_credit_stderr_stops_immediately_even_with_success() {
         for mode in ["agy-credit-success", "agy-success-credit"] {
             let t = workspace::test_dir();
             let (c, s, e) = agy_fixture(t.path(), mode);
@@ -3780,10 +3856,25 @@ pub(crate) mod writer_tests {
     }
 
     #[tokio::test]
-    async fn agy_held_diagnostic_survives_stdout_idle_timeout() {
+    async fn agy_held_diagnostics_survive_stdout_idle_timeout() {
+        for (mode, expected) in [
+            ("agy-capacity", CliOutcome::Capacity),
+            ("agy-stderr-json-lines", CliOutcome::Quota),
+            ("agy-stream-overage", CliOutcome::Quota),
+        ] {
+            let t = workspace::test_dir();
+            let (c, mut s, e) = agy_fixture(t.path(), mode);
+            s.fake_idle = Some(Duration::from_millis(200));
+            let error = invoke(&c, &s, &e, None).await.unwrap_err();
+            assert_eq!(error.cli, Some(expected));
+            assert_group_dead(t.path());
+        }
+    }
+
+    #[tokio::test]
+    async fn agy_held_diagnostic_survives_leader_exit() {
         let t = workspace::test_dir();
-        let (c, mut s, e) = agy_fixture(t.path(), "agy-capacity");
-        s.fake_idle = Some(Duration::from_millis(100));
+        let (c, s, e) = agy_fixture(t.path(), "agy-capacity-leader-exit");
         let error = invoke(&c, &s, &e, None).await.unwrap_err();
         assert_eq!(error.cli, Some(CliOutcome::Capacity));
         assert_group_dead(t.path());
@@ -3794,6 +3885,7 @@ pub(crate) mod writer_tests {
         for (mode, expected) in [
             ("agy-capacity", CliOutcome::Capacity),
             ("agy-stderr-json-lines", CliOutcome::Quota),
+            ("agy-stream-overage", CliOutcome::Quota),
         ] {
             let t = workspace::test_dir();
             let (c, s, e) = agy_fixture(t.path(), mode);
@@ -3896,7 +3988,12 @@ pub(crate) mod writer_tests {
             let result = invoke(&c, &s, &e, None).await;
             assert!(audit.leaked(), "{mode}");
             if mode == "agy-leak-tool" {
-                assert_eq!(result.unwrap_err().cli, Some(CliOutcome::Safety));
+                assert_eq!(
+                    result.unwrap_err().cli,
+                    Some(CliOutcome::Safety {
+                        tool_tripwire: true
+                    })
+                );
             }
         }
     }
@@ -4161,7 +4258,12 @@ pub(crate) mod writer_tests {
     #[tokio::test]
     async fn gemini_stream_failures_map_to_the_right_outcome_with_one_spawn() {
         for (mode, outcome) in [
-            ("gemini-tool", CliOutcome::Safety),
+            (
+                "gemini-tool",
+                CliOutcome::Safety {
+                    tool_tripwire: true,
+                },
+            ),
             ("gemini-unknown-event", CliOutcome::Protocol),
             ("gemini-no-result", CliOutcome::Protocol),
             ("gemini-eventcap", CliOutcome::Protocol),
@@ -4231,7 +4333,12 @@ pub(crate) mod writer_tests {
         let (call, settings, env) = gemini_fixture(t.path(), "gemini-tool");
         let start = std::time::Instant::now();
         let error = invoke(&call, &settings, &env, None).await.unwrap_err();
-        assert_eq!(error.cli, Some(CliOutcome::Safety));
+        assert_eq!(
+            error.cli,
+            Some(CliOutcome::Safety {
+                tool_tripwire: true
+            })
+        );
         assert!(
             start.elapsed() < Duration::from_secs(10),
             "killed, not waited out"
@@ -4272,12 +4379,22 @@ pub(crate) mod writer_tests {
     #[tokio::test]
     async fn qwen_exit_55_is_classified_by_cause_never_as_quota() {
         for (mode, outcome) in [
-            ("qwen-exit55-tool", CliOutcome::Safety),
+            (
+                "qwen-exit55-tool",
+                CliOutcome::Safety {
+                    tool_tripwire: false,
+                },
+            ),
             ("qwen-exit55-wall", CliOutcome::Timeout),
             ("qwen-exit55-other", CliOutcome::Protocol),
             ("qwen-exit55-429", CliOutcome::Protocol),
             ("qwen-exit55-429-wall", CliOutcome::Timeout),
-            ("qwen-tool", CliOutcome::Safety),
+            (
+                "qwen-tool",
+                CliOutcome::Safety {
+                    tool_tripwire: true,
+                },
+            ),
         ] {
             let t = workspace::test_dir();
             let (call, settings, env) = qwen_fixture(t.path(), mode);
@@ -5120,7 +5237,13 @@ pub(crate) mod writer_tests {
                 assert!(result.unwrap().text.contains("synthetic PRD"));
             } else {
                 let error = result.unwrap_err();
-                assert_eq!(error.cli, Some(CliOutcome::Safety), "{mode}: {error:?}");
+                assert_eq!(
+                    error.cli,
+                    Some(CliOutcome::Safety {
+                        tool_tripwire: false
+                    }),
+                    "{mode}: {error:?}"
+                );
                 let pid: i32 = std::fs::read_to_string(t.path().join("fixture/leader"))
                     .unwrap()
                     .parse()
@@ -5475,7 +5598,12 @@ pub(crate) mod writer_tests {
             ("quota", CliOutcome::Quota),
             ("logout", CliOutcome::LoggedOut),
             ("unknown", CliOutcome::Failed(17)),
-            ("tool", CliOutcome::Safety),
+            (
+                "tool",
+                CliOutcome::Safety {
+                    tool_tripwire: true,
+                },
+            ),
             ("empty", CliOutcome::NoText),
             ("protocol", CliOutcome::Protocol),
             ("update", CliOutcome::Unconfirmed),

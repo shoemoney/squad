@@ -58,8 +58,8 @@ pub(crate) fn combine_finish<T>(
         (Err(e), Ok(())) => Err(e),
         (Ok(_), Err(e)) => Err(e),
         (Err(probe), Err(mut finish)) => {
-            if probe.outcome == CliOutcome::Safety {
-                finish.outcome = CliOutcome::Safety;
+            if matches!(probe.outcome, CliOutcome::Safety { .. }) {
+                finish.outcome = probe.outcome;
             }
             finish.message = format!("{}; cleanup: {}", probe.message, finish.message);
             Err(finish)
@@ -351,7 +351,9 @@ enum RemoteSettings {
 
 fn managed_settings_error() -> Error {
     Error::new(
-        CliOutcome::Safety,
+        CliOutcome::Safety {
+            tool_tripwire: false,
+        },
         "This account has admin-managed settings; seats cannot run for it. Next: keep OpenRouter (recommended), show the isolation guide, or Back.",
     )
 }
@@ -368,7 +370,9 @@ fn claude_remote_settings_state(kind: CliKind, home: &Path) -> Result<RemoteSett
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
             Err(_) => {
                 return Err(Error::new(
-                    CliOutcome::Safety,
+                    CliOutcome::Safety {
+                        tool_tripwire: false,
+                    },
                     "Claude remote settings cannot be inspected; answer discarded",
                 ));
             }
@@ -425,7 +429,9 @@ impl Workspace {
             .await
             .map_err(|_| {
                 Error::new(
-                    CliOutcome::Safety,
+                    CliOutcome::Safety {
+                        tool_tripwire: false,
+                    },
                     "Remote policy check task failed; answer discarded",
                 )
             })?
@@ -736,7 +742,9 @@ impl Workspace {
     pub(super) fn empty_muse_fixture(&self) -> Result<(), Error> {
         if self.kind != CliKind::Muse || !self.credentials.is_empty() {
             return Err(Error::new(
-                CliOutcome::Safety,
+                CliOutcome::Safety {
+                    tool_tripwire: false,
+                },
                 "Empty Muse fixture cannot contain credentials",
             ));
         }
@@ -746,7 +754,9 @@ impl Workspace {
     pub(super) fn empty_codex_fixture(&self) -> Result<(), Error> {
         if self.kind != CliKind::Codex || !self.credentials.is_empty() {
             return Err(Error::new(
-                CliOutcome::Safety,
+                CliOutcome::Safety {
+                    tool_tripwire: false,
+                },
                 "An empty-home fixture cannot contain copied credentials",
             ));
         }
@@ -754,7 +764,9 @@ impl Workspace {
         fs::remove_file(home.join("config.toml")).map_err(Error::io)?;
         if fs::read_dir(&home).map_err(Error::io)?.next().is_some() {
             return Err(Error::new(
-                CliOutcome::Safety,
+                CliOutcome::Safety {
+                    tool_tripwire: false,
+                },
                 "The private CODEX_HOME fixture is not empty",
             ));
         }
@@ -2025,9 +2037,19 @@ mod safety_priority_tests {
     #[test]
     fn cleanup_and_root_failures_preserve_safety() {
         for outcome in [CliOutcome::UnsafeRoot, CliOutcome::LocalFailure] {
-            let first: Result<(), Error> = Err(Error::new(CliOutcome::Safety, "tool event"));
+            let first: Result<(), Error> = Err(Error::new(
+                CliOutcome::Safety {
+                    tool_tripwire: false,
+                },
+                "tool event",
+            ));
             let e = combine_finish(first, Err(Error::new(outcome, "cleanup"))).unwrap_err();
-            assert_eq!(e.outcome, CliOutcome::Safety);
+            assert_eq!(
+                e.outcome,
+                CliOutcome::Safety {
+                    tool_tripwire: false
+                }
+            );
             assert!(e.message.contains("tool event") && e.message.contains("cleanup"));
         }
     }

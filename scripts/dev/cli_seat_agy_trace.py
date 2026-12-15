@@ -3,14 +3,36 @@ import json
 import re
 
 
+def decode_argv(raw):
+    """strace strings use C octal escapes and can carry truncation markers."""
+    args, pos = [], raw.index('[') + 1
+    while True:
+        pos += len(raw[pos:]) - len(raw[pos:].lstrip(' ,'))
+        if raw[pos] == ']':
+            return args, pos + 1
+        if raw.startswith('...', pos):
+            args.append('<strace-truncated>')
+            pos += 3
+            continue
+        token = re.match(r'"(?:\\.|[^"\\])*"', raw[pos:])
+        if token is None:
+            raise ValueError('unsupported strace argv')
+        quoted = re.sub(r'(?<!\\)(?:\\[0-7]{3})+',
+                        lambda m: json.dumps(bytes(int(v, 8) for v in
+                            re.findall(r'\\([0-7]{3})', m[0])).decode('utf-8', errors='replace'))[1:-1],
+                        token[0])
+        args.append(json.loads(quoted))
+        pos += token.end()
+
+
 def exec_entries(raw):
     """Count entries once, resolving unfinished records before excluding failures."""
     entries, pending = [], {}
     for line in raw.splitlines():
-        match = re.search(r'execve(?:at)?\((?:[^,]+,\s*)?"([^"]+)",\s*', line)
+        match = re.search(r'execve(?:at)?\((?:[^,]+,\s*)?"([^"]*)",\s*', line)
         if match:
             argv = line[match.end():]
-            _, end = json.JSONDecoder().raw_decode(argv)
+            _, end = decode_argv(argv)
             entry = [match.group(1), argv, bool(re.search(r'\) = -1 \w+.*$', argv[end:]))]
             entries.append(entry)
             if '<unfinished ...>' in line:
@@ -21,7 +43,7 @@ def exec_entries(raw):
                 entry[2] = True
     for image, argv, failed in entries:
         if not failed:
-            args, _ = json.JSONDecoder().raw_decode(argv)
+            args, _ = decode_argv(argv)
             yield image, args[1:]
 
 

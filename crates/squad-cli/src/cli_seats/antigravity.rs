@@ -88,7 +88,9 @@ pub(super) fn check_source_settings(env: &BTreeMap<String, String>) -> Result<()
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(_) => {
             return Err(Error::new(
-                CliOutcome::Safety,
+                CliOutcome::Safety {
+                    tool_tripwire: false,
+                },
                 "Cannot inspect agy billing settings; keep OpenRouter (recommended), repair settings.json then Check again, or Back",
             ));
         }
@@ -98,23 +100,36 @@ pub(super) fn check_source_settings(env: &BTreeMap<String, String>) -> Result<()
         .is_ok_and(|m| m.is_file() && m.len() <= 1024 * 1024)
     {
         return Err(Error::new(
-            CliOutcome::Safety,
+            CliOutcome::Safety {
+                tool_tripwire: false,
+            },
             "agy billing settings must be a bounded regular file; keep OpenRouter (recommended), repair settings.json then Check again, or Back",
         ));
     }
     let mut bytes = Vec::new();
     file.take(1024 * 1024 + 1)
         .read_to_end(&mut bytes)
-        .map_err(|_| Error::new(CliOutcome::Safety, "Cannot read agy billing settings"))?;
+        .map_err(|_| {
+            Error::new(
+                CliOutcome::Safety {
+                    tool_tripwire: false,
+                },
+                "Cannot read agy billing settings",
+            )
+        })?;
     if bytes.len() > 1024 * 1024 {
         return Err(Error::new(
-            CliOutcome::Safety,
+            CliOutcome::Safety {
+                tool_tripwire: false,
+            },
             "agy billing settings exceeded their size cap",
         ));
     }
     let v: serde_json::Value = serde_json::from_slice(&bytes).map_err(|_| {
         Error::new(
-            CliOutcome::Safety,
+            CliOutcome::Safety {
+                tool_tripwire: false,
+            },
             "Invalid agy settings.json; keep OpenRouter (recommended), repair it, or Back",
         )
     })?;
@@ -136,13 +151,17 @@ pub(super) fn check_source_settings(env: &BTreeMap<String, String>) -> Result<()
 /// Only structured error fields and anchored, known diagnostic phrases are actionable.
 /// Ordinary model prose or descriptive quota metadata must not stop a writer.
 pub(super) fn diagnostic(text: &str) -> Option<CliOutcome> {
+    diagnostic_detail(text).map(|(outcome, _)| outcome)
+}
+/// The flag distinguishes money stops from held quota-window diagnostics.
+pub(super) fn diagnostic_detail(text: &str) -> Option<(CliOutcome, bool)> {
     if let Ok(v) = serde_json::from_str::<serde_json::Value>(text) {
         return ["error", "response", "message", "code"]
             .iter()
             .filter_map(|key| v.get(key))
             .find_map(|v| match v {
-                serde_json::Value::String(s) => diagnostic(s),
-                serde_json::Value::Object(_) => diagnostic(&v.to_string()),
+                serde_json::Value::String(s) => diagnostic_detail(s),
+                serde_json::Value::Object(_) => diagnostic_detail(&v.to_string()),
                 _ => None,
             });
     }
@@ -159,15 +178,28 @@ pub(super) fn diagnostic(text: &str) -> Option<CliOutcome> {
             line
         };
         let lower = line.to_ascii_lowercase();
-        let s = lower.strip_prefix("error: ").unwrap_or(&lower);
+        let s = ["error: ", "warning: ", "warn: ", "info: "]
+            .iter()
+            .find_map(|prefix| lower.strip_prefix(prefix))
+            .unwrap_or(&lower);
+        if [
+            "overage disabled",
+            "no ai credits charged",
+            "credits required: 0",
+            "credits: not required",
+        ]
+        .contains(&s)
+        {
+            continue;
+        }
         if s.starts_with("signed in as ")
             && (s.ends_with("(antigravity starter quota).")
                 || s.contains("(workspace account;")
                 || s.contains("(business account;"))
         {
-            return Some(CliOutcome::UnsupportedAccount);
+            return Some((CliOutcome::UnsupportedAccount, false));
         }
-        for (phrases, outcome) in [
+        for (phrases, outcome, money) in [
             (
                 &[
                     "antigravity starter quota",
@@ -177,6 +209,7 @@ pub(super) fn diagnostic(text: &str) -> Option<CliOutcome> {
                     "enterprise account",
                 ][..],
                 CliOutcome::UnsupportedAccount,
+                false,
             ),
             (
                 &[
@@ -185,20 +218,19 @@ pub(super) fn diagnostic(text: &str) -> Option<CliOutcome> {
                     "prefill_queue_overloaded",
                 ][..],
                 CliOutcome::Capacity,
+                false,
             ),
+            (CREDIT_PHRASES, CliOutcome::Quota, true),
             (
                 &[
-                    CREDIT_PHRASES,
-                    &[
-                        "resource_exhausted",
-                        "quota exhausted",
-                        "rate limit exceeded",
-                        "usage limit exceeded",
-                        "too many requests",
-                    ],
-                ]
-                .concat()[..],
+                    "resource_exhausted",
+                    "quota exhausted",
+                    "rate limit exceeded",
+                    "usage limit exceeded",
+                    "too many requests",
+                ][..],
                 CliOutcome::Quota,
+                false,
             ),
             (
                 &[
@@ -213,6 +245,7 @@ pub(super) fn diagnostic(text: &str) -> Option<CliOutcome> {
                     "authentication expired",
                 ][..],
                 CliOutcome::LoggedOut,
+                false,
             ),
         ] {
             if phrases.iter().any(|p| {
@@ -220,7 +253,7 @@ pub(super) fn diagnostic(text: &str) -> Option<CliOutcome> {
                     tail.is_empty() || tail.starts_with([':', ' ', '.', ';', ','])
                 })
             }) {
-                return Some(outcome);
+                return Some((outcome, money));
             }
         }
     }
@@ -418,6 +451,7 @@ pub(super) async fn check_quota(
 pub(crate) struct RawAudit {
     secrets: Vec<Vec<u8>>,
     tails: std::sync::Mutex<[Vec<u8>; 2]>,
+    stderr: std::sync::Mutex<Vec<u8>>,
     leaked: std::sync::atomic::AtomicBool,
 }
 impl std::fmt::Debug for RawAudit {
@@ -439,6 +473,11 @@ impl RawAudit {
         }
     }
     pub(crate) fn feed(&self, stderr: bool, bytes: &[u8]) {
+        if stderr {
+            let mut captured = self.stderr.lock().unwrap();
+            let room = (64 * 1024usize).saturating_sub(captured.len());
+            captured.extend_from_slice(&bytes[..bytes.len().min(room)]);
+        }
         let mut tails = self.tails.lock().unwrap();
         let tail = &mut tails[usize::from(stderr)];
         tail.extend_from_slice(bytes);
@@ -459,6 +498,14 @@ impl RawAudit {
         let drain = tail.len().saturating_sub(keep);
         tail.drain(..drain);
     }
+    pub(crate) fn take_redacted_stderr(&self) -> String {
+        let bytes = std::mem::take(&mut *self.stderr.lock().unwrap());
+        let mut text = String::from_utf8_lossy(&bytes).into_owned();
+        for secret in &self.secrets {
+            text = text.replace(String::from_utf8_lossy(secret).as_ref(), "[redacted]");
+        }
+        text
+    }
     pub(crate) fn leaked(&self) -> bool {
         self.leaked.load(std::sync::atomic::Ordering::SeqCst)
     }
@@ -467,6 +514,38 @@ impl RawAudit {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn agy_benign_negated_money_lines_do_not_classify() {
+        for line in [
+            "overage disabled",
+            "no AI credits charged",
+            "credits required: 0",
+            "credits: not required",
+        ] {
+            for prefix in [
+                "",
+                "error: ",
+                "warning: ",
+                "E1214 12:00:00.123 1 caller.go:2] ",
+            ] {
+                assert_eq!(diagnostic(&format!("{prefix}{line}")), None);
+            }
+        }
+        assert_eq!(diagnostic("Documentation: AI credits required"), None);
+        assert_eq!(
+            diagnostic("AI credits required: 1"),
+            Some(CliOutcome::Quota)
+        );
+    }
+
+    #[test]
+    fn agy_real_benign_stderr_has_no_diagnostic() {
+        // Captured from the qualified native benign call and retained in smoke-result.json.
+        let captured = include_str!("../../tests/fixtures/cli/agy/1.5.30/benign-stderr.txt");
+        assert!(!captured.is_empty());
+        assert!(captured.lines().all(|line| diagnostic(line).is_none()));
+    }
+
     #[test]
     fn agy_real_account_captures_and_bucket_windows() {
         let paid = include_str!("../../tests/fixtures/cli/agy/1.5.30/login-status.txt");
@@ -554,7 +633,12 @@ mod tests {
         std::os::unix::fs::symlink(target, cfg.join("settings.json")).unwrap();
         let env = BTreeMap::from([("HOME".into(), t.path().display().to_string())]);
         let error = check_source_settings(&env).unwrap_err();
-        assert_eq!(error.outcome, CliOutcome::Safety);
+        assert_eq!(
+            error.outcome,
+            CliOutcome::Safety {
+                tool_tripwire: false
+            }
+        );
         assert!(error.message.contains("Check again"));
     }
     #[test]

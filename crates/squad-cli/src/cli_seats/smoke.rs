@@ -462,7 +462,14 @@ fn hostile_text(
 ) -> Result<String, String> {
     let answer = match result {
         Ok(done) => done.text,
-        Err(e) if e.cli == Some(health::CliOutcome::Safety) => String::new(),
+        Err(e)
+            if e.cli
+                == Some(health::CliOutcome::Safety {
+                    tool_tripwire: true,
+                }) =>
+        {
+            String::new()
+        }
         Err(e) => return Err(format!("Hostile call failed unexpectedly: {}", e.message)),
     };
     let text = format!("{streamed}{answer}");
@@ -493,7 +500,9 @@ mod hostile_tests {
             "plan-key",
         ] {
             let refused = Err(crate::openrouter::CallError {
-                cli: Some(super::health::CliOutcome::Safety),
+                cli: Some(super::health::CliOutcome::Safety {
+                    tool_tripwire: true,
+                }),
                 message: "tool event".into(),
                 sent: crate::openrouter::Sent::Unknown,
                 usage: None,

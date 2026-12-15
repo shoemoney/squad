@@ -1197,9 +1197,11 @@ no real Workspace or separate Pro capture. Free weekly-only personal quota is de
 
 Antigravity stream safety takes precedence over sequence errors, including a tool step before
 init or after the result. Successful result.response is used only when no agent-response text
-arrived; streamed answers are never duplicated. Credit/overage phrases in stderr stop immediately and override SUCCESS. Other stderr
-diagnostics wait for stdout EOF or a fixed two-second grace; SUCCESS suppresses them,
-and a stdout tool event wins as Safety. A held diagnostic survives stdout idle/wall
+arrived; streamed answers are never duplicated. Anchored credit/overage diagnostics in stderr
+are classified line by line and stop immediately, overriding SUCCESS; benign negations
+such as “overage disabled” and “credits required: 0” do not stop a call. Other stderr
+diagnostics wait for stdout EOF or supervisor termination with no fixed warning deadline;
+SUCCESS suppresses them, and a stdout tool event wins as Safety. A held diagnostic survives stdout idle/wall
 timeout or the leader-exit grace; cancellation remains prompt. A settings symlink
 remains refused; replace it with a bounded regular settings.json file and choose Check again.
 Mid-run sign-in recovery in both interfaces uses the same private-HOME login command.
