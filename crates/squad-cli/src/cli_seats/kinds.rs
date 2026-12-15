@@ -78,7 +78,12 @@ impl CliKind {
     /// Record-gated kinds also require their qualified OS and exact pin at dispatch.
     pub fn admitted(self) -> bool {
         match self {
-            Self::Muse => cfg!(any(target_os = "linux", target_os = "macos")),
+            // Adapter inspection remains available on macOS; dispatch separately
+            // enforces the record's Linux platform and every pin field.
+            Self::Muse => {
+                cfg!(any(target_os = "linux", target_os = "macos"))
+                    && super::admission::muse().is_ok_and(|r| r["admitted"] == true)
+            }
             Self::Claude => self.record_admitted(super::admission::claude()),
             Self::Gemini => self.record_admitted(super::admission::gemini()),
             Self::Antigravity => self.record_admitted(super::admission::agy()),
@@ -111,18 +116,37 @@ impl CliKind {
         }
     }
     pub fn missing_proof(self) -> &'static str {
-        if self == Self::Antigravity {
-            "Antigravity CLI (agy) 1.5.30 requires a qualified Linux binary and a private personal Google login. This platform or pin is not admitted. No local prove path exists. Keep OpenRouter (recommended), reinstall the exact Linux 1.5.30 pin from docs/cli-seats.md, or Back"
-        } else if self == Self::Gemini {
-            "Gemini seats are admitted only for the exact qualified Gemini CLI 0.73.0 package on Linux, with a stored Gemini Code Assist Standard/Enterprise (Workspace) login and no system policy directory. Next: keep OpenRouter (recommended), show docs/cli-seats.md, or Back"
-        } else if self == Self::Qwen {
-            "This build does not admit Qwen yet: live qualification is pending. Adding a QWEN_TOKENPLAN_KEY does not enable it. Next: keep OpenRouter (recommended), show docs/cli-seats.md, or Back"
-        } else if self == Self::Claude {
-            "Claude seats are unavailable without the qualified Linux native pin, an inherited plan token, and a successful managed-settings preflight. Next: keep OpenRouter (recommended), show the guide, or Back"
-        } else {
-            "tool denial, config isolation, plan login, credential refresh and process cleanup not proven"
+        match self {
+            Self::Muse => {
+                "Muse requires the qualified Linux launcher, runtime and interpreter pins. This platform or installation is not admitted."
+            }
+            Self::Antigravity => {
+                "Antigravity (agy) requires the qualified Linux binary and a private personal Google login. This platform or installation is not admitted."
+            }
+            Self::Gemini => {
+                "Gemini requires the qualified Linux package, a stored Code Assist Standard/Enterprise Workspace login and no system policy directory."
+            }
+            Self::Qwen => {
+                "This build does not admit Qwen yet: live qualification is pending. Adding a QWEN_TOKENPLAN_KEY does not enable it."
+            }
+            Self::Claude => {
+                "Claude is unavailable without the qualified Linux native binary, a plan token and a successful managed-settings check."
+            }
+            Self::Grok => {
+                "Grok is deferred: usage --json in a logged-out private home cannot show plan usage; logged-in behaviour and isolation remain unverified."
+            }
+            Self::Kimi => {
+                "Kimi is excluded: paid owned-agent login works, but the 122,935-byte stdin probe under -p did not return the stdin-only marker; transport qualification failed."
+            }
+            Self::Codex => {
+                "Codex is deferred: preventing all file changes and command execution remains unverified."
+            }
+            Self::Opencode => {
+                "OpenCode is deferred: plan login, prompt input, tool denial and isolation remain unverified."
+            }
         }
     }
+
     pub fn isolation(self) -> Isolation {
         Isolation::PrivateHome
     }
@@ -204,25 +228,18 @@ impl CliKind {
                 return Vec::new();
             }
             let mut files = vec![parent.join(".muse-version")];
-            // Inventory all adjacent versioned payloads rather than trusting the
-            // mutable selector. Missing/linked/unreadable files fail pin checks.
-            match std::fs::read_dir(parent) {
-                Ok(entries) => {
-                    for entry in entries {
-                        match entry {
-                            Ok(entry)
-                                if entry.file_name().to_string_lossy().starts_with("muse-bin-") =>
-                            {
-                                files.push(entry.path())
-                            }
-                            Ok(_) => {}
-                            Err(_) => files.push(parent.to_owned()),
-                        }
-                    }
-                }
-                Err(_) => files.push(parent.to_owned()),
-            }
-            if files.len() == 1 {
+            // The pinned launcher active_binary() reads this selector and execs
+            // exactly muse-bin-$version with updates disabled. Old payloads
+            // cannot be selected, so they are not part of the loaded manifest.
+            let version = std::fs::read_to_string(parent.join(".muse-version")).unwrap_or_default();
+            let version = version.trim_end_matches('\n');
+            if !version.is_empty()
+                && version
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b".-".contains(&b))
+            {
+                files.push(parent.join(format!("muse-bin-{version}")));
+            } else {
                 files.push(parent.to_owned());
             }
             validate_required_files(parent, &mut files);
@@ -472,7 +489,7 @@ impl CliKind {
     pub fn argv(self, call: &CliCall, ws: &Path) -> Result<(Vec<OsString>, PromptPath), String> {
         self.argv_admitted(call, ws, self.admitted())
     }
-    fn argv_admitted(
+    pub(super) fn argv_admitted(
         self,
         call: &CliCall,
         ws: &Path,
@@ -545,6 +562,46 @@ impl CliKind {
         real: &BTreeMap<String, String>,
         private: &BTreeMap<String, String>,
     ) -> Vec<(PathBuf, PathBuf)> {
+        if self == Self::Kimi {
+            let root = |env: &BTreeMap<String, String>| {
+                env.get("KIMI_CODE_HOME")
+                    .map(PathBuf::from)
+                    .unwrap_or_else(|| {
+                        PathBuf::from(env.get("HOME").map_or("", String::as_str)).join(".kimi-code")
+                    })
+            };
+            let source = root(real);
+            let target = root(private);
+            let mut names = vec![PathBuf::from("credentials/kimi-code.json")];
+            if let Ok(entries) = std::fs::read_dir(source.join("credentials")) {
+                let entries: Vec<_> = entries.take(17).collect();
+                if entries.len() > 16 {
+                    return vec![];
+                }
+                for entry in entries.into_iter().flatten() {
+                    let name = entry.file_name();
+                    let Some(name) = name.to_str() else {
+                        continue;
+                    };
+                    if let Some(suffix) = name
+                        .strip_prefix("kimi-code-env-")
+                        .and_then(|s| s.strip_suffix(".json"))
+                        && !suffix.is_empty()
+                        && suffix.len() <= 64
+                        && suffix.bytes().all(|b| b.is_ascii_hexdigit())
+                        && std::fs::symlink_metadata(entry.path())
+                            .is_ok_and(|m| m.is_file() && m.len() <= 1024 * 1024)
+                    {
+                        names.push(Path::new("credentials").join(name));
+                    }
+                }
+            }
+            names.sort();
+            return names
+                .into_iter()
+                .map(|p| (source.join(&p), target.join(p)))
+                .collect();
+        }
         let paths = |env: &BTreeMap<String, String>| {
             let home = PathBuf::from(env.get("HOME").map_or("", String::as_str));
             let (key, default, names): (&str, PathBuf, &[&str]) = match self {
@@ -1118,7 +1175,15 @@ mod tests {
         ] {
             let path = root.join(name);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::write(path, name).unwrap();
+            std::fs::write(
+                path,
+                if name == ".muse-version" {
+                    "1.4.28-R10562.1"
+                } else {
+                    name
+                },
+            )
+            .unwrap();
         }
         std::fs::write(root.join("muse"), "https://api.meta.ai/muse-launcher.sh").unwrap();
         assert_eq!(
@@ -1551,10 +1616,8 @@ mod qwen_refusal_tests {
         assert!(text.contains("This build does not admit Qwen yet"));
         assert!(text.contains("live qualification is pending"));
         assert!(text.contains("Adding a QWEN_TOKENPLAN_KEY does not enable it"));
-        assert!(
-            text.find("keep OpenRouter (recommended)").unwrap() < text.find("show docs").unwrap()
-        );
-        assert!(text.ends_with("or Back"));
+        assert!(!text.contains("Enter"));
+        assert!(!text.contains("Esc"));
     }
 }
 
@@ -1614,5 +1677,204 @@ mod record_gate_tests {
                 "{kind:?}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod phase7_tests {
+    use super::*;
+    use crate::cli_seats::{CliKind, CliSettings, Pin};
+    use serde_json::Value;
+
+    #[test]
+    fn kimi_managed_credential_is_in_private_copy_allow_list() {
+        let t = tempfile::tempdir().unwrap();
+        let source = t.path().join(".kimi-code/credentials");
+        std::fs::create_dir_all(&source).unwrap();
+        for name in [
+            "kimi-code-env-0123456789abcdef.json",
+            "kimi-code-env-fedcba9876543210.json",
+            "foreign.json",
+        ] {
+            std::fs::write(source.join(name), "synthetic").unwrap();
+        }
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(
+            source.join("foreign.json"),
+            source.join("kimi-code-env-deadbeef.json"),
+        )
+        .unwrap();
+        let real = BTreeMap::from([("HOME".into(), t.path().display().to_string())]);
+        let private = BTreeMap::from([("HOME".into(), "/private".into())]);
+        let paths = CliKind::Kimi.login_paths(&real, &private);
+        assert_eq!(paths.len(), 3); // legacy name plus two bounded managed filenames
+        for suffix in ["0123456789abcdef", "fedcba9876543210"] {
+            let name = format!("kimi-code-env-{suffix}.json");
+            assert!(paths.contains(&(
+                source.join(&name),
+                Path::new("/private/.kimi-code/credentials").join(name)
+            )));
+        }
+        assert!(!paths.iter().any(
+            |(p, _)| p.ends_with("foreign.json") || p.ends_with("kimi-code-env-deadbeef.json")
+        ));
+    }
+
+    #[test]
+    fn every_missing_proof_names_its_cli_without_interactive_keys() {
+        for kind in CliKind::ALL {
+            let reason = kind.missing_proof().to_ascii_lowercase();
+            assert!(reason.contains(kind.bin_name()), "{kind:?}: {reason}");
+            assert!(!reason.contains("; enter"));
+            assert!(!reason.contains("(esc)"));
+            assert!(!reason.contains("recommended"));
+        }
+    }
+    #[test]
+    fn phase7_captures_assert_flag_contracts_and_failure_scope() {
+        let muse = include_str!("../../tests/fixtures/cli/phase7/muse-exec-help.txt");
+        for arg in
+            crate::cli_seats::prove::muse_model_args(std::path::Path::new("/private/prompt"), None)
+                .unwrap()
+                .iter()
+                .filter(|a| a.starts_with("--"))
+        {
+            assert!(muse.contains(arg), "{arg}");
+        }
+        assert!(muse.contains("this run only; never persisted"));
+        for (help, flags) in [
+            (
+                include_str!("../../tests/fixtures/cli/phase7/grok-help.txt"),
+                &["--prompt-file", "--json"] as &[&str],
+            ),
+            (
+                include_str!("../../tests/fixtures/cli/phase7/kimi-help.txt"),
+                &["--agent-file", "--skills-dir", "--output-format"],
+            ),
+            (
+                include_str!("../../tests/fixtures/cli/phase7/codex-exec-help.txt"),
+                &["--json", "--sandbox"],
+            ),
+            (
+                include_str!("../../tests/fixtures/cli/phase7/opencode-run-help.txt"),
+                &["--format", "--model"],
+            ),
+        ] {
+            for flag in flags {
+                assert!(help.contains(flag), "{flag}");
+            }
+        }
+        let grok = include_str!("../../tests/fixtures/cli/phase7/grok-usage.txt");
+        assert!(grok.contains("can't show your plan's usage here yet"));
+        assert!(grok.contains("/usage"));
+        let kimi = include_str!("../../tests/fixtures/cli/phase7/kimi-subscription-failure.txt");
+        assert!(kimi.contains("Prompt turn ended with reason: failed"));
+        assert!(kimi.contains("subscription does not have access"));
+        assert!(!kimi.contains("quota_exhausted"));
+    }
+    #[test]
+    fn phase7_exclusions_have_exact_missing_proofs_and_cannot_enable_a_seat() {
+        let record: Value =
+            serde_json::from_str(include_str!("admission/phase7-exclusions.json")).unwrap();
+        assert_eq!(record["schema_version"], 1);
+        let guide = include_str!("../../../../docs/cli-seats.md");
+        for stale in [
+            "Codex 0.177.3",
+            "Grok 1.0.106",
+            "| Kimi, opencode | Held",
+            "Local proof is required for versions outside",
+            "1990a080",
+            "all adjacent versioned",
+        ] {
+            assert!(!guide.contains(stale), "stale admission copy: {stale}");
+        }
+        let records = record["records"].as_array().unwrap();
+        assert_eq!(records.len(), 9);
+        let mut names = std::collections::BTreeSet::new();
+        for entry in records {
+            let name = entry["kind"].as_str().unwrap();
+            assert!(names.insert(name));
+            assert_eq!(entry["admitted"], false);
+            let docs = include_str!("../../../../docs/cli-seats.md");
+            let row = docs
+                .lines()
+                .find(|line| line.starts_with(&format!("| `{name}` |")))
+                .expect("decision table row");
+            assert!(row.contains(entry["verdict"].as_str().unwrap()));
+            if let Some(kind) = CliKind::parse(name) {
+                assert!(row.contains(kind.missing_proof()));
+            }
+
+            assert!(matches!(
+                entry["verdict"].as_str(),
+                Some("excluded" | "deferred")
+            ));
+            assert!(!entry["missing_proof"].as_array().unwrap().is_empty());
+            assert!(
+                entry["missing_proof"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .all(|v| v.as_str().is_some_and(|s| !s.trim().is_empty()))
+            );
+            if let Some(kind) = CliKind::parse(name) {
+                assert!(!kind.admitted());
+                assert!(kind.admitted_versions().is_empty());
+                assert!(kind.admission_platforms().is_empty());
+                // An invented local proof must not turn an excluded kind on.
+                let mut settings = CliSettings::default();
+
+                assert!(!crate::cli_seats::admitted(kind, &settings));
+                let pin = Pin {
+                    bin: "/not/run".into(),
+                    sha256: String::new(),
+                    version: entry["version"].as_str().unwrap().into(),
+                    runtime_sha256: None,
+                    interp: None,
+                    interp_sha256: None,
+                };
+                settings
+                    .proven
+                    .insert(kind, crate::cli_seats::prove::binding(&pin));
+                assert!(!crate::cli_seats::prove::version_is_proven_on(
+                    kind, &pin, &settings, "linux"
+                ));
+                assert!(!crate::cli_seats::prove::version_is_proven_on(
+                    kind, &pin, &settings, "macos"
+                ));
+                let call = crate::cli_seats::CliCall {
+                    kind,
+                    seat: "member:gpt".into(),
+                    bin: pin.bin.clone(),
+                    pin,
+                    model: None,
+                    budget: std::time::Duration::from_secs(60),
+                    flags_ok: true,
+                    auth: crate::cli_seats::health::Auth::Plan,
+                    on_failure: crate::cli_seats::FailurePolicy::Fail,
+                    openrouter_model: String::new(),
+                };
+                assert!(
+                    kind.argv(&call, std::path::Path::new("/private/ws"))
+                        .is_err()
+                );
+            }
+        }
+        assert_eq!(
+            names,
+            [
+                "grok",
+                "codex",
+                "kimi",
+                "opencode",
+                "copilot",
+                "cursor-agent",
+                "droid",
+                "vibe",
+                "iflow"
+            ]
+            .into_iter()
+            .collect()
+        );
     }
 }

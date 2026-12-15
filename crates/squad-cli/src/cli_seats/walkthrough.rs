@@ -710,7 +710,7 @@ impl Draft {
                 }
                 (
                     "2. Pick a CLI",
-                    "gemini and agy are PRD writers only; they are hidden for leader and debate seats.\nqwen — not available: not admitted; Token Plan key does not qualify.\ncodex — not available: held; patch tool cannot be disabled.\nA CLI seat is opt-in. Prompts go directly to that provider under its plan and data terms; OpenRouter remains required for paid stages. Muse Contributor mode may share data. Never pool accounts.".into(), None, vec![])
+                    "gemini and agy are PRD writers only; they are hidden for leader and debate seats.\nqwen — not available: not admitted; Token Plan key does not qualify.\ncodex — not available: held; complete prevention of file changes and command execution is unverified.\nA CLI seat is opt-in. Prompts go directly to that provider under its plan and data terms; OpenRouter remains required for paid stages. Muse Contributor mode may share data. Never pool accounts.".into(), None, vec![])
             }
             Step::Path => {
                 let Some(kind) = kind else {
@@ -769,7 +769,14 @@ impl Draft {
                     "3. Confirm the path",
                     format!(
                         "{}\nType a path outside the launch folder and its git root. Version is checked only after confirmation, in a private home.",
-                        description(kind)
+                        if kind == CliKind::Muse {
+                            format!(
+                                "{}\nUse the Muse Meta-account plan login; other API keys bill pay-as-you-go.",
+                                super::prove::MUSE_CONSENT
+                            )
+                        } else {
+                            description(kind).to_owned()
+                        }
                     ),
                     Some("Type a path".into()),
                     paths,
@@ -986,7 +993,9 @@ fn backend_label(kind: CliKind) -> &'static str {
         CliKind::Gemini => "gemini — Workspace Code Assist only; writers only",
         CliKind::Qwen => "qwen — not admitted; Token Plan key does not qualify",
         CliKind::Antigravity => "agy — personal Google plan via agy login; Workspace unsupported",
-        CliKind::Codex => "codex — held: patch tool cannot be disabled",
+        CliKind::Codex => {
+            "codex — held: complete prevention of file changes and command execution is unverified"
+        }
         _ => "Not offered",
     }
 }
@@ -1001,7 +1010,9 @@ fn description(kind: CliKind) -> &'static str {
         CliKind::Antigravity => {
             "personal Google plan via agy login; writers only; Workspace unsupported; requires an admitted Linux pin"
         }
-        CliKind::Codex => "held: patch tool cannot be disabled",
+        CliKind::Codex => {
+            "held: complete prevention of file changes and command execution is unverified"
+        }
         _ => "not admitted",
     }
 }
@@ -1033,7 +1044,25 @@ fn models(kind: CliKind) -> Vec<String> {
             "gemini-3.1-flash-lite",
         ],
         CliKind::Claude => vec!["opus", "sonnet", "haiku"],
-        CliKind::Antigravity => vec!["gemini-4-hydrogen-medium"],
+        CliKind::Antigravity => vec![
+            "gemini-4-neon-medium",
+            "gemini-4-neon-high",
+            "gemini-4-neon-xhigh",
+            "gemini-4-neon-low",
+            "gemini-4-carbon-medium",
+            "gemini-4-carbon-high",
+            "gemini-4-carbon-low",
+            "gemini-4-hydrogen-high",
+            "gemini-4-hydrogen-xhigh",
+            "gemini-4-hydrogen-medium",
+            "gemini-4-hydrogen-low",
+            "claude-opus-5-5-low",
+            "claude-opus-5-5-medium",
+            "claude-opus-5-5-high",
+            "claude-sonnet-5-5-low",
+            "claude-sonnet-5-5-medium",
+            "claude-sonnet-5-5-high",
+        ],
         _ => vec![],
     }
     .into_iter()
@@ -1085,6 +1114,35 @@ mod tests {
         assert!(!file.exists());
     }
 
+    #[tokio::test]
+    async fn muse_literal_notice_precedes_path_confirmation() {
+        let t = workspace::test_dir();
+        let env = fakecli::env(t.path());
+        let file = t.path().join("seats.env");
+        let cx = Context {
+            env: &env,
+            launch: t.path(),
+            file: &file,
+            shadow_file: None,
+        };
+        let mut d = draft();
+        for a in [choose("assign"), choose("member:gpt"), choose("muse")] {
+            d.apply(a, &cx).await.unwrap();
+        }
+        let view = d.view(&cx);
+        assert_eq!(view.title, "3. Confirm the path");
+        for text in [
+            "Meta may train future models",
+            "Packs may contain whole repositories",
+            "--contributor-mode off",
+            "Zero Data Retention",
+        ] {
+            assert!(view.detail.contains(text), "{text}");
+        }
+        assert!(view.detail.contains("Meta-account plan login"));
+        assert!(view.detail.contains("pay-as-you-go"));
+        assert!(!file.exists());
+    }
     #[test]
     fn completion_sorts_before_limit_and_rejects_odd_paths() {
         let t = workspace::test_dir();

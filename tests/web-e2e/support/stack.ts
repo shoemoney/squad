@@ -155,7 +155,7 @@ export async function startStack(opts: StackOptions = {}): Promise<Stack> {
       webArgs = ['-w', 'all', '--no-open', '--port', String(port), '--tls-cert', certFile, '--tls-key', keyFile,
         '--public-origin', `https://127.0.0.1:${port}`, '--web-token-file', tokenFile];
     }
-    const squad = spawn(squadBinary(), ['--env-file', envFile, ...(opts.args ?? []), ...webArgs], {
+    const squad = spawn(opts.env?.SQUAD_TEST_ADMISSION ? process.env.SQUAD_SEAT_TEST_BIN! : squadBinary(), ['--env-file', envFile, ...(opts.args ?? []), ...webArgs], {
       cwd: work, env, stdio: ['ignore', 'pipe', 'pipe'],
     });
     children.push(squad);

@@ -170,7 +170,7 @@ if AGY:
         print('AI credits required for overage' if MODE=='agy-overage' else 'token expired' if MODE=='agy-auth' else 'RESOURCE_EXHAUSTED: quota exhausted',file=sys.stderr); sys.exit(1)
     if MODE=='agy-update':
         with open(__file__,'a') as f: f.write('\n# drift\n')
-    init = {'event':'init','init':{'model':'wrong-model' if MODE == 'agy-fallback' else args[args.index('--model')+1] if '--model' in args else 'gemini-4-hydrogen-medium','permission_mode':'auto' if MODE == 'agy-nonstrict' else 'strict'}}
+    init = {'event':'init','init':{'model':'wrong-model' if MODE == 'agy-fallback' else args[args.index('--model')+1] if '--model' in args else 'gemini-4-neon-medium','permission_mode':'auto' if MODE == 'agy-nonstrict' else 'strict'}}
     if MODE == 'agy-tool-before-init': print(json.dumps({'event':'step_update','step_update':{'step_type':'tool','state':'ACTIVE'}}),flush=True); time.sleep(30)
     if MODE != 'agy-no-init': print(json.dumps(init),flush=True)
     if MODE == 'agy-result-unknown-error':
@@ -390,7 +390,7 @@ with open(ROOT+'/assert.json','w') as f: json.dump(record,f)
         );
     let muse_marker = if mode.starts_with("muse-") {
         fs::write(dir.join(".muse-version"), "synthetic-1").unwrap();
-        fs::write(dir.join("muse-bin-synthetic"), "synthetic payload").unwrap();
+        fs::write(dir.join("muse-bin-synthetic-1"), "synthetic payload").unwrap();
         "# https://api.meta.ai/muse-launcher.sh\n"
     } else {
         ""

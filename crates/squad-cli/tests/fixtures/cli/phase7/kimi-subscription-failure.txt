@@ -1,0 +1,4 @@
+Synthetic redaction of the private-copy Kimi 2.10.0 live failure, 2026-12-14.
+Prompt turn ended with reason: failed
+Your current subscription does not have access to Kimi Code right now.
+No credential, account identifier, or session path retained.

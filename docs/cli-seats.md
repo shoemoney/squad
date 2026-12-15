@@ -7,7 +7,7 @@ Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and 
 yourself before configuring it. No synthetic-admission switch ships in the binary.
 
 Run `squad doctor --seats` to inspect configured backends, pin integrity, versions,
-flag/auth state and today's CLI count. An active writer routed to an unadmitted kind is blocked, so remove its seat line to use OpenRouter or wait for admission. Doctor and the engine share the OS-scoped admission rule below. When needed, run `squad doctor --seats --prove muse`; it spends up to four plan model turns.
+flag/auth state and today's CLI count. An active writer routed to an unadmitted kind is blocked, so remove its seat line to use OpenRouter or wait for admission. Doctor and the engine share the OS-scoped admission rule below. For a refused Muse pin, follow the cause-specific recovery below. Installation and confirmation are quota-free; the separate opt-in diagnostic smoke spends up to four plan model turns.
 No seats configured is PASS. Unprobed flags and unknown auth are explicit: they are
 not a claim that a plan login works. Doctor never executes an unadmitted binary.
 
@@ -43,7 +43,7 @@ cannot open seat setup, complete host paths or show host shadow lines. MCP canno
    | Muse | Meta Power plan; Contributor data-sharing terms disclosed before use |
    | Claude Code | Linux plan token from `claude setup-token`; writers, leader, Debate A, Debate B and Judge |
    | Gemini | Linux Code Assist Standard/Enterprise **Workspace** login; writers only |
-   | Codex | **Not available**; held because the patch tool cannot be disabled |
+   | Codex | **Not available**; held because complete prevention of file changes and command execution is unverified |
    | Qwen | **Not available**; not admitted; a Token Plan key alone does not admit it |
    | Antigravity (`agy`) | Exact Linux 1.5.30 pin; personal Google plan via `agy login`; writers only; Workspace unsupported |
 
@@ -94,7 +94,8 @@ Assigning a seat sends that seat's prompts and copied context directly to the
 CLI provider under its plan's data and quota terms. Other writers and paid
 stages may receive those answers through OpenRouter. Do not send material the
 providers should not receive. Muse defaults to Contributor mode outside Squad;
-Squad discloses its terms and forces `--contributor-mode off` for model calls.
+Squad discloses its terms and passes `--contributor-mode off` for model calls;
+the effect is verified only as flag acceptance (plan deviation needing owner sign-off).
 Private per-call homes, fixed arguments, pinned executables, denied tools and
 cleanup limit customization; these are not a claim of an OS security sandbox.
 
@@ -133,51 +134,47 @@ cargo run -p squad-cli --example cli-seat-prove -- muse /absolute/path/to/muse /
 
 ### Admission proof scope
 
-A version in `admitted_versions` needs no local `_PROVEN` on an OS with a
-recorded admission proof. Muse Code 1.4.28 (1.4.28-R10562.1) has a Linux
-admission proof. macOS requires a matching local four-field proof until macOS
-admission is recorded. Every Muse version outside `admitted_versions` requires
-that local proof. Claude has no complete local prover in Phase 4: only the exact
-qualified native Linux pin with an inherited token is admitted; a hand-written
-Claude `_PROVEN` value never expands admission. Engine and doctor share this predicate; integrity, plan health
-and runtime inventory checks still apply to every call. Muse's proven prompt
-cap is 60,000 tokens, including input and the reserved answer allowance. `SQUAD_CLI_MUSE_MAX_PROMPT_TOKENS` may lower that cap; values above 60,000 are capped at 60,000. Local version re-proof does not raise the admission limit. The combined limit uses Squad's conservative input estimate plus its reserved answer allowance, rather than Muse's native token count. A 138,433-byte prompt also passed with 64,960 reported input tokens and a complete 3,110-word leader answer (3,910 output tokens). See the [admission record](benchmarks/cli-seats-p3/muse-cap-admission.json). On 2026-12-13, guarded calls with Contributor mode off accepted a 197,041-byte prompt (84,492 reported input tokens) and a 246,433-byte prompt (100,963 reported input tokens). They returned complete 3,281/3,232-word leader answers (4,060/4,039 output tokens), including the requested completion marker and nonce end marker. A repeat of the larger input with a full combine-sized answer reported 100,955 input tokens and 15,809 output tokens: 13,040 words, complete structure, completion marker and valid nonce framing (`cap-100k-long-leader/`). The larger prompt estimates at 82,208 input tokens in Squad, leaving at least 22,208 estimated tokens of margin below that proof even before its answer is counted. Private evidence: `/data/cache/cli-seats/evidence-p3-r2/cap-100k-usage/` and `cap-105k/`.
+Muse admission requires the version, Linux platform and all launcher/runtime/interpreter
+fields from the parsed qualification record. A matching local `_PROVEN` string
+cannot override those fields. macOS and new pins need a new reviewed record.
+Claude likewise admits only its exact shipped Linux native digest. Engine and
+doctor share this predicate; integrity and plan health remain independent checks.
+Muse's combined prompt cap remains 60,000 tokens; overrides can only lower it.
+The combined limit uses Squad's conservative input estimate plus its reserved answer allowance, rather than Muse's native token count. A 138,433-byte prompt also passed with 64,960 reported input tokens and a complete 3,110-word leader answer (3,910 output tokens). See the [admission record](benchmarks/cli-seats-p3/muse-cap-admission.json). On 2026-12-13, guarded calls passing the Contributor-off flag accepted a 197,041-byte prompt (84,492 reported input tokens) and a 246,433-byte prompt (100,963 reported input tokens). They returned complete 3,281/3,232-word leader answers (4,060/4,039 output tokens), including the requested completion marker and nonce end marker. A repeat of the larger input with a full combine-sized answer reported 100,955 input tokens and 15,809 output tokens: 13,040 words, complete structure, completion marker and valid nonce framing (`cap-100k-long-leader/`). The larger prompt estimates at 82,208 input tokens in Squad, leaving at least 22,208 estimated tokens of margin below that proof even before its answer is counted. Private evidence: the private qualification evidence and `cap-105k/`. Squad passes `--contributor-mode off`; the effect is verified only as flag acceptance (plan deviation needing owner sign-off).
 
 
 ### Muse consent before use
 
-Muse subscriptions default to Contributor mode: Meta may train future models on
-sent prompts, code, files, context and responses. Packs may contain whole
-repositories. Squad forces `--contributor-mode off` on every model call and
-preserves your account settings. You can disable Contributor mode in Muse Code
-settings to exclude future content; it is unavailable for Zero Data Retention
-accounts. Use Muse's Meta-account plan login; other API keys bill per token and
-Squad refuses that CLI billing path. This disclosure appears before proof and
-on the quote before you approve a Muse seat.
+Muse subscriptions default to Contributor mode: Meta may train future models on sent prompts, code, files, context and responses. Packs may contain whole repositories. Squad passes --contributor-mode off on every model call and preserves your account settings. The effect is verified only as flag acceptance (plan deviation needing owner sign-off). Muse does not report effective sharing for this call; Squad cannot independently verify that data sharing is off or that server-side training excludes this content. You can disable Contributor mode in Muse Code settings for future content; it is unavailable for Zero Data Retention accounts. Meta subscription help: https://dev.meta.ai/help/subscriptions/what-is-a-muse-code-subscription (checked 2026-12-12).
+
+Use Muse's Meta-account plan login; other API keys bill per token and Squad
+refuses that CLI billing path. This disclosure appears before proof and on the
+quote before you approve a Muse seat.
 
 ### Verified Muse version and pins
 
 These are the Linux qualification pins. Confirmation still computes the full
 local launcher/runtime/interpreter pin; a changed file requires confirmation
-again. The runtime digest includes the selector and all adjacent versioned
-payloads, so a different installed inventory has a different runtime digest. A renamed Meta launcher is supported through its content signature. Unknown launchers and missing runtime digests refuse confirmation and use.
+again. The runtime digest binds the selector `.muse-version` and the selected
+`muse-bin-1.4.28-R10562.1` payload. Unselected leftover payloads are ignored. A renamed Meta launcher is supported through its content signature. Unknown launchers and missing runtime digests refuse confirmation and use.
 
 | Field | Verified value |
 | --- | --- |
 | Reported version | `Muse Code 1.4.28 (1.4.28-R10562.1)` |
-| Binary | `/home/shoemoney/.local/bin/muse` |
+| Binary | `/absolute/path/to/muse` |
 | Binary SHA-256 | `ffb95b823e2a71f49ce98f9ddcb7cd7c731b77615aae9f5f253819c69453079f` |
-| Runtime digest | `fae2062fb8494b8382718531b2af6e0c42974a17a46a8d53cba673d15b9e08d8` |
+| Runtime digest | `2834dbc4179bbf2e67cb66b78f6d86ef500cafd02e084a8ffa233d9c2f726c36` |
 | Interpreter | `/usr/bin/bash` |
 | Interpreter SHA-256 | `3efccc187bafa75ff1e37d246270ab3e7aa559f242c7a52bf3ec2a1b5450bdbd` |
 | Prompt transport | Private file; conservative 60,000-token combined budget (4096 reserved for the writer answer) |
-| Large-file qualification | 246,433-byte inert prompt; 100,955 reported input tokens plus 15,809 output tokens; complete 13,040-word leader answer and nonce markers; Contributor mode off |
+| Large-file qualification | 246,433-byte inert prompt; 100,955 reported input tokens plus 15,809 output tokens; complete 13,040-word leader answer and nonce markers; Contributor flag accepted; effect unverified |
 | Observed model | `muse-wonder-1.0`; optional model selection uses CLI-native ids |
 
 The fixed model argv selects Meta, an empty preset, one model step, untrusted
 approvals, restricted sandbox networking, disabled write/shell/web/user-input,
 no foreign personal context, no retained session and no reminder agents.
-`--contributor-mode off` is mandatory on every model invocation. Quota-free
+`--contributor-mode off` is passed on every model invocation; the effect is
+verified only as flag acceptance (plan deviation needing owner sign-off). Quota-free
 subcommands omit it. The owned profile separately disables Contributor mode,
 web search/fetch, telemetry and feedback; `schema_version: 1` is required.
 No account setting is changed. API keys and provider/billing overrides are not
@@ -185,7 +182,7 @@ inherited. Muse content goes to Meta using the user's subscription.
 
 ### D7 proof results
 
-Evidence remains outside git at `/data/cache/cli-seats/evidence-p2-muse/`.
+Evidence remains outside git at the private qualification evidence.
 Linux ran real Power-plan model calls. Wick supplied only read-only, quota-free
 enterprise inventory and payload inspection; no macOS model prompt was sent.
 
@@ -242,16 +239,11 @@ Meta's [configuration guide](https://dev.meta.ai/docs/muse-code/configuration)
 and [extension guide](https://dev.meta.ai/docs/muse-code/extending), installed
 help, real plugin installation and syscall traces supplied the fixture inventory.
 
-### Other admission verdicts
+### Admission decisions
 
-| Candidate | Verdict |
-| --- | --- |
-| Codex 0.177.3 | Held: removed patch-feature switch does not remove file-change tools |
-| Qwen 0.29.10 | Inherited Token Plan key mode built; live admission pending the key (not admitted); see [Phase 5](#phase-5-gemini-and-qwen) |
-| Grok 1.0.106 | Held: copied-login inspection reports logged out |
-| Claude Code 2.1.346 | Linux inherited-token seats admitted; stored-login copy and macOS held |
-| Gemini CLI 0.73.0 | Linux admitted with a stored Gemini Code Assist Standard/Enterprise (Workspace) login whose admin controls cannot inject MCP servers ([Phase 5](#phase-5-gemini-and-qwen)); macOS held |
-| Kimi, opencode | Held: their remaining D7 proofs are not established here |
+The [Phase 7a decision table](#phase-7a-qualification-and-decisions) below is the
+current verdict for excluded and deferred candidates. Claude and Workspace
+Gemini retain their recorded Linux admission; Qwen remains unadmitted.
 
 Muse’s committed logged-out fixture comes from `usage --json` in an empty private
 home/config with no copied login. Its quota fixture is synthetic, using the exact
@@ -358,7 +350,8 @@ not proof. The Codex argv draft is test-only; its patch-tool removal remains pen
 
 Muse subscription content may be used for training with Contributor mode. The
 qualified command passes `--contributor-mode off` on every model call and keeps
-account settings unchanged. See the verified version and preflight above;
+account settings unchanged. The effect is verified only as flag acceptance
+(plan deviation needing owner sign-off). See the verified version and preflight above;
 writer attempts use the same qualified command.
 
 ## Writer pipeline and current limits
@@ -393,19 +386,14 @@ works before approval on every run. Reloading a lower concurrency limit retains
 in-flight accounting and blocks new calls until the running count falls below it.
 See Enterprise inventory timing below for dispatch ordering and contention.
 
-`doctor --seats --prove muse` and the TUI's **Prove this version now** use the same
-complete proof entry point. Before consent they show about four plan model turns,
-process counts, login-copy/write-back effects, private fixture cleanup, counter
-writes and the `seats.env` save. The suite checks private OAuth/Power login, a
-framed benign answer, hostile tool/file/web denial, user/project customization
-isolation, absent enterprise inventory, an unchanged outside canary and streamed
-cancellation with group reaping. Failure or cancellation saves nothing. Pass
-atomically writes `_PROVEN=<version>:<binary hash>:<runtime hash>:<interpreter hash>`
-and updates the live engine without restart. Inspection alone still saves no proof.
-The proof always removes its private homes, including with KEEP_WORKSPACE enabled.
-Local proof is required for versions outside `admitted_versions`, and on an OS
-without recorded admission proof for the shipped version. Muse 1.4.28 has Linux
-admission; macOS currently requires local proof. See Admission proof scope above.
+Muse admission requires the exact shipped Linux record. A local proof cannot
+unlock a different version, launcher, selected payload, interpreter or OS.
+Doctor refuses `--prove muse`; recovery never offers it. Refusal happens before consent or model dispatch.
+Options are labelled: Use OpenRouter (recommended), Install the pinned Muse
+1.4.28 (shows instructions), and Back. The separate `cli-seat-smoke` diagnostic on an already qualified
+pin spends about four plan turns and checks login, file input and nonce framing,
+tool denial, customization isolation and cancellation. Its PROVEN value cannot
+expand the shipped record. Other kinds retain their own record requirements.
 
 ### TUI choice checklist
 
@@ -524,7 +512,7 @@ p.write_text(s)
 # Prove this fixture is recreated by the capture, rather than merely retained.
 (root / "fixtures/golden/idea-quote-screen.txt").unlink()
 PY
-(cd "$capture" && CARGO_TARGET_DIR=/data/cache/targets/cli-seats-p1 CARGO_BUILD_JOBS=12 nice -n 10 cargo nextest run -p squad-cli -E 'test(no_seats_)' -j 8)
+(cd "$capture" && CARGO_TARGET_DIR=$HOME/.cache/squad/cli-seats-p1 CARGO_BUILD_JOBS=12 nice -n 10 cargo nextest run -p squad-cli -E 'test(no_seats_)' -j 8)
 diff -ru "$repo/crates/squad-cli/tests/fixtures/golden" "$capture/crates/squad-cli/tests/fixtures/golden"
 git -C "$capture" diff --exit-code -- crates/squad-cli/src crates/squad-ui/src Cargo.toml Cargo.lock crates/squad-cli/Cargo.toml
 git worktree remove --force "$capture"
@@ -536,9 +524,10 @@ shuffle stable; only the temporary repository path in review/feature is normaliz
 
 ## Phase 2 review decisions
 
-- `doctor --seats --prove muse` keeps the typed `prove` confirmation instead of
-  y/N. This is a deliberate deviation: the explicit word distinguishes a paid-in-quota
-  model proof from ordinary quota-free doctor checks. Enter declines; EOF exits.
+- Muse local proof no longer changes admission. `doctor --seats --prove muse`
+  refuses before consent or model work; use the separate diagnostic smoke for
+  qualification evidence. OpenRouter (recommended), pinned install guidance and
+  Back remain available.
 - Process-group signalling uses rustix `kill_process_group` instead of launching
   `/bin/kill` or `/usr/bin/kill`. It avoids another executable, PATH/argv portability
   differences, and a child process during teardown; Unix process-group support and
@@ -729,7 +718,7 @@ same scratch home/token. Doctor works without a TTY on the pinned binary.
 limits delivery to Teams/Enterprise and makes inherited OAuth tokens eligible;
 non-interactive sessions apply settings needing approval. This is why every
 non-none result remains excluded. Sanitized evidence:
-`/data/cache/cli-seats/evidence-p4/r6/doctor-preflight.json`,
+the private qualification evidence,
 `doctor-file-trace.txt`, `hook-positive-control.json`, and `native-combine.json`.
 See the [Phase 4 evidence record](benchmarks/cli-seats-p4/README.md).
 
@@ -867,7 +856,7 @@ an admitted solution; internal mock/prefetch knobs are not supported controls.
 A third T2 native call passed the production supervisor and returned the exact
 requested framed answer with these checks enabled. Total r4 usage: three Claude
 invocations, zero Muse turns, $0 OpenRouter. Raw key-only evidence is
-`/data/cache/cli-seats/evidence-p4/r4/`.
+the private qualification evidence.
 
 The inventory gate follows CLI kind on every model call. A leader exit with
 unfinished pipes after the two-second drain grace cannot yield a Claude
@@ -1150,7 +1139,7 @@ milliseconds before `waitid` reports the leader as exited. The supervisor accept
 missed it, and the cleanup error replaced the `Cancelled` outcome. Fix (`run.rs`): on EPERM the supervisor now gives that exit evidence
 a bounded 1.5 s window (polled every 2 ms; only the EPERM path ever waits), so a genuinely unsignalable live process still errors. The
 test itself is unchanged and now prints the whole error when it fails. After the fix: 0 of 60 failed on wick under the same load
-(0 of 90 on dev3 under `stress-ng --cpu 40`; Linux never reproduced it, before or after). Evidence: `evidence-p5/pass2/p3/`.
+(0 of 90 on a checked Linux machine under `stress-ng --cpu 40`; Linux never reproduced it, before or after). Evidence: `evidence-p5/pass2/p3/`.
 
 ### Mixed-vendor Code Review
 
@@ -1177,7 +1166,7 @@ CLI attackers receive structured task and document fields from the attack stage.
 
 Gemini is offered for **writers only**. Gemini-configured attacks, combine and ruling use the configured OpenRouter models. These are seat-related paid choices under D16a: `ask` (default) opens recommended-first OpenRouter/Back options, `fail` sends no paid call and explains why, and explicitly paid policies show the quote even with YOLO enabled. A live five-writer combine on `gemini-3.8-flash` took 197.62 seconds, above the 150-second qualification target; ruling reached the 240-second process cap with only a partial answer. Long stages therefore remain unoffered locally. Every Gemini Timeout, including the 240-second cap, is terminal.
 
-Doctor and seat price screens explain this policy. The first-run OpenRouter key screen retains main's exact text and Enter Save / Esc Quit footer; it shows no seat policy. Cancelling account health while prices load returns Back, without recommending a paid recovery. Buffered Submit/Cancel commands keep their cancellation tokens, preventing health/account HTTP after cancellation. Per-stage later estimates and the plan counterfactual count Gemini attacks as OpenRouter, including an otherwise all-CLI roster. CLI and OpenRouter attack messages share one task/instruction source while preserving all eight no-seat goldens. Hostile smoke checks split canaries through the production delta accumulator, including interleaved reasoning. Only Muse offers complete local proof; Qwen login advice explicitly says adding a key cannot enable this build.
+Doctor and seat price screens explain this policy. The first-run OpenRouter key screen retains main's exact text and Enter Save / Esc Quit footer; it shows no seat policy. Cancelling account health while prices load returns Back, without recommending a paid recovery. Buffered Submit/Cancel commands keep their cancellation tokens, preventing health/account HTTP after cancellation. Per-stage later estimates and the plan counterfactual count Gemini attacks as OpenRouter, including an otherwise all-CLI roster. CLI and OpenRouter attack messages share one task/instruction source while preserving all eight no-seat goldens. Hostile smoke checks split canaries through the production delta accumulator, including interleaved reasoning. Muse qualification uses the separate complete diagnostic smoke; Qwen login advice explicitly says adding a key cannot enable this build.
 
 Bare Gemini and Qwen positive controls settle the entire process group on success, timeout
 and cancellation; each customization surface must fire, including extension MCP. Canaries
@@ -1234,7 +1223,7 @@ permissions. A tool step immediately becomes `Safety`, kills/reaps the process g
 discards the answer. Unknown event/step kinds fail closed. Exactly one strict init matching the requested model, followed by ordered body events and exactly one successful single-turn result with strict nonce framing, is required. Repeated init/results, missing init and output after the result refuse as Protocol; init-free startup errors remain failures. Prompts use one NDJSON user message on stdin, with
 `--input-format stream-json --output-format stream-json`; 1.5.30 rejects combining this mode
 with `-p`, and plain stdin beside `-p` is not prompt transport. No prompt is put in argv.
-Default model: `gemini-4-hydrogen-medium`; other Gemini 4 slugs or explicitly selected Claude
+Default model: `gemini-4-neon-medium` (fixed Neon medium preset); other Gemini 4 slugs or explicitly selected Claude
 slugs are allowed. Claude is never the default. Preflight selects Gemini Models for Gemini and Claude and GPT models for Claude; doctor verifies SQUAD_CLI_AGY_MODEL against `agy models` without a paid generation. Other listed model streams have not each been live-qualified; silent model fallback is refused. Prompt-only token estimate cap: 32,000 (or the configured override); answer allowance is separate and is never added at planning, combine-fit or dispatch. agy has no output-token-limit flag; Squad does not claim to enforce an output-token cap;
 whole-process cap: 240 seconds. Timeouts are terminal for this adapter.
 
@@ -1404,3 +1393,160 @@ Both runners share quote requests, price planning, summary prompt assembly and
 human labels. A scripted all-OpenRouter sync regression compares prompts,
 transcripts and saved-log text across the routed and original paths. The
 separate session adapter preserves the no-seat event and screen path.
+
+## Phase 7a qualification and decisions
+
+Checked 2026-12-15. A help capture establishes a command surface, not authentication or isolation.
+**Deferred** means not installed, not tried, or not yet completable with a live qualification request.
+**Excluded** means tried and failed a stated proof. Neither status permits dispatch.
+The [decision records](../crates/squad-cli/src/cli_seats/admission/phase7-exclusions.json)
+are checked against the table and shipped diagnostics by tests.
+
+| CLI | Verdict | Missing proof / action |
+| --- | --- | --- |
+| `grok` | deferred | Grok is deferred: usage --json in a logged-out private home cannot show plan usage; logged-in behaviour and isolation remain unverified. |
+| `codex` | deferred | Codex is deferred: preventing all file changes and command execution remains unverified. |
+| `kimi` | excluded | Kimi is excluded: paid owned-agent login works, but the 122,935-byte stdin probe under -p did not return the stdin-only marker; transport qualification failed. |
+| `opencode` | deferred | OpenCode is deferred: plan login, prompt input, tool denial and isolation remain unverified. |
+| `copilot` | deferred | Not installed on the checked Linux installations (dev3 and dev4). Official CLI documentation exists; no local help/version/pin, copied plan login, prompt transport, immediate tool denial, isolation or five-step smokes. |
+| `cursor-agent` | deferred | Neither cursor-agent nor agent installed on the checked Linux installations (dev3 and dev4). Our fetch of the Cursor URL returned Grok Build docs; Cursor’s own docs were not retrieved. No distinct Cursor artifact was qualified. No local version/pin, copied plan login, prompt transport, immediate tool denial, isolation or five-step smokes. |
+| `droid` | deferred | Not installed on the checked Linux installations (dev3 and dev4). Factory documents Linux installation and headless Droid exec; no local help/version/pin, copied plan login, prompt transport, immediate tool denial, isolation or five-step smokes. |
+| `vibe` | deferred | Not installed on the checked Linux installations (dev3 and dev4). Official repository documents Linux installation and account/API-key login; no local plan-billing proof or verified no-execution headless mode, transport, isolation or five-step smokes. |
+| `iflow` | deferred | Not installed on the checked Linux installations (dev3 and dev4). Official repository documents npm/Homebrew installation; no local plan-billing proof or verified no-execution headless mode, transport, isolation or five-step smokes. |
+
+Muse Code is admitted on Linux only for the launcher, runtime inventory and interpreter
+bound by [the parsed admission record](../crates/squad-cli/src/cli_seats/admission/muse-1.4.28-reverification.json).
+A local PROVEN string cannot override a changed digest or platform. A new installation
+with different loaded code needs a new reviewed record; macOS remains unqualified.
+
+### Runtime inventory and update control
+
+Historical adjacent-payload inventory digests are superseded and cannot establish current admission. The active 1.4.28 payload SHA-256
+is `987080744b3928c3dd9b6ad1165632991b089c044609af7daec1efcd303d4202`
+on both checked installations. This is an inventory difference, not evidence of a
+rebuilt active binary. Earlier inventory bindings incorrectly included unrelated leftover versions. The
+current manifest hashes only `.muse-version` and the selected
+`muse-bin-1.4.28-R10562.1`, yielding
+`2834dbc4179bbf2e67cb66b78f6d86ef500cafd02e084a8ffa233d9c2f726c36`
+on dev3 and dev4. The pinned launcher active_binary() reads the selector and execs
+that payload with updates disabled. Release-info does not select the executable, but is exported to the payload.
+It is stamped within each call, including absence; a change during a call fails
+that call, fail-closed. Its hash is not compared with a qualified recorded value. Update notices do not select loaded code. Leftover payloads are ignored.
+The launcher and Bash interpreter remain independently pinned.
+
+The launcher can update itself and payloads in a background subprocess. Squad sets
+`MUSE_NO_AUTO_UPDATE=1` and `MUSE_LOGIN=0` for every supervised invocation and
+rechecks the inventory before dispatch. The launcher control uses an isolated fake
+payload and downloader: updates enabled must reach the downloader, while the same
+launcher with `MUSE_NO_AUTO_UPDATE=1` must not. No source installation is modified.
+
+### Login and consent limits
+
+Muse has login metadata write-back: `Workspace::finish` compares copied bytes and
+atomically replaces its source under the credential lock if the CLI changed them.
+The smoke uses a disposable source and records its before/after hashes and whether
+that write-back was observed. A separate read-only comparison protects the actual
+source login. Concurrent external refresh can conservatively fail that comparison.
+
+The command always includes `--contributor-mode off`. A real CLI echo-provider run
+accepts the flag and completes, but its configuration inventory and event stream
+provide no effective per-call Contributor field. This proves flag acceptance, not
+that data sharing is off. Neither effective sharing nor server-side training
+exclusion can be independently verified by Squad. The consent notice states that
+limit. The echo control uses no account or model quota.
+
+**PLAN DEVIATION (plan §4.5 / §7.2): Contributor-off effect verified only as flag
+acceptance; consent notice shown before first use; needs owner sign-off.** Muse
+remains admitted under the supplied decision. The effective per-call sharing
+state and server-side training exclusion are unverified.
+The two non-fixture skills in the positive inventory use `plugin://threejs` and
+`plugin://meta-3d-generation` virtual paths. Both appear when the native payload is run directly with fresh empty HOME and XDG
+directories and no copied login or plugin tree. They are payload-provided virtual
+skills, not files inherited from the source home. These skills
+must remain absent under the guarded `empty` preset used for model calls.
+
+### Repeat the Muse five-step proof
+
+Build from a clean commit with a compile-time stamp, then opt in (up to four plan
+turns, zero OpenRouter generation):
+
+```sh
+SQUAD_BUILD_COMMIT="$(git rev-parse HEAD)" cargo build --release -p squad-cli
+SQUAD_CLI_SMOKE=muse /absolute/path/to/squad cli-seat-smoke \
+  --binary /absolute/path/to/muse --output /private/evidence/muse-smoke
+```
+
+The harness resolves the configured login source, including `MUSE_AUTH_PATH`,
+then removes that override from the private proof environment so write-back stays
+on the disposable copy. Confirmation checks the actual launch project and obeys
+the smoke cancellation token. Full smoke requires the record's exact Linux pin;
+`--confirm-only` inspects a candidate without publishing a completed smoke.
+Evidence directories and receipt leaves must not be symlinks. Receipts are mode
+0600 from creation and published by an atomic rename that does not follow links.
+
+The harness records the compiled Squad commit, executable SHA-256, Muse path,
+version, launcher/runtime/interpreter SHA-256, completed checks, counted model
+spawns and observed login write-back. It checks source-login integrity before
+writing smoke.json or printing PASS. It does not save PROVEN or seats.env.
+Cancellation reaps the supervised process group and exits with status 130.
+Receipts from earlier builds are superseded; acceptance requires a fresh receipt
+whose provenance matches the reviewed commit and binary.
+
+Grok's usage failure was measured only in an empty logged-out home. A receipt
+records the restricted environment and post-exit process-group/socket/`.daemon`
+checks; logged-in behaviour is untested. Authentication and isolation still need qualification.
+
+Paid Kimi Code login was proven with a harness-written private managed config on
+dev3. The probes do not establish the plan tier, region or handling of other
+credentials. Current qualification receipts are kept outside the repository under
+`/data/cache/cli-seats/evidence-p7a/final/`. The dev3 final pass tried 122,935 bytes on stdin under `-p`; exit was zero,
+but the stdin-only marker was absent. Kimi is **excluded for failed transport proof**.
+The owned tool-less agent accepted a tiny direct `-p` login marker, the missing-agent
+control refused, and a hostile write prompt preserved its canary.
+Admission remains off until successful transport,
+tool denial, all customization/isolation controls, refresh/write-back, exact pins
+and all five smoke steps pass. The production owned-path builder/allow-list, system
+and customization positive controls, forced refresh/write-back and native streamed
+cancellation have not been qualified; later smoke stages remain unattempted after
+the transport failure. No K3.1 Pro Highspeed call is used.
+
+### Pinned Muse installation
+
+1. **Use OpenRouter (recommended):** remove the Muse seat assignment or choose
+   OpenRouter in CLI seats. The price is shown before approval.
+2. **Install the pinned Muse 1.4.28:** obtain the official Linux launcher and
+   `1.4.28-R10562.1` payload through the Meta Muse Code installer at
+   https://dev.meta.ai/ and select that release with `.muse-version`. Compare
+   launcher, selected runtime manifest and `/usr/bin/bash` hashes to the shipped
+   admission JSON, then confirm the path in CLI seats. If the installer no longer
+   offers this release, use OpenRouter while a new release is qualified. Do not
+   run local proof to bypass a mismatch.
+3. **Back:** keep the current configuration without sending a model request.
+
+The confirmation screen shows the Contributor notice before path confirmation,
+including Meta training, repository packs, the per-run override, account-setting
+preservation, Zero Data Retention limits and Meta subscription versus API billing.
+The MCP pre-use surface remains blocked pending Phase 8.
+
+The Antigravity default stays fixed at `gemini-4-neon-medium`. `agy models`
+validates availability before dispatch; low/medium/high/xhigh are effort presets,
+not an ordered release version. Squad does not guess a newest preset. Neon
+suggestions come first; other listed `gemini-4-*` and `claude-*` models can be
+entered explicitly and must pass the same CLI model check. Neon uses the Gemini
+quota bucket; selecting Claude uses the Claude bucket.
+
+The Muse qualification fields can be generated from a new completed receipt
+containing `qualified_on` with `python3 scripts/dev/update_muse_record.py
+/path/to/smoke.json`. The parser checks its SHA-256, five check strings, binding,
+source-login hashes, call count and compiled provenance. The bundled historical
+candidate receipt predates `qualified_on` and cannot be fed directly to this
+generator; the reviewed record supplies its qualification date. That qualification
+receipt identifies its source commit; the final acceptance smoke is separately
+rerun on the pushed head. Native collector receipts stamp their source commit and
+binary hash when generated; earlier associated provenance is superseded.
+
+The bundled Muse receipt names qualifying candidate commit `eb5d042a453ffe67e729b763f31df7567d346ea5` and binary `5bdf0f7c9325d3b2e003427d814b2bf23fa8d62db29cbe4150a44015c5161012`; it is not a final-head receipt. Final-head acceptance is a separate smoke outside the repository.
+
+**PLAN DEVIATION (plan §7.2):** Muse admission uses the shipped reviewed record only; local proof cannot enable a changed pin or save an enabling PROVEN value. Real-source atomic write-back relies on earlier phases’ tests; this smoke exercises disposable-source write-back.
+
+The Neon benign replay is a new sanitized native capture (`neon-benign-stream.jsonl`), not a relabelled Hydrogen capture. The older Hydrogen denial replay remains historical parser regression coverage; live Neon denial/cancellation are checked by the separate five-step smoke.

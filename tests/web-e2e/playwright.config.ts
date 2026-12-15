@@ -16,6 +16,7 @@ const projects = process.env.E2E_BROWSERS === 'all'
     { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } } }]
   : [chromium];
 export default defineConfig({
+  globalSetup: './support/admission-setup.ts',
   testDir: '.',
   testMatch: '**/*.spec.ts',
   timeout: 120_000,

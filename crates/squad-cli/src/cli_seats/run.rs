@@ -775,7 +775,7 @@ pub(crate) async fn call_tracked(
         if !super::prove::version_is_proven(call.kind, &call.pin, &settings) {
             return Err(workspace::Error::new(
                 CliOutcome::Unproven,
-                "This exact CLI version and full pin need complete isolation proof. Nothing was sent.",
+                if call.kind == super::CliKind::Muse { super::prove::muse_refusal(Some(&call.pin)) } else { "This exact CLI version and full pin need complete isolation proof. Nothing was sent.".into() },
             ));
         }
         let ws = std::sync::Arc::new(
@@ -1029,9 +1029,8 @@ fn writer_args(
         args.push("-".into());
         return Ok(args);
     }
-    let _ = settings;
     call.kind
-        .argv(call, &ws.dir)
+        .argv_admitted(call, &ws.dir, super::admitted(call.kind, settings))
         .map(|(args, _)| {
             args.iter()
                 .map(|s| s.to_string_lossy().into_owned())
@@ -3278,7 +3277,7 @@ pub(crate) mod writer_tests {
         std::fs::rename(&c.bin, &bin).unwrap();
         c.bin = bin.clone();
         c.pin.bin = bin;
-        let runtime = c.bin.with_file_name("muse-bin-synthetic");
+        let runtime = c.bin.with_file_name("muse-bin-synthetic-1");
         std::fs::write(&runtime, "synthetic payload").unwrap();
         std::fs::write(c.bin.with_file_name(".muse-version"), "synthetic-1").unwrap();
         let interp = c.bin.with_file_name("pinned-python");
@@ -3493,7 +3492,11 @@ pub(crate) mod writer_tests {
         assert!(!t.path().join("fixture/spawns").exists());
         s.proven
             .insert(c.kind, super::super::prove::binding(&c.pin));
-        invoke(&c, &s, &e, None).await.unwrap();
+        assert_eq!(
+            invoke(&c, &s, &e, None).await.unwrap().text,
+            "A synthetic PRD with Unicode: café."
+        );
+        assert_eq!(spawns(t.path()), 1);
         use std::io::Write;
         std::fs::OpenOptions::new()
             .append(true)
@@ -3505,13 +3508,7 @@ pub(crate) mod writer_tests {
             invoke(&c, &s, &e, None).await.unwrap_err().cli,
             Some(CliOutcome::Unconfirmed)
         );
-        assert_eq!(
-            std::fs::read_to_string(t.path().join("fixture/spawns"))
-                .unwrap()
-                .lines()
-                .count(),
-            1
-        );
+        assert_eq!(spawns(t.path()), 1);
     }
     #[tokio::test]
     async fn muse_login_switch_after_health_refuses_api_billing_before_count() {
@@ -3753,7 +3750,10 @@ pub(crate) mod writer_tests {
             ("agy-starter", CliOutcome::UnsupportedAccount),
         ] {
             let t = workspace::test_dir();
-            let (c, s, e) = agy_fixture(t.path(), mode);
+            let (mut c, s, e) = agy_fixture(t.path(), mode);
+            if mode == "agy-real-denied-replay" {
+                c.model = Some("gemini-4-hydrogen-medium".into());
+            }
             let started = std::time::Instant::now();
             let error = invoke(&c, &s, &e, None).await.unwrap_err();
             assert_eq!(error.cli, Some(expected), "{mode}: {}", error.message);
@@ -5292,7 +5292,7 @@ pub(crate) mod writer_tests {
         assert_eq!(result.text, "A synthetic PRD with Unicode: café.");
         assert_eq!(result.usage.unwrap().completion_tokens, Some(20));
     }
-    pub(super) fn muse_fixture(
+    pub(crate) fn muse_fixture(
         t: &std::path::Path,
         mode: &str,
     ) -> (

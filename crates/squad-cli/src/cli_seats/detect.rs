@@ -203,6 +203,7 @@ pub(crate) struct Integrity {
     bin: PathBuf,
     runtime_files: Vec<PathBuf>,
     files: BTreeMap<PathBuf, FileStamp>,
+    muse_release_info: Option<PathBuf>,
 }
 #[derive(Clone, PartialEq, Eq)]
 struct FileStamp {
@@ -249,6 +250,22 @@ impl Integrity {
             let mut paths = kind.runtime_files(&pin.bin);
             paths.push(pin.bin.clone());
             paths.extend(pin.interp.iter().cloned());
+            // Release metadata is stamped within a call; a change fails that call,
+            // fail-closed. Its hash is not compared with a qualified record value.
+            let muse_release_info = (kind == CliKind::Muse).then(|| {
+                pin.bin
+                    .parent()
+                    .unwrap_or(Path::new("/"))
+                    .join(".muse-release-info.json")
+            });
+            if let Some(path) = &muse_release_info
+                && fs::symlink_metadata(path).is_ok()
+            {
+                if !fs::symlink_metadata(path).ok()?.is_file() {
+                    return None;
+                }
+                paths.push(path.clone());
+            }
             let before: BTreeMap<_, _> = paths
                 .iter()
                 .map(|p| Some((p.clone(), stamp(p)?)))
@@ -287,6 +304,7 @@ impl Integrity {
                 bin: pin.bin.clone(),
                 runtime_files,
                 files: before,
+                muse_release_info,
             };
             result.unchanged().then_some(result)
         })
@@ -302,6 +320,10 @@ impl Integrity {
     }
     pub(crate) fn unchanged(&self) -> bool {
         self.kind.runtime_files(&self.bin) == self.runtime_files
+            && self
+                .muse_release_info
+                .as_ref()
+                .is_none_or(|p| fs::symlink_metadata(p).is_ok() == self.files.contains_key(p))
             && self
                 .files
                 .iter()
@@ -669,6 +691,8 @@ mod tests {
                     path,
                     if kind == CliKind::Muse && name == launcher {
                         "https://api.meta.ai/muse-launcher.sh"
+                    } else if name == ".muse-version" {
+                        "1.4.28-R10562.1"
                     } else if name == "package.json" {
                         super::super::kinds::test_manifest(kind)
                     } else {
@@ -720,7 +744,12 @@ mod tests {
     #[tokio::test]
     async fn native_package_internal_companion_links_pin_target_writes() {
         for (kind, launcher, linked, required) in [
-            (CliKind::Muse, "muse", "muse-bin-1", vec![".muse-version"]),
+            (
+                CliKind::Muse,
+                "muse",
+                "muse-bin-1.4.28-R10562.1",
+                vec![".muse-version"],
+            ),
             (
                 CliKind::Codex,
                 "bin/codex",
@@ -741,6 +770,8 @@ mod tests {
                     path,
                     if kind == CliKind::Muse && name == launcher {
                         "https://api.meta.ai/muse-launcher.sh"
+                    } else if name == ".muse-version" {
+                        "1.4.28-R10562.1"
                     } else {
                         name
                     },
@@ -922,7 +953,7 @@ mod tests {
         .unwrap();
         fs::set_permissions(&bin, fs::Permissions::from_mode(0o700)).unwrap();
         fs::write(t.path().join(".muse-version"), "synthetic-1").unwrap();
-        let payload = t.path().join("muse-bin-synthetic");
+        let payload = t.path().join("muse-bin-synthetic-1");
         fs::write(&payload, "payload").unwrap();
         let pin = confirm(
             CliKind::Muse,
@@ -934,6 +965,25 @@ mod tests {
         .await
         .unwrap();
         assert!(pin.runtime_sha256.is_some());
+        let absent = Integrity::check(CliKind::Muse, &pin).await.unwrap();
+        let metadata = t.path().join(".muse-release-info.json");
+        fs::write(&metadata, "{}").unwrap();
+        assert!(
+            !absent.unchanged(),
+            "new release metadata must invalidate an in-flight check"
+        );
+        let present = Integrity::check(CliKind::Muse, &pin).await.unwrap();
+        fs::write(&metadata, "{\"channel\":\"changed\"}").unwrap();
+        assert!(
+            !present.unchanged(),
+            "metadata modification must invalidate integrity"
+        );
+        let present = Integrity::check(CliKind::Muse, &pin).await.unwrap();
+        fs::remove_file(&metadata).unwrap();
+        assert!(
+            !present.unchanged(),
+            "metadata removal must invalidate integrity"
+        );
         assert!(Integrity::check(CliKind::Muse, &pin).await.is_some());
         let mut missing = pin.clone();
         missing.runtime_sha256 = None;
@@ -1390,5 +1440,35 @@ mod tests {
             }
             assert!(!pin_matches_async(CliKind::Codex, &p).await);
         }
+    }
+}
+
+#[cfg(test)]
+mod muse_manifest_tests {
+    use super::*;
+    #[tokio::test]
+    async fn muse_loaded_manifest_ignores_leftovers_and_refuses_loaded_changes() {
+        let t = super::super::workspace::test_dir();
+        let bin = t.path().join("muse");
+        fs::write(&bin, "https://api.meta.ai/muse-launcher.sh").unwrap();
+        fs::write(t.path().join(".muse-version"), "1.4.28-R10562.1\n").unwrap();
+        let payload = t.path().join("muse-bin-1.4.28-R10562.1");
+        fs::write(&payload, "active").unwrap();
+        let pin = Pin {
+            bin: bin.clone(),
+            sha256: hash(&bin).unwrap(),
+            version: "fixture".into(),
+            runtime_sha256: runtime_hash(CliKind::Muse, &bin),
+            interp: None,
+            interp_sha256: None,
+        };
+        let integrity = Integrity::check(CliKind::Muse, &pin).await.unwrap();
+        fs::write(t.path().join("muse-bin-1.4.23-R8977.1"), "leftover").unwrap();
+        assert_eq!(runtime_hash(CliKind::Muse, &bin), pin.runtime_sha256);
+        assert!(integrity.unchanged_async().await);
+        assert!(Integrity::check(CliKind::Muse, &pin).await.is_some());
+        fs::write(payload, "tampered active payload").unwrap();
+        assert!(!integrity.unchanged_async().await);
+        assert!(Integrity::check(CliKind::Muse, &pin).await.is_none());
     }
 }

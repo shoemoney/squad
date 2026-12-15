@@ -17,7 +17,7 @@ pub(super) const CREDIT_PHRASES: &[&str] = &[
     "overage required",
     "overage disabled",
 ];
-pub const DEFAULT_MODEL: &str = "gemini-4-hydrogen-medium";
+pub const DEFAULT_MODEL: &str = "gemini-4-neon-medium";
 pub const PROFILE: &str = include_str!("profiles/agy.json");
 pub const STAGE_POLICY: &str = super::WRITER_ONLY_POLICY;
 
@@ -565,6 +565,8 @@ mod tests {
         ))
         .unwrap();
         assert!(check_usage(&real.to_string(), None).is_ok());
+        assert_eq!(DEFAULT_MODEL, "gemini-4-neon-medium");
+        assert!(check_usage(&real.to_string(), Some("gemini-4-neon-medium")).is_ok());
         let mut weekly = real.clone();
         weekly["command"]["data"]["groups"][0]["buckets"]
             .as_array_mut()
