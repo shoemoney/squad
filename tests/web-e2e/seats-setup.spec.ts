@@ -490,6 +490,9 @@ for (const [seat,role,model] of [['Debater A','A',debateModels.a],['Debater B','
       const probes=()=>readFileSync(path.join(f.root,'probes'),'utf8').split('\n').filter((l)=>l.startsWith('exec ')).length;
       const n=probes();await list.getByRole('button',{name:/Check again/}).click();
       await expect.poll(probes).toBe(n+1);
+      // The subprocess can start before the browser removes the old overlay.
+      // Wait for the new recovery question; a duplicate click during the handoff is rejected.
+      await waitState(page,'rechecked seat awaits its own choice',(s)=>!!s.debate.recovery && !s.debate.recovery_pending);
       await expect(page.getByRole('heading',{name:label,exact:true})).toBeVisible();
       expect(stack.requests().filter((r)=>r.model===model)).toHaveLength(before);
       if(process.env.SQUAD_P7B_EVIDENCE) await page.screenshot({path:path.join(process.env.SQUAD_P7B_EVIDENCE,`web-${role.toLowerCase()}-quota.png`),fullPage:true});
