@@ -10,6 +10,10 @@ Everything is saved as Markdown in the folder you started Squad from.
 
 **Proof:** The [recorded Phase 3 default-roster runs](docs/benchmarks/cli-seats-p3/README.md#default-roster-five-writers-plus-default-squad-leader) measured OpenRouter savings of **45.26–100.00%** across three pairs. The [quality review](docs/benchmarks/cli-seats-p3/README.md#independent-quality-judgments-on-plan-billed-clis) found lower quality for Muse-routed plans on those tasks. These are historical measurements, not a savings or quality guarantee.
 
+![Squad beta installation, price approval, writers and combined PRD in the terminal](docs/media/terminal-hero.gif)
+
+*Demo: released v1.1.0-beta.1, mock OpenRouter, no paid calls. Prices and plans are fixture data. [All recordings and screenshots](docs/media/README.md).*
+
 ## Quick start
 
 1. Get an OpenRouter key (free to create): https://openrouter.ai/keys
@@ -89,6 +93,10 @@ A later run with the same idea uses `a-tiny-habit-tracker-2`, and so on. Each PR
 
 ## Code Review and Plan a New Feature
 
+![Code Review repository picker with file counts and the recommended next step](docs/media/web-code-review.png)
+
+*Demo: the released web frontend reviewing the small local test repository; mock endpoint, no paid calls.*
+
 Both modes make the models read your real code, not a summary of it. If the leader forgets the `# Changed sections` heading, Squad still splices rewritten sections that carry the Ultimate PRD's own headings. They use the same writers, fallbacks, retries, skip, combine, Blow it up, YOLO (`-y`) and hand-off as Plan My Idea.
 
 - **Pick the repository.** The screen opens on the git root of the folder you ran `squad` in, with a type-ahead folder box (**Change folder**, Tab completes). It shows the repo name, how many files are read and left out (press `s` to see each left-out file with its reason), the size and the estimated tokens. The choices are **Read this repo (recommended)**, **Change folder** and **Back**.
@@ -100,6 +108,10 @@ Both modes make the models read your real code, not a summary of it. If the lead
 - **Hand-off.** "Build it with your coding agent" names the repository path and the final PRD, and tells the agent to work on a new branch inside the repo. A saved code run reopens with its mode (🔍 or 🧩 in the list, "Code Review of <repo>" on opening), and Blow it up on it reads the saved `code-pack.md` again, refusing a pack that no longer matches its hash.
 
 ## Design Review
+
+![Design Review page address and optional repository form](docs/media/web-design-review.png)
+
+*Demo: local page address entry in the released web frontend; mock endpoint, no paid calls.*
 
 **🎨 Design Review** (start menu, 4) reviews a live page, or `localhost`, from screenshots. Type the page address (http or https, or `localhost:3000`); on line 2 (Shift+Enter) you may add the repository folder, so findings also cite `path:line` through the code pack. An invalid address is refused with the reason before anything runs.
 
@@ -114,6 +126,10 @@ Both modes make the models read your real code, not a summary of it. If the lead
 ## Model Debate
 
 **🥊 Start Debate** (start menu, 5) makes two models argue a question while a third judges. It costs a fraction of a PRD run and saves a log you can research from.
+
+![Terminal debate from the question and price approval to the ruling](docs/media/terminal-debate.gif)
+
+*Demo: one-round debate against mock OpenRouter; the arguments, scores and displayed prices are fixture data, with no paid calls.*
 
 **Start Debate** goes straight to the question box with the defaults: GPT Sol vs Gemini Neon, judged by Opus, 3 rounds, all on low reasoning. The line above the box names them; **Ctrl+O** opens the pickers below, prefilled with the current choices, and finishing them returns to the box with your question kept. If a default model is not in OpenRouter's catalog the box says which one, and Enter opens the replacement picker instead of dead-ending. **🔧 Custom debate** (menu 6) starts at the pickers.
 
@@ -161,6 +177,54 @@ Squad, and the page needs no build step.
 
 To try it without spending anything, run `scripts/dev/web-demo.sh`: it starts a fake OpenRouter
 (`scripts/dev/mock-openrouter.py`, standard library only) and Squad against it, with a small repository to review.
+
+### Browser tour
+
+These captures use the **released v1.1.0-beta.1 binary** with the repository's mock OpenRouter and fake CLI fixtures. No paid calls or real accounts are used. Displayed prices, spend, plans and debate verdicts are demo data. Desktop sessions use a 1440 × 900 viewport; long screens are captured in full. [The media index](docs/media/README.md) includes the light theme, a 390 px phone view, all setup steps, and the capture sources.
+
+![Web home screen with the recommended Plan My Idea choice and all modes](docs/media/web-home-dark.png)
+
+*Demo home screen, dark theme. Start with the highlighted recommendation, choose another mode, or close the browser.*
+
+#### Prompt and price
+
+![Web price screen showing the worst-case and typical mock cost before approval](docs/media/web-price.png)
+
+*Demo quote after entering an idea. Approve the displayed bound or cancel; nothing has been sent to a model yet. [Prompt entry](docs/media/web-prompt.png).*
+
+#### Live writers
+
+![A writer streams a mock PRD in the released web frontend](docs/media/web-stream.gif)
+
+*Demo detail of the active writer, streamed by mock OpenRouter with no time cuts. In the full view, switch tabs to follow another draft.*
+
+#### Results and combine
+
+![The combined Ultimate PRD open in the web reader](docs/media/web-prd-reader.png)
+
+*Demo Ultimate PRD after approving combine. The reader offers Back or the hand-off prompt. [Combine price](docs/media/web-combine-price.png) · [Completed writers](docs/media/web-results.png) · [Combined result](docs/media/web-combined.png).*
+
+#### Debate verdict
+
+![Web debate verdict with the recommended Save the log action](docs/media/web-debate-verdict.png)
+
+*Demo three-round verdict from mock responses. Save the log, get a price for its summary, start another debate, or go back. [Debate price](docs/media/web-debate-price.png).*
+
+#### Optional CLI seats
+
+![CLI-seat walkthrough with OpenRouter preselected as the recommended backend](docs/media/web-seats-backends.png)
+
+*Demo setup overlay, opened with Shift+S. OpenRouter stays the recommendation. [Walkthrough, health problems and doctor recording](docs/cli-seats.md#recorded-walkthrough).*
+
+#### Settings, help and recovery
+
+![Keyboard shortcuts dialog in the web frontend](docs/media/web-settings-help.png)
+
+*Demo help opened with `?`; Close returns to the current screen. The header offers the colour theme and YOLO switch. [Light theme](docs/media/web-home-light.png) · [Phone view](docs/media/web-home-mobile.png).*
+
+![Missing repository state explaining the problem and preselecting Change folder](docs/media/web-error-repository.png)
+
+*Demo invalid folder: Change folder is recommended, and Back exits the flow. [Empty saved list](docs/media/web-empty-saved.png) · [Empty prompt guidance](docs/media/web-empty-prompt.png) · [Plan a New Feature](docs/media/web-new-feature.png).*
 
 ### Running the browser tests
 
@@ -212,6 +276,10 @@ client must send its request within 15 seconds. Prices still come first: every p
 cannot approve the wrong step.
 
 ## Blow it up
+
+![Web finale after the mock attacks and ruling, with the hand-off prompt](docs/media/web-finale.png)
+
+*Demo: released web frontend with mock OpenRouter, no paid calls; the findings and totals are fixture data.*
 
 Once the Ultimate PRD exists, the **💥 Blow it up** tab becomes available. Enter shows the worst-case price and asks. Then every member reads the Ultimate PRD and lists its worst defects at the same time, and the Squad Leader rules ACCEPT or REJECT on each (reviewers are labelled A, B, C in random order, never by model) and writes **Ultimate v2** with the accepted fixes. If v2 lost a section or under 80% of v1's words, v1 stays and the screen says why; v1 is never overwritten.
 

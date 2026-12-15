@@ -17,6 +17,36 @@ Next choices:
 2. **Inspect configuration:** run `squad doctor --seats`.
 3. **Exit:** the diagnostic command finishes by itself; no additional input is needed.
 
+## Recorded walkthrough
+
+These captures use the released **v1.1.0-beta.1** Linux binary. The CLI and account state are synthetic fixtures from the test suite; no real login, provider call or subscription quota is used. The browser's endpoint is mock OpenRouter. This demonstrates the interface, not native-seat qualification.
+
+![Shift+S terminal walkthrough from seat selection through the health check and Save preview](media/terminal-seats.gif)
+
+*Demo: open Shift+S, assign a seat, confirm the fake CLI path and interpreter, pick a model, and inspect the Save preview. The draft is left unsaved. Back or Esc returns without saving.*
+
+![Web CLI-seat picker showing writer, leader and debate roles](media/web-seats-picker.png)
+
+*Demo seat picker. The first writer is preselected; choose a role or Back.*
+
+![Web CLI backend choices with OpenRouter recommended and preselected](media/web-seats-backends.png)
+
+*Demo backend choices. OpenRouter remains the recommended default; CLI seats are optional.*
+
+![Synthetic API-billing health problem with the recommended plan sign-in option selected](media/web-seats-health-problem.png)
+
+*Demo health problem created by the fake-CLI fixture. The interface explains the problem and offers a plan sign-in instruction, Check again, OpenRouter, or Back. No login command was run.*
+
+![Save preview for the fake CLI showing the detected version and pending configuration](media/web-seats-save.png)
+
+*Demo healthy Save preview after changing only the fixture's account marker. Nothing is written until Save; Back preserves the draft.*
+
+![Squad doctor --seats reports PASS for the default OpenRouter-only demo configuration](media/terminal-doctor.gif)
+
+*Demo isolated configuration: no CLI seats configured, all seats on OpenRouter. Online checks are not run. Run Squad, inspect again, or finish here.*
+
+See [all media and capture sources](media/README.md) for the setup home screen and reproducibility details.
+
 ## Guided setup and the Seats overlay
 
 An OpenRouter key is still required. After the key screen, `squad setup` offers:
