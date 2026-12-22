@@ -330,6 +330,11 @@ elif CLAUDE:
     if MODE == 'claude-partial-fail': answer = 'The PRD must handle rate limit and quota messages.'
     chunks = [answer[:len(answer)//3],answer[len(answer)//3:2*len(answer)//3],answer[2*len(answer)//3:]] if MODE == 'claude-token-split' else [answer]
     for chunk in chunks: print(json.dumps({'type':'stream_event','event':{'type':'content_block_delta','delta':{'type':'text_delta','text':chunk}}}),flush=True)
+    if MODE == 'claude-max-tokens':
+        # Synthetic: the stop reason, then the resume turn the real CLI injects.
+        print(json.dumps({'type':'stream_event','event':{'type':'message_delta','delta':{'stop_reason':'max_tokens'}}}),flush=True)
+        print(json.dumps({'type':'user','message':{'role':'user','content':'Output token limit hit. Resume directly'}}),flush=True)
+        time.sleep(30)
     if MODE == 'claude-drain':
         child=subprocess.Popen([sys.executable,'-c','import time; time.sleep(30)'])
         with open(ROOT+'/descendant','w') as f: f.write(str(child.pid))

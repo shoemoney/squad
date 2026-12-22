@@ -1043,7 +1043,7 @@ fn models(kind: CliKind) -> Vec<String> {
             "gemini-2.5-pro",
             "gemini-3.1-flash-lite",
         ],
-        CliKind::Claude => vec!["opus", "sonnet", "haiku"],
+        CliKind::Claude => vec!["opus", "sonnet", "haiku", "claude-opus-5-6"],
         CliKind::Antigravity => vec![
             "gemini-4-neon-medium",
             "gemini-4-neon-high",

@@ -1498,6 +1498,7 @@ mod tests {
                 "synthetic-plan-credential".into(),
             ),
             ("ANTHROPIC_API_KEY".into(), "must-not-pass".into()),
+            ("CLAUDE_CODE_MAX_OUTPUT_TOKENS".into(), "5".into()),
         ]);
         w.copy_login(&env, &t.path().join("data"), &CancellationToken::new())
             .await
@@ -1508,6 +1509,8 @@ mod tests {
             "synthetic-plan-credential"
         );
         assert!(!child.contains_key("ANTHROPIC_API_KEY"));
+        // Squad's own output limit, never the user's.
+        assert_eq!(child["CLAUDE_CODE_MAX_OUTPUT_TOKENS"], "128000");
         assert!(!w.home.join(".claude/.credentials.json").exists());
         assert!(w.credentials.is_empty());
         assert!(w.guard.is_none());

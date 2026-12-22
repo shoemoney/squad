@@ -508,6 +508,15 @@ impl UserEcho {
         }
     }
 }
+const OUTPUT_LIMIT: &str = "The answer hit the model's output limit and was cut off, so Squad stopped Claude and refused it. Next: use OpenRouter (recommended), try the CLI again with a shorter request or another model, or Back.";
+#[derive(Debug)]
+struct OutputLimitStop;
+impl std::fmt::Display for OutputLimitStop {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(OUTPUT_LIMIT)
+    }
+}
+impl std::error::Error for OutputLimitStop {}
 #[derive(Debug)]
 struct QwenQuotaRetry;
 #[derive(Debug)]
@@ -572,6 +581,10 @@ fn emit_event(
                 std::io::ErrorKind::PermissionDenied,
                 "tool event",
             ));
+        }
+        // Stop before the CLI pays for its own "resume" turn.
+        if p.output_limit {
+            return Err(std::io::Error::other(OutputLimitStop));
         }
         if stream.shape == super::events::EventShape::AntigravityStreamJson
             && let Some(error) = &p.error
@@ -1457,6 +1470,7 @@ async fn supervise(
                 Err(workspace::Error::new(stop.outcome.clone(),
                     format!("Antigravity: {}. Squad stopped the process. Next: keep OpenRouter (recommended), {} then check again, or Back.", stop.cause, if matches!(stop.outcome, CliOutcome::LoggedOut | CliOutcome::AuthUnknown | CliOutcome::UnsupportedAccount) { format!("run {};", super::CliKind::Antigravity.login_command()) } else { "wait for the selected model's quota or provider capacity to recover;".into() })))
             },
+            Ok(Err(e)) if e.get_ref().is_some_and(|e| e.is::<OutputLimitStop>()) => Err(workspace::Error::new(CliOutcome::OutputLimit, OUTPUT_LIMIT)),
             Ok(Err(e)) if e.get_ref().is_some_and(|e| e.is::<QwenQuotaRetry>()) => Err(workspace::Error::new(CliOutcome::Quota, "Qwen Code's provider rejected the request and the CLI began retrying (HTTP 429: quota exhausted or rate limited). Squad stopped it and retried nothing. Next: use OpenRouter (recommended), wait for the plan to reset or the limit to pass, or Back")),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidData => Err(workspace::Error::new(CliOutcome::Protocol, format!("CLI output was malformed, unsupported or exceeded its cap: {e}"))),
             Ok(Err(e)) => Err(workspace::Error::new(CliOutcome::LocalFailure, format!("Could not read or wait for CLI process: {e}"))),
@@ -5158,6 +5172,27 @@ pub(crate) mod writer_tests {
             assert_eq!(error.cli, Some(expected));
             assert!(error.message.contains(message), "{error:?}");
         }
+    }
+    #[tokio::test]
+    async fn claude_output_limit_stops_before_the_resume_turn() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = claude_fixture(t.path(), "claude-max-tokens");
+        let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+        assert_eq!(error.cli, Some(CliOutcome::OutputLimit), "{error:?}");
+        assert!(error.message.contains("output limit"), "{error:?}");
+        assert!(!super::super::health::retryable_for(
+            call.kind,
+            &CliOutcome::OutputLimit
+        ));
+        let pid: i32 = std::fs::read_to_string(t.path().join("fixture/leader"))
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert!(
+            rustix::process::test_kill_process_group(rustix::process::Pid::from_raw(pid).unwrap())
+                .is_err(),
+            "stopped process group survived"
+        );
     }
     #[tokio::test]
     async fn claude_protocol_refusal_preserves_only_names_through_supervision() {

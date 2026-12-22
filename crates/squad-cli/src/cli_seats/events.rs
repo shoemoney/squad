@@ -155,6 +155,8 @@ pub struct Parsed {
     pub tool_call: bool,
     pub error: Option<String>,
     pub protocol: bool,
+    /// Claude stopped at the model's output limit; the answer is cut off.
+    pub output_limit: bool,
     /// A successful terminal result event (Gemini and Qwen streams).
     pub terminal: bool,
     /// Only an explicit HTTP 429 retry stops the Qwen child. Provider outages
@@ -377,6 +379,12 @@ fn claude_line(raw: &str) -> Parsed {
     match v["type"].as_str() {
         Some("system") if inert_system(&v) && v["subtype"] == "init" => {
             p.served_model = v["model"].as_str().map(str::to_owned)
+        }
+        Some("stream_event")
+            if v["event"]["type"] == "message_delta"
+                && v["event"]["delta"]["stop_reason"] == "max_tokens" =>
+        {
+            p.output_limit = true;
         }
         Some("stream_event") if v["event"]["type"] == "content_block_delta" => {
             let delta = &v["event"]["delta"];
@@ -1428,5 +1436,25 @@ mod agy_tests {
             .unwrap()
             .protocol
         );
+    }
+}
+
+#[cfg(test)]
+mod claude_output_limit_tests {
+    use super::*;
+    #[test]
+    fn only_a_max_tokens_stop_reports_the_output_limit() {
+        let delta = |reason: &str| {
+            let raw = serde_json::json!({"type":"stream_event","event":{"type":"message_delta","delta":{"stop_reason":reason}}});
+            line(EventShape::ClaudeStreamJson, &raw.to_string()).unwrap()
+        };
+        assert!(delta("max_tokens").output_limit);
+        for reason in ["end_turn", "stop_sequence"] {
+            let p = delta(reason);
+            assert!(!p.output_limit && !p.protocol && p.error.is_none());
+        }
+        // The CLI's synthetic resume turn stays rejected.
+        let user = r#"{"type":"user","message":{"role":"user","content":"Output token limit hit. Resume directly"}}"#;
+        assert!(line(EventShape::ClaudeStreamJson, user).unwrap().protocol);
     }
 }

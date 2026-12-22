@@ -685,6 +685,16 @@ all-OpenRouter typical estimate when seats are active (null if unavailable). Ski
 
 A longer-answer repeat at 64,959 native input tokens returned 9,217 output tokens and valid markers, but its 6,851 words were below the requested 8,800-word minimum. That length check is recorded as failed and is not used to qualify the raised cap. Eight real capacity calls, including short-answer repeats, are retained in the benchmark evidence.
 
+## Claude models and output limit
+
+Naming an exact newer model, `SQUAD_CLI_CLAUDE_MODEL=claude-opus-5-6`, works
+through the pinned 2.1.346 binary. The `opus` alias is resolved by that binary and
+means 5.5. The binary does not know 5.6 and would allow it only 32000 output
+tokens, so Squad sets `CLAUDE_CODE_MAX_OUTPUT_TOKENS=128000` in the private seat
+environment; your shell's value is never passed. An answer that still reaches the
+model's output limit is refused: Squad stops Claude at once, says so and offers
+the usual choices. It never accepts a resumed, multi-turn answer.
+
 ## Phase 4: Claude Code qualification
 
 **Current status: V1 doctor preflight, Linux inherited-token mode only.** The
@@ -1548,6 +1558,7 @@ d="$HOME/.local/share/squad-seats/muse-1.5.1"
 mkdir -p "$d" && chmod 700 "$d"
 cp "$HOME/.local/bin/muse" "$HOME/.local/bin/muse-bin-1.5.1-R11278.1" "$d/"
 printf '1.5.1-R11278.1\n' > "$d/.muse-version"
+chmod 500 "$d"
 sha256sum "$d/muse" "$d/muse-bin-1.5.1-R11278.1" /usr/bin/bash
 MUSE_NO_AUTO_UPDATE=1 "$d/muse" --version
 ```
@@ -1557,10 +1568,15 @@ Compare the three hashes with the table above, then confirm
 seats. For 1.4.28, which is still accepted, use `1.4.28-R10562.1` and a folder
 named `muse-1.4.28`.
 
-**Always set `MUSE_NO_AUTO_UPDATE=1` when you run the frozen launcher yourself.**
-The folder is only frozen for Squad, which sets it on every call. A plain
-`muse --help` from that folder starts an update in the background, which replaced
-the pinned payload in our own 1.4.28 folder.
+The final `chmod 500` makes the folder read-only. On 2026-12-22 a throwaway
+copy with updates enabled updated itself in a 700 folder and left a 500 folder
+byte for byte unchanged (the launcher prints a write error and runs the pinned
+payload). To change or remove the folder, `chmod 700` it first.
+
+**Still set `MUSE_NO_AUTO_UPDATE=1` when you run the frozen launcher yourself.**
+Squad sets it on every call. In a writable folder a plain `muse --help` starts an
+update in the background, which replaced the pinned payload in our own 1.4.28
+folder.
 
 Options:
 

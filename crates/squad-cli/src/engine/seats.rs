@@ -492,6 +492,7 @@ impl SeatProblem {
             | CliOutcome::Timeout
             | CliOutcome::Protocol
             | CliOutcome::NoText
+            | CliOutcome::OutputLimit
             | CliOutcome::Failed(_) => vec![
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
                 RecoveryOption::new("Wait, then try the CLI again", RecoveryAction::Recheck),
@@ -528,6 +529,7 @@ impl SeatProblem {
                     | CliOutcome::Timeout
                     | CliOutcome::Protocol
                     | CliOutcome::NoText
+                    | CliOutcome::OutputLimit
                     | CliOutcome::Failed(_)
             )
         {

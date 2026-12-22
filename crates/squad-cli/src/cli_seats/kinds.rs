@@ -779,6 +779,9 @@ impl CliKind {
                 ("DISABLE_AUTOUPDATER", "1"),
                 ("DISABLE_TELEMETRY", "1"),
                 ("DISABLE_ERROR_REPORTING", "1"),
+                // The pinned CLI gives a newer model it does not know 32000
+                // output tokens; known models keep their own limit.
+                ("CLAUDE_CODE_MAX_OUTPUT_TOKENS", "128000"),
             ],
             Self::Gemini => &[
                 ("GEMINI_TELEMETRY_ENABLED", "false"),
