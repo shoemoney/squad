@@ -142,10 +142,16 @@ pub fn muse_refusal(pin: Option<&Pin>) -> String {
     muse_refusal_on(pin, std::env::consts::OS)
 }
 fn muse_refusal_on(pin: Option<&Pin>, os: &str) -> String {
-    // Compare against this release's record, else the recommended one.
+    // Compare against this release's record; for an unknown version, the record
+    // sharing its runtime, else the recommended one.
     let found = super::admission::muse_records().ok().and_then(|all| {
         all.iter()
             .find(|r| pin.is_some_and(|p| r["version"] == p.version.as_str()))
+            .or_else(|| {
+                all.iter().find(|r| {
+                    pin.is_some_and(|p| r["runtime_sha256"].as_str() == p.runtime_sha256.as_deref())
+                })
+            })
             .or_else(|| all.first())
     });
     let Some(record) = found else {
@@ -186,7 +192,7 @@ fn muse_refusal_on(pin: Option<&Pin>, os: &str) -> String {
             "version" | "launcher digest" | "runtime digest" | "unconfirmed installation"
         )
     }) {
-        actions.push("Install the pinned Muse (1.5.1 is the recommended release, 1.4.28 is still accepted): follow docs/cli-seats.md, section Pinned Muse installation, then confirm its path");
+        actions.push("Install the pinned Muse 1.5.1 (1.4.28 also accepted). 1.5.1 is the recommended release: follow docs/cli-seats.md, section Pinned Muse installation, then confirm its path");
     }
     if fields
         .iter()
