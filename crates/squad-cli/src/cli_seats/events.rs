@@ -555,8 +555,9 @@ fn inert_system(v: &Value) -> bool {
     v.as_object()
         .is_some_and(|o| o.keys().all(|key| fields.contains(&key.as_str())))
 }
-// Muse 1.4.28-R10562.1 emits deltas and repeats the answer in its terminal
-// event. Only deltas contribute text; echoed user input must never be extracted.
+// Muse emits deltas and repeats the answer in its terminal event. Only streamed
+// deltas contribute text; echoed user input must never be extracted. The terminal
+// text can only narrow them to their tail (see `MuseSession::answer`).
 fn muse_line(raw: &str) -> Parsed {
     let Ok(v) = serde_json::from_str::<Value>(raw) else {
         return Parsed {
@@ -629,6 +630,7 @@ fn muse_line(raw: &str) -> Parsed {
 #[derive(Default)]
 pub(super) struct MuseSession {
     ended: bool,
+    final_text: Option<String>,
 }
 impl MuseSession {
     /// As with agy, a tool event stays a Safety matter rather than a sequence one.
@@ -642,8 +644,30 @@ impl MuseSession {
                 p.error = Some("Muse emitted output after its terminal event".into());
             }
         }
+        if p.terminal && !self.ended {
+            self.final_text = serde_json::from_str::<Value>(raw)
+                .ok()
+                .and_then(|v| v["payload"]["text"].as_str().map(str::to_owned));
+        }
         self.ended |= p.terminal;
         p
+    }
+    /// Redact the decoded final text the same way as the joined deltas. Redacting
+    /// the raw JSON misses a secret that JSON escapes.
+    pub(super) fn redact_final(&mut self, redact: impl Fn(&str) -> String) {
+        self.final_text = self.final_text.take().map(|text| redact(&text));
+    }
+    /// The part of the streamed text to read the answer from. Muse can abandon a
+    /// draft and generate again, leaving both in the stream; the terminal event
+    /// names the answer, and it must be exactly how the stream ended.
+    pub(super) fn answer<'a>(&self, streamed: &'a str) -> Result<&'a str, &'static str> {
+        match &self.final_text {
+            None => Ok(streamed),
+            Some(last) if streamed.ends_with(last.as_str()) => {
+                Ok(&streamed[streamed.len() - last.len()..])
+            }
+            Some(_) => Err("Muse's final answer does not match its streamed output"),
+        }
     }
 }
 /// One strict init, ordered body, one terminal result. Startup errors may omit init.

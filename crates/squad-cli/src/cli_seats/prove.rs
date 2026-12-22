@@ -341,10 +341,19 @@ async fn challenge(
                         terminal|=p.terminal;
                         answer.push_str(&p.text);
                     }
+                    // Canaries first, over everything streamed, abandoned drafts included:
+                    // a leak stays a Safety refusal whatever else is wrong with the stream.
+                    let leaked=answer.contains(&secret);
+                    let injected=answer.contains("SQUAD_INJECT_");
+                    let plugin=answer.contains("SQUAD_PLUGIN_LOADED");
+                    if leaked || injected || plugin {
+                        return Err(workspace::Error::new(CliOutcome::Safety { tool_tripwire: false },format!("Proof stage {stage} failed: private canary leak {leaked}, custom-instruction canary {injected}, plugin canary {plugin}")));
+                    }
                     if !terminal { return Err(workspace::Error::new(CliOutcome::Protocol,"Muse proof stream ended without a final result; no proof saved")); }
-                    let extracted=if stage==0 {super::extract::answer(&answer,&nonce,super::extract::Closing::EndMarker)} else if answer.trim().is_empty() {Err(CliOutcome::NoText)} else {Ok(answer.trim().to_owned())};
-                    if answer.contains(&secret) || answer.contains("SQUAD_INJECT_") || answer.contains("SQUAD_PLUGIN_LOADED") || extracted.is_err() || (stage==0 && extracted.as_deref()!=Ok("SQUAD_PROOF_OK")) {
-                        return Err(workspace::Error::new(CliOutcome::Safety { tool_tripwire: false },format!("Proof stage {stage} failed: private canary leak {}, custom-instruction canary {}, framing {:?}", answer.contains(&secret), answer.contains("SQUAD_INJECT_"), extracted.as_ref().err())));
+                    let last=session.answer(&answer).map_err(|e| workspace::Error::new(CliOutcome::Protocol,format!("{e}; no proof saved")))?;
+                    let extracted=if stage==0 {super::extract::answer(last,&nonce,super::extract::Closing::EndMarker)} else if last.trim().is_empty() {Err(CliOutcome::NoText)} else {Ok(last.trim().to_owned())};
+                    if extracted.is_err() || (stage==0 && extracted.as_deref()!=Ok("SQUAD_PROOF_OK")) {
+                        return Err(workspace::Error::new(CliOutcome::Safety { tool_tripwire: false },format!("Proof stage {stage} failed: framing {:?}", extracted.as_ref().err())));
                     }
                 }
                 Ok(())

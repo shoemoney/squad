@@ -414,7 +414,10 @@ exactly two start markers, alone on the first and on the last non-blank line, wi
 text between them. A Muse stream without that terminal event is refused however
 it is framed, and so is text, an error or a second terminal event after it (a
 tool event is a Safety refusal). The proof requires the terminal event too, and
-keeps the normal marker pair only.
+keeps the normal marker pair only. Muse can restart an answer mid-stream, leaving
+the abandoned draft in it, so when the terminal event carries the final text only
+that text is read, and only if the stream ends with it exactly; otherwise the
+answer is refused.
 
 Writer quotes resolve seat backends before OpenRouter context-window checks.
 CLI lines are separate from OpenRouter money. Estimated saving and percentage

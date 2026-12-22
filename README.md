@@ -345,6 +345,8 @@ deviation because stored-login refresh/write-back remains unproven; tokens enter
 only the private child environment. Keep OpenRouter (recommended), inspect the
 [setup guide](docs/cli-seats.md), or Back.
 
+If Muse restarts an answer partway (it can when writing Chinese or Japanese text), Squad keeps only the finished one.
+
 Build log: [The alias was the pin](blog/2026-12-21-the-alias-was-the-pin.md), on moving the leader seat to a newer model.
 
 **Which CLIs can be a seat** (Phase 7a):
