@@ -18,7 +18,10 @@ pub async fn run(
     inherited: &BTreeMap<String, String>,
 ) -> Result<(), String> {
     if qualify && inherited.get("SQUAD_CLI_SMOKE").map(String::as_str) != Some("muse") {
-        return Err("--qualify is only for Muse. Drop it (recommended), set SQUAD_CLI_SMOKE=muse, or exit.".into());
+        return Err(
+            "--qualify is only for Muse. Drop it (recommended), set SQUAD_CLI_SMOKE=muse, or exit."
+                .into(),
+        );
     }
     match inherited.get("SQUAD_CLI_SMOKE").map(String::as_str) {
         Some("muse") => muse::run(binary, output, confirm_only, qualify, inherited).await,
