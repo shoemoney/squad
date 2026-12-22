@@ -18,6 +18,7 @@ All notable changes to Squad will be documented in this file, following
 - Refuse a Muse stream, in a seat call or the proof, that lacks a successful terminal event or continues after it.
 - Recommend checking the CLI again in the debate recovery menu after an OpenRouter 402, and keep that fact when a later budget reservation is refused.
 - Add `--qualify` to the hidden `cli-seat-smoke` command so a Muse release without a record can produce the receipt for one. It admits nothing.
+- Add a build log post, [The alias was the pin](blog/2026-12-21-the-alias-was-the-pin.md), on how a real run found what the seat check could not.
 - Document a private frozen folder for the pinned Muse, because a normal install updates itself and the seat then reports an unconfirmed pin.
 
 ### Changed
