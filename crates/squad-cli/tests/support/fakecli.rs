@@ -83,9 +83,14 @@ if args == ['config', 'status', '--json']:
 text = open(args[args.index('--prompt-file')+1]).read() if '--prompt-file' in args else sys.stdin.read()
 if AGY: text=json.loads(text)['message']['content']
 record = {'pid': os.getpid(), 'argv': args, 'cwd': os.getcwd(), 'env': dict(os.environ), 'stdin_bytes': len(text.encode()), 'stdin': text, 'started': time.time(), 'files': os.listdir('.')}
+# Renamed into place: a test reads the file as soon as it exists.
+def save_record():
+    tmp = ROOT+'/assert.json.'+str(os.getpid())
+    with open(tmp,'w') as f: json.dump(record,f)
+    os.replace(tmp,ROOT+'/assert.json')
 if os.path.isfile(os.environ.get('CODEX_HOME','')+'/config.toml'):
     record['owned_config'] = open(os.environ['CODEX_HOME']+'/config.toml').read()
-with open(ROOT + '/assert.json', 'w') as f: json.dump(record, f)
+save_record()
 with open(ROOT + '/spawns', 'a') as f: f.write('spawn\n')
 with open(ROOT + '/timeline', 'a') as f: f.write(json.dumps({'event':'start','at':time.time()})+'\n')
 if MODE == 'refresh':
@@ -356,7 +361,7 @@ elif MODE == 'plain-delay': print(answer,flush=True)
 else: print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':answer}}),flush=True)
 record['finished'] = time.time()
 with open(ROOT+'/timeline','a') as f: f.write(json.dumps({'event':'end','at':time.time()})+'\n')
-with open(ROOT+'/assert.json','w') as f: json.dump(record,f)
+save_record()
 "#;
     let script_text = template
         .replace(
