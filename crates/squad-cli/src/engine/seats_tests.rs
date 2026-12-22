@@ -4426,10 +4426,13 @@ fn muse_mixed_recovery_offers_install_for_every_reinstall_fixable_field() {
         );
         let choices = p.options(false);
         assert!(choices[0].contains("OpenRouter") && choices[0].contains("recommended"));
-        assert!(
-            choices[1].contains("Install the pinned Muse 1.5.1 (1.4.28 also accepted)"),
-            "{fields}: {choices:?}"
-        );
+        // No record covers another OS, so installing cannot fix it.
+        let second = if fields.starts_with("OS") {
+            "Why this machine needs a reviewed record"
+        } else {
+            "Install the pinned Muse 1.5.1 (1.4.28 also accepted)"
+        };
+        assert!(choices[1].contains(second), "{fields}: {choices:?}");
         assert_eq!(choices.last().unwrap(), "Back");
     }
 }
