@@ -346,6 +346,7 @@ only the private child environment. Keep OpenRouter (recommended), inspect the
 [setup guide](docs/cli-seats.md), or Back.
 
 Build log: [The alias was the pin](blog/2026-12-21-the-alias-was-the-pin.md), on moving the leader seat to a newer model.
+
 **Which CLIs can be a seat** (Phase 7a):
 
 | CLI | Version | Status | Login |
