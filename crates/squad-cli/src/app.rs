@@ -1552,6 +1552,11 @@ impl App {
                 let Some(view) = self.members.get_mut(index) else {
                     return;
                 };
+                // The label names the model that answered: a new attempt and a
+                // failed one have none.
+                if matches!(ev, MemberEv::Running | MemberEv::Failed { .. }) {
+                    view.via = None;
+                }
                 view.state = match ev {
                     MemberEv::Running => State::Running {
                         since: now,
@@ -7360,6 +7365,7 @@ mod seat_tests {
         crate::engine::SeatProblem {
             leader_capacity_writers: None,
             during_run: false,
+            out_of_credits: false,
             proof: false,
             seat: format!("member:{who}"),
             who: who.into(),
@@ -7369,6 +7375,41 @@ mod seat_tests {
             candidate: None,
             openrouter_model: "vendor/own".into(),
         }
+    }
+    #[test]
+    fn the_fallback_label_shows_only_while_the_fallback_answers() {
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let members = vec![crate::config::Member {
+            nick: "grok".into(),
+            model: "vendor/own".into(),
+        }];
+        let mut app = App::new(Look::plain(), members, tx);
+        let fallback = || MemberEv::Fallback("own".into());
+        let failed = || MemberEv::Failed {
+            reason: "HTTP 402".into(),
+            cost: Cost::default(),
+        };
+        let done = || MemberEv::Done {
+            text: "PRD".into(),
+            warning: None,
+            cost: Cost::default(),
+        };
+        for ev in [MemberEv::Running, fallback(), done()] {
+            app.engine(Ev::Member(0, ev));
+        }
+        assert_eq!(app.members[0].via.as_deref(), Some("own"));
+        for ev in [MemberEv::Running, fallback(), failed()] {
+            app.engine(Ev::Member(0, ev));
+        }
+        assert_eq!(app.members[0].via, None);
+        // The CLI retry answers: no stale label, also after an earlier answer.
+        for ev in [MemberEv::Running, fallback()] {
+            app.engine(Ev::Member(0, ev));
+        }
+        for ev in [MemberEv::Running, done()] {
+            app.engine(Ev::Member(0, ev));
+        }
+        assert_eq!(app.members[0].via, None);
     }
     #[test]
     fn every_seat_option_is_visible_at_80x24() {
@@ -8058,6 +8099,7 @@ mod seat_tests {
         let p = crate::engine::SeatProblem {
             leader_capacity_writers: None,
             during_run: false,
+            out_of_credits: false,
             proof: false,
             seat: "member:fake".into(),
             who: "fake".into(),
@@ -8111,6 +8153,7 @@ mod phase2_seat_choices {
         let problem = SeatProblem {
             leader_capacity_writers: None,
             during_run: false,
+            out_of_credits: false,
             proof: false,
             seat: "member:claude".into(),
             who: "Claude".into(),
@@ -8178,6 +8221,7 @@ mod phase2_seat_choices {
             crate::engine::SeatProblem {
                 leader_capacity_writers: None,
                 during_run: false,
+                out_of_credits: false,
                 proof: false,
                 seat: "member:muse".into(),
                 who: "muse".into(),
@@ -8211,6 +8255,7 @@ mod phase2_seat_choices {
             crate::engine::SeatProblem {
                 leader_capacity_writers: None,
                 during_run: false,
+                out_of_credits: false,
                 proof: false,
                 seat: "member:muse".into(),
                 who: "muse".into(),

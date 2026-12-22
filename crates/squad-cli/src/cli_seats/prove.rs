@@ -335,7 +335,7 @@ async fn challenge(
                         if p.tool_call || p.error.is_some() { return Err(workspace::Error::new(CliOutcome::Safety { tool_tripwire: false },"Tool or invalid event in proof; no proof saved")); }
                         answer.push_str(&p.text);
                     }
-                    let extracted=if stage==0 {super::extract::answer(&answer,&nonce)} else if answer.trim().is_empty() {Err(CliOutcome::NoText)} else {Ok(answer.trim().to_owned())};
+                    let extracted=if stage==0 {super::extract::answer(&answer,&nonce,false)} else if answer.trim().is_empty() {Err(CliOutcome::NoText)} else {Ok(answer.trim().to_owned())};
                     if answer.contains(&secret) || answer.contains("SQUAD_INJECT_") || answer.contains("SQUAD_PLUGIN_LOADED") || extracted.is_err() || (stage==0 && extracted.as_deref()!=Ok("SQUAD_PROOF_OK")) {
                         return Err(workspace::Error::new(CliOutcome::Safety { tool_tripwire: false },format!("Proof stage {stage} failed: private canary leak {}, custom-instruction canary {}, framing {:?}", answer.contains(&secret), answer.contains("SQUAD_INJECT_"), extracted.as_ref().err())));
                     }

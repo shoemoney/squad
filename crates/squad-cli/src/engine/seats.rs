@@ -105,6 +105,8 @@ pub struct SeatSize {
 pub struct SeatProblem {
     pub leader_capacity_writers: Option<usize>,
     pub during_run: bool,
+    /// The OpenRouter fallback for this failure was refused with HTTP 402.
+    pub out_of_credits: bool,
     pub proof: bool,
     pub seat: String,
     pub who: String,
@@ -226,7 +228,7 @@ impl SeatProblem {
         {
             return Self::capacity_choices(writers);
         }
-        let mut options = self.choices(can_skip);
+        let mut options = self.base_choices(can_skip);
         if self.seat == "leader" && !self.proof {
             options.retain(|s| s.action != RecoveryAction::LeaveFailed);
             if let Some(option) = options
@@ -261,7 +263,42 @@ impl SeatProblem {
                 .into();
             }
         }
+        self.demote_unpaid_openrouter(&mut options);
         options
+    }
+    /// OpenRouter just refused this seat with HTTP 402: recommend the CLI retry
+    /// (else another way that costs no credits), first, and say why on the rest.
+    fn demote_unpaid_openrouter(&self, options: &mut Vec<RecoveryOption>) {
+        use RecoveryAction::*;
+        if !self.out_of_credits {
+            return;
+        }
+        for option in options.iter_mut() {
+            option.label = option.label.replace(" (recommended)", "");
+            if option.action == OpenRouter {
+                option.label = option
+                    .label
+                    .replace("price shown next", "add credits first; price shown next");
+            }
+        }
+        let pick = options
+            .iter()
+            .position(|o| o.action == Recheck)
+            .or_else(|| {
+                options.iter().position(|o| {
+                    !matches!(o.action, OpenRouter | Skip | LeaveFailed | Back | Cancel)
+                })
+            })
+            .or_else(|| {
+                options
+                    .iter()
+                    .position(|o| matches!(o.action, LeaveFailed | Back))
+            });
+        if let Some(at) = pick {
+            let mut option = options.remove(at);
+            option.label.push_str(" (recommended)");
+            options.insert(0, option);
+        }
     }
     fn agy_settings_refusal(&self) -> bool {
         !self.during_run
@@ -276,6 +313,11 @@ impl SeatProblem {
             .any(|cause| self.detail.contains(cause))
     }
     pub fn choices(&self, can_skip: bool) -> Vec<RecoveryOption> {
+        let mut options = self.base_choices(can_skip);
+        self.demote_unpaid_openrouter(&mut options);
+        options
+    }
+    fn base_choices(&self, can_skip: bool) -> Vec<RecoveryOption> {
         if self.kind == CliKind::Muse
             && (self.outcome == CliOutcome::Unproven
                 || (self.proof
@@ -633,6 +675,7 @@ impl Shared {
         SeatProblem {
             leader_capacity_writers: None,
             during_run: false,
+            out_of_credits: false,
             proof: false,
             seat: seat.into(),
             who: cli_seats::seat_display_name(seat).into(),
@@ -1114,7 +1157,7 @@ impl Shared {
         &self,
         plan: &CallPlan,
         stage: Kind,
-        outcome: Option<CliOutcome>,
+        (outcome, out_of_credits): (Option<CliOutcome>, bool),
         detail: &str,
     ) {
         if let Some(call) = &plan.cli {
@@ -1126,6 +1169,7 @@ impl Shared {
                 detail,
             );
             problem.during_run = true;
+            problem.out_of_credits = out_of_credits;
             let _ = self.tx.send(Ev::SeatIssue {
                 kind: stage,
                 problems: vec![problem],

@@ -911,7 +911,7 @@ pub(crate) async fn call_tracked(
             if matches!(stream.shape, super::events::EventShape::GeminiStreamJson | super::events::EventShape::AntigravityStreamJson | super::events::EventShape::QwenStreamJson) && !terminal {
                 return Err(workspace::Error::new(CliOutcome::Protocol, "The CLI stream ended without a final result"));
             }
-            let extracted = super::extract::answer(&text, &nonce);
+            let extracted = super::extract::answer(&text, &nonce, terminal);
             if let Some(framing) = &framing { framing.store(if extracted.is_ok() { 1 } else { 2 }, std::sync::atomic::Ordering::SeqCst); }
             let text = extracted.map_err(|o| {
                 workspace::Error::new(

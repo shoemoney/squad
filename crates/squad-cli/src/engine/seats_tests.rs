@@ -1515,6 +1515,7 @@ fn leaders_never_offer_skip_and_api_billing_names_plan_login() {
     let p = SeatProblem {
         leader_capacity_writers: None,
         during_run: false,
+        out_of_credits: false,
         proof: false,
         seat: "leader".into(),
         who: "leader".into(),
@@ -3858,6 +3859,7 @@ fn claude_recovery_never_offers_unavailable_complete_prover() {
             let problem = SeatProblem {
                 leader_capacity_writers: None,
                 during_run: false,
+                out_of_credits: false,
                 proof,
                 seat: "leader".into(),
                 who: "Squad Leader".into(),
@@ -4053,6 +4055,7 @@ fn claude_admitted_runtime_outcomes_keep_normal_recovery() {
         let problem = SeatProblem {
             leader_capacity_writers: None,
             during_run: true,
+            out_of_credits: false,
             proof: false,
             seat: "member:a".into(),
             who: "A".into(),
@@ -4827,6 +4830,7 @@ fn agy_settings_safety_can_skip_but_tool_tripwire_cannot() {
             let problem = SeatProblem {
                 leader_capacity_writers: None,
                 during_run,
+                out_of_credits: false,
                 proof: false,
                 seat: "member:one".into(),
                 who: "one".into(),
@@ -6937,5 +6941,106 @@ mod debate_phase7 {
         let mut c = cfg(t, base, "ok", None);
         c.seats.clear();
         c
+    }
+}
+#[tokio::test]
+async fn an_unpaid_openrouter_fallback_recommends_the_cli_retry() {
+    for status in [402, 500] {
+        let t = workspace::test_dir();
+        let server =
+            support::OfflineServer::start(&["vendor/own", "vendor/repair", "vendor/fallback"])
+                .await;
+        server.behave("vendor/own", support::Reply::Status(status), 0, None);
+        let mut cfg = config(t.path(), &server.base_url, "quota");
+        cfg.cli.on_failure = FailurePolicy::OpenRouter;
+        let (cmd, mut rx) = spawn_tuned(
+            cfg,
+            t.path().to_path_buf(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+            Tuning {
+                retry_wait: Duration::ZERO,
+            },
+        )
+        .unwrap();
+        cmd.send(Cmd::Submit("idea".into())).unwrap();
+        loop {
+            if matches!(event(&mut rx).await, Ev::Quote { .. }) {
+                break;
+            }
+        }
+        cmd.send(Cmd::Approve).unwrap();
+        let problem = loop {
+            if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
+                break problems[0].clone();
+            }
+        };
+        assert_eq!(problem.outcome, CliOutcome::Quota);
+        assert_eq!(problem.out_of_credits, status == 402);
+        let first = &problem.stage_choices(Kind::Retry(0), false)[0];
+        assert_eq!(
+            first.action,
+            if status == 402 {
+                RecoveryAction::Recheck
+            } else {
+                RecoveryAction::OpenRouter
+            }
+        );
+        assert!(first.label.ends_with("(recommended)"), "{}", first.label);
+    }
+}
+#[test]
+fn out_of_credits_never_recommends_openrouter_in_any_recovery_menu() {
+    use RecoveryAction::*;
+    for kind in [
+        CliKind::Muse,
+        CliKind::Claude,
+        CliKind::Gemini,
+        CliKind::Antigravity,
+    ] {
+        for outcome in cli_seats::health::all_test_outcomes() {
+            for (stage, seat) in [
+                (Kind::Retry(0), "member:fake"),
+                (Kind::Combine, "leader"),
+                (Kind::Blow, "leader"),
+            ] {
+                let mut problem = SeatProblem {
+                    leader_capacity_writers: None,
+                    during_run: true,
+                    out_of_credits: false,
+                    proof: false,
+                    seat: seat.into(),
+                    who: "writer".into(),
+                    kind,
+                    outcome: outcome.clone(),
+                    detail: "cause".into(),
+                    candidate: None,
+                    openrouter_model: "vendor/own".into(),
+                };
+                let paid = problem.stage_choices(stage, false);
+                problem.out_of_credits = true;
+                let unpaid = problem.stage_choices(stage, false);
+                let context = format!("{kind:?} {outcome:?} {stage:?}");
+                assert_eq!(unpaid.len(), paid.len(), "{context}");
+                let recommended: Vec<_> = unpaid
+                    .iter()
+                    .filter(|o| o.label.contains("(recommended"))
+                    .collect();
+                assert_eq!(recommended.len(), 1, "{context}");
+                assert_eq!(recommended[0].label, unpaid[0].label, "{context}");
+                assert_ne!(unpaid[0].action, OpenRouter, "{context}");
+                if paid.iter().any(|o| o.action == Recheck) {
+                    assert_eq!(unpaid[0].action, Recheck, "{context}");
+                }
+                for option in &unpaid {
+                    assert_recovery_label_action(option);
+                    assert_eq!(
+                        option.action == OpenRouter,
+                        option.label.contains("add credits first"),
+                        "{context}: {}",
+                        option.label
+                    );
+                }
+            }
+        }
     }
 }

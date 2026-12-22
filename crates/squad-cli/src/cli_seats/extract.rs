@@ -12,9 +12,14 @@ pub fn instructions(nonce: &str) -> String {
         "\nReturn only the finished answer between these exact markers, once each:\n{start}\nYour answer\n{end}\nDo not use tools."
     )
 }
-pub fn answer(raw: &str, nonce: &str) -> Result<String, CliOutcome> {
+/// `completed` means the stream reported a successful terminal event. Only then
+/// may a finished answer be closed with a second start marker instead of the end.
+pub fn answer(raw: &str, nonce: &str, completed: bool) -> Result<String, CliOutcome> {
     let raw = strip_ansi(raw);
     let (start, end) = markers(nonce);
+    if completed && let Some(text) = closed_with_start(&raw, &start, &end) {
+        return Ok(text);
+    }
     if raw.matches(&start).count() != 1 || raw.matches(&end).count() != 1 {
         return Err(CliOutcome::Protocol);
     }
@@ -29,6 +34,17 @@ pub fn answer(raw: &str, nonce: &str) -> Result<String, CliOutcome> {
     } else {
         Ok(text.to_owned())
     }
+}
+/// Exactly: start marker alone on the first non-blank line, text, start marker
+/// alone on the last non-blank line, and no end marker anywhere.
+fn closed_with_start(raw: &str, start: &str, end: &str) -> Option<String> {
+    if raw.matches(start).count() != 2 || raw.contains(end) {
+        return None;
+    }
+    let (first, rest) = raw.trim().split_once('\n')?;
+    let (body, last) = rest.rsplit_once('\n')?;
+    let text = body.trim();
+    (first.trim() == start && last.trim() == start && !text.is_empty()).then(|| text.to_owned())
 }
 pub(super) fn strip_ansi(raw: &str) -> String {
     let mut chars = raw.chars().peekable();
@@ -66,7 +82,7 @@ mod tests {
         let n = "0123456789abcdef";
         let (a, b) = markers(n);
         let good = format!("chatter\n{a}\n\x1b[32mPRD<<<SQUAD_ANSWER>>>\x1b[0m\n{b}\nchatter");
-        assert_eq!(answer(&good, n).unwrap(), "PRD<<<SQUAD_ANSWER>>>");
+        assert_eq!(answer(&good, n, true).unwrap(), "PRD<<<SQUAD_ANSWER>>>");
         for raw in [
             "plain".into(),
             "<<<SQUAD_ANSWER>>>x<<<END_SQUAD_ANSWER>>>".into(),
@@ -74,9 +90,56 @@ mod tests {
             format!("{a}{a}x{b}"),
             format!("{a}x{b}{b}"),
         ] {
-            assert_eq!(answer(&raw, n), Err(CliOutcome::Protocol));
+            assert_eq!(answer(&raw, n, true), Err(CliOutcome::Protocol));
         }
-        assert_eq!(answer(&format!("{a}\n{b}"), n), Err(CliOutcome::NoText));
+        assert_eq!(
+            answer(&format!("{a}\n{b}"), n, true),
+            Err(CliOutcome::NoText)
+        );
+    }
+}
+
+#[cfg(test)]
+mod start_closed_tests {
+    use super::*;
+    const N: &str = "0123456789abcdef";
+    #[test]
+    fn a_completed_answer_closed_with_the_start_marker_is_accepted() {
+        let (a, _) = markers(N);
+        for raw in [
+            format!("{a}\n# PRD\n\nBody\n{a}"),
+            format!("\n  \n{a}\r\n# PRD\n\nBody\n\n{a}\n\n"),
+            format!("\x1b[32m{a}\x1b[0m\n# PRD\n\nBody\n{a}"),
+        ] {
+            let got = answer(&raw, N, true).unwrap();
+            assert_eq!(got.replace('\r', ""), "# PRD\n\nBody", "{raw:?}");
+            // The same text without a successful terminal event is refused.
+            assert_eq!(answer(&raw, N, false), Err(CliOutcome::Protocol));
+        }
+    }
+    #[test]
+    fn every_other_start_marker_shape_stays_refused() {
+        let (a, b) = markers(N);
+        let other = markers("ffffffffffffffff").0;
+        for raw in [
+            format!("{a}\ntruncated answer"),
+            format!("truncated answer\n{a}"),
+            format!("{a}\none\n{a}\ntwo"),
+            format!("chatter\n{a}\nPRD\n{a}"),
+            format!("{a}\nPRD\n{a}\nmore"),
+            format!("{a} PRD\n{a}"),
+            format!("{a}\nPRD {a}"),
+            format!("{a}\nPRD\n{a} done"),
+            format!("{a}\n{a}"),
+            format!("{a}\n\n  \n{a}"),
+            format!("{a}\nPRD\n{a}\nmore\n{a}"),
+            format!("{a}\nPRD\n{b}\n{a}"),
+            format!("{a}\n{b}\nPRD\n{a}"),
+            format!("{a}\nPRD\n{other}"),
+            format!("{other}\nPRD\n{other}"),
+        ] {
+            assert_eq!(answer(&raw, N, true), Err(CliOutcome::Protocol), "{raw:?}");
+        }
     }
 }
 
@@ -91,7 +154,7 @@ mod missing_markers_tests {
             super::super::events::line(super::super::events::EventShape::MuseJson, raw.trim())
                 .unwrap();
         assert_eq!(
-            super::answer(&event.text, "0123456789abcdef"),
+            super::answer(&event.text, "0123456789abcdef", true),
             Err(super::CliOutcome::Protocol)
         );
     }

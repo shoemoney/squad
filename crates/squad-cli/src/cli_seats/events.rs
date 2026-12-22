@@ -608,8 +608,12 @@ fn muse_line(raw: &str) -> Parsed {
             cost: Some(0.),
         });
     }
-    if ty == "run.terminal.completed" && payload["terminal"] != "completed" {
-        p.error = Some("Muse turn did not complete".into());
+    if ty == "run.terminal.completed" {
+        if payload["terminal"] == "completed" {
+            p.terminal = true;
+        } else {
+            p.error = Some("Muse turn did not complete".into());
+        }
     }
     p
 }
@@ -1259,6 +1263,13 @@ mod tests {
             .map(|l| line(EventShape::MuseJson, l).unwrap().text)
             .collect();
         assert_eq!(answer, "SQUAD_PROOF_OK");
+        let ends = fixture
+            .lines()
+            .filter(|l| line(EventShape::MuseJson, l).unwrap().terminal);
+        assert_eq!(ends.count(), 1);
+        let failed = r#"{"schema_version":1,"payload_schema_version":1,"payload_type":"run.terminal.completed","payload":{"terminal":"failed"}}"#;
+        let failed = line(EventShape::MuseJson, failed).unwrap();
+        assert!(!failed.terminal && failed.error.is_some());
         assert!(
             line(EventShape::MuseJson, "malformed")
                 .unwrap()

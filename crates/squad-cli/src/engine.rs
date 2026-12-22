@@ -438,6 +438,8 @@ pub(crate) struct AttemptInfo {
 }
 pub(crate) struct Chain {
     pub(crate) cli: Option<cli_seats::health::CliOutcome>,
+    /// An OpenRouter step was refused with HTTP 402.
+    pub(crate) out_of_credits: bool,
     pub(crate) result: Result<(Completion, usize), String>,
     pub(crate) cost: Cost,
 }
@@ -467,6 +469,7 @@ impl Chain {
         Self {
             result: Err(reason),
             cli: None,
+            out_of_credits: false,
             cost,
         }
     }
@@ -2708,6 +2711,7 @@ impl Shared {
         let mut cost = Cost::default();
         let mut errors: Vec<String> = Vec::new();
         let mut cli_error = None;
+        let mut out_of_credits = false;
         let fallbacks = steps.len().saturating_sub(1);
         let mut paid_fallback_counted = false;
         for (si, step) in steps.iter().enumerate() {
@@ -2802,6 +2806,7 @@ impl Shared {
                         return Chain {
                             result: Ok((completion, origin[si])),
                             cli: None,
+                            out_of_credits,
                             cost,
                         };
                     }
@@ -2810,6 +2815,7 @@ impl Shared {
                 if error.cli.is_some() {
                     cli_error = error.cli.clone();
                 }
+                out_of_credits |= step.plan.cli.is_none() && error.status == Some(402);
                 if error.cli == Some(cli_seats::health::CliOutcome::Overflow)
                     && let Some(call) = &step.plan.cli
                 {
@@ -2934,6 +2940,7 @@ impl Shared {
         }
         let mut chain = Chain::failed(errors, cost);
         chain.cli = cli_error;
+        chain.out_of_credits = out_of_credits;
         chain
     }
 
@@ -3051,7 +3058,7 @@ impl Shared {
                 if reason != SKIPPED
                     && let Some(call) = &run.plan.cli
                 {
-                    let p = self.seat_problem(
+                    let mut p = self.seat_problem(
                         &call.seat,
                         &run.member.model,
                         call.kind,
@@ -3060,6 +3067,7 @@ impl Shared {
                             .unwrap_or(cli_seats::health::CliOutcome::Failed(-1)),
                         reason,
                     );
+                    p.out_of_credits = chain.out_of_credits;
                     let _ = self.tx.send(Ev::SeatIssue {
                         kind: Kind::Retry(index),
                         problems: vec![p],
@@ -3638,7 +3646,12 @@ impl Shared {
                 });
             }
             Err(reason) => {
-                self.failed_seat(&prepared.plan, Kind::Combine, chain.cli, &reason);
+                self.failed_seat(
+                    &prepared.plan,
+                    Kind::Combine,
+                    (chain.cli, chain.out_of_credits),
+                    &reason,
+                );
                 send(CombineEv::Failed { reason, cost });
             }
         }
@@ -4158,7 +4171,12 @@ impl Shared {
         let completion = match chain.result {
             Ok((completion, _)) => completion,
             Err(reason) => {
-                self.failed_seat(&leader, Kind::Blow, chain.cli, &reason);
+                self.failed_seat(
+                    &leader,
+                    Kind::Blow,
+                    (chain.cli, chain.out_of_credits),
+                    &reason,
+                );
                 let findings = save_findings(
                     &format!("The leader's call failed ({reason}). Ultimate v1 stays."),
                     None,
