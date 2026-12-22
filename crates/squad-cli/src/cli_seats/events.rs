@@ -652,6 +652,11 @@ impl MuseSession {
         self.ended |= p.terminal;
         p
     }
+    /// Redact the decoded final text the same way as the joined deltas. Redacting
+    /// the raw JSON misses a secret that JSON escapes.
+    pub(super) fn redact_final(&mut self, redact: impl Fn(&str) -> String) {
+        self.final_text = self.final_text.take().map(|text| redact(&text));
+    }
     /// The part of the streamed text to read the answer from. Muse can abandon a
     /// draft and generate again, leaving both in the stream; the terminal event
     /// names the answer, and it must be exactly how the stream ended.

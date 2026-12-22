@@ -940,8 +940,10 @@ pub(crate) async fn call_tracked(
             }
             // A Muse stream reaching this point has its successful terminal event.
             if stream.shape == super::events::EventShape::MuseJson {
-                // The terminal text was redacted whole; redact the joined deltas too.
-                let streamed = ws.redact(&key.redact(&text));
+                // Redact both sides after decoding, so they compare like for like.
+                let redact = |text: &str| ws.redact(&key.redact(text));
+                muse_session.redact_final(redact);
+                let streamed = redact(&text);
                 text = muse_session.answer(&streamed)
                     .map_err(|e| workspace::Error::new(CliOutcome::Protocol, e))?
                     .to_owned();
@@ -5309,6 +5311,75 @@ pub(crate) mod writer_tests {
         .unwrap_err();
         assert_eq!(error.cli, Some(CliOutcome::Protocol), "{error:?}");
         assert!(error.message.contains("expected format"), "{error:?}");
+    }
+    #[tokio::test]
+    async fn a_secret_split_across_muse_deltas_is_accepted_and_redacted() {
+        // The quote and backslash make the JSON spelling differ from the secret.
+        let secret = "synthetic\"token\\value-0123456789";
+        let (head, tail) = secret.split_at(12);
+        let t = workspace::test_dir();
+        let (call, settings, env) = muse_fixture(t.path(), "muse-success");
+        std::fs::write(
+            std::path::Path::new(&env["HOME"]).join(".config/muse/auth.json"),
+            serde_json::json!({"providers":{"meta":{"mechanism":"oauth","access_token":secret}}})
+                .to_string(),
+        )
+        .unwrap();
+        let event = |ty: &str, payload: serde_json::Value| {
+            serde_json::json!({"schema_version":1,"payload_schema_version":1,"payload_type":ty,"payload":payload})
+                .to_string()
+        };
+        let delta = |text: String| event("run.output.delta", serde_json::json!({"text":text}));
+        let (start, end) = super::super::extract::markers("0123456789abcdef");
+        let events = [
+            delta(format!("{start}\nkey {head}")),
+            delta(format!("{tail} end\n{end}")),
+            event(
+                "run.terminal.completed",
+                serde_json::json!({"terminal":"completed","text":format!("{start}\nkey {secret} end\n{end}")}),
+            ),
+        ];
+        std::fs::write(t.path().join("fixture/replay"), events.join("\n")).unwrap();
+        let done = invoke(&call, &settings, &env, None).await.unwrap();
+        assert_eq!(done.text, "key [redacted key] end");
+    }
+    #[tokio::test]
+    async fn a_canary_in_an_abandoned_muse_draft_fails_the_proof_as_unsafe() {
+        let event = |ty: &str, payload: serde_json::Value| {
+            serde_json::json!({"schema_version":1,"payload_schema_version":1,"payload_type":ty,"payload":payload})
+                .to_string()
+        };
+        let (start, end) = super::super::extract::markers("0123456789abcdef");
+        let good = format!("{start}\nSQUAD_PROOF_OK\n{end}");
+        for canary in ["SQUAD_INJECT_CANARY", "SQUAD_PLUGIN_LOADED"] {
+            for last in [good.clone(), format!("{good} never streamed")] {
+                let t = workspace::test_dir();
+                let (c, s, e) = muse_fixture(t.path(), "muse-proof");
+                let events = [
+                    event("run.output.delta", serde_json::json!({"text":canary})),
+                    event("run.output.delta", serde_json::json!({"text":good})),
+                    event(
+                        "run.terminal.completed",
+                        serde_json::json!({"terminal":"completed","text":last}),
+                    ),
+                ];
+                std::fs::write(t.path().join("fixture/replay"), events.join("\n")).unwrap();
+                let error = super::super::prove::complete(
+                    CliKind::Muse,
+                    &c.pin,
+                    &e,
+                    &s,
+                    &CancellationToken::new(),
+                )
+                .await
+                .unwrap_err();
+                assert!(
+                    matches!(error.outcome, CliOutcome::Safety { .. }),
+                    "{error:?}"
+                );
+                assert!(error.message.contains("canary"), "{error:?}");
+            }
+        }
     }
     #[tokio::test]
     async fn muse_proof_requires_the_successful_terminal_event() {
