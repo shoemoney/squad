@@ -108,8 +108,9 @@ pub(super) fn version_is_proven_on(
                 && pin.runtime_sha256.is_some()
                 && record["runtime_sha256"].as_str() == pin.runtime_sha256.as_deref()
         }
+        // One record must match completely; fields never mix across releases.
         CliKind::Muse => {
-            let Ok(record) = super::admission::muse() else {
+            let Ok(Some(record)) = super::admission::muse(&pin.version) else {
                 return false;
             };
             record["admitted"] == true
@@ -141,7 +142,13 @@ pub fn muse_refusal(pin: Option<&Pin>) -> String {
     muse_refusal_on(pin, std::env::consts::OS)
 }
 fn muse_refusal_on(pin: Option<&Pin>, os: &str) -> String {
-    let Ok(record) = super::admission::muse() else {
+    // Compare against this release's record, else the recommended one.
+    let found = super::admission::muse_records().ok().and_then(|all| {
+        all.iter()
+            .find(|r| pin.is_some_and(|p| r["version"] == p.version.as_str()))
+            .or_else(|| all.first())
+    });
+    let Some(record) = found else {
         return "Muse admission record is invalid. Use OpenRouter (recommended), inspect docs/cli-seats.md, or Back.".into();
     };
     let mut fields = Vec::new();
@@ -238,6 +245,35 @@ pub async fn complete(
             ));
         }
     }
+    challenge(kind, pin, env, settings, cancel).await
+}
+
+/// The same four challenges for a Muse pin that has no shipped record yet, so a
+/// receipt can exist before the record does. Only the smoke command calls this,
+/// in its private homes. It saves nothing and admits nothing: dispatch, doctor
+/// and settings read `version_is_proven`, which only shipped records satisfy.
+pub(super) async fn qualify(
+    pin: &Pin,
+    env: &BTreeMap<String, String>,
+    settings: &CliSettings,
+    cancel: &CancellationToken,
+) -> Result<CompleteProof, workspace::Error> {
+    if settings.off || std::env::consts::OS != "linux" {
+        return Err(workspace::Error::new(
+            CliOutcome::NotAdmitted,
+            "Muse qualification needs Linux with seats enabled. Next: keep OpenRouter (recommended) or Back.",
+        ));
+    }
+    challenge(CliKind::Muse, pin, env, settings, cancel).await
+}
+
+async fn challenge(
+    kind: CliKind,
+    pin: &Pin,
+    env: &BTreeMap<String, String>,
+    settings: &CliSettings,
+    cancel: &CancellationToken,
+) -> Result<CompleteProof, workspace::Error> {
     let integrity = detect::Integrity::check(kind, pin).await.ok_or_else(|| {
         workspace::Error::new(CliOutcome::Unconfirmed, "CLI pin changed; confirm again")
     })?;
@@ -2345,15 +2381,8 @@ mod local_admission_tests {
     }
     #[test]
     fn muse_refusal_names_each_failed_field_and_an_effective_recovery() {
-        let r = super::super::admission::muse().unwrap();
-        let pin = Pin {
-            bin: "/not/run/muse".into(),
-            version: r["version"].as_str().unwrap().into(),
-            sha256: r["binary_sha256"].as_str().unwrap().into(),
-            runtime_sha256: Some(r["runtime_sha256"].as_str().unwrap().into()),
-            interp: Some(r["interp"].as_str().unwrap().into()),
-            interp_sha256: Some(r["interp_sha256"].as_str().unwrap().into()),
-        };
+        for r in super::super::admission::muse_records().unwrap() {
+        let pin = record_pin(r);
         for (field, name) in [
             "version",
             "launcher digest",
@@ -2405,20 +2434,24 @@ mod local_admission_tests {
         );
         assert!(!text.contains("admission failed"));
         assert!(!text.contains("Muse Muse"), "{text}");
+        }
         assert!(include_str!("../../../../docs/cli-seats.md").contains(MUSE_CONSENT));
         assert!(COMPLETE_NOTICE.starts_with(MUSE_CONSENT));
     }
-    #[test]
-    fn muse_admission_requires_record_pin_and_linux_even_with_local_proof() {
-        let r = super::super::admission::muse().unwrap();
-        let pin = Pin {
+    fn record_pin(r: &serde_json::Value) -> Pin {
+        Pin {
             bin: "/not/run/muse".into(),
             version: r["version"].as_str().unwrap().into(),
             sha256: r["binary_sha256"].as_str().unwrap().into(),
             runtime_sha256: Some(r["runtime_sha256"].as_str().unwrap().into()),
             interp: Some(r["interp"].as_str().unwrap().into()),
             interp_sha256: Some(r["interp_sha256"].as_str().unwrap().into()),
-        };
+        }
+    }
+    #[test]
+    fn muse_admission_requires_record_pin_and_linux_even_with_local_proof() {
+        for r in super::super::admission::muse_records().unwrap() {
+        let pin = record_pin(r);
         let mut settings = CliSettings::default();
         settings.proven.insert(CliKind::Muse, binding(&pin));
         assert!(version_is_proven_on(
@@ -2447,5 +2480,60 @@ mod local_admission_tests {
                 "linux"
             ));
         }
+        }
+    }
+    /// A pin must match ONE shipped record completely.
+    #[test]
+    fn muse_pin_mixing_two_records_is_refused() {
+        let all = super::super::admission::muse_records().unwrap();
+        let settings = CliSettings::default();
+        for a in all {
+            for b in all.iter().filter(|b| b["version"] != a["version"]) {
+                let (own, other) = (record_pin(a), record_pin(b));
+                let mut versioned = own.clone();
+                versioned.version = other.version.clone();
+                let mut runtime = own.clone();
+                runtime.runtime_sha256 = other.runtime_sha256.clone();
+                for mixed in [versioned, runtime] {
+                    assert!(!version_is_proven_on(
+                        CliKind::Muse,
+                        &mixed,
+                        &settings,
+                        "linux"
+                    ));
+                    let text = muse_refusal_on(Some(&mixed), "linux");
+                    assert!(text.contains("runtime digest"), "{text}");
+                }
+            }
+        }
+    }
+    /// The qualification path runs the challenges; it must not change admission.
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn muse_qualification_admits_nothing() {
+        let t = tempfile::tempdir().unwrap();
+        let env = BTreeMap::from([
+            ("HOME".into(), t.path().display().to_string()),
+            (
+                "SQUAD_DATA_DIR".into(),
+                t.path().join("data").display().to_string(),
+            ),
+        ]);
+        let mut pin = record_pin(&super::super::admission::muse_records().unwrap()[0]);
+        pin.version = "Muse Code 9.9.9 (9.9.9-R1)".into();
+        let settings = CliSettings::default();
+        let stop = CancellationToken::new();
+        let refused = complete(CliKind::Muse, &pin, &env, &settings, &stop)
+            .await
+            .unwrap_err();
+        assert_eq!(refused.outcome, CliOutcome::Unproven);
+        // Past the admission gate, this stops at the next one: no such binary.
+        let gated = qualify(&pin, &env, &settings, &stop).await.unwrap_err();
+        assert_eq!(gated.outcome, CliOutcome::Unconfirmed);
+        assert!(!version_is_proven(CliKind::Muse, &pin, &settings));
+        assert!(settings.proven.is_empty());
+        assert!(!CliKind::Muse.admitted_versions().contains(&pin.version.as_str()));
+        assert!(muse_refusal(Some(&pin)).contains("version"));
+        assert_eq!(std::fs::read_dir(t.path()).unwrap().count(), 0);
     }
 }

@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
-"""Generate the shipped qualification fields from a completed smoke receipt."""
+"""Generate the shipped qualification fields from a completed smoke receipt.
+
+The release comes from the receipt itself, so this writes
+muse-<x.y.z>-receipt.json and muse-<x.y.z>-reverification.json. A new release
+also needs its entry in MUSE_SHIPPED (admission.rs) and admitted_versions().
+"""
 import hashlib
 import json
 from pathlib import Path
+import re
 import sys
 
 root = Path(__file__).resolve().parents[2] / "crates/squad-cli/src/cli_seats/admission"
@@ -22,11 +28,29 @@ assert receipt['saved_seats_file_exists'] is False
 provenance = receipt['provenance']
 assert receipt['binding'] == ':'.join(str(provenance[k]) for k in [
     'muse_version', 'muse_binary_sha256', 'muse_runtime_sha256', 'muse_interpreter_sha256'])
+match = re.fullmatch(r'Muse Code (\d+\.\d+\.\d+) \((\1-R\d+(?:\.\d+)?)\)', provenance['muse_version'])
+assert match, 'unrecognised Muse version in receipt'
+release, build = match.groups()
 # Preserve the original receipt bytes; its SHA-256 is checked by the parser.
 data = Path(sys.argv[1]).read_bytes()
-(root / 'muse-1.4.28-receipt.json').write_bytes(data)
-path = root / 'muse-1.4.28-reverification.json'
-record = json.loads(path.read_text())
+(root / f'muse-{release}-receipt.json').write_bytes(data)
+path = root / f'muse-{release}-reverification.json'
+if path.exists():
+    record = json.loads(path.read_text())
+else:
+    record = {
+        'schema_version': 1,
+        'qualified_on': None,
+        'platform': 'linux',
+        'admitted': True,
+        'scope': f'Qualification of Muse Code {release} on Linux. macOS and changed pins require a new '
+                 'reviewed admission record. All recorded digests are enforced at dispatch. Owner-accepted '
+                 'known limitation (signed off by the owner 2026-12-15): Contributor effect unverified; flag '
+                 'acceptance only. Squad cannot independently verify server-side behavior. Disposable-source '
+                 'write-back tested; real-source atomic write-back relies on earlier-phase tests. Bundled '
+                 'receipt is the qualifying candidate build, not final-head acceptance.',
+    }
+record['runtime_manifest'] = ['.muse-version', f'muse-bin-{build}']
 record['qualified_on'] = receipt['qualified_on']
 # Only a complete passing receipt with the exact checks above may produce pass fields.
 record['qualification_receipt_sha256'] = hashlib.sha256(data).hexdigest()

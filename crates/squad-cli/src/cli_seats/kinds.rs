@@ -82,7 +82,8 @@ impl CliKind {
             // enforces the record's Linux platform and every pin field.
             Self::Muse => {
                 cfg!(any(target_os = "linux", target_os = "macos"))
-                    && super::admission::muse().is_ok_and(|r| r["admitted"] == true)
+                    && super::admission::muse_records()
+                        .is_ok_and(|all| all.iter().any(|r| r["admitted"] == true))
             }
             Self::Claude => self.record_admitted(super::admission::claude()),
             Self::Gemini => self.record_admitted(super::admission::gemini()),

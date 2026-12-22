@@ -191,6 +191,10 @@ pub enum Command {
         output: PathBuf,
         #[arg(long)]
         confirm_only: bool,
+        /// Muse only: run the proof for a release that has no shipped record.
+        /// Produces evidence; admits nothing.
+        #[arg(long)]
+        qualify: bool,
     },
     /// Start the web front end (same as `squad -w [local|all]`).
     Web {

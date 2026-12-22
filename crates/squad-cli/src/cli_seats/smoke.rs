@@ -14,10 +14,14 @@ pub async fn run(
     binary: &Path,
     output: &Path,
     confirm_only: bool,
+    qualify: bool,
     inherited: &BTreeMap<String, String>,
 ) -> Result<(), String> {
+    if qualify && inherited.get("SQUAD_CLI_SMOKE").map(String::as_str) != Some("muse") {
+        return Err("--qualify is only for Muse. Drop it (recommended), set SQUAD_CLI_SMOKE=muse, or exit.".into());
+    }
     match inherited.get("SQUAD_CLI_SMOKE").map(String::as_str) {
-        Some("muse") => muse::run(binary, output, confirm_only, inherited).await,
+        Some("muse") => muse::run(binary, output, confirm_only, qualify, inherited).await,
         Some("agy" | "agy-surfaces" | "agy-surfaces-ancestor" | "agy-updater") => agy::run(binary, output, confirm_only, inherited).await,
         Some("claude") => run_claude(binary, output, confirm_only, inherited).await,
         Some("gemini") => gemini::run(binary, output, confirm_only, inherited).await,
