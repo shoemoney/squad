@@ -5193,12 +5193,13 @@ pub(crate) mod writer_tests {
         let (call, settings, env) = muse_fixture(t.path(), "muse-startclosed");
         let done = invoke(&call, &settings, &env, None).await.unwrap();
         assert_eq!(done.text, "A synthetic PRD with Unicode: café.");
-        for (fixture, mode) in [
-            (gemini_fixture as fn(_, _) -> _, "gemini-startclosed"),
-            (agy_fixture, "agy-startclosed"),
-        ] {
+        for mode in ["gemini-startclosed", "agy-startclosed"] {
             let t = workspace::test_dir();
-            let (call, settings, env) = fixture(t.path(), mode);
+            let (call, settings, env) = if mode.starts_with("gemini") {
+                gemini_fixture(t.path(), mode)
+            } else {
+                agy_fixture(t.path(), mode)
+            };
             let error = invoke(&call, &settings, &env, None).await.unwrap_err();
             assert_eq!(error.cli, Some(CliOutcome::Protocol), "{mode}: {error:?}");
             assert!(

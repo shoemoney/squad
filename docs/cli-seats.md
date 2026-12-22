@@ -506,7 +506,7 @@ total. The retained screen and cost record establish that outcome, but do not
 retain the first raw answer, so the cause of the missing markers is unknown.
 A synthetic unframed-answer fixture covers that failure shape; extraction still
 requires nonce-bound markers: one fresh pair, or for a completed Muse answer the
-[start-closed exception](#private-probe-substrate).
+[start-closed exception](#writer-pipeline-and-current-limits).
 
 Transcripts, costs, PRDs and the quota/API-billing/cap/
 savings TUI captures remain outside the repository. Quote savings are estimates;
