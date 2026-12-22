@@ -625,6 +625,27 @@ fn muse_line(raw: &str) -> Parsed {
     }
     p
 }
+/// Muse ends a run with one terminal event; nothing that answers may follow it.
+#[derive(Default)]
+pub(super) struct MuseSession {
+    ended: bool,
+}
+impl MuseSession {
+    /// As with agy, a tool event stays a Safety matter rather than a sequence one.
+    pub(super) fn parse(&mut self, raw: &str) -> Parsed {
+        let mut p = muse_line(raw);
+        if self.ended && !p.tool_call && !p.protocol {
+            let delta = serde_json::from_str::<Value>(raw)
+                .is_ok_and(|v| v["payload_type"] == "run.output.delta");
+            if delta || p.terminal || p.error.is_some() {
+                p.protocol = true;
+                p.error = Some("Muse emitted output after its terminal event".into());
+            }
+        }
+        self.ended |= p.terminal;
+        p
+    }
+}
 /// One strict init, ordered body, one terminal result. Startup errors may omit init.
 #[derive(Default)]
 pub(super) struct AgySession {
@@ -1456,5 +1477,44 @@ mod claude_output_limit_tests {
         // The CLI's synthetic resume turn stays rejected.
         let user = r#"{"type":"user","message":{"role":"user","content":"Output token limit hit. Resume directly"}}"#;
         assert!(line(EventShape::ClaudeStreamJson, user).unwrap().protocol);
+    }
+}
+
+#[cfg(test)]
+mod muse_order_tests {
+    use super::*;
+    fn event(ty: &str, payload: Value) -> String {
+        serde_json::json!({"schema_version":1,"payload_schema_version":1,"payload_type":ty,"payload":payload}).to_string()
+    }
+    #[test]
+    fn nothing_that_answers_may_follow_the_successful_terminal_event() {
+        let end = event(
+            "run.terminal.completed",
+            serde_json::json!({"terminal":"completed"}),
+        );
+        let delta = |text: &str| event("run.output.delta", serde_json::json!({"text":text}));
+        for late in [
+            delta("late"),
+            delta(""),
+            end.clone(),
+            event(
+                "run.terminal.completed",
+                serde_json::json!({"terminal":"failed"}),
+            ),
+            "not json".into(),
+        ] {
+            let mut session = MuseSession::default();
+            assert!(!session.parse(&delta("answer")).protocol);
+            assert!(session.parse(&end).terminal);
+            let p = session.parse(&late);
+            assert!(p.protocol && p.error.is_some(), "{late}");
+        }
+        let mut session = MuseSession::default();
+        session.parse(&end);
+        let tool = session.parse(&event("tool.call", serde_json::json!({})));
+        assert!(tool.tool_call && !tool.protocol);
+        // Bookkeeping events are not answers.
+        let usage = session.parse(&event("run.usage", serde_json::json!({"models":[]})));
+        assert!(!usage.protocol && usage.error.is_none());
     }
 }

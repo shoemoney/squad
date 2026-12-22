@@ -2724,7 +2724,10 @@ impl Shared {
                         .and_then(|mut l| l.reserve(step.plan.max_micros, self.cap()));
                     if let Err(refusal) = reserved {
                         errors.push(format!("Retrying stopped. {refusal}"));
-                        return Chain::failed(errors, cost);
+                        let mut chain = Chain::failed(errors, cost);
+                        chain.cli = cli_error;
+                        chain.out_of_credits = out_of_credits;
+                        return chain;
                     }
                 }
                 let label = match (si, attempt) {

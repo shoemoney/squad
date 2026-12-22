@@ -412,7 +412,9 @@ in a pack cannot select an answer. There is one exception, for Muse only and onl
 after `run.terminal.completed` with `terminal: "completed"`: no end marker, and
 exactly two start markers, alone on the first and on the last non-blank line, with
 text between them. A Muse stream without that terminal event is refused however
-it is framed.
+it is framed, and so is text, an error or a second terminal event after it (a
+tool event is a Safety refusal). The proof requires the terminal event too, and
+keeps the normal marker pair only.
 
 Writer quotes resolve seat backends before OpenRouter context-window checks.
 CLI lines are separate from OpenRouter money. Estimated saving and percentage
@@ -1433,7 +1435,9 @@ are checked against the table and shipped diagnostics by tests.
 | `iflow` | deferred | Not installed on the checked Linux installations (dev3 and dev4). Official repository documents npm/Homebrew installation; no local plan-billing proof or verified no-execution headless mode, transport, isolation or five-step smokes. |
 
 Muse Code is admitted on Linux only for the launcher, runtime inventory and interpreter
-bound by [the parsed admission record](../crates/squad-cli/src/cli_seats/admission/muse-1.4.28-reverification.json).
+bound by one parsed admission record: [1.5.1](../crates/squad-cli/src/cli_seats/admission/muse-1.5.1-reverification.json),
+recommended, or [1.4.28](../crates/squad-cli/src/cli_seats/admission/muse-1.4.28-reverification.json),
+still accepted. A pin must match one record completely; fields never mix.
 A local PROVEN string cannot override a changed digest or platform. A new installation
 with different loaded code needs a new reviewed record; macOS remains unqualified.
 

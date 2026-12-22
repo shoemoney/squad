@@ -15,6 +15,8 @@ All notable changes to Squad will be documented in this file, following
 - Give the Claude seat a 128000 output-token limit, so a newer model the pinned CLI does not know is not cut off at 32000. A cut-off answer now stops at once and says it hit the output limit.
 - Suggest `claude-opus-5-6` in the Claude model step; no default changes.
 - Make the frozen Muse folder read-only (`chmod 500`) in the install commands, so an update cannot replace the payload.
+- Refuse a Muse stream, in a seat call or the proof, that lacks a successful terminal event or continues after it.
+- Recommend checking the CLI again in the debate recovery menu after an OpenRouter 402, and keep that fact when a later budget reservation is refused.
 - Add `--qualify` to the hidden `cli-seat-smoke` command so a Muse release without a record can produce the receipt for one. It admits nothing.
 - Document a private frozen folder for the pinned Muse, because a normal install updates itself and the seat then reports an unconfirmed pin.
 

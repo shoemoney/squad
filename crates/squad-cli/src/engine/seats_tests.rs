@@ -5143,6 +5143,42 @@ mod debate_phase7 {
         server
     }
     #[tokio::test]
+    async fn an_unpaid_debate_fallback_recommends_the_cli_retry() {
+        let t = workspace::test_dir();
+        let server = server().await;
+        server.behave(A, support::Reply::Status(402), 0, None);
+        let mut cfg = cfg(t.path(), &server.base_url, "quota", Some("debate_a"));
+        cfg.cli.on_failure = FailurePolicy::OpenRouter;
+        let (s, mut rx) = shared_fixture(cfg, t.path());
+        let tx = debate::runner::spawn(s);
+        let id = next_id();
+        tx.send(D::Prepare(setup(), id)).unwrap();
+        priced(&mut rx, id).await;
+        tx.send(D::Approve).unwrap();
+        // First the CLI and its automatic fallback, then the fallback alone.
+        for attempt in 0..2 {
+            let problems = loop {
+                match next(&mut rx, id).await {
+                    E::SeatIssue {
+                        role: Role::A,
+                        problems,
+                    } => break problems,
+                    E::SeatConsent { .. } => tx.send(D::Decide(Decision::Consent)).unwrap(),
+                    E::Failed(e) => panic!("{e}"),
+                    _ => {}
+                }
+            };
+            assert!(problems[0].out_of_credits, "attempt {attempt}");
+            let choices = Role::A.recovery_choices(&problems);
+            assert!(choices[0].contains("add credits first"), "{choices:?}");
+            assert!(!choices[0].contains("recommended"), "{choices:?}");
+            assert_eq!(choices[1], "Check again (recommended)");
+            if attempt == 0 {
+                tx.send(D::Decide(Decision::Fallback)).unwrap();
+            }
+        }
+    }
+    #[tokio::test]
     async fn changed_failure_policy_cannot_create_an_unquoted_automatic_allowance() {
         for policy in [FailurePolicy::OpenRouter, FailurePolicy::Fallbacks] {
             let t = workspace::test_dir();
@@ -7071,4 +7107,45 @@ fn an_os_mismatch_never_offers_a_muse_install() {
         assert!(labels.contains("needs a reviewed record"), "{labels}");
         assert!(!labels.contains("Install the pinned Muse"), "{labels}");
     }
+}
+#[tokio::test]
+async fn a_refused_reservation_keeps_the_cli_outcome_and_the_402() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/repair", "vendor/fallback"]).await;
+    server.behave("vendor/own", support::Reply::Status(402), 0, None);
+    let mut cfg = config(t.path(), &server.base_url, "quota");
+    cfg.cli.on_failure = FailurePolicy::Fallbacks;
+    let (s, _rx) = shared_fixture(cfg, t.path());
+    let (_, _, prepared) = s.quote_members("idea").await.unwrap();
+    let catalog = s.catalog().await.unwrap();
+    let plan = prepared.runs[0].plan.clone();
+    let mut steps = vec![Step {
+        model: plan.model.clone(),
+        plan: plan.clone(),
+    }];
+    steps.extend(
+        s.seat_paid_steps(&catalog, &plan, "vendor/own", 100)
+            .unwrap(),
+    );
+    assert_eq!(steps.len(), 3);
+    // Far past the daily cap: this reservation is refused after the 402s.
+    steps[2].plan.max_micros = 1_000_000_000_000;
+    let chain = s
+        .run_chain_skippable(
+            &steps,
+            None,
+            "idea".into(),
+            true,
+            "Writer",
+            |_| {},
+            |_| {},
+            |_| {},
+            None,
+        )
+        .await;
+    assert!(chain.result.unwrap_err().contains("Retrying stopped"));
+    assert_eq!(chain.cli, Some(CliOutcome::Quota));
+    assert!(chain.out_of_credits);
+    assert_eq!(server.chat_requests("vendor/fallback"), 0);
 }

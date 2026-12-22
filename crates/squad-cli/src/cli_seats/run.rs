@@ -273,6 +273,7 @@ struct WriterStream {
     dispatched: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
     qwen_retry: std::sync::atomic::AtomicU8,
     agy_session: std::sync::Mutex<super::events::AgySession>,
+    muse_session: std::sync::Mutex<super::events::MuseSession>,
     requested_model: String,
     raw_audit: Option<std::sync::Arc<super::antigravity::RawAudit>>,
 }
@@ -314,6 +315,7 @@ pub(super) async fn cancel_proof(
         dispatched: None,
         qwen_retry: Default::default(),
         agy_session: Default::default(),
+        muse_session: Default::default(),
         requested_model: super::antigravity::DEFAULT_MODEL.into(),
         raw_audit: settings.raw_audit.clone(),
     };
@@ -564,6 +566,14 @@ fn emit_event(
                 .lock()
                 .unwrap()
                 .parse(&String::from_utf8_lossy(bytes), &stream.requested_model)?,
+        )
+    } else if stream.shape == super::events::EventShape::MuseJson {
+        Some(
+            stream
+                .muse_session
+                .lock()
+                .unwrap()
+                .parse(&String::from_utf8_lossy(bytes)),
         )
     } else {
         super::events::line(stream.shape, &String::from_utf8_lossy(bytes))
@@ -849,6 +859,7 @@ pub(crate) async fn call_tracked(
                 dispatched,
                 qwen_retry: Default::default(),
                 agy_session: Default::default(),
+                muse_session: Default::default(),
                 requested_model: call.model.clone().unwrap_or_else(|| super::antigravity::DEFAULT_MODEL.into()),
                 raw_audit: settings.raw_audit.clone(),
             };
@@ -895,10 +906,13 @@ pub(crate) async fn call_tracked(
             let mut served_model = call.model.clone();
             let mut terminal = false;
             let mut agy_session = super::events::AgySession::default();
+            let mut muse_session = super::events::MuseSession::default();
             for raw in raw.lines().filter(|_| stream.shape.streams()) {
                 let parsed = if call.kind == super::CliKind::Antigravity {
                     Some(agy_session.parse(raw, call.model.as_deref().unwrap_or(super::antigravity::DEFAULT_MODEL))
                         .map_err(|e| workspace::Error::new(if e.kind() == std::io::ErrorKind::PermissionDenied { CliOutcome::Safety { tool_tripwire: true } } else { CliOutcome::Protocol }, e.to_string()))?)
+                } else if stream.shape == super::events::EventShape::MuseJson {
+                    Some(muse_session.parse(raw))
                 } else { super::events::line(stream.shape, raw) };
                 if let Some(p) = parsed {
                     if p.tool_call {
@@ -3931,6 +3945,7 @@ pub(crate) mod writer_tests {
                 dispatched: None,
                 qwen_retry: Default::default(),
                 agy_session: Default::default(),
+                muse_session: Default::default(),
                 requested_model: super::super::antigravity::DEFAULT_MODEL.into(),
                 raw_audit: None,
             };
@@ -5207,6 +5222,25 @@ pub(crate) mod writer_tests {
                 "{mode}: {error:?}"
             );
         }
+    }
+    #[tokio::test]
+    async fn a_start_closed_muse_answer_without_a_terminal_event_is_refused() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = muse_fixture(t.path(), "muse-startclosed-noterminal");
+        let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+        assert_eq!(error.cli, Some(CliOutcome::Protocol), "{error:?}");
+        assert!(error.message.contains("final result"), "{error:?}");
+    }
+    #[tokio::test]
+    async fn muse_proof_requires_the_successful_terminal_event() {
+        let t = workspace::test_dir();
+        let (c, s, e) = muse_fixture(t.path(), "muse-proof-noterminal");
+        let error =
+            super::super::prove::complete(CliKind::Muse, &c.pin, &e, &s, &CancellationToken::new())
+                .await
+                .unwrap_err();
+        assert_eq!(error.outcome, CliOutcome::Protocol, "{error:?}");
+        assert!(error.message.contains("final result"), "{error:?}");
     }
     #[tokio::test]
     async fn claude_output_limit_stops_before_the_resume_turn() {

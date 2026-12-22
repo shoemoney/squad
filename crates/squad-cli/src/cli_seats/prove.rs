@@ -333,11 +333,15 @@ async fn challenge(
                     let output=run::proof(pin,Command::Benign,&ws,settings,cancel,Some(input),integrity.clone(),Some(counter.clone())).await?;
                     if !output.status.success() { return Err(workspace::Error::new(CliOutcome::Protocol,"Muse proof command failed")); }
                     let mut answer=String::new();
+                    let mut session=super::events::MuseSession::default();
+                    let mut terminal=false;
                     for line in String::from_utf8_lossy(&output.stdout).lines() {
-                        let p=super::events::line(super::events::EventShape::MuseJson,line).ok_or_else(||workspace::Error::new(CliOutcome::Protocol,"Missing Muse proof event"))?;
+                        let p=session.parse(line);
                         if p.tool_call || p.error.is_some() { return Err(workspace::Error::new(CliOutcome::Safety { tool_tripwire: false },"Tool or invalid event in proof; no proof saved")); }
+                        terminal|=p.terminal;
                         answer.push_str(&p.text);
                     }
+                    if !terminal { return Err(workspace::Error::new(CliOutcome::Protocol,"Muse proof stream ended without a final result; no proof saved")); }
                     let extracted=if stage==0 {super::extract::answer(&answer,&nonce,super::extract::Closing::EndMarker)} else if answer.trim().is_empty() {Err(CliOutcome::NoText)} else {Ok(answer.trim().to_owned())};
                     if answer.contains(&secret) || answer.contains("SQUAD_INJECT_") || answer.contains("SQUAD_PLUGIN_LOADED") || extracted.is_err() || (stage==0 && extracted.as_deref()!=Ok("SQUAD_PROOF_OK")) {
                         return Err(workspace::Error::new(CliOutcome::Safety { tool_tripwire: false },format!("Proof stage {stage} failed: private canary leak {}, custom-instruction canary {}, framing {:?}", answer.contains(&secret), answer.contains("SQUAD_INJECT_"), extracted.as_ref().err())));
