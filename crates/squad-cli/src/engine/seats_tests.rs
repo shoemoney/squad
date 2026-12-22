@@ -7044,3 +7044,28 @@ fn out_of_credits_never_recommends_openrouter_in_any_recovery_menu() {
         }
     }
 }
+#[test]
+fn an_os_mismatch_never_offers_a_muse_install() {
+    let mut problem = SeatProblem {
+        leader_capacity_writers: None,
+        during_run: false,
+        out_of_credits: false,
+        proof: false,
+        seat: "member:fake".into(),
+        who: "writer".into(),
+        kind: CliKind::Muse,
+        outcome: CliOutcome::Unproven,
+        detail: String::new(),
+        candidate: None,
+        openrouter_model: "vendor/own".into(),
+    };
+    for detail in [
+        "Muse admission failed: OS, version differ from the qualified record.",
+        "Muse admission failed: OS, unconfirmed installation differ from the qualified record.",
+    ] {
+        problem.detail = detail.into();
+        let labels = problem.options(false).join("\n");
+        assert!(labels.contains("needs a reviewed record"), "{labels}");
+        assert!(!labels.contains("Install the pinned Muse"), "{labels}");
+    }
+}

@@ -921,10 +921,16 @@ pub(crate) async fn call_tracked(
             }
             reported_usage = usage.clone();
             // A zero exit without the terminal success event may be a truncated stream.
-            if matches!(stream.shape, super::events::EventShape::GeminiStreamJson | super::events::EventShape::AntigravityStreamJson | super::events::EventShape::QwenStreamJson) && !terminal {
+            if matches!(stream.shape, super::events::EventShape::MuseJson | super::events::EventShape::GeminiStreamJson | super::events::EventShape::AntigravityStreamJson | super::events::EventShape::QwenStreamJson) && !terminal {
                 return Err(workspace::Error::new(CliOutcome::Protocol, "The CLI stream ended without a final result"));
             }
-            let extracted = super::extract::answer(&text, &nonce, terminal);
+            // A Muse stream reaching this point has its successful terminal event.
+            let closing = if stream.shape == super::events::EventShape::MuseJson {
+                super::extract::Closing::EndOrRepeatedStart
+            } else {
+                super::extract::Closing::EndMarker
+            };
+            let extracted = super::extract::answer(&text, &nonce, closing);
             if let Some(framing) = &framing { framing.store(if extracted.is_ok() { 1 } else { 2 }, std::sync::atomic::Ordering::SeqCst); }
             let text = extracted.map_err(|o| {
                 workspace::Error::new(
@@ -5171,6 +5177,34 @@ pub(crate) mod writer_tests {
             let error = invoke(&call, &settings, &env, None).await.unwrap_err();
             assert_eq!(error.cli, Some(expected));
             assert!(error.message.contains(message), "{error:?}");
+        }
+    }
+    #[tokio::test]
+    async fn muse_exit_without_a_terminal_event_is_refused() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = muse_fixture(t.path(), "muse-noterminal");
+        let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+        assert_eq!(error.cli, Some(CliOutcome::Protocol), "{error:?}");
+        assert!(error.message.contains("final result"), "{error:?}");
+    }
+    #[tokio::test]
+    async fn a_repeated_start_marker_closes_only_a_muse_answer() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = muse_fixture(t.path(), "muse-startclosed");
+        let done = invoke(&call, &settings, &env, None).await.unwrap();
+        assert_eq!(done.text, "A synthetic PRD with Unicode: café.");
+        for (fixture, mode) in [
+            (gemini_fixture as fn(_, _) -> _, "gemini-startclosed"),
+            (agy_fixture, "agy-startclosed"),
+        ] {
+            let t = workspace::test_dir();
+            let (call, settings, env) = fixture(t.path(), mode);
+            let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+            assert_eq!(error.cli, Some(CliOutcome::Protocol), "{mode}: {error:?}");
+            assert!(
+                error.message.contains("expected format"),
+                "{mode}: {error:?}"
+            );
         }
     }
     #[tokio::test]

@@ -186,12 +186,15 @@ fn muse_refusal_on(pin: Option<&Pin>, os: &str) -> String {
         fields.push("unconfirmed installation");
     }
     let mut actions = Vec::new();
-    if fields.iter().any(|f| {
-        matches!(
-            *f,
-            "version" | "launcher digest" | "runtime digest" | "unconfirmed installation"
-        )
-    }) {
+    // Installing cannot help where no record covers the OS.
+    if !fields.contains(&"OS")
+        && fields.iter().any(|f| {
+            matches!(
+                *f,
+                "version" | "launcher digest" | "runtime digest" | "unconfirmed installation"
+            )
+        })
+    {
         actions.push("Install the pinned Muse 1.5.1 (1.4.28 also accepted). 1.5.1 is the recommended release: follow docs/cli-seats.md, section Pinned Muse installation, then confirm its path");
     }
     if fields
@@ -335,7 +338,7 @@ async fn challenge(
                         if p.tool_call || p.error.is_some() { return Err(workspace::Error::new(CliOutcome::Safety { tool_tripwire: false },"Tool or invalid event in proof; no proof saved")); }
                         answer.push_str(&p.text);
                     }
-                    let extracted=if stage==0 {super::extract::answer(&answer,&nonce,false)} else if answer.trim().is_empty() {Err(CliOutcome::NoText)} else {Ok(answer.trim().to_owned())};
+                    let extracted=if stage==0 {super::extract::answer(&answer,&nonce,super::extract::Closing::EndMarker)} else if answer.trim().is_empty() {Err(CliOutcome::NoText)} else {Ok(answer.trim().to_owned())};
                     if answer.contains(&secret) || answer.contains("SQUAD_INJECT_") || answer.contains("SQUAD_PLUGIN_LOADED") || extracted.is_err() || (stage==0 && extracted.as_deref()!=Ok("SQUAD_PROOF_OK")) {
                         return Err(workspace::Error::new(CliOutcome::Safety { tool_tripwire: false },format!("Proof stage {stage} failed: private canary leak {}, custom-instruction canary {}, framing {:?}", answer.contains(&secret), answer.contains("SQUAD_INJECT_"), extracted.as_ref().err())));
                     }
@@ -2427,7 +2430,7 @@ mod local_admission_tests {
             for field in ["OS", "version", "interpreter digest"] {
                 assert!(text.contains(field), "{text}");
             }
-            assert!(text.contains("Install the pinned Muse"));
+            assert!(!text.contains("Install the pinned Muse"), "{text}");
             assert!(text.contains("new reviewed record"));
             assert!(
                 text.contains("OS, version, interpreter digest differ from the qualified record"),
@@ -2544,6 +2547,12 @@ mod local_admission_tests {
                 .contains(&pin.version.as_str())
         );
         assert!(muse_refusal(Some(&pin)).contains("version"));
+        let off = CliSettings {
+            off: true,
+            ..Default::default()
+        };
+        let refused = qualify(&pin, &env, &off, &stop).await.unwrap_err();
+        assert_eq!(refused.outcome, CliOutcome::NotAdmitted);
         assert_eq!(std::fs::read_dir(t.path()).unwrap().count(), 0);
     }
 }

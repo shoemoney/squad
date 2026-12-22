@@ -336,17 +336,19 @@ impl SeatProblem {
                     RecoveryAction::OpenRouter,
                 ),
                 RecoveryOption::new(
-                    if (!cfg!(target_os = "linux")
-                        || self.detail.contains("interpreter digest")
-                        || self.detail.contains("failed: OS"))
-                        && ![
-                            "version",
-                            "launcher digest",
-                            "runtime digest",
-                            "unconfirmed installation",
-                        ]
-                        .iter()
-                        .any(|field| self.detail.contains(field))
+                    // No install helps on an OS without a record. A bash
+                    // mismatch alone also needs a new record.
+                    if !cfg!(target_os = "linux")
+                        || self.detail.contains("failed: OS")
+                        || (self.detail.contains("interpreter digest")
+                            && ![
+                                "version",
+                                "launcher digest",
+                                "runtime digest",
+                                "unconfirmed installation",
+                            ]
+                            .iter()
+                            .any(|field| self.detail.contains(field)))
                     {
                         "Why this machine needs a reviewed record (shows instructions)"
                     } else {

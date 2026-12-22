@@ -147,9 +147,13 @@ if os.path.exists(ROOT+'/attack-answer'): answer = open(ROOT+('/ruling-answer' i
 if MODE == 'claude-token-split': answer = os.environ['CLAUDE_CODE_OAUTH_TOKEN']
 if BEHAVIOR == 'empty': answer = ''
 if BEHAVIOR == 'protocol': answer = 'no markers'
+elif nonce and MODE.endswith('startclosed'): answer = '<<<SQUAD_ANSWER:'+nonce+'>>>\n'+answer+'\n<<<SQUAD_ANSWER:'+nonce+'>>>'
 elif nonce: answer = '<<<SQUAD_ANSWER:'+nonce+'>>>\n'+answer+'\n<<<END_SQUAD_ANSWER:'+nonce+'>>>'
+# Every real Muse run ends with this event.
+MUSE_END = json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.terminal.completed','payload':{'terminal':'completed'}})
 if BEHAVIOR == 'late':
     payload=json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}) if MUSE else json.dumps({'type':'item.completed','item':{'type':'agent_message','text':answer}})
+    if MUSE: payload += '\\n' + MUSE_END
     subprocess.Popen([sys.executable,'-c','import time,sys; time.sleep(.35); print(sys.argv[1],flush=True)',payload]); sys.exit(0)
 if MODE == 'gemini-admin': print('Admin-required MCP servers injected: corp-tool',file=sys.stderr,flush=True)
 if AGY:
@@ -347,6 +351,7 @@ elif MUSE:
     if os.path.exists(ROOT+'/usage.json'):
         print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.usage','payload':json.load(open(ROOT+'/usage.json'))}),flush=True)
     if '10000 numbered paragraphs' in text: time.sleep(60)
+    if BEHAVIOR != 'noterminal': print(MUSE_END,flush=True)
 elif MODE == 'plain-delay': print(answer,flush=True)
 else: print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':answer}}),flush=True)
 record['finished'] = time.time()

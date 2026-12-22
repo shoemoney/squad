@@ -93,6 +93,8 @@ struct MuseShipped {
     payload: &'static str,
     record: &'static str,
     receipt: &'static str,
+    /// The 1.4.28 receipt predates `qualified_on`; its record carries the date.
+    dated_receipt: bool,
 }
 /// Recommended release first. Each entry is checked on its own; fields never mix.
 const MUSE_SHIPPED: &[MuseShipped] = &[
@@ -101,12 +103,14 @@ const MUSE_SHIPPED: &[MuseShipped] = &[
         payload: "muse-bin-1.5.1-R11278.1",
         record: include_str!("admission/muse-1.5.1-reverification.json"),
         receipt: include_str!("admission/muse-1.5.1-receipt.json"),
+        dated_receipt: true,
     },
     MuseShipped {
         version: "Muse Code 1.4.28 (1.4.28-R10562.1)",
         payload: "muse-bin-1.4.28-R10562.1",
         record: include_str!("admission/muse-1.4.28-reverification.json"),
         receipt: include_str!("admission/muse-1.4.28-receipt.json"),
+        dated_receipt: false,
     },
 ];
 static MUSE: std::sync::LazyLock<Result<Vec<Value>, &'static str>> =
@@ -183,6 +187,16 @@ fn parse_muse_receipt(text: &str, receipt_text: &str) -> Result<Value, &'static 
         || receipt["invoker_login_before_sha256"] != receipt["invoker_login_after_sha256"]
         || receipt["post_writeback_plan_login_valid"] != true
         || receipt["saved_seats_file_exists"] != false
+        || [
+            ("muse_version", "version"),
+            ("muse_binary_sha256", "binary_sha256"),
+            ("muse_runtime_sha256", "runtime_sha256"),
+            ("muse_interpreter", "interp"),
+            ("muse_interpreter_sha256", "interp_sha256"),
+        ]
+        .iter()
+        .any(|(theirs, ours)| provenance[theirs] != v[ours])
+        || (entry.dated_receipt && receipt["qualified_on"] != v["qualified_on"])
         || v["qualification_squad_commit"] != provenance["squad_commit"]
         || v["qualification_squad_binary_sha256"] != provenance["squad_binary_sha256"]
         || v["runtime_manifest"] != serde_json::json!([".muse-version", entry.payload])
@@ -313,6 +327,49 @@ mod muse_tests {
 
 #[cfg(test)]
 mod receipt_mutation_tests {
+    /// Each provenance field and the date must agree with the record, even when
+    /// the receipt digest has been recomputed.
+    #[test]
+    fn muse_rejects_a_receipt_that_disagrees_with_its_record() {
+        use sha2::{Digest, Sha256};
+        for entry in super::MUSE_SHIPPED {
+            let refused = |change: &dyn Fn(&mut serde_json::Value)| {
+                let mut receipt: serde_json::Value = serde_json::from_str(entry.receipt).unwrap();
+                change(&mut receipt);
+                let text = receipt.to_string();
+                let mut record = super::muse(entry.version).unwrap().unwrap().clone();
+                record["qualification_receipt_sha256"] =
+                    serde_json::json!(format!("{:x}", Sha256::digest(text.as_bytes())));
+                super::parse_muse_receipt(&record.to_string(), &text).is_err()
+            };
+            // Re-serialising alone is accepted, so each refusal is the field's.
+            assert!(!refused(&|_| {}), "{}", entry.version);
+            for field in [
+                "muse_version",
+                "muse_binary_sha256",
+                "muse_runtime_sha256",
+                "muse_interpreter",
+                "muse_interpreter_sha256",
+            ] {
+                assert!(
+                    refused(&|r| r["provenance"][field] = serde_json::json!("other")),
+                    "{} {field}",
+                    entry.version
+                );
+            }
+            if entry.dated_receipt {
+                assert!(refused(
+                    &|r| r["qualified_on"] = serde_json::json!("2000-01-01")
+                ));
+                assert!(refused(&|r| {
+                    r.as_object_mut().unwrap().remove("qualified_on");
+                }));
+            } else {
+                let receipt: serde_json::Value = serde_json::from_str(entry.receipt).unwrap();
+                assert!(receipt.get("qualified_on").is_none());
+            }
+        }
+    }
     #[test]
     fn muse_rejects_receipt_mutation_even_with_recomputed_digest() {
         use sha2::{Digest, Sha256};

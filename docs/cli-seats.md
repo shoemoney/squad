@@ -406,8 +406,13 @@ through process-group cleanup, pin rechecks and login cleanup. Prompt data trave
 through stdin or a private file, never command-line arguments. Total call budget
 starts after the queue; structured stdout also has an idle budget. Output limits
 are 32 MiB stdout, 1 MiB per structured event and 64 KiB stderr. Tool events discard
-the answer. Every answer requires exactly one fresh 16-hex nonce marker pair;
-ordinary markers in a pack cannot select an answer.
+the answer. Every answer requires exactly one fresh 16-hex nonce marker pair,
+`<<<SQUAD_ANSWER:nonce>>>` then `<<<END_SQUAD_ANSWER:nonce>>>`; ordinary markers
+in a pack cannot select an answer. There is one exception, for Muse only and only
+after `run.terminal.completed` with `terminal: "completed"`: no end marker, and
+exactly two start markers, alone on the first and on the last non-blank line, with
+text between them. A Muse stream without that terminal event is refused however
+it is framed.
 
 Writer quotes resolve seat backends before OpenRouter context-window checks.
 CLI lines are separate from OpenRouter money. Estimated saving and percentage
@@ -500,7 +505,8 @@ explicit same-run retry with a fresh nonce passed, for two Muse model turns in
 total. The retained screen and cost record establish that outcome, but do not
 retain the first raw answer, so the cause of the missing markers is unknown.
 A synthetic unframed-answer fixture covers that failure shape; extraction still
-requires exactly one fresh pair of nonce-bound markers.
+requires nonce-bound markers: one fresh pair, or for a completed Muse answer the
+[start-closed exception](#private-probe-substrate).
 
 Transcripts, costs, PRDs and the quota/API-billing/cap/
 savings TUI captures remain outside the repository. Quote savings are estimates;
@@ -1603,7 +1609,11 @@ quota bucket; selecting Claude uses the Claude bucket.
 The Muse qualification fields can be generated from a new completed receipt
 containing `qualified_on` with `python3 scripts/dev/update_muse_record.py
 /path/to/smoke.json`. The parser checks its SHA-256, five check strings, binding,
-source-login hashes, call count and compiled provenance. The bundled 1.4.28
+source-login hashes, call count and compiled provenance (`squad_commit`,
+`squad_binary_sha256`). It also compares the receipt's own `muse_version`,
+`muse_binary_sha256`, `muse_runtime_sha256`, `muse_interpreter`,
+`muse_interpreter_sha256` and `qualified_on` with the record; the 1.4.28 receipt
+has no `qualified_on`, so only that release skips the date. The bundled 1.4.28
 candidate receipt predates `qualified_on` and cannot be fed directly to this
 generator; the reviewed record supplies its qualification date. That qualification
 receipt identifies its source commit; the final acceptance smoke is separately
