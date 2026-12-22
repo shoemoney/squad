@@ -6,6 +6,12 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Added
+
+- Admit Muse Code 1.5.1 (1.5.1-R11278.1) as a plan-billed CLI seat on Linux, now the recommended release, with its own qualification record and receipt. Muse 1.4.28 stays accepted; a pin must match one record completely.
+- Add `--qualify` to the hidden `cli-seat-smoke` command so a Muse release without a record can produce the receipt for one. It admits nothing.
+- Document a private frozen folder for the pinned Muse, because a normal install updates itself and the seat then reports an unconfirmed pin.
+
 ### Changed
 
 - Added recordings and web screenshots of the released v1.1.0-beta.1 frontend, CLI-seat walkthrough and MCP quote using clearly labelled offline demo fixtures (documentation only).

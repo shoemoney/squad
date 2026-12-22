@@ -245,7 +245,7 @@ run files and any completed documents/turns. Read `squad_run_status` and
 Cancellation uses the same supervised process groups and private-home cleanup as
 local runs.
 
-The admitted Linux kinds are Claude Code 2.1.346, Muse Code 1.4.28 (default model
+The admitted Linux kinds are Claude Code 2.1.346, Muse Code 1.5.1 or 1.4.28 (default model
 `muse-wonder-1.0`), Gemini CLI 0.73.0 for Code Assist Standard/Enterprise Workspace,
 and Antigravity 1.5.30 (default `gemini-4-neon-medium`, PRD writers only).
 Gemini is also PRD-writer-only. Muse and Claude can use the supported leader and

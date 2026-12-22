@@ -7920,7 +7920,7 @@ mod seat_tests {
                         assert!(rx.try_recv().is_err());
                         assert!(app.notice.as_ref().unwrap().contains(
                             if cfg!(target_os = "linux") {
-                                "Install the pinned Muse 1.4.28"
+                                "Install the pinned Muse 1.5.1 (1.4.28 also accepted)"
                             } else {
                                 "machine's bash/OS is not covered yet"
                             }

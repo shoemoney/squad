@@ -3367,7 +3367,7 @@ mod seat_review_tests {
         assert!(snapshot.contains("seat_recovery"));
         assert!(!snapshot.contains("\"action\":\"prove\""));
         assert!(snapshot.contains(if cfg!(target_os = "linux") {
-            "Install the pinned Muse 1.4.28"
+            "Install the pinned Muse 1.5.1 (1.4.28 also accepted)"
         } else {
             "Why this machine needs a reviewed record"
         }));

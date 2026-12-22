@@ -1969,7 +1969,7 @@ async fn muse_pin_refusal_never_offers_proof_and_test_only_proof_cancellation_is
     assert!(notice.contains("Local proof cannot unlock"));
     assert!(
         notice.contains(if cfg!(target_os = "linux") {
-            "Install the pinned Muse 1.4.28"
+            "Install the pinned Muse 1.5.1 (1.4.28 also accepted)"
         } else {
             "reviewed record"
         }),
@@ -4424,7 +4424,7 @@ fn muse_mixed_recovery_offers_install_for_every_reinstall_fixable_field() {
         let choices = p.options(false);
         assert!(choices[0].contains("OpenRouter") && choices[0].contains("recommended"));
         assert!(
-            choices[1].contains("Install the pinned Muse 1.4.28"),
+            choices[1].contains("Install the pinned Muse 1.5.1 (1.4.28 also accepted)"),
             "{fields}: {choices:?}"
         );
         assert_eq!(choices.last().unwrap(), "Back");

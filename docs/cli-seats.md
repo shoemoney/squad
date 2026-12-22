@@ -1,7 +1,9 @@
 # Optional CLI seats
 
-OpenRouter stays the default. **Muse Code 1.4.28 (1.4.28-R10562.1)** is the
-first admitted writer backend. Opt in through `seats.env`; the other writers,
+OpenRouter stays the default. **Muse Code** is the first admitted writer
+backend: **1.5.1 (1.5.1-R11278.1)** is the recommended release and 1.4.28
+(1.4.28-R10562.1) is still accepted. Keep it in a
+[private frozen folder](#pinned-muse-installation). Opt in through `seats.env`; the other writers,
 format repairs and Design Review stay on OpenRouter. Admitted Muse and Claude Code seats can argue and judge debates; summaries use the leader seat. The Squad Leader can combine, rule and revise on Muse.
 Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and **Gemini CLI 0.73.0** on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login (see [Phase 5](#phase-5-gemini-and-qwen)). Qwen Code 0.29.10 has an inherited Token Plan key mode that is implemented and proven without the plan; it stays **not admitted** until its live smoke passes. Antigravity CLI 1.5.30 adds Linux writer-only admission for personal Google accounts (see Phase 5b below). Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
 yourself before configuring it. No synthetic-admission switch ships in the binary.
@@ -148,7 +150,9 @@ or **Back / Esc** to exit.
 ## Admission inspection
 
 **Muse is the first admitted kind**, qualified on 2026-12-13 under D7. The
-verified release is `Muse Code 1.4.28 (1.4.28-R10562.1)`. Claude Code 2.1.346 adds Linux token-only admission. Gemini CLI 0.73.0 is also admitted on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login. Antigravity CLI 1.5.30 adds the qualified Linux personal-account writer seat. Other kinds remain
+release then verified was `Muse Code 1.4.28 (1.4.28-R10562.1)`, still accepted.
+`Muse Code 1.5.1 (1.5.1-R11278.1)`, the recommended release, was qualified the
+same way on 2026-12-22. Claude Code 2.1.346 adds Linux token-only admission. Gemini CLI 0.73.0 is also admitted on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login. Antigravity CLI 1.5.30 adds the qualified Linux personal-account writer seat. Other kinds remain
 unadmitted. Writer dispatch and live seat choices now use this admission.
 
 The shared prover uses an empty child environment, private HOME/XDG roots,
@@ -186,16 +190,26 @@ quote before you approve a Muse seat.
 These are the Linux qualification pins. Confirmation still computes the full
 local launcher/runtime/interpreter pin; a changed file requires confirmation
 again. The runtime digest binds the selector `.muse-version` and the selected
-`muse-bin-1.4.28-R10562.1` payload. Unselected leftover payloads are ignored. A renamed Meta launcher is supported through its content signature. Unknown launchers and missing runtime digests refuse confirmation and use.
+`muse-bin-<build>` payload. Unselected leftover payloads are ignored. A renamed Meta launcher is supported through its content signature. Unknown launchers and missing runtime digests refuse confirmation and use.
 
-| Field | Verified value |
+A pin must match one release's record completely; fields taken from two records
+are refused.
+
+| Field | Recommended | Still accepted |
+| --- | --- | --- |
+| Reported version | `Muse Code 1.5.1 (1.5.1-R11278.1)` | `Muse Code 1.4.28 (1.4.28-R10562.1)` |
+| Qualified | 2026-12-22, Linux (dev3), four plan turns | 2026-12-15 |
+| Binary (launcher) SHA-256 | `ffb95b823e2a71f49ce98f9ddcb7cd7c731b77615aae9f5f253819c69453079f` | the same launcher |
+| Payload SHA-256 | `2b1058e2aff3ed9e5d80c07a9e293ba90f27409efae0b1d9dff728c32197fbec` | `987080744b3928c3dd9b6ad1165632991b089c044609af7daec1efcd303d4202` |
+| Runtime digest | `c7efbe59a843dbc003f24432083ad497e893d7b99ae70e42e1024feb7b900f3c` | `2834dbc4179bbf2e67cb66b78f6d86ef500cafd02e084a8ffa233d9c2f726c36` |
+| Interpreter | `/usr/bin/bash` | `/usr/bin/bash` |
+| Interpreter SHA-256 | `3efccc187bafa75ff1e37d246270ab3e7aa559f242c7a52bf3ec2a1b5450bdbd` | the same interpreter |
+
+The large-file and D7 measurements below were taken on 1.4.28 and were not
+repeated on 1.5.1. The 1.5.1 qualification is the five-step smoke.
+
+| Property | Value |
 | --- | --- |
-| Reported version | `Muse Code 1.4.28 (1.4.28-R10562.1)` |
-| Binary | `/absolute/path/to/muse` |
-| Binary SHA-256 | `ffb95b823e2a71f49ce98f9ddcb7cd7c731b77615aae9f5f253819c69453079f` |
-| Runtime digest | `2834dbc4179bbf2e67cb66b78f6d86ef500cafd02e084a8ffa233d9c2f726c36` |
-| Interpreter | `/usr/bin/bash` |
-| Interpreter SHA-256 | `3efccc187bafa75ff1e37d246270ab3e7aa559f242c7a52bf3ec2a1b5450bdbd` |
 | Prompt transport | Private file; conservative 60,000-token combined budget (4096 reserved for the writer answer) |
 | Large-file qualification | 246,433-byte inert prompt; 100,955 reported input tokens plus 15,809 output tokens; complete 13,040-word leader answer and nonce markers; Contributor flag accepted; effect unverified |
 | Observed model | `muse-wonder-1.0`; optional model selection uses CLI-native ids |
@@ -420,7 +434,7 @@ Muse admission requires the exact shipped Linux record. A local proof cannot
 unlock a different version, launcher, selected payload, interpreter or OS.
 Doctor refuses `--prove muse`; recovery never offers it. Refusal happens before consent or model dispatch.
 Options are labelled: Use OpenRouter (recommended), Install the pinned Muse
-1.4.28 (shows instructions), and Back. The separate `cli-seat-smoke` diagnostic on an already qualified
+1.5.1 (1.4.28 also accepted) (shows instructions), and Back. The separate `cli-seat-smoke` diagnostic on an already qualified
 pin spends about four plan turns and checks login, file input and nonce framing,
 tool denial, customization isolation and cancellation. Its PROVEN value cannot
 expand the shipped record. Other kinds retain their own record requirements.
@@ -1428,6 +1442,11 @@ rechecks the inventory before dispatch. The launcher control uses an isolated fa
 payload and downloader: updates enabled must reach the downloader, while the same
 launcher with `MUSE_NO_AUTO_UPDATE=1` must not. No source installation is modified.
 
+For 1.5.1 the manifest is `.muse-version` plus `muse-bin-1.5.1-R11278.1`,
+yielding `c7efbe59a843dbc003f24432083ad497e893d7b99ae70e42e1024feb7b900f3c`, bound
+by [its record](../crates/squad-cli/src/cli_seats/admission/muse-1.5.1-reverification.json).
+Flags and the event stream needed no parser change from 1.4.28.
+
 ### Login and consent limits
 
 Muse has login metadata write-back: `Workspace::finish` compares copied bytes and
@@ -1465,6 +1484,22 @@ SQUAD_CLI_SMOKE=muse /absolute/path/to/squad cli-seat-smoke \
   --binary /absolute/path/to/muse --output /private/evidence/muse-smoke
 ```
 
+A release with no shipped record needs `--qualify` once, to produce the receipt
+that a record is made from. It runs the same four turns and the same checks in the
+smoke's private homes and marks the receipt `qualification_run`. It saves nothing
+and admits nothing: dispatch, doctor and saved settings accept shipped records
+only.
+
+```sh
+SQUAD_CLI_SMOKE=muse /absolute/path/to/squad cli-seat-smoke \
+  --binary /absolute/path/to/muse --output /private/evidence/muse-qualify --qualify
+python3 scripts/dev/update_muse_record.py /private/evidence/muse-qualify/smoke.json
+```
+
+Then add the release to `MUSE_SHIPPED` (`admission.rs`) and
+`admitted_versions()` (`kinds.rs`), rebuild from that commit and run the smoke
+again without `--qualify`.
+
 The harness resolves the configured login source, including `MUSE_AUTH_PATH`,
 then removes that override from the private proof environment so write-back stays
 on the disposable copy. Confirmation checks the actual launch project and obeys
@@ -1501,15 +1536,40 @@ the transport failure. No K3.1 Pro Highspeed call is used.
 
 ### Pinned Muse installation
 
+The normal Muse install at `~/.local/bin/muse` updates itself. After an update the
+pinned files have changed and the seat stops with "Pin: unconfirmed"; this
+happened to us on 2026-12-19. Give Squad its own private frozen folder instead.
+
+For the recommended release, 1.5.1, while your normal install still has its
+payload:
+
+```sh
+d="$HOME/.local/share/squad-seats/muse-1.5.1"
+mkdir -p "$d" && chmod 700 "$d"
+cp "$HOME/.local/bin/muse" "$HOME/.local/bin/muse-bin-1.5.1-R11278.1" "$d/"
+printf '1.5.1-R11278.1\n' > "$d/.muse-version"
+sha256sum "$d/muse" "$d/muse-bin-1.5.1-R11278.1" /usr/bin/bash
+MUSE_NO_AUTO_UPDATE=1 "$d/muse" --version
+```
+
+Compare the three hashes with the table above, then confirm
+`$HOME/.local/share/squad-seats/muse-1.5.1/muse` (written out in full) in CLI
+seats. For 1.4.28, which is still accepted, use `1.4.28-R10562.1` and a folder
+named `muse-1.4.28`.
+
+**Always set `MUSE_NO_AUTO_UPDATE=1` when you run the frozen launcher yourself.**
+The folder is only frozen for Squad, which sets it on every call. A plain
+`muse --help` from that folder starts an update in the background, which replaced
+the pinned payload in our own 1.4.28 folder.
+
+Options:
+
 1. **Use OpenRouter (recommended):** remove the Muse seat assignment or choose
    OpenRouter in CLI seats. The price is shown before approval.
-2. **Install the pinned Muse 1.4.28:** obtain the official Linux launcher and
-   `1.4.28-R10562.1` payload through the Meta Muse Code installer at
-   https://dev.meta.ai/ and select that release with `.muse-version`. Compare
-   launcher, selected runtime manifest and `/usr/bin/bash` hashes to the shipped
-   admission JSON, then confirm the path in CLI seats. If the installer no longer
-   offers this release, use OpenRouter while a new release is qualified. Do not
-   run local proof to bypass a mismatch.
+2. **Install the pinned Muse:** the commands above. If your install no longer has
+   the payload, obtain it through the Meta Muse Code installer at
+   https://dev.meta.ai/. If neither release is offered, use OpenRouter while a new
+   one is qualified. Do not run local proof to bypass a mismatch.
 3. **Back:** keep the current configuration without sending a model request.
 
 The confirmation screen shows the Contributor notice before path confirmation,
@@ -1527,7 +1587,7 @@ quota bucket; selecting Claude uses the Claude bucket.
 The Muse qualification fields can be generated from a new completed receipt
 containing `qualified_on` with `python3 scripts/dev/update_muse_record.py
 /path/to/smoke.json`. The parser checks its SHA-256, five check strings, binding,
-source-login hashes, call count and compiled provenance. The bundled historical
+source-login hashes, call count and compiled provenance. The bundled 1.4.28
 candidate receipt predates `qualified_on` and cannot be fed directly to this
 generator; the reviewed record supplies its qualification date. That qualification
 receipt identifies its source commit; the final acceptance smoke is separately

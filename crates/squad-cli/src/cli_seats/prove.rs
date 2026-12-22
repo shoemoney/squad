@@ -186,7 +186,7 @@ fn muse_refusal_on(pin: Option<&Pin>, os: &str) -> String {
             "version" | "launcher digest" | "runtime digest" | "unconfirmed installation"
         )
     }) {
-        actions.push("Install the pinned Muse 1.4.28: follow docs/cli-seats.md, section Pinned Muse installation, then confirm its path");
+        actions.push("Install the pinned Muse (1.5.1 is the recommended release, 1.4.28 is still accepted): follow docs/cli-seats.md, section Pinned Muse installation, then confirm its path");
     }
     if fields
         .iter()

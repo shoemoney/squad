@@ -95,12 +95,20 @@ struct MuseShipped {
     receipt: &'static str,
 }
 /// Recommended release first. Each entry is checked on its own; fields never mix.
-const MUSE_SHIPPED: &[MuseShipped] = &[MuseShipped {
-    version: "Muse Code 1.4.28 (1.4.28-R10562.1)",
-    payload: "muse-bin-1.4.28-R10562.1",
-    record: include_str!("admission/muse-1.4.28-reverification.json"),
-    receipt: include_str!("admission/muse-1.4.28-receipt.json"),
-}];
+const MUSE_SHIPPED: &[MuseShipped] = &[
+    MuseShipped {
+        version: "Muse Code 1.5.1 (1.5.1-R11278.1)",
+        payload: "muse-bin-1.5.1-R11278.1",
+        record: include_str!("admission/muse-1.5.1-reverification.json"),
+        receipt: include_str!("admission/muse-1.5.1-receipt.json"),
+    },
+    MuseShipped {
+        version: "Muse Code 1.4.28 (1.4.28-R10562.1)",
+        payload: "muse-bin-1.4.28-R10562.1",
+        record: include_str!("admission/muse-1.4.28-reverification.json"),
+        receipt: include_str!("admission/muse-1.4.28-receipt.json"),
+    },
+];
 static MUSE: std::sync::LazyLock<Result<Vec<Value>, &'static str>> =
     std::sync::LazyLock::new(|| {
         MUSE_SHIPPED

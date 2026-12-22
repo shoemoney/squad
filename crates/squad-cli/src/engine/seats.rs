@@ -308,7 +308,7 @@ impl SeatProblem {
                     {
                         "Why this machine needs a reviewed record (shows instructions)"
                     } else {
-                        "Install the pinned Muse 1.4.28 (shows instructions)"
+                        "Install the pinned Muse 1.5.1 (1.4.28 also accepted) (shows instructions)"
                     },
                     RecoveryAction::Reinstall,
                 ),
