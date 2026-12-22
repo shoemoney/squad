@@ -571,7 +571,12 @@ mod tests {
             raw
         );
         assert_eq!(
-            squad::cli_seats::extract::answer(&raw, "0123456789abcdef").unwrap(),
+            squad::cli_seats::extract::answer(
+                &raw,
+                "0123456789abcdef",
+                squad::cli_seats::extract::Closing::EndMarker
+            )
+            .unwrap(),
             "### D1. Test"
         );
     }

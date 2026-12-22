@@ -79,6 +79,18 @@ impl Role {
             choices[0] = "Retry the picked OpenRouter model (price shown next)";
             choices[1] = "Check again (recommended)";
         }
+        // Actions follow position, so the order stays; both front ends
+        // preselect the recommended choice.
+        if problems.iter().any(|p| p.out_of_credits) {
+            choices[0] = if self == Self::Summary {
+                "Write the summary on OpenRouter (add credits first; price shown next)"
+            } else if choices[0].starts_with("Retry") {
+                "Retry the picked OpenRouter model (add credits first; price shown next)"
+            } else {
+                "Use the OpenRouter model picked for this debate (add credits first; price shown next)"
+            };
+            choices[1] = "Check again (recommended)";
+        }
         choices
     }
     pub fn choices(self) -> [&'static str; 3] {
@@ -965,6 +977,7 @@ async fn step(
                             &reason,
                         );
                         p.during_run = true;
+                        p.out_of_credits = chain.out_of_credits;
                         p
                     })
                     .or_else(|| {
@@ -973,6 +986,7 @@ async fn step(
                             .flatten()
                             .map(|mut problem| {
                                 problem.detail = format!("The OpenRouter attempt failed: {reason}");
+                                problem.out_of_credits = chain.out_of_credits;
                                 problem
                             })
                     });

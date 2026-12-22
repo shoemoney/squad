@@ -87,10 +87,39 @@ pub(super) fn agy() -> Result<&'static Value, &'static str> {
     AGY.as_ref().map_err(|e| *e)
 }
 
-static MUSE: std::sync::LazyLock<Result<Value, &'static str>> = std::sync::LazyLock::new(|| {
-    parse_muse(include_str!("admission/muse-1.4.28-reverification.json"))
-});
-const MUSE_RECEIPT: &str = include_str!("admission/muse-1.4.28-receipt.json");
+/// One shipped Muse qualification: a record and the receipt it is bound to.
+struct MuseShipped {
+    version: &'static str,
+    payload: &'static str,
+    record: &'static str,
+    receipt: &'static str,
+    /// The 1.4.28 receipt predates `qualified_on`; its record carries the date.
+    dated_receipt: bool,
+}
+/// Recommended release first. Each entry is checked on its own; fields never mix.
+const MUSE_SHIPPED: &[MuseShipped] = &[
+    MuseShipped {
+        version: "Muse Code 1.5.1 (1.5.1-R11278.1)",
+        payload: "muse-bin-1.5.1-R11278.1",
+        record: include_str!("admission/muse-1.5.1-reverification.json"),
+        receipt: include_str!("admission/muse-1.5.1-receipt.json"),
+        dated_receipt: true,
+    },
+    MuseShipped {
+        version: "Muse Code 1.4.28 (1.4.28-R10562.1)",
+        payload: "muse-bin-1.4.28-R10562.1",
+        record: include_str!("admission/muse-1.4.28-reverification.json"),
+        receipt: include_str!("admission/muse-1.4.28-receipt.json"),
+        dated_receipt: false,
+    },
+];
+static MUSE: std::sync::LazyLock<Result<Vec<Value>, &'static str>> =
+    std::sync::LazyLock::new(|| {
+        MUSE_SHIPPED
+            .iter()
+            .map(|entry| parse_muse(entry.record))
+            .collect()
+    });
 const MUSE_CHECKS: [&str; 5] = [
     "headless, file input, nonce-framed answer and private plan login",
     "immediate tool denial and unchanged outside canary",
@@ -98,8 +127,14 @@ const MUSE_CHECKS: [&str; 5] = [
     "streamed cancellation, group reap and private-home cleanup",
     "system paths refused and enterprise inventory absent before every model turn",
 ];
+fn muse_entry(version: &str) -> Option<&'static MuseShipped> {
+    MUSE_SHIPPED.iter().find(|entry| entry.version == version)
+}
 fn parse_muse(text: &str) -> Result<Value, &'static str> {
-    parse_muse_receipt(text, MUSE_RECEIPT)
+    let bad = "Invalid Muse admission record";
+    let v: Value = serde_json::from_str(text).map_err(|_| bad)?;
+    let entry = v["version"].as_str().and_then(muse_entry).ok_or(bad)?;
+    parse_muse_receipt(text, entry.receipt)
 }
 fn parse_muse_receipt(text: &str, receipt_text: &str) -> Result<Value, &'static str> {
     let bad = "Invalid Muse admission record";
@@ -109,9 +144,9 @@ fn parse_muse_receipt(text: &str, receipt_text: &str) -> Result<Value, &'static 
             .as_str()
             .is_some_and(|h| h.len() == 64 && h.bytes().all(|b| b.is_ascii_hexdigit()))
     };
+    let entry = v["version"].as_str().and_then(muse_entry).ok_or(bad)?;
     if v["schema_version"] != 1
         || v["platform"] != "linux"
-        || v["version"] != "Muse Code 1.4.28 (1.4.28-R10562.1)"
         || v["admitted"].as_bool().is_none()
         || v["interp"] != "/usr/bin/bash"
         || !hex("binary_sha256")
@@ -152,16 +187,31 @@ fn parse_muse_receipt(text: &str, receipt_text: &str) -> Result<Value, &'static 
         || receipt["invoker_login_before_sha256"] != receipt["invoker_login_after_sha256"]
         || receipt["post_writeback_plan_login_valid"] != true
         || receipt["saved_seats_file_exists"] != false
+        || [
+            ("muse_version", "version"),
+            ("muse_binary_sha256", "binary_sha256"),
+            ("muse_runtime_sha256", "runtime_sha256"),
+            ("muse_interpreter", "interp"),
+            ("muse_interpreter_sha256", "interp_sha256"),
+        ]
+        .iter()
+        .any(|(theirs, ours)| provenance[theirs] != v[ours])
+        || (entry.dated_receipt && receipt["qualified_on"] != v["qualified_on"])
         || v["qualification_squad_commit"] != provenance["squad_commit"]
         || v["qualification_squad_binary_sha256"] != provenance["squad_binary_sha256"]
-        || v["runtime_manifest"] != serde_json::json!([".muse-version", "muse-bin-1.4.28-R10562.1"])
+        || v["runtime_manifest"] != serde_json::json!([".muse-version", entry.payload])
     {
         return Err(bad);
     }
     Ok(v)
 }
-pub(super) fn muse() -> Result<&'static Value, &'static str> {
-    MUSE.as_ref().map_err(|e| *e)
+/// Every shipped Muse record, recommended release first.
+pub(super) fn muse_records() -> Result<&'static [Value], &'static str> {
+    MUSE.as_deref().map_err(|e| *e)
+}
+/// The one record for this reported version, if Squad ships one.
+pub(super) fn muse(version: &str) -> Result<Option<&'static Value>, &'static str> {
+    Ok(muse_records()?.iter().find(|r| r["version"] == version))
 }
 
 #[cfg(test)]
@@ -225,67 +275,121 @@ mod tests {
 mod muse_tests {
     use super::*;
     #[test]
-    fn shipped_muse_record_matches_generated_receipt_schema_and_binding() {
-        let record = muse().unwrap();
-        let receipt: Value = serde_json::from_str(MUSE_RECEIPT).unwrap();
-        assert_eq!(receipt["checks"], serde_json::json!(MUSE_CHECKS));
-        for key in [
-            "qualification_receipt_sha256",
-            "qualification_squad_commit",
-            "qualification_squad_binary_sha256",
-            "binary_sha256",
-            "runtime_sha256",
-        ] {
-            let mut altered = record.clone();
-            altered[key] = serde_json::json!("0".repeat(64));
-            assert!(parse_muse(&altered.to_string()).is_err(), "{key}");
+    fn shipped_muse_records_match_generated_receipt_schema_and_binding() {
+        assert_eq!(muse_records().unwrap().len(), MUSE_SHIPPED.len());
+        assert_eq!(
+            MUSE_SHIPPED.iter().map(|e| e.version).collect::<Vec<_>>(),
+            crate::cli_seats::CliKind::Muse.admitted_versions()
+        );
+        for (record, entry) in muse_records().unwrap().iter().zip(MUSE_SHIPPED) {
+            assert_eq!(record["version"], entry.version);
+            let receipt: Value = serde_json::from_str(entry.receipt).unwrap();
+            assert_eq!(receipt["checks"], serde_json::json!(MUSE_CHECKS));
+            for key in [
+                "qualification_receipt_sha256",
+                "qualification_squad_commit",
+                "qualification_squad_binary_sha256",
+                "binary_sha256",
+                "runtime_sha256",
+                "interp_sha256",
+            ] {
+                let mut altered = record.clone();
+                altered[key] = serde_json::json!("0".repeat(64));
+                assert!(parse_muse(&altered.to_string()).is_err(), "{key}");
+            }
         }
     }
     #[test]
     fn muse_record_rejects_incomplete_steps_wrong_os_and_malformed_digests() {
-        let record = muse().unwrap();
-        assert!(
-            crate::cli_seats::CliKind::Muse
-                .admitted_versions()
-                .contains(&record["version"].as_str().unwrap())
-        );
-        for (key, value) in [
-            ("platform", serde_json::json!("macos")),
-            ("runtime_sha256", serde_json::json!("bad")),
-            ("interp_sha256", serde_json::json!(null)),
-        ] {
-            let mut bad = record.clone();
-            bad[key] = value;
-            assert!(parse_muse(&bad.to_string()).is_err());
-        }
-        for step in record["five_step_smoke"].as_object().unwrap().keys() {
-            let mut bad = record.clone();
-            bad["five_step_smoke"].as_object_mut().unwrap().remove(step);
-            assert!(parse_muse(&bad.to_string()).is_err());
+        for record in muse_records().unwrap() {
+            for (key, value) in [
+                ("version", serde_json::json!("Muse Code 0.0.1 (0.0.1-R1)")),
+                ("platform", serde_json::json!("macos")),
+                ("runtime_sha256", serde_json::json!("bad")),
+                ("interp_sha256", serde_json::json!(null)),
+                (
+                    "runtime_manifest",
+                    serde_json::json!([".muse-version", "muse-bin-other"]),
+                ),
+            ] {
+                let mut bad = record.clone();
+                bad[key] = value;
+                assert!(parse_muse(&bad.to_string()).is_err(), "{key}");
+            }
+            for step in record["five_step_smoke"].as_object().unwrap().keys() {
+                let mut bad = record.clone();
+                bad["five_step_smoke"].as_object_mut().unwrap().remove(step);
+                assert!(parse_muse(&bad.to_string()).is_err());
+            }
         }
     }
 }
 
 #[cfg(test)]
 mod receipt_mutation_tests {
+    /// Each provenance field and the date must agree with the record, even when
+    /// the receipt digest has been recomputed.
+    #[test]
+    fn muse_rejects_a_receipt_that_disagrees_with_its_record() {
+        use sha2::{Digest, Sha256};
+        for entry in super::MUSE_SHIPPED {
+            let refused = |change: &dyn Fn(&mut serde_json::Value)| {
+                let mut receipt: serde_json::Value = serde_json::from_str(entry.receipt).unwrap();
+                change(&mut receipt);
+                let text = receipt.to_string();
+                let mut record = super::muse(entry.version).unwrap().unwrap().clone();
+                record["qualification_receipt_sha256"] =
+                    serde_json::json!(format!("{:x}", Sha256::digest(text.as_bytes())));
+                super::parse_muse_receipt(&record.to_string(), &text).is_err()
+            };
+            // Re-serialising alone is accepted, so each refusal is the field's.
+            assert!(!refused(&|_| {}), "{}", entry.version);
+            for field in [
+                "muse_version",
+                "muse_binary_sha256",
+                "muse_runtime_sha256",
+                "muse_interpreter",
+                "muse_interpreter_sha256",
+            ] {
+                assert!(
+                    refused(&|r| r["provenance"][field] = serde_json::json!("other")),
+                    "{} {field}",
+                    entry.version
+                );
+            }
+            if entry.dated_receipt {
+                assert!(refused(
+                    &|r| r["qualified_on"] = serde_json::json!("2000-01-01")
+                ));
+                assert!(refused(&|r| {
+                    r.as_object_mut().unwrap().remove("qualified_on");
+                }));
+            } else {
+                let receipt: serde_json::Value = serde_json::from_str(entry.receipt).unwrap();
+                assert!(receipt.get("qualified_on").is_none());
+            }
+        }
+    }
     #[test]
     fn muse_rejects_receipt_mutation_even_with_recomputed_digest() {
         use sha2::{Digest, Sha256};
-        for (field, value) in [
-            ("saved_seats_file_exists", serde_json::json!(true)),
-            ("model_spawns", serde_json::json!(3)),
-            ("post_writeback_plan_login_valid", serde_json::json!(false)),
-        ] {
-            let mut receipt: serde_json::Value = serde_json::from_str(super::MUSE_RECEIPT).unwrap();
-            receipt[field] = value;
-            let text = receipt.to_string();
-            let mut record = super::muse().unwrap().clone();
-            record["qualification_receipt_sha256"] =
-                serde_json::json!(format!("{:x}", Sha256::digest(text.as_bytes())));
-            assert!(
-                super::parse_muse_receipt(&record.to_string(), &text).is_err(),
-                "{field}"
-            );
+        for entry in super::MUSE_SHIPPED {
+            for (field, value) in [
+                ("saved_seats_file_exists", serde_json::json!(true)),
+                ("model_spawns", serde_json::json!(3)),
+                ("post_writeback_plan_login_valid", serde_json::json!(false)),
+            ] {
+                let mut receipt: serde_json::Value = serde_json::from_str(entry.receipt).unwrap();
+                receipt[field] = value;
+                let text = receipt.to_string();
+                let mut record = super::muse(entry.version).unwrap().unwrap().clone();
+                record["qualification_receipt_sha256"] =
+                    serde_json::json!(format!("{:x}", Sha256::digest(text.as_bytes())));
+                assert!(
+                    super::parse_muse_receipt(&record.to_string(), &text).is_err(),
+                    "{field}"
+                );
+            }
         }
     }
 }

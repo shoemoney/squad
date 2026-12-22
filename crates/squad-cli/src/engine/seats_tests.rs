@@ -1515,6 +1515,7 @@ fn leaders_never_offer_skip_and_api_billing_names_plan_login() {
     let p = SeatProblem {
         leader_capacity_writers: None,
         during_run: false,
+        out_of_credits: false,
         proof: false,
         seat: "leader".into(),
         who: "leader".into(),
@@ -1969,7 +1970,7 @@ async fn muse_pin_refusal_never_offers_proof_and_test_only_proof_cancellation_is
     assert!(notice.contains("Local proof cannot unlock"));
     assert!(
         notice.contains(if cfg!(target_os = "linux") {
-            "Install the pinned Muse 1.4.28"
+            "Install the pinned Muse 1.5.1 (1.4.28 also accepted)"
         } else {
             "reviewed record"
         }),
@@ -3858,6 +3859,7 @@ fn claude_recovery_never_offers_unavailable_complete_prover() {
             let problem = SeatProblem {
                 leader_capacity_writers: None,
                 during_run: false,
+                out_of_credits: false,
                 proof,
                 seat: "leader".into(),
                 who: "Squad Leader".into(),
@@ -4053,6 +4055,7 @@ fn claude_admitted_runtime_outcomes_keep_normal_recovery() {
         let problem = SeatProblem {
             leader_capacity_writers: None,
             during_run: true,
+            out_of_credits: false,
             proof: false,
             seat: "member:a".into(),
             who: "A".into(),
@@ -4423,10 +4426,13 @@ fn muse_mixed_recovery_offers_install_for_every_reinstall_fixable_field() {
         );
         let choices = p.options(false);
         assert!(choices[0].contains("OpenRouter") && choices[0].contains("recommended"));
-        assert!(
-            choices[1].contains("Install the pinned Muse 1.4.28"),
-            "{fields}: {choices:?}"
-        );
+        // No record covers another OS, so installing cannot fix it.
+        let second = if fields.starts_with("OS") {
+            "Why this machine needs a reviewed record"
+        } else {
+            "Install the pinned Muse 1.5.1 (1.4.28 also accepted)"
+        };
+        assert!(choices[1].contains(second), "{fields}: {choices:?}");
         assert_eq!(choices.last().unwrap(), "Back");
     }
 }
@@ -4827,6 +4833,7 @@ fn agy_settings_safety_can_skip_but_tool_tripwire_cannot() {
             let problem = SeatProblem {
                 leader_capacity_writers: None,
                 during_run,
+                out_of_credits: false,
                 proof: false,
                 seat: "member:one".into(),
                 who: "one".into(),
@@ -5134,6 +5141,42 @@ mod debate_phase7 {
             );
         }
         server
+    }
+    #[tokio::test]
+    async fn an_unpaid_debate_fallback_recommends_the_cli_retry() {
+        let t = workspace::test_dir();
+        let server = server().await;
+        server.behave(A, support::Reply::Status(402), 0, None);
+        let mut cfg = cfg(t.path(), &server.base_url, "quota", Some("debate_a"));
+        cfg.cli.on_failure = FailurePolicy::OpenRouter;
+        let (s, mut rx) = shared_fixture(cfg, t.path());
+        let tx = debate::runner::spawn(s);
+        let id = next_id();
+        tx.send(D::Prepare(setup(), id)).unwrap();
+        priced(&mut rx, id).await;
+        tx.send(D::Approve).unwrap();
+        // First the CLI and its automatic fallback, then the fallback alone.
+        for attempt in 0..2 {
+            let problems = loop {
+                match next(&mut rx, id).await {
+                    E::SeatIssue {
+                        role: Role::A,
+                        problems,
+                    } => break problems,
+                    E::SeatConsent { .. } => tx.send(D::Decide(Decision::Consent)).unwrap(),
+                    E::Failed(e) => panic!("{e}"),
+                    _ => {}
+                }
+            };
+            assert!(problems[0].out_of_credits, "attempt {attempt}");
+            let choices = Role::A.recovery_choices(&problems);
+            assert!(choices[0].contains("add credits first"), "{choices:?}");
+            assert!(!choices[0].contains("recommended"), "{choices:?}");
+            assert_eq!(choices[1], "Check again (recommended)");
+            if attempt == 0 {
+                tx.send(D::Decide(Decision::Fallback)).unwrap();
+            }
+        }
     }
     #[tokio::test]
     async fn changed_failure_policy_cannot_create_an_unquoted_automatic_allowance() {
@@ -6938,4 +6981,171 @@ mod debate_phase7 {
         c.seats.clear();
         c
     }
+}
+#[tokio::test]
+async fn an_unpaid_openrouter_fallback_recommends_the_cli_retry() {
+    for status in [402, 500] {
+        let t = workspace::test_dir();
+        let server =
+            support::OfflineServer::start(&["vendor/own", "vendor/repair", "vendor/fallback"])
+                .await;
+        server.behave("vendor/own", support::Reply::Status(status), 0, None);
+        let mut cfg = config(t.path(), &server.base_url, "quota");
+        cfg.cli.on_failure = FailurePolicy::OpenRouter;
+        let (cmd, mut rx) = spawn_tuned(
+            cfg,
+            t.path().to_path_buf(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+            Tuning {
+                retry_wait: Duration::ZERO,
+            },
+        )
+        .unwrap();
+        cmd.send(Cmd::Submit("idea".into())).unwrap();
+        loop {
+            if matches!(event(&mut rx).await, Ev::Quote { .. }) {
+                break;
+            }
+        }
+        cmd.send(Cmd::Approve).unwrap();
+        let problem = loop {
+            if let Ev::SeatIssue { problems, .. } = event(&mut rx).await {
+                break problems[0].clone();
+            }
+        };
+        assert_eq!(problem.outcome, CliOutcome::Quota);
+        assert_eq!(problem.out_of_credits, status == 402);
+        let first = &problem.stage_choices(Kind::Retry(0), false)[0];
+        assert_eq!(
+            first.action,
+            if status == 402 {
+                RecoveryAction::Recheck
+            } else {
+                RecoveryAction::OpenRouter
+            }
+        );
+        assert!(first.label.ends_with("(recommended)"), "{}", first.label);
+    }
+}
+#[test]
+fn out_of_credits_never_recommends_openrouter_in_any_recovery_menu() {
+    use RecoveryAction::*;
+    for kind in [
+        CliKind::Muse,
+        CliKind::Claude,
+        CliKind::Gemini,
+        CliKind::Antigravity,
+    ] {
+        for outcome in cli_seats::health::all_test_outcomes() {
+            for (stage, seat) in [
+                (Kind::Retry(0), "member:fake"),
+                (Kind::Combine, "leader"),
+                (Kind::Blow, "leader"),
+            ] {
+                let mut problem = SeatProblem {
+                    leader_capacity_writers: None,
+                    during_run: true,
+                    out_of_credits: false,
+                    proof: false,
+                    seat: seat.into(),
+                    who: "writer".into(),
+                    kind,
+                    outcome: outcome.clone(),
+                    detail: "cause".into(),
+                    candidate: None,
+                    openrouter_model: "vendor/own".into(),
+                };
+                let paid = problem.stage_choices(stage, false);
+                problem.out_of_credits = true;
+                let unpaid = problem.stage_choices(stage, false);
+                let context = format!("{kind:?} {outcome:?} {stage:?}");
+                assert_eq!(unpaid.len(), paid.len(), "{context}");
+                let recommended: Vec<_> = unpaid
+                    .iter()
+                    .filter(|o| o.label.contains("(recommended"))
+                    .collect();
+                assert_eq!(recommended.len(), 1, "{context}");
+                assert_eq!(recommended[0].label, unpaid[0].label, "{context}");
+                assert_ne!(unpaid[0].action, OpenRouter, "{context}");
+                if paid.iter().any(|o| o.action == Recheck) {
+                    assert_eq!(unpaid[0].action, Recheck, "{context}");
+                }
+                for option in &unpaid {
+                    assert_recovery_label_action(option);
+                    assert_eq!(
+                        option.action == OpenRouter,
+                        option.label.contains("add credits first"),
+                        "{context}: {}",
+                        option.label
+                    );
+                }
+            }
+        }
+    }
+}
+#[test]
+fn an_os_mismatch_never_offers_a_muse_install() {
+    let mut problem = SeatProblem {
+        leader_capacity_writers: None,
+        during_run: false,
+        out_of_credits: false,
+        proof: false,
+        seat: "member:fake".into(),
+        who: "writer".into(),
+        kind: CliKind::Muse,
+        outcome: CliOutcome::Unproven,
+        detail: String::new(),
+        candidate: None,
+        openrouter_model: "vendor/own".into(),
+    };
+    for detail in [
+        "Muse admission failed: OS, version differ from the qualified record.",
+        "Muse admission failed: OS, unconfirmed installation differ from the qualified record.",
+    ] {
+        problem.detail = detail.into();
+        let labels = problem.options(false).join("\n");
+        assert!(labels.contains("needs a reviewed record"), "{labels}");
+        assert!(!labels.contains("Install the pinned Muse"), "{labels}");
+    }
+}
+#[tokio::test]
+async fn a_refused_reservation_keeps_the_cli_outcome_and_the_402() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/repair", "vendor/fallback"]).await;
+    server.behave("vendor/own", support::Reply::Status(402), 0, None);
+    let mut cfg = config(t.path(), &server.base_url, "quota");
+    cfg.cli.on_failure = FailurePolicy::Fallbacks;
+    let (s, _rx) = shared_fixture(cfg, t.path());
+    let (_, _, prepared) = s.quote_members("idea").await.unwrap();
+    let catalog = s.catalog().await.unwrap();
+    let plan = prepared.runs[0].plan.clone();
+    let mut steps = vec![Step {
+        model: plan.model.clone(),
+        plan: plan.clone(),
+    }];
+    steps.extend(
+        s.seat_paid_steps(&catalog, &plan, "vendor/own", 100)
+            .unwrap(),
+    );
+    assert_eq!(steps.len(), 3);
+    // Far past the daily cap: this reservation is refused after the 402s.
+    steps[2].plan.max_micros = 1_000_000_000_000;
+    let chain = s
+        .run_chain_skippable(
+            &steps,
+            None,
+            "idea".into(),
+            true,
+            "Writer",
+            |_| {},
+            |_| {},
+            |_| {},
+            None,
+        )
+        .await;
+    assert!(chain.result.unwrap_err().contains("Retrying stopped"));
+    assert_eq!(chain.cli, Some(CliOutcome::Quota));
+    assert!(chain.out_of_credits);
+    assert_eq!(server.chat_requests("vendor/fallback"), 0);
 }

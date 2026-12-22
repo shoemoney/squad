@@ -83,9 +83,14 @@ if args == ['config', 'status', '--json']:
 text = open(args[args.index('--prompt-file')+1]).read() if '--prompt-file' in args else sys.stdin.read()
 if AGY: text=json.loads(text)['message']['content']
 record = {'pid': os.getpid(), 'argv': args, 'cwd': os.getcwd(), 'env': dict(os.environ), 'stdin_bytes': len(text.encode()), 'stdin': text, 'started': time.time(), 'files': os.listdir('.')}
+# Renamed into place: a test reads the file as soon as it exists.
+def save_record():
+    tmp = ROOT+'/assert.json.'+str(os.getpid())
+    with open(tmp,'w') as f: json.dump(record,f)
+    os.replace(tmp,ROOT+'/assert.json')
 if os.path.isfile(os.environ.get('CODEX_HOME','')+'/config.toml'):
     record['owned_config'] = open(os.environ['CODEX_HOME']+'/config.toml').read()
-with open(ROOT + '/assert.json', 'w') as f: json.dump(record, f)
+save_record()
 with open(ROOT + '/spawns', 'a') as f: f.write('spawn\n')
 with open(ROOT + '/timeline', 'a') as f: f.write(json.dumps({'event':'start','at':time.time()})+'\n')
 if MODE == 'refresh':
@@ -147,9 +152,13 @@ if os.path.exists(ROOT+'/attack-answer'): answer = open(ROOT+('/ruling-answer' i
 if MODE == 'claude-token-split': answer = os.environ['CLAUDE_CODE_OAUTH_TOKEN']
 if BEHAVIOR == 'empty': answer = ''
 if BEHAVIOR == 'protocol': answer = 'no markers'
+elif nonce and 'startclosed' in MODE: answer = '<<<SQUAD_ANSWER:'+nonce+'>>>\n'+answer+'\n<<<SQUAD_ANSWER:'+nonce+'>>>'
 elif nonce: answer = '<<<SQUAD_ANSWER:'+nonce+'>>>\n'+answer+'\n<<<END_SQUAD_ANSWER:'+nonce+'>>>'
+# Every real Muse run ends with this event.
+MUSE_END = json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.terminal.completed','payload':{'terminal':'completed'}})
 if BEHAVIOR == 'late':
     payload=json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}) if MUSE else json.dumps({'type':'item.completed','item':{'type':'agent_message','text':answer}})
+    if MUSE: payload += '\n' + MUSE_END
     subprocess.Popen([sys.executable,'-c','import time,sys; time.sleep(.35); print(sys.argv[1],flush=True)',payload]); sys.exit(0)
 if MODE == 'gemini-admin': print('Admin-required MCP servers injected: corp-tool',file=sys.stderr,flush=True)
 if AGY:
@@ -330,6 +339,11 @@ elif CLAUDE:
     if MODE == 'claude-partial-fail': answer = 'The PRD must handle rate limit and quota messages.'
     chunks = [answer[:len(answer)//3],answer[len(answer)//3:2*len(answer)//3],answer[2*len(answer)//3:]] if MODE == 'claude-token-split' else [answer]
     for chunk in chunks: print(json.dumps({'type':'stream_event','event':{'type':'content_block_delta','delta':{'type':'text_delta','text':chunk}}}),flush=True)
+    if MODE == 'claude-max-tokens':
+        # Synthetic: the stop reason, then the resume turn the real CLI injects.
+        print(json.dumps({'type':'stream_event','event':{'type':'message_delta','delta':{'stop_reason':'max_tokens'}}}),flush=True)
+        print(json.dumps({'type':'user','message':{'role':'user','content':'Output token limit hit. Resume directly'}}),flush=True)
+        time.sleep(30)
     if MODE == 'claude-drain':
         child=subprocess.Popen([sys.executable,'-c','import time; time.sleep(30)'])
         with open(ROOT+'/descendant','w') as f: f.write(str(child.pid))
@@ -342,11 +356,12 @@ elif MUSE:
     if os.path.exists(ROOT+'/usage.json'):
         print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.usage','payload':json.load(open(ROOT+'/usage.json'))}),flush=True)
     if '10000 numbered paragraphs' in text: time.sleep(60)
+    if not MODE.endswith('noterminal'): print(MUSE_END,flush=True)
 elif MODE == 'plain-delay': print(answer,flush=True)
 else: print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':answer}}),flush=True)
 record['finished'] = time.time()
 with open(ROOT+'/timeline','a') as f: f.write(json.dumps({'event':'end','at':time.time()})+'\n')
-with open(ROOT+'/assert.json','w') as f: json.dump(record,f)
+save_record()
 "#;
     let script_text = template
         .replace(

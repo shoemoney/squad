@@ -1905,6 +1905,7 @@ mod review_tests {
                     problems: vec![crate::engine::SeatProblem {
                         leader_capacity_writers: None,
                         during_run: true,
+                        out_of_credits: false,
                         proof: false,
                         seat: "debate_a".into(),
                         who: "Debater A".into(),
@@ -2196,6 +2197,7 @@ mod review_tests {
         let problem = crate::engine::SeatProblem {
             leader_capacity_writers: None,
             during_run: true,
+            out_of_credits: false,
             proof: false,
             seat: "leader".into(),
             who: "Squad Leader".into(),
@@ -2275,6 +2277,7 @@ mod review_tests {
                         problems: vec![crate::engine::SeatProblem {
                             leader_capacity_writers: None,
                             during_run: true,
+                            out_of_credits: false,
                             proof: false,
                             seat: "debate_judge".into(),
                             who: "Judge".into(),

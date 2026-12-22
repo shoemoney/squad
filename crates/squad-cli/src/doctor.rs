@@ -250,7 +250,8 @@ fn seat_recovery(
             }
             health::CliOutcome::Protocol
             | health::CliOutcome::Failed(_)
-            | health::CliOutcome::NoText => {
+            | health::CliOutcome::NoText
+            | health::CliOutcome::OutputLimit => {
                 "Reinstall and confirm the exact agy 1.5.30 pin; keep OpenRouter if its stream still fails, then run squad doctor --seats"
             }
             health::CliOutcome::Overflow | health::CliOutcome::TooBig => {
@@ -338,6 +339,7 @@ fn seat_recovery(
             health::CliOutcome::Timeout
             | health::CliOutcome::Protocol
             | health::CliOutcome::NoText
+            | health::CliOutcome::OutputLimit
             | health::CliOutcome::Failed(_) => "Try the CLI again: squad doctor --seats",
             health::CliOutcome::TooBig | health::CliOutcome::Overflow => {
                 "Reduce the prompt or use fewer writers, then run squad doctor --seats again"
@@ -703,7 +705,8 @@ mod seat_tests {
                 CliOutcome::Timeout
                 | CliOutcome::Protocol
                 | CliOutcome::Failed(_)
-                | CliOutcome::NoText => "Try the CLI again",
+                | CliOutcome::NoText
+                | CliOutcome::OutputLimit => "Try the CLI again",
                 CliOutcome::CallCap => "local midnight",
                 CliOutcome::LocalFailure => "free disk space",
                 CliOutcome::LoggedOut | CliOutcome::AuthUnknown | CliOutcome::ApiBilling => {

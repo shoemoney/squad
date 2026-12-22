@@ -273,6 +273,7 @@ struct WriterStream {
     dispatched: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
     qwen_retry: std::sync::atomic::AtomicU8,
     agy_session: std::sync::Mutex<super::events::AgySession>,
+    muse_session: std::sync::Mutex<super::events::MuseSession>,
     requested_model: String,
     raw_audit: Option<std::sync::Arc<super::antigravity::RawAudit>>,
 }
@@ -314,6 +315,7 @@ pub(super) async fn cancel_proof(
         dispatched: None,
         qwen_retry: Default::default(),
         agy_session: Default::default(),
+        muse_session: Default::default(),
         requested_model: super::antigravity::DEFAULT_MODEL.into(),
         raw_audit: settings.raw_audit.clone(),
     };
@@ -508,6 +510,15 @@ impl UserEcho {
         }
     }
 }
+const OUTPUT_LIMIT: &str = "The answer hit the model's output limit and was cut off, so Squad stopped Claude and refused it. Next: use OpenRouter (recommended), try the CLI again with a shorter request or another model, or Back.";
+#[derive(Debug)]
+struct OutputLimitStop;
+impl std::fmt::Display for OutputLimitStop {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(OUTPUT_LIMIT)
+    }
+}
+impl std::error::Error for OutputLimitStop {}
 #[derive(Debug)]
 struct QwenQuotaRetry;
 #[derive(Debug)]
@@ -556,6 +567,14 @@ fn emit_event(
                 .unwrap()
                 .parse(&String::from_utf8_lossy(bytes), &stream.requested_model)?,
         )
+    } else if stream.shape == super::events::EventShape::MuseJson {
+        Some(
+            stream
+                .muse_session
+                .lock()
+                .unwrap()
+                .parse(&String::from_utf8_lossy(bytes)),
+        )
     } else {
         super::events::line(stream.shape, &String::from_utf8_lossy(bytes))
     };
@@ -572,6 +591,10 @@ fn emit_event(
                 std::io::ErrorKind::PermissionDenied,
                 "tool event",
             ));
+        }
+        // Stop before the CLI pays for its own "resume" turn.
+        if p.output_limit {
+            return Err(std::io::Error::other(OutputLimitStop));
         }
         if stream.shape == super::events::EventShape::AntigravityStreamJson
             && let Some(error) = &p.error
@@ -836,6 +859,7 @@ pub(crate) async fn call_tracked(
                 dispatched,
                 qwen_retry: Default::default(),
                 agy_session: Default::default(),
+                muse_session: Default::default(),
                 requested_model: call.model.clone().unwrap_or_else(|| super::antigravity::DEFAULT_MODEL.into()),
                 raw_audit: settings.raw_audit.clone(),
             };
@@ -882,10 +906,13 @@ pub(crate) async fn call_tracked(
             let mut served_model = call.model.clone();
             let mut terminal = false;
             let mut agy_session = super::events::AgySession::default();
+            let mut muse_session = super::events::MuseSession::default();
             for raw in raw.lines().filter(|_| stream.shape.streams()) {
                 let parsed = if call.kind == super::CliKind::Antigravity {
                     Some(agy_session.parse(raw, call.model.as_deref().unwrap_or(super::antigravity::DEFAULT_MODEL))
                         .map_err(|e| workspace::Error::new(if e.kind() == std::io::ErrorKind::PermissionDenied { CliOutcome::Safety { tool_tripwire: true } } else { CliOutcome::Protocol }, e.to_string()))?)
+                } else if stream.shape == super::events::EventShape::MuseJson {
+                    Some(muse_session.parse(raw))
                 } else { super::events::line(stream.shape, raw) };
                 if let Some(p) = parsed {
                     if p.tool_call {
@@ -908,10 +935,16 @@ pub(crate) async fn call_tracked(
             }
             reported_usage = usage.clone();
             // A zero exit without the terminal success event may be a truncated stream.
-            if matches!(stream.shape, super::events::EventShape::GeminiStreamJson | super::events::EventShape::AntigravityStreamJson | super::events::EventShape::QwenStreamJson) && !terminal {
+            if matches!(stream.shape, super::events::EventShape::MuseJson | super::events::EventShape::GeminiStreamJson | super::events::EventShape::AntigravityStreamJson | super::events::EventShape::QwenStreamJson) && !terminal {
                 return Err(workspace::Error::new(CliOutcome::Protocol, "The CLI stream ended without a final result"));
             }
-            let extracted = super::extract::answer(&text, &nonce);
+            // A Muse stream reaching this point has its successful terminal event.
+            let closing = if stream.shape == super::events::EventShape::MuseJson {
+                super::extract::Closing::EndOrRepeatedStart
+            } else {
+                super::extract::Closing::EndMarker
+            };
+            let extracted = super::extract::answer(&text, &nonce, closing);
             if let Some(framing) = &framing { framing.store(if extracted.is_ok() { 1 } else { 2 }, std::sync::atomic::Ordering::SeqCst); }
             let text = extracted.map_err(|o| {
                 workspace::Error::new(
@@ -1457,6 +1490,7 @@ async fn supervise(
                 Err(workspace::Error::new(stop.outcome.clone(),
                     format!("Antigravity: {}. Squad stopped the process. Next: keep OpenRouter (recommended), {} then check again, or Back.", stop.cause, if matches!(stop.outcome, CliOutcome::LoggedOut | CliOutcome::AuthUnknown | CliOutcome::UnsupportedAccount) { format!("run {};", super::CliKind::Antigravity.login_command()) } else { "wait for the selected model's quota or provider capacity to recover;".into() })))
             },
+            Ok(Err(e)) if e.get_ref().is_some_and(|e| e.is::<OutputLimitStop>()) => Err(workspace::Error::new(CliOutcome::OutputLimit, OUTPUT_LIMIT)),
             Ok(Err(e)) if e.get_ref().is_some_and(|e| e.is::<QwenQuotaRetry>()) => Err(workspace::Error::new(CliOutcome::Quota, "Qwen Code's provider rejected the request and the CLI began retrying (HTTP 429: quota exhausted or rate limited). Squad stopped it and retried nothing. Next: use OpenRouter (recommended), wait for the plan to reset or the limit to pass, or Back")),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidData => Err(workspace::Error::new(CliOutcome::Protocol, format!("CLI output was malformed, unsupported or exceeded its cap: {e}"))),
             Ok(Err(e)) => Err(workspace::Error::new(CliOutcome::LocalFailure, format!("Could not read or wait for CLI process: {e}"))),
@@ -3911,6 +3945,7 @@ pub(crate) mod writer_tests {
                 dispatched: None,
                 qwen_retry: Default::default(),
                 agy_session: Default::default(),
+                muse_session: Default::default(),
                 requested_model: super::super::antigravity::DEFAULT_MODEL.into(),
                 raw_audit: None,
             };
@@ -5158,6 +5193,75 @@ pub(crate) mod writer_tests {
             assert_eq!(error.cli, Some(expected));
             assert!(error.message.contains(message), "{error:?}");
         }
+    }
+    #[tokio::test]
+    async fn muse_exit_without_a_terminal_event_is_refused() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = muse_fixture(t.path(), "muse-noterminal");
+        let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+        assert_eq!(error.cli, Some(CliOutcome::Protocol), "{error:?}");
+        assert!(error.message.contains("final result"), "{error:?}");
+    }
+    #[tokio::test]
+    async fn a_repeated_start_marker_closes_only_a_muse_answer() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = muse_fixture(t.path(), "muse-startclosed");
+        let done = invoke(&call, &settings, &env, None).await.unwrap();
+        assert_eq!(done.text, "A synthetic PRD with Unicode: café.");
+        for mode in ["gemini-startclosed", "agy-startclosed"] {
+            let t = workspace::test_dir();
+            let (call, settings, env) = if mode.starts_with("gemini") {
+                gemini_fixture(t.path(), mode)
+            } else {
+                agy_fixture(t.path(), mode)
+            };
+            let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+            assert_eq!(error.cli, Some(CliOutcome::Protocol), "{mode}: {error:?}");
+            assert!(
+                error.message.contains("expected format"),
+                "{mode}: {error:?}"
+            );
+        }
+    }
+    #[tokio::test]
+    async fn a_start_closed_muse_answer_without_a_terminal_event_is_refused() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = muse_fixture(t.path(), "muse-startclosed-noterminal");
+        let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+        assert_eq!(error.cli, Some(CliOutcome::Protocol), "{error:?}");
+        assert!(error.message.contains("final result"), "{error:?}");
+    }
+    #[tokio::test]
+    async fn muse_proof_requires_the_successful_terminal_event() {
+        let t = workspace::test_dir();
+        let (c, s, e) = muse_fixture(t.path(), "muse-proof-noterminal");
+        let error =
+            super::super::prove::complete(CliKind::Muse, &c.pin, &e, &s, &CancellationToken::new())
+                .await
+                .unwrap_err();
+        assert_eq!(error.outcome, CliOutcome::Protocol, "{error:?}");
+        assert!(error.message.contains("final result"), "{error:?}");
+    }
+    #[tokio::test]
+    async fn claude_output_limit_stops_before_the_resume_turn() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = claude_fixture(t.path(), "claude-max-tokens");
+        let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+        assert_eq!(error.cli, Some(CliOutcome::OutputLimit), "{error:?}");
+        assert!(error.message.contains("output limit"), "{error:?}");
+        assert!(!super::super::health::retryable_for(
+            call.kind,
+            &CliOutcome::OutputLimit
+        ));
+        let pid: i32 = std::fs::read_to_string(t.path().join("fixture/leader"))
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert!(
+            rustix::process::test_kill_process_group(rustix::process::Pid::from_raw(pid).unwrap())
+                .is_err(),
+            "stopped process group survived"
+        );
     }
     #[tokio::test]
     async fn claude_protocol_refusal_preserves_only_names_through_supervision() {

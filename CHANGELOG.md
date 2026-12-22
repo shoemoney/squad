@@ -6,6 +6,21 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Added
+
+- Admit Muse Code 1.5.1 (1.5.1-R11278.1) as a plan-billed CLI seat on Linux, now the recommended release, with its own qualification record and receipt. Muse 1.4.28 stays accepted; a pin must match one record completely.
+- Accept a finished Muse answer that is closed with a second start marker, only after a successful terminal event. Every other wrong framing stays refused.
+- When an OpenRouter fallback is refused with HTTP 402, recommend and preselect the CLI retry and label the OpenRouter choice "add credits first".
+- Drop the "(fallback)" member label when a new attempt starts or the fallback fails.
+- Give the Claude seat a 128000 output-token limit, so a newer model the pinned CLI does not know is not cut off at 32000. A cut-off answer now stops at once and says it hit the output limit.
+- Suggest `claude-opus-5-6` in the Claude model step; no default changes.
+- Make the frozen Muse folder read-only (`chmod 500`) in the install commands, so an update cannot replace the payload.
+- Refuse a Muse stream, in a seat call or the proof, that lacks a successful terminal event or continues after it.
+- Recommend checking the CLI again in the debate recovery menu after an OpenRouter 402, and keep that fact when a later budget reservation is refused.
+- Add `--qualify` to the hidden `cli-seat-smoke` command so a Muse release without a record can produce the receipt for one. It admits nothing.
+- Add a build log post, [The alias was the pin](blog/2026-12-21-the-alias-was-the-pin.md), on how a real run found what the seat check could not.
+- Document a private frozen folder for the pinned Muse, because a normal install updates itself and the seat then reports an unconfirmed pin.
+
 ### Changed
 
 - Added recordings and web screenshots of the released v1.1.0-beta.1 frontend, CLI-seat walkthrough and MCP quote using clearly labelled offline demo fixtures (documentation only).

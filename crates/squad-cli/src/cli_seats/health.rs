@@ -34,6 +34,7 @@ pub enum CliOutcome {
     ManagedSettings,
     DoctorUnknown,
     NoText,
+    OutputLimit,
     LocalFailure,
     Failed(i32),
 }
@@ -69,6 +70,7 @@ pub(crate) fn all_test_outcomes() -> Vec<CliOutcome> {
         ManagedSettings,
         DoctorUnknown,
         NoText,
+        OutputLimit,
         LocalFailure,
         Failed(1),
         Failed(0),
@@ -101,6 +103,7 @@ impl CliOutcome {
             Self::DoctorUnknown => "managed-settings check inconclusive",
             Self::Safety { .. } => "isolation or execution safety refused; answer discarded",
             Self::NoText => "empty answer",
+            Self::OutputLimit => "answer hit the model output limit",
             Self::LocalFailure => "local operation failed",
             Self::Failed(_) => "CLI exited unsuccessfully",
         }

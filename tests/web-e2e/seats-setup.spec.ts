@@ -34,6 +34,7 @@ body='# Browser CLI plan\\n\\n'+'\\n\\n'.join('## '+str(i)+'. '+name+'\\n\\nThe 
 if 'You are Debater A' in text: body='A argues for tabs with explicit editor settings.'\nif 'You are Debater B' in text: body='B argues for spaces with stable alignment.'\nif 'WINNER: A or B or TIE' in text: body='WINNER: B\\nROUND 1: A=7 B=8\\nSTRONGEST_A: Easy navigation.\\nSTRONGEST_B: Stable formatting.\\nWOULD_CHANGE: Editor evidence.\\nREASON: Spaces preserve alignment.'
 answer='<<<SQUAD_ANSWER:'+nonce+'>>>\\n'+body+'\\n<<<END_SQUAD_ANSWER:'+nonce+'>>>'
 print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}))
+print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.terminal.completed','payload':{'terminal':'completed'}}))
 sys.exit(0)
 `);
   chmodSync(bin, 0o700);

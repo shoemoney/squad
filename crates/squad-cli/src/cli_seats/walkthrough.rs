@@ -336,7 +336,7 @@ impl Draft {
                     self.notice = format!(
                         "This version still needs the isolation proof. Install {} version {}. OpenRouter is recommended; nothing was saved.",
                         kind.bin_name(),
-                        kind.admitted_versions().join(", ")
+                        kind.version_advice()
                     );
                     self.pin = Some(pin);
                     self.step = Step::Unsupported;
@@ -1017,11 +1017,11 @@ fn description(kind: CliKind) -> &'static str {
     }
 }
 fn install_guidance(kind: CliKind) -> String {
-    let versions = kind.admitted_versions().join(", ");
+    let versions = kind.version_advice();
     let guide = match kind {
         CliKind::Antigravity => super::antigravity::reinstall_guidance(),
         CliKind::Claude => format!("Install the qualified Linux native Claude Code {versions} from the official Claude Code distribution. {}", super::recovery::GUIDE),
-        CliKind::Muse => format!("Install Muse Code from https://dev.meta.ai/docs/muse-code/ and keep the Meta launcher with its adjacent versioned payloads. Admitted: {versions}."),
+        CliKind::Muse => format!("Install Muse Code from https://dev.meta.ai/docs/muse-code/ and keep the Meta launcher with its adjacent versioned payloads in a private frozen folder, because a normal install updates itself (docs/cli-seats.md, Pinned Muse installation). Version: {versions}."),
         CliKind::Gemini => format!("Install the qualified Gemini CLI {versions} package from https://github.com/google-gemini/gemini-cli/releases outside this project. A Workspace Code Assist Standard/Enterprise login is required."),
         CliKind::Qwen => "Qwen remains not admitted. Installation or a Token Plan key does not qualify it. Keep OpenRouter until live admission is recorded.".into(),
         _ => "This CLI is not offered.".into(),
@@ -1043,7 +1043,7 @@ fn models(kind: CliKind) -> Vec<String> {
             "gemini-2.5-pro",
             "gemini-3.1-flash-lite",
         ],
-        CliKind::Claude => vec!["opus", "sonnet", "haiku"],
+        CliKind::Claude => vec!["opus", "sonnet", "haiku", "claude-opus-5-6"],
         CliKind::Antigravity => vec![
             "gemini-4-neon-medium",
             "gemini-4-neon-high",

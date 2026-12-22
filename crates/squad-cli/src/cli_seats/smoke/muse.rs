@@ -95,6 +95,7 @@ pub(super) async fn run(
     binary: &Path,
     output: &Path,
     confirm_only: bool,
+    qualify: bool,
     inherited: &BTreeMap<String, String>,
 ) -> Result<(), String> {
     // Register synchronously before any credential read or copy. The listener
@@ -118,7 +119,7 @@ pub(super) async fn run(
         signal_number.store(number, std::sync::atomic::Ordering::SeqCst);
         stop.cancel();
     });
-    let result = run_inner(binary, output, confirm_only, inherited, &cancel).await;
+    let result = run_inner(binary, output, confirm_only, qualify, inherited, &cancel).await;
     signal.abort();
     if result.is_err() && cancel.is_cancelled() {
         eprintln!(
@@ -137,6 +138,7 @@ async fn run_inner(
     binary: &Path,
     output: &Path,
     confirm_only: bool,
+    qualify: bool,
     inherited: &BTreeMap<String, String>,
     cancel: &CancellationToken,
 ) -> Result<(), String> {
@@ -194,20 +196,25 @@ async fn run_inner(
         let launch=std::env::current_dir().map_err(io_error)?;
         let pin = detect::confirm_with(CliKind::Muse, binary, &launch, &settings, &env, None,
             detect::ProbeControl { cancel, budget: std::time::Duration::from_secs(10) }).await?;
-        if !confirm_only && !prove::version_is_proven(CliKind::Muse, &pin, &settings) {
+        if !confirm_only && !qualify && !prove::version_is_proven(CliKind::Muse, &pin, &settings) {
             return Err(CliKind::Muse.missing_proof().into());
         }
         let commit = option_env!("SQUAD_BUILD_COMMIT").filter(|s| s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit()))
             .ok_or("Smoke build has no commit stamp. Next:\n1. rebuild with SQUAD_BUILD_COMMIT set to the checked-out commit (recommended)\n2. keep OpenRouter\n3. Exit.")?;
         let exe = std::env::current_exe().map_err(io_error)?;
         let squad_hash = detect::hash(&exe).ok_or("Cannot hash Squad binary. Next:\n1. rebuild Squad (recommended)\n2. keep OpenRouter\n3. Exit.")?;
-        let provenance = serde_json::json!({"squad_commit":commit,"squad_binary_sha256":squad_hash,"host":std::env::var("HOSTNAME").unwrap_or_else(|_| "unknown".into()),"muse_binary_path":pin.bin,"muse_version":pin.version,"muse_binary_sha256":pin.sha256,"muse_runtime_sha256":pin.runtime_sha256,"muse_interpreter":pin.interp,"muse_interpreter_sha256":pin.interp_sha256});
+        let provenance = serde_json::json!({"squad_commit":commit,"squad_binary_sha256":squad_hash,"host":std::env::var("HOSTNAME").unwrap_or_else(|_| "unknown".into()),"muse_binary_path":pin.bin,"muse_version":pin.version,"muse_binary_sha256":pin.sha256,"muse_runtime_sha256":pin.runtime_sha256,"muse_interpreter":pin.interp,"muse_interpreter_sha256":pin.interp_sha256,"qualification_run":qualify});
         println!("{} Complete Muse smoke spends about four plan turns. It copies login metadata into private homes and may write it back to the disposable source. It checks tool denial, customization isolation and cancellation cleanup. This smoke records the full binding without saving PROVEN or seats.env.", prove::MUSE_CONSENT);
+        if qualify { println!("QUALIFICATION RUN: this Muse pin needs no shipped record here. Its receipt is evidence for a record; it admits nothing."); }
         write_receipt(&output.join("confirm.json"), &provenance)?;
         if confirm_only { return Ok(None); }
         let counter=super::super::calls::CallCounter::open(&output.join("data"));
         let before=counter.today(cancel).await.map_err(|e| e.to_string())?;
-        let proof = prove::complete(CliKind::Muse, &pin, &env, &settings, cancel).await.map_err(|e| e.message)?;
+        let proof = if qualify {
+                prove::qualify(&pin, &env, &settings, cancel).await
+            } else {
+                prove::complete(CliKind::Muse, &pin, &env, &settings, cancel).await
+            }.map_err(|e| e.message)?;
         let model_spawns=counter.today(cancel).await.map_err(|e| e.to_string())?.checked_sub(before).ok_or("Smoke call counter moved backwards")?;
         if model_spawns != 4 { return Err("Muse smoke did not count exactly four model calls. Next:\n1. inspect the isolated counter (recommended)\n2. keep OpenRouter\n3. Exit.".into()); }
         let login_after=super::super::health::check_with(CliKind::Muse, &pin, &env, &settings, cancel).await;
@@ -217,7 +224,7 @@ async fn run_inner(
         let after = std::fs::read(&target).map_err(io_error)?;
         use sha2::{Digest, Sha256};
         let hash = |bytes: &[u8]| format!("{:x}", Sha256::digest(bytes));
-        let receipt = serde_json::json!({"qualified_on":chrono::Utc::now().date_naive().to_string(),"provenance":provenance,"checks":proof.checks,"model_spawns":model_spawns,"binding":proof.binding(),"invoker_login_untouched":hash(&read_login(&source)?) == hash(&original),"invoker_login_before_sha256":hash(&original),"invoker_login_after_sha256":hash(&read_login(&source)?),"post_writeback_plan_login_valid":true,"disposable_source_before_sha256":hash(&original),"disposable_source_after_sha256":hash(&after),"login_writeback_observed":after != original,"saved_seats_file_exists":output.join("seats.env").exists()});
+        let receipt = serde_json::json!({"qualified_on":chrono::Utc::now().date_naive().to_string(),"provenance":provenance,"qualification_run":qualify,"checks":proof.checks,"model_spawns":model_spawns,"binding":proof.binding(),"invoker_login_untouched":hash(&read_login(&source)?) == hash(&original),"invoker_login_before_sha256":hash(&original),"invoker_login_after_sha256":hash(&read_login(&source)?),"post_writeback_plan_login_valid":true,"disposable_source_before_sha256":hash(&original),"disposable_source_after_sha256":hash(&after),"login_writeback_observed":after != original,"saved_seats_file_exists":output.join("seats.env").exists()});
         Ok(Some(receipt))
     }.await;
     match result {
@@ -280,6 +287,7 @@ mod tests {
             Path::new("/missing"),
             &t.path().join("out"),
             true,
+            false,
             &env,
             &cancel,
         )
@@ -305,6 +313,7 @@ mod tests {
             Path::new("/missing"),
             &out,
             true,
+            false,
             &BTreeMap::new(),
             &CancellationToken::new(),
         )
@@ -401,7 +410,7 @@ mod tests {
             ("HOME".into(), t.path().display().to_string()),
         ]);
         assert!(
-            super::super::run(Path::new("/missing/muse"), &out, false, &env)
+            super::super::run(Path::new("/missing/muse"), &out, false, false, &env)
                 .await
                 .unwrap_err()
                 .contains("Next:")
@@ -409,7 +418,7 @@ mod tests {
         copy_login(&t.path().join(".config/muse/auth.json"), b"synthetic-login").unwrap();
         env.insert("PATH".into(), "/usr/bin:/bin".into());
         assert!(
-            super::super::run(Path::new("/missing/muse"), &out, false, &env)
+            super::super::run(Path::new("/missing/muse"), &out, false, false, &env)
                 .await
                 .is_err()
         );

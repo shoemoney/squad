@@ -93,11 +93,13 @@ fn run(cli: Cli) -> Result<u8, String> {
             binary,
             output,
             confirm_only,
+            qualify,
         }) => {
             runtime()?.block_on(squad::cli_seats::smoke::run(
                 binary,
                 output,
                 *confirm_only,
+                *qualify,
                 &env,
             ))?;
             Ok(0)

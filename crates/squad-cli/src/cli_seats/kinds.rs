@@ -82,7 +82,8 @@ impl CliKind {
             // enforces the record's Linux platform and every pin field.
             Self::Muse => {
                 cfg!(any(target_os = "linux", target_os = "macos"))
-                    && super::admission::muse().is_ok_and(|r| r["admitted"] == true)
+                    && super::admission::muse_records()
+                        .is_ok_and(|all| all.iter().any(|r| r["admitted"] == true))
             }
             Self::Claude => self.record_admitted(super::admission::claude()),
             Self::Gemini => self.record_admitted(super::admission::gemini()),
@@ -100,12 +101,26 @@ impl CliKind {
     }
     pub fn admitted_versions(self) -> &'static [&'static str] {
         match self {
-            Self::Muse => &["Muse Code 1.4.28 (1.4.28-R10562.1)"],
+            // Recommended release first.
+            Self::Muse => &[
+                "Muse Code 1.5.1 (1.5.1-R11278.1)",
+                "Muse Code 1.4.28 (1.4.28-R10562.1)",
+            ],
             Self::Claude => &["2.1.346 (Claude Code)"],
             Self::Gemini => &["0.73.0"],
             Self::Antigravity => &["1.5.30"],
             Self::Qwen => &["0.29.10"],
             _ => &[],
+        }
+    }
+    /// The admitted versions as advice: which to install and what still works.
+    pub fn version_advice(self) -> String {
+        match self.admitted_versions() {
+            [first, rest @ ..] if !rest.is_empty() => format!(
+                "{first} (recommended version; {} is still accepted)",
+                rest.join(", ")
+            ),
+            versions => versions.join(", "),
         }
     }
     /// OSes with completed admission evidence for the shipped versions above.
@@ -764,6 +779,9 @@ impl CliKind {
                 ("DISABLE_AUTOUPDATER", "1"),
                 ("DISABLE_TELEMETRY", "1"),
                 ("DISABLE_ERROR_REPORTING", "1"),
+                // The pinned CLI gives a newer model it does not know 32000
+                // output tokens; known models keep their own limit.
+                ("CLAUDE_CODE_MAX_OUTPUT_TOKENS", "128000"),
             ],
             Self::Gemini => &[
                 ("GEMINI_TELEMETRY_ENABLED", "false"),
@@ -1584,7 +1602,14 @@ mod tests {
         }
         assert_eq!(
             CliKind::Muse.admitted_versions(),
-            ["Muse Code 1.4.28 (1.4.28-R10562.1)"]
+            [
+                "Muse Code 1.5.1 (1.5.1-R11278.1)",
+                "Muse Code 1.4.28 (1.4.28-R10562.1)"
+            ]
+        );
+        assert_eq!(
+            CliKind::Muse.version_advice(),
+            "Muse Code 1.5.1 (1.5.1-R11278.1) (recommended version; Muse Code 1.4.28 (1.4.28-R10562.1) is still accepted)"
         );
         assert_eq!(CliKind::Muse.prompt_token_limit(), 60_000);
         assert!(!CliKind::Muse.rotating());

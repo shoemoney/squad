@@ -14,10 +14,17 @@ pub async fn run(
     binary: &Path,
     output: &Path,
     confirm_only: bool,
+    qualify: bool,
     inherited: &BTreeMap<String, String>,
 ) -> Result<(), String> {
+    if qualify && inherited.get("SQUAD_CLI_SMOKE").map(String::as_str) != Some("muse") {
+        return Err(
+            "--qualify is only for Muse. Drop it (recommended), set SQUAD_CLI_SMOKE=muse, or exit."
+                .into(),
+        );
+    }
     match inherited.get("SQUAD_CLI_SMOKE").map(String::as_str) {
-        Some("muse") => muse::run(binary, output, confirm_only, inherited).await,
+        Some("muse") => muse::run(binary, output, confirm_only, qualify, inherited).await,
         Some("agy" | "agy-surfaces" | "agy-surfaces-ancestor" | "agy-updater") => agy::run(binary, output, confirm_only, inherited).await,
         Some("claude") => run_claude(binary, output, confirm_only, inherited).await,
         Some("gemini") => gemini::run(binary, output, confirm_only, inherited).await,
@@ -405,6 +412,22 @@ for chunk in [text[:8],text[8:]]:
 
 #[cfg(test)]
 mod tests {
+    #[tokio::test]
+    async fn qualify_is_refused_unless_the_smoke_is_muse() {
+        let t = tempfile::tempdir().unwrap();
+        for kind in [None, Some("claude")] {
+            let env = kind
+                .map(|k| ("SQUAD_CLI_SMOKE".to_owned(), k.to_owned()))
+                .into_iter()
+                .collect();
+            let out = t.path().join("output");
+            let error = super::run(std::path::Path::new("/missing"), &out, false, true, &env)
+                .await
+                .unwrap_err();
+            assert!(error.contains("--qualify is only for Muse"), "{error}");
+            assert!(!out.exists());
+        }
+    }
     #[test]
     fn private_home_owns_selectors_and_clears_parent_muse_login_override() {
         let root = tempfile::tempdir().unwrap();

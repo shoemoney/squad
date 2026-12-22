@@ -233,6 +233,7 @@ impl StageView {
         self.cost_unknown = cost.unknown;
     }
     fn failed(&mut self, reason: String, cost: &Cost) {
+        self.via = None;
         self.status = "failed".into();
         self.reason = Some(reason);
         self.note = None;
@@ -2981,6 +2982,7 @@ mod seat_review_tests {
                         let p = SeatProblem {
                             leader_capacity_writers: writers,
                             during_run: false,
+                            out_of_credits: false,
                             proof,
                             seat: "member:writer".into(),
                             who: "writer".into(),
@@ -3135,6 +3137,7 @@ mod seat_review_tests {
             SeatProblem {
                 leader_capacity_writers: None,
                 during_run: false,
+                out_of_credits: false,
                 proof: false,
                 seat: "member:one".into(),
                 who: "one".into(),
@@ -3177,6 +3180,7 @@ mod seat_review_tests {
         let problem = SeatProblem {
             leader_capacity_writers: None,
             during_run: false,
+            out_of_credits: false,
             proof: false,
             seat: "member:one".into(),
             who: "one".into(),
@@ -3346,6 +3350,7 @@ mod seat_review_tests {
                 .map(|who| SeatProblem {
                     leader_capacity_writers: None,
                     during_run: false,
+                    out_of_credits: false,
                     proof: false,
                     seat: format!("member:{who}"),
                     who: who.into(),
@@ -3367,7 +3372,7 @@ mod seat_review_tests {
         assert!(snapshot.contains("seat_recovery"));
         assert!(!snapshot.contains("\"action\":\"prove\""));
         assert!(snapshot.contains(if cfg!(target_os = "linux") {
-            "Install the pinned Muse 1.4.28"
+            "Install the pinned Muse 1.5.1 (1.4.28 also accepted)"
         } else {
             "Why this machine needs a reviewed record"
         }));
@@ -3399,6 +3404,7 @@ mod seat_review_tests {
             let problem = SeatProblem {
                 leader_capacity_writers: Some(count),
                 during_run: false,
+                out_of_credits: false,
                 proof: false,
                 seat: "leader".into(),
                 who: "Squad Leader".into(),
@@ -3535,5 +3541,21 @@ mod seats_overlay_tests {
             ));
             assert!(commands.try_recv().is_err());
         }
+    }
+}
+
+#[cfg(test)]
+mod fallback_label_tests {
+    use super::*;
+    #[test]
+    fn a_failed_or_new_attempt_drops_the_fallback_label() {
+        let mut stage = StageView::idle();
+        stage.begin();
+        stage.via = Some("own".into());
+        stage.failed("HTTP 402".into(), &Cost::default());
+        assert_eq!(stage.via, None);
+        stage.via = Some("own".into());
+        stage.begin();
+        assert_eq!(stage.via, None);
     }
 }

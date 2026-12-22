@@ -155,6 +155,8 @@ pub struct Parsed {
     pub tool_call: bool,
     pub error: Option<String>,
     pub protocol: bool,
+    /// Claude stopped at the model's output limit; the answer is cut off.
+    pub output_limit: bool,
     /// A successful terminal result event (Gemini and Qwen streams).
     pub terminal: bool,
     /// Only an explicit HTTP 429 retry stops the Qwen child. Provider outages
@@ -377,6 +379,12 @@ fn claude_line(raw: &str) -> Parsed {
     match v["type"].as_str() {
         Some("system") if inert_system(&v) && v["subtype"] == "init" => {
             p.served_model = v["model"].as_str().map(str::to_owned)
+        }
+        Some("stream_event")
+            if v["event"]["type"] == "message_delta"
+                && v["event"]["delta"]["stop_reason"] == "max_tokens" =>
+        {
+            p.output_limit = true;
         }
         Some("stream_event") if v["event"]["type"] == "content_block_delta" => {
             let delta = &v["event"]["delta"];
@@ -608,10 +616,35 @@ fn muse_line(raw: &str) -> Parsed {
             cost: Some(0.),
         });
     }
-    if ty == "run.terminal.completed" && payload["terminal"] != "completed" {
-        p.error = Some("Muse turn did not complete".into());
+    if ty == "run.terminal.completed" {
+        if payload["terminal"] == "completed" {
+            p.terminal = true;
+        } else {
+            p.error = Some("Muse turn did not complete".into());
+        }
     }
     p
+}
+/// Muse ends a run with one terminal event; nothing that answers may follow it.
+#[derive(Default)]
+pub(super) struct MuseSession {
+    ended: bool,
+}
+impl MuseSession {
+    /// As with agy, a tool event stays a Safety matter rather than a sequence one.
+    pub(super) fn parse(&mut self, raw: &str) -> Parsed {
+        let mut p = muse_line(raw);
+        if self.ended && !p.tool_call && !p.protocol {
+            let delta = serde_json::from_str::<Value>(raw)
+                .is_ok_and(|v| v["payload_type"] == "run.output.delta");
+            if delta || p.terminal || p.error.is_some() {
+                p.protocol = true;
+                p.error = Some("Muse emitted output after its terminal event".into());
+            }
+        }
+        self.ended |= p.terminal;
+        p
+    }
 }
 /// One strict init, ordered body, one terminal result. Startup errors may omit init.
 #[derive(Default)]
@@ -1259,6 +1292,13 @@ mod tests {
             .map(|l| line(EventShape::MuseJson, l).unwrap().text)
             .collect();
         assert_eq!(answer, "SQUAD_PROOF_OK");
+        let ends = fixture
+            .lines()
+            .filter(|l| line(EventShape::MuseJson, l).unwrap().terminal);
+        assert_eq!(ends.count(), 1);
+        let failed = r#"{"schema_version":1,"payload_schema_version":1,"payload_type":"run.terminal.completed","payload":{"terminal":"failed"}}"#;
+        let failed = line(EventShape::MuseJson, failed).unwrap();
+        assert!(!failed.terminal && failed.error.is_some());
         assert!(
             line(EventShape::MuseJson, "malformed")
                 .unwrap()
@@ -1417,5 +1457,64 @@ mod agy_tests {
             .unwrap()
             .protocol
         );
+    }
+}
+
+#[cfg(test)]
+mod claude_output_limit_tests {
+    use super::*;
+    #[test]
+    fn only_a_max_tokens_stop_reports_the_output_limit() {
+        let delta = |reason: &str| {
+            let raw = serde_json::json!({"type":"stream_event","event":{"type":"message_delta","delta":{"stop_reason":reason}}});
+            line(EventShape::ClaudeStreamJson, &raw.to_string()).unwrap()
+        };
+        assert!(delta("max_tokens").output_limit);
+        for reason in ["end_turn", "stop_sequence"] {
+            let p = delta(reason);
+            assert!(!p.output_limit && !p.protocol && p.error.is_none());
+        }
+        // The CLI's synthetic resume turn stays rejected.
+        let user = r#"{"type":"user","message":{"role":"user","content":"Output token limit hit. Resume directly"}}"#;
+        assert!(line(EventShape::ClaudeStreamJson, user).unwrap().protocol);
+    }
+}
+
+#[cfg(test)]
+mod muse_order_tests {
+    use super::*;
+    fn event(ty: &str, payload: Value) -> String {
+        serde_json::json!({"schema_version":1,"payload_schema_version":1,"payload_type":ty,"payload":payload}).to_string()
+    }
+    #[test]
+    fn nothing_that_answers_may_follow_the_successful_terminal_event() {
+        let end = event(
+            "run.terminal.completed",
+            serde_json::json!({"terminal":"completed"}),
+        );
+        let delta = |text: &str| event("run.output.delta", serde_json::json!({"text":text}));
+        for late in [
+            delta("late"),
+            delta(""),
+            end.clone(),
+            event(
+                "run.terminal.completed",
+                serde_json::json!({"terminal":"failed"}),
+            ),
+            "not json".into(),
+        ] {
+            let mut session = MuseSession::default();
+            assert!(!session.parse(&delta("answer")).protocol);
+            assert!(session.parse(&end).terminal);
+            let p = session.parse(&late);
+            assert!(p.protocol && p.error.is_some(), "{late}");
+        }
+        let mut session = MuseSession::default();
+        session.parse(&end);
+        let tool = session.parse(&event("tool.call", serde_json::json!({})));
+        assert!(tool.tool_call && !tool.protocol);
+        // Bookkeeping events are not answers.
+        let usage = session.parse(&event("run.usage", serde_json::json!({"models":[]})));
+        assert!(!usage.protocol && usage.error.is_none());
     }
 }
