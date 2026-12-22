@@ -25,6 +25,10 @@ All notable changes to Squad will be documented in this file, following
 
 - Added recordings and web screenshots of the released v1.1.0-beta.1 frontend, CLI-seat walkthrough and MCP quote using clearly labelled offline demo fixtures (documentation only).
 
+### Fixed
+
+- Keep a complete Muse answer when Muse restarts it mid-stream (its stream guard does this for some Chinese or Japanese text). The abandoned draft is no longer glued in front of the finished answer and rejected as badly framed.
+
 ## [1.1.0-beta.1] - 2026-12-15
 
 ### Added

@@ -156,6 +156,9 @@ elif nonce and 'startclosed' in MODE: answer = '<<<SQUAD_ANSWER:'+nonce+'>>>\n'+
 elif nonce: answer = '<<<SQUAD_ANSWER:'+nonce+'>>>\n'+answer+'\n<<<END_SQUAD_ANSWER:'+nonce+'>>>'
 # Every real Muse run ends with this event.
 MUSE_END = json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.terminal.completed','payload':{'terminal':'completed'}})
+# A test may supply a whole event stream, written for a placeholder nonce.
+if os.path.exists(ROOT+'/replay'):
+    sys.stdout.write(open(ROOT+'/replay',encoding='utf-8').read().replace('0123456789abcdef', nonce)); sys.exit(0)
 if BEHAVIOR == 'late':
     payload=json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}) if MUSE else json.dumps({'type':'item.completed','item':{'type':'agent_message','text':answer}})
     if MUSE: payload += '\n' + MUSE_END
