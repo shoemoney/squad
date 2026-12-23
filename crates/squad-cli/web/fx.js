@@ -146,17 +146,25 @@ function textHoles() {
   const vh = window.innerHeight;
   const push = (r, pad) => { if (r.width > 1 && r.height > 1 && r.bottom > 0 && r.top < vh) out.push({ x: r.left - pad, y: r.top - pad, w: r.width + pad * 2, h: r.height + pad * 2 }); };
   const solid = '.tabpanel, .card, .next, .opts, .fold, input, textarea, select, .combo-list, .banner, .titlecard, .stream, .doc, .reader';
+  const range = document.createRange();
+  // A live stream's scrolled-out lines lie outside its panel's box (clipped, but still laid out there): keep clear of them too.
+  const pushScrolledOut = (panel) => {
+    for (const s of panel.matches('.stream') ? [panel] : panel.querySelectorAll('.stream')) {
+      const box = s.getBoundingClientRect();
+      range.selectNodeContents(s);
+      for (const r of range.getClientRects()) if (r.top < box.top || r.bottom > box.bottom) push(r, 5);
+    }
+  };
   const walker = document.createTreeWalker(shell, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
     acceptNode(n) {
       if (n.nodeType === 1) {
         if (n.hidden || n.classList.contains('sr-only')) return NodeFilter.FILTER_REJECT;
-        if (n.matches(solid)) { push(n.getBoundingClientRect(), 4); return NodeFilter.FILTER_REJECT; }
+        if (n.matches(solid)) { push(n.getBoundingClientRect(), 4); pushScrolledOut(n); return NodeFilter.FILTER_REJECT; }
         return NodeFilter.FILTER_SKIP;
       }
       return n.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
     },
   });
-  const range = document.createRange();
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     range.selectNodeContents(n);
     for (const r of range.getClientRects()) push(r, 5);
