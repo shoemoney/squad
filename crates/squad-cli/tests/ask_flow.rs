@@ -704,3 +704,19 @@ async fn attack_and_ruling_obey_the_decisions_even_after_reopening() {
     assert!(!ruling.contains("USER DECISIONS"));
     assert_eq!(rig.ledger.lock().unwrap().held(), 0);
 }
+
+#[tokio::test]
+async fn a_first_combine_that_fails_leaves_no_decisions_behind() {
+    let server = server(Reply::Text(QUESTIONS.into())).await;
+    let (mut rig, _) = priced(&server).await;
+    rig.approve_to_questions().await;
+    server.behave(LEADER, Reply::Status(400), 0, None);
+    rig.send(Cmd::Decide(vec![Answer::Option { index: 1 }; 3]));
+    let events = rig.combine_end().await;
+    assert!(matches!(
+        events.last(),
+        Some(Ev::Combine(CombineEv::Failed { .. }))
+    ));
+    assert_eq!(rig.decisions_file(), None);
+    assert_eq!(rig.ledger.lock().unwrap().held(), 0);
+}

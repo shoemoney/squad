@@ -731,3 +731,90 @@ fn a_short_terminal_keeps_every_choice() {
         assert!(text.contains(want), "{want}:\n{text}");
     }
 }
+
+#[test]
+fn no_new_plan_while_the_combine_waits_on_questions() {
+    for waiting in [false, true] {
+        let (mut app, mut rx) = app();
+        app.tab = app.combine_tab();
+        key(&mut app, KeyCode::Enter);
+        rx.try_recv().unwrap();
+        // The price alone, with no "pricing" event before it: the ask phase has to hold by itself.
+        app.update(Msg::Engine(Ev::Quote {
+            requires_price_approval: false,
+            kind: Kind::Combine,
+            quote: quote(&["Your questions", "Squad Leader"]),
+            skipped: vec![],
+        }));
+        key(&mut app, KeyCode::Enter);
+        rx.try_recv().unwrap();
+        if waiting {
+            questions(&mut app, vec![question(1, 2)]);
+            key(&mut app, KeyCode::Esc);
+        }
+        ch(&mut app, 'n');
+        assert_eq!(app.screen, Screen::Results, "waiting {waiting}");
+        let text = screen(&mut app);
+        assert!(
+            text.contains("Finish or cancel the combine first."),
+            "waiting {waiting}: {text}"
+        );
+        assert!(rx.try_recv().is_err());
+        ch(&mut app, 'q');
+        assert!(app.quit);
+    }
+}
+
+#[test]
+fn cancel_while_finding_books_the_late_cost_and_combine_can_be_picked_again() {
+    let folder = std::env::temp_dir().join(format!("squad-ask-cancel-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let (mut app, mut rx) = app();
+    app.update(Msg::Engine(Ev::Started {
+        folder: folder.clone(),
+    }));
+    approve_asking(&mut app, &mut rx);
+    ask(&mut app, AskEv::Running);
+    let text = screen(&mut app);
+    for want in [
+        "▸ 1  Keep waiting for the questions (recommended)",
+        "2  Cancel the combine",
+    ] {
+        assert!(text.contains(want), "{want}: {text}");
+    }
+    // Enter keeps waiting.
+    key(&mut app, KeyCode::Enter);
+    assert!(rx.try_recv().is_err());
+    ch(&mut app, '2');
+    assert!(matches!(rx.try_recv(), Ok(Cmd::Decline)));
+    ask(
+        &mut app,
+        AskEv::Skipped {
+            reason: "Cancelled.".into(),
+            cost: money(40_000),
+        },
+    );
+    combine(
+        &mut app,
+        CombineEv::Failed {
+            reason: "Cancelled before the combine. Only the question call was charged.".into(),
+            cost: Cost::default(),
+        },
+    );
+    assert_eq!(app.spent(), 3000 + 40_000);
+    let costs: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(folder.join("run.json")).unwrap()).unwrap();
+    assert!(
+        costs["stages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|s| s["stage"] == "ask" && s["micros"] == 40_000),
+        "{costs}"
+    );
+    assert_eq!(costs["total_micros"], 43_000);
+    assert!(screen(&mut app).contains("Only the question call was charged"));
+    key(&mut app, KeyCode::Enter);
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombineAsking)));
+    std::fs::remove_dir_all(folder).unwrap();
+}

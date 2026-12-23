@@ -670,6 +670,7 @@ impl App {
                 CombineState::Pricing | CombineState::Running { .. }
             )
             || self.blow_busy()
+            || self.ask.active()
     }
 
     fn blow_busy(&self) -> bool {
@@ -1657,6 +1658,7 @@ impl App {
                 // The user dropped the combine at the questions: it can be picked again.
                 if matches!(&ev, CombineEv::Failed { reason, .. } if reason.starts_with(askui::CANCELLED))
                 {
+                    self.ask.cost_due = false;
                     if !self.ask.active() {
                         if matches!(self.combine, CombineState::Pricing) {
                             self.combine = CombineState::Idle;
@@ -2988,6 +2990,14 @@ impl App {
     }
 
     fn ask_event(&mut self, ev: AskEv) {
+        // After a cancel only the money still counts.
+        if self.ask.cost_due
+            && let AskEv::Skipped { cost, .. } | AskEv::Questions { cost, .. } = &ev
+        {
+            self.ask.cost_due = false;
+            self.charge_ask(*cost);
+            return;
+        }
         // Late and repeated events change nothing: questions on screen are never replaced.
         if !self.ask.listening() {
             return;
@@ -3066,7 +3076,13 @@ impl App {
         self.tab = self.combine_tab();
     }
 
+    fn finish_combine_first(&mut self) {
+        self.notice = Some("Finish or cancel the combine first.".into());
+    }
+
     fn cancel_combine(&mut self) {
+        // Stopped mid-call, the engine reports the question call's cost after this.
+        self.ask.cost_due = matches!(self.ask.phase, askui::Phase::Finding { .. });
         self.send(Cmd::Decline);
         self.end_asking();
         self.ask.restart_clock = false;
@@ -3343,9 +3359,7 @@ impl App {
             }
             KeyCode::Home => self.pane_mut().view.home(),
             KeyCode::End => self.pane_mut().view.end(),
-            KeyCode::Char('r') if self.ask.active() => {
-                self.notice = Some("Finish or cancel the combine first.".into());
-            }
+            KeyCode::Char('r') if self.ask.active() => self.finish_combine_first(),
             KeyCode::Char('r') => {
                 // On a failed writer's tab it retries that writer; elsewhere, the first failed one.
                 let retryable = |m: &MemberView| {
@@ -3381,6 +3395,7 @@ impl App {
                 self.open_handoff(doc);
             }
             KeyCode::Char('q') => self.quit = true,
+            KeyCode::Char('n') if self.ask.active() => self.finish_combine_first(),
             KeyCode::Char('n') if !self.busy() => {
                 self.reset_members();
                 self.idea.clear();
@@ -3466,7 +3481,7 @@ impl App {
             }
             v
         };
-        if self.ask.view().is_some() {
+        if self.ask.view().is_some() || matches!(self.ask.phase, askui::Phase::Finding { .. }) {
             return None;
         }
         if self.ask.active() {
@@ -3562,6 +3577,17 @@ impl App {
             ];
             if any_done {
                 v.push(opt("Read a PRD", NextAct::ReadPrd));
+            }
+            v.push(opt("Quit", NextAct::Quit));
+            return v;
+        }
+        if matches!(self.ask.phase, askui::Phase::Finding { .. }) {
+            let mut v = vec![
+                opt("Keep waiting for the questions", NextAct::Stay),
+                opt("Cancel the combine", NextAct::CancelCombine),
+            ];
+            if any_done {
+                v.push(opt("Read a draft while you wait", NextAct::ReadPrd));
             }
             v.push(opt("Quit", NextAct::Quit));
             return v;
@@ -3799,7 +3825,9 @@ impl App {
             NextAct::Stay => {}
             NextAct::Read(doc) => self.open_reader(doc),
             NextAct::NewPlan => {
-                if !self.busy() {
+                if self.ask.active() {
+                    self.finish_combine_first();
+                } else if !self.busy() {
                     self.reset_members();
                     self.idea.clear();
                     self.cursor = 0;

@@ -57,6 +57,8 @@ pub struct Ask {
     pub pending_open: bool,
     /// Time the combine from when it starts, not from when its price was approved.
     pub restart_clock: bool,
+    /// Cancelled mid-call: the cost of that call is still to arrive.
+    pub cost_due: bool,
 }
 
 impl Ask {

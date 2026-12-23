@@ -3690,16 +3690,12 @@ impl Shared {
         // A failed combine leaves the old Ultimate PRD, so the file goes back to what that
         // one was written from.
         let previous = self.decisions();
-        let undo_decisions = || {
-            if folder.ultimate_file().exists() {
-                match &previous {
-                    Some(block) => {
-                        let _ = folder.save(&decisions_file, block);
-                    }
-                    None => {
-                        let _ = std::fs::remove_file(&decisions_file);
-                    }
-                }
+        let undo_decisions = || match &previous {
+            Some(block) if folder.ultimate_file().exists() => {
+                let _ = folder.save(&decisions_file, block);
+            }
+            _ => {
+                let _ = std::fs::remove_file(&decisions_file);
             }
         };
         let system = self.system_for();
