@@ -42,6 +42,12 @@ pub(super) async fn finished(asking: &mut Option<Asking>) -> Option<Chain> {
     }
 }
 
+/// `user` with room for the largest decisions block, for a CLI seat's size cap. Four-byte
+/// characters: the answers may be in any script, and the cap counts bytes.
+pub(super) fn with_decision_room(user: &str) -> String {
+    format!("{user}{}", "\u{10000}".repeat(ask::BLOCK_CAP_CHARS))
+}
+
 impl PendingAsk {
     pub(super) fn chars(&self) -> usize {
         ask::SYSTEM.chars().count() + self.user.chars().count()
@@ -93,7 +99,7 @@ impl Shared {
                     ask::MAX_OUTPUT_TOKENS,
                 )
                 .await?;
-            let padded = format!("{user}{}", "x".repeat(ask::BLOCK_CAP_CHARS));
+            let padded = with_decision_room(user);
             let (mut combine, _) = self
                 .plan_seat("leader", model, info, system, &padded)
                 .await?;

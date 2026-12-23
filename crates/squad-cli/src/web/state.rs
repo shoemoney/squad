@@ -88,10 +88,14 @@ pub enum WebAction {
     PrepareCombineAsking,
     /// Answers to the leader's questions, in order; empty lets the leader settle everything.
     Decide {
+        /// The round being answered ([`AskView::key`]).
+        key: QuoteKey,
         answers: Vec<Answer>,
     },
     /// Drop the combine while the question call runs or its answers are awaited.
-    CancelCombine,
+    CancelCombine {
+        key: QuoteKey,
+    },
     PrepareBlow,
     PrepareRetry {
         index: usize,
@@ -276,6 +280,8 @@ pub struct BlowView {
 /// Ask me first: the leader's questions before a combine.
 #[derive(Clone, Debug, Serialize)]
 pub struct AskView {
+    /// New for every question call, so an old tab cannot answer or cancel a later one.
+    pub key: QuoteKey,
     /// `running`, `waiting`, `decided` or `skipped`.
     pub status: &'static str,
     pub questions: Vec<Question>,
@@ -284,13 +290,12 @@ pub struct AskView {
     pub note: Option<String>,
     /// When this status began, in Unix milliseconds (the browser's `Date.now()` clock).
     pub since_ms: u64,
-    /// What the question calls of this run have cost so far.
-    pub cost_micros: Micros,
 }
 
 impl AskView {
-    fn new(status: &'static str) -> Self {
+    fn new(key: QuoteKey, status: &'static str) -> Self {
         Self {
+            key,
             status,
             questions: Vec::new(),
             answers: Vec::new(),
@@ -298,7 +303,6 @@ impl AskView {
             since_ms: std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| d.as_millis() as u64),
-            cost_micros: 0,
         }
     }
     fn open(&self) -> bool {
@@ -393,6 +397,8 @@ pub struct WebState {
     pub members: Vec<MemberView>,
     pub combine: StageView,
     pub ask: Option<AskView>,
+    /// Every question call of this run; it stays in the total after `ask` is cleared.
+    pub ask_micros: Micros,
     pub blow: BlowView,
     pub pack: Option<Value>,
     pub fit: Option<Value>,
@@ -406,6 +412,16 @@ pub struct WebState {
     pub generation: u64,
     /// The models and rounds a debate starts with (from the env file).
     pub debate_defaults: Value,
+}
+
+fn require_round(ask: &AskView, key: QuoteKey) -> Result<(), HubError> {
+    if ask.key == key {
+        Ok(())
+    } else {
+        Err(HubError::Conflict(
+            "These questions are out of date: newer ones are on screen. Nothing was sent.".into(),
+        ))
+    }
 }
 
 fn check_answers(questions: &[Question], answers: &[Answer]) -> Result<(), HubError> {
@@ -632,6 +648,7 @@ impl WebHub {
             members: fresh_members(&cfg.members),
             combine: StageView::idle(),
             ask: None,
+            ask_micros: 0,
             blow: BlowView {
                 rule: StageView::idle(),
                 ..BlowView::default()
@@ -1063,6 +1080,12 @@ impl WebHub {
                     s.require_no_quote()?;
                 }
                 s.require_no_questions()?;
+                // Priced or approved and not finished: a second one would overwrite its PRD.
+                if !skip && s.state.combine.live() {
+                    return Err(HubError::Conflict(
+                        "A combine is already running. Wait for it to finish.".into(),
+                    ));
+                }
                 if s.state
                     .members
                     .iter()
@@ -1074,16 +1097,8 @@ impl WebHub {
                         "Combining needs at least two finished PRDs.".into(),
                     ));
                 }
-                // Only Plan My Idea asks, and a YOLO run never does.
-                let ask = matches!(action, WebAction::PrepareCombineAsking)
-                    && s.state.mode == Mode::Plan.key()
-                    && !(s.state.yolo.on && s.state.yolo.run);
-                s.asking_requested = ask;
-                s.send(if ask {
-                    Cmd::PrepareCombineAsking
-                } else {
-                    Cmd::PrepareCombine
-                });
+                let cmd = s.combine_cmd(matches!(action, WebAction::PrepareCombineAsking));
+                s.send(cmd);
                 if skip {
                     s.state.quote = None;
                     s.state.pricing = Some(kind_name(Kind::Combine).0);
@@ -1091,30 +1106,31 @@ impl WebHub {
                 }
                 ok()
             }
-            WebAction::Decide { answers } => {
+            WebAction::Decide { key, answers } => {
                 let Some(ask) = s.state.ask.as_ref().filter(|a| a.status == "waiting") else {
                     return Err(HubError::Conflict(
                         "No questions are waiting (they were already answered). Nothing was sent."
                             .into(),
                     ));
                 };
+                require_round(ask, key)?;
                 check_answers(&ask.questions, &answers)?;
                 s.send(Cmd::Decide(answers.clone()));
                 s.state.ask = Some(AskView {
                     questions: ask.questions.clone(),
                     answers,
-                    cost_micros: ask.cost_micros,
-                    ..AskView::new("decided")
+                    ..AskView::new(key, "decided")
                 });
                 s.emit_state_changed("ask");
                 ok()
             }
-            WebAction::CancelCombine => {
-                if !s.asking() {
+            WebAction::CancelCombine { key } => {
+                let Some(ask) = s.state.ask.as_ref().filter(|a| a.open()) else {
                     return Err(HubError::Conflict(
                         "There are no questions to cancel. Nothing changed.".into(),
                     ));
-                }
+                };
+                require_round(ask, key)?;
                 s.send(Cmd::Decline);
                 s.state.ask = None;
                 s.ask_cancelled = true;
@@ -1630,6 +1646,7 @@ impl Inner {
         self.state.members = fresh_members(&cfg.members);
         self.state.combine = StageView::idle();
         self.state.ask = None;
+        self.state.ask_micros = 0;
         self.asking_requested = false;
         self.ask_cancelled = false;
         self.ask_cost = None;
@@ -1834,8 +1851,8 @@ impl Inner {
         }
         if self.unlocked() {
             self.yolo_combine_sent = true;
-            self.asking_requested = false;
-            self.send(Cmd::PrepareCombine);
+            let cmd = self.combine_cmd(false);
+            self.send(cmd);
         } else {
             self.yolo_stop(
                 "YOLO stopped: fewer than 2 writers finished, so there is nothing to combine. Retry a writer, or start a new plan.",
@@ -1851,8 +1868,8 @@ impl Inner {
             && self.state.members.iter().all(|m| m.writer.settled())
         {
             self.skip_pending = false;
-            self.asking_requested = false;
-            self.send(Cmd::PrepareCombine);
+            let cmd = self.combine_cmd(true);
+            self.send(cmd);
         }
     }
 
@@ -1963,6 +1980,10 @@ impl Inner {
                     _ => {}
                 }
                 self.push("pricing", json!({"kind": kind_name(kind).0}));
+                // A new combine price: what was asked belongs to the one before it.
+                if kind == Kind::Combine && self.state.ask.take().is_some() {
+                    self.emit_state_changed("ask");
+                }
             }
             Ev::PricingCancelled(kind) => {
                 for (_, p) in self
@@ -2176,6 +2197,26 @@ impl Inner {
         self.push("fit", json!({"fit": view}));
     }
 
+    fn next_key(&mut self) -> QuoteKey {
+        self.quote_seq += 1;
+        QuoteKey {
+            generation: self.state.generation,
+            seq: self.quote_seq,
+        }
+    }
+
+    /// The command that prices a combine. Only Plan My Idea asks first, and a YOLO run never does.
+    fn combine_cmd(&mut self, ask: bool) -> Cmd {
+        self.asking_requested = ask
+            && self.state.mode == Mode::Plan.key()
+            && !(self.state.yolo.on && self.state.yolo.run);
+        if self.asking_requested {
+            Cmd::PrepareCombineAsking
+        } else {
+            Cmd::PrepareCombine
+        }
+    }
+
     fn quote(
         &mut self,
         kind: Kind,
@@ -2183,11 +2224,7 @@ impl Inner {
         skipped: Vec<(String, String)>,
         requires_price_approval: bool,
     ) {
-        self.quote_seq += 1;
-        let key = QuoteKey {
-            generation: self.state.generation,
-            seq: self.quote_seq,
-        };
+        let key = self.next_key();
         let (name, retry) = kind_name(kind);
         let notes = std::mem::take(&mut self.notes_pending);
         let mut view = quote_view(key, "run", name, retry, false, &quote, skipped, notes);
@@ -2260,35 +2297,39 @@ impl Inner {
             let total = self.ask_cost.get_or_insert_default();
             total.micros += cost.micros;
             total.unknown |= cost.unknown;
+            self.state.ask_micros = total.micros;
         }
         if self.ask_cancelled {
+            self.emit_state_changed("ask");
             return;
         }
+        // Everything after `Running` belongs to the call it started.
+        let key = match (&ev, &self.state.ask) {
+            (AskEv::Running, _) | (_, None) => self.next_key(),
+            (_, Some(ask)) if ask.status != "running" => self.next_key(),
+            (_, Some(ask)) => ask.key,
+        };
         self.state.ask = Some(match ev {
-            AskEv::Running => AskView::new("running"),
+            AskEv::Running => AskView::new(key, "running"),
             AskEv::Retrying(note) => {
                 let mut view = self
                     .state
                     .ask
                     .take()
                     .filter(|a| a.status == "running")
-                    .unwrap_or_else(|| AskView::new("running"));
+                    .unwrap_or_else(|| AskView::new(key, "running"));
                 view.note = Some(note);
                 view
             }
             AskEv::Questions { questions, .. } => AskView {
                 questions,
-                ..AskView::new("waiting")
+                ..AskView::new(key, "waiting")
             },
             AskEv::Skipped { reason, .. } => AskView {
                 note: Some(reason),
-                ..AskView::new("skipped")
+                ..AskView::new(key, "skipped")
             },
         });
-        let spent = self.ask_cost.as_ref().map_or(0, |c| c.micros);
-        if let Some(view) = &mut self.state.ask {
-            view.cost_micros = spent;
-        }
         self.emit_state_changed("ask");
     }
 
@@ -3889,6 +3930,10 @@ mod ask_tests {
         })
     }
 
+    fn key(hub: &WebHub) -> Value {
+        hub.snapshot()["ask"]["key"].clone()
+    }
+
     fn drain(commands: &mut UnboundedReceiver<Cmd>) -> Vec<Cmd> {
         std::iter::from_fn(|| commands.try_recv().ok()).collect()
     }
@@ -3938,7 +3983,16 @@ mod ask_tests {
     #[tokio::test]
     async fn answers_are_checked_and_only_the_first_is_sent() {
         let (hub, mut commands) = hub(false);
-        let decide = |answers: Value| act(&hub, json!({"type": "decide", "answers": answers}));
+        let decide = |answers: Value| {
+            let key = serde_json::from_value::<QuoteKey>(key(&hub)).unwrap_or(QuoteKey {
+                generation: 0,
+                seq: 0,
+            });
+            act(
+                &hub,
+                json!({"type": "decide", "key": key, "answers": answers}),
+            )
+        };
         assert!(matches!(decide(json!([])), Err(HubError::Conflict(_))));
         hub.apply(Ev::Ask(AskEv::Running));
         hub.apply(Ev::Ask(AskEv::Retrying("Trying again.".into())));
@@ -3970,7 +4024,7 @@ mod ask_tests {
         decide(json!([{"pick": "custom", "text": "é".repeat(CUSTOM_CHARS)}])).unwrap();
         assert!(matches!(decide(json!([])), Err(HubError::Conflict(_))));
         assert!(matches!(
-            act(&hub, json!({"type": "cancel_combine"})),
+            act(&hub, json!({"type": "cancel_combine", "key": key(&hub)})),
             Err(HubError::Conflict(_))
         ));
         assert!(matches!(&drain(&mut commands)[..], [Cmd::Decide(a)] if a.len() == 1));
@@ -3997,10 +4051,11 @@ mod ask_tests {
             if waiting {
                 hub.apply(questions());
             }
-            act(&hub, json!({"type": "cancel_combine"})).unwrap();
+            let cancel = json!({"type": "cancel_combine", "key": key(&hub)});
+            act(&hub, cancel.clone()).unwrap();
             assert!(matches!(drain(&mut commands)[..], [Cmd::Decline]));
             assert!(hub.snapshot()["ask"].is_null());
-            assert!(act(&hub, json!({"type": "cancel_combine"})).is_err());
+            assert!(act(&hub, cancel).is_err());
             // Already on its way when the cancel was sent.
             hub.apply(Ev::Ask(AskEv::Skipped {
                 reason: "late".into(),
@@ -4055,5 +4110,116 @@ mod ask_tests {
         assert_eq!(event.name, "state");
         assert_eq!(event.data["ask"]["status"], "skipped");
         assert_eq!(event.data["ask"]["note"], "Nothing to ask.");
+    }
+
+    #[tokio::test]
+    async fn the_question_cost_is_saved_at_once_and_stays_in_the_total() {
+        let t = tempfile::tempdir().unwrap();
+        let (hub, _commands) = hub(false);
+        hub.apply(Ev::Started {
+            folder: t.path().into(),
+        });
+        let saved = || {
+            let run = std::fs::read_to_string(t.path().join("run.json")).unwrap();
+            let run: Value = serde_json::from_str(&run).unwrap();
+            let stages = run["stages"].as_array().unwrap();
+            stages.iter().find(|s| s["stage"] == "ask").unwrap()["micros"].clone()
+        };
+        hub.apply(Ev::Ask(AskEv::Running));
+        hub.apply(questions());
+        assert_eq!(saved(), 40);
+        act(&hub, json!({"type": "cancel_combine", "key": key(&hub)})).unwrap();
+        let mut live = hub.subscribe(None).live;
+        hub.apply(Ev::Ask(AskEv::Skipped {
+            reason: "late".into(),
+            cost: cost(2),
+        }));
+        assert_eq!(saved(), 42);
+        assert_eq!(live.try_recv().unwrap().data["ask_micros"], 42);
+        assert!(hub.snapshot()["ask"].is_null());
+    }
+
+    #[tokio::test]
+    async fn a_new_combine_price_clears_the_old_questions_but_not_their_cost() {
+        for ended in [
+            questions(),
+            Ev::Ask(AskEv::Skipped {
+                reason: "Nothing to ask.".into(),
+                cost: cost(40),
+            }),
+        ] {
+            let (hub, _commands) = hub(false);
+            hub.apply(ended);
+            if hub.snapshot()["ask"]["status"] == "waiting" {
+                let decide = json!({"type": "decide", "key": key(&hub), "answers": []});
+                act(&hub, decide).unwrap();
+            }
+            hub.apply(Ev::Combine(CombineEv::Failed {
+                reason: "no".into(),
+                cost: cost(0),
+            }));
+            assert!(!hub.snapshot()["ask"].is_null());
+            let mut live = hub.subscribe(None).live;
+            hub.apply(Ev::Pricing(Kind::Combine));
+            assert_eq!(live.try_recv().unwrap().name, "pricing");
+            assert!(live.try_recv().unwrap().data["ask"].is_null());
+            assert_eq!(hub.snapshot()["ask_micros"], 40);
+        }
+    }
+
+    #[tokio::test]
+    async fn an_old_round_can_neither_answer_nor_cancel_the_new_one() {
+        let (hub, mut commands) = hub(false);
+        hub.apply(Ev::Ask(AskEv::Running));
+        let old = key(&hub);
+        hub.apply(questions());
+        assert_eq!(key(&hub), old);
+        hub.apply(Ev::Pricing(Kind::Combine));
+        hub.apply(Ev::Ask(AskEv::Running));
+        let early = json!({"type": "cancel_combine", "key": old});
+        assert!(matches!(
+            act(&hub, early.clone()),
+            Err(HubError::Conflict(_))
+        ));
+        hub.apply(questions());
+        assert_ne!(key(&hub), old);
+        let decide = json!({"type": "decide", "key": old, "answers": []});
+        for stale in [decide, early] {
+            assert!(matches!(act(&hub, stale), Err(HubError::Conflict(_))));
+        }
+        assert!(drain(&mut commands).is_empty());
+        assert_eq!(hub.snapshot()["ask"]["status"], "waiting");
+    }
+
+    #[tokio::test]
+    async fn a_skipped_writer_leads_to_the_same_combine_price_as_asking_for_it() {
+        for (mode, asks) in [(Mode::Plan, true), (Mode::Review, false)] {
+            let (hub, mut commands) = hub(false);
+            {
+                let mut inner = hub.lock();
+                inner.state.mode = mode.key().into();
+                inner.skip_pending = true;
+                inner.continue_after_skip();
+                assert_eq!(inner.asking_requested, asks);
+            }
+            let sent = drain(&mut commands);
+            assert_eq!(matches!(sent[..], [Cmd::PrepareCombineAsking]), asks);
+            assert_eq!(matches!(sent[..], [Cmd::PrepareCombine]), !asks);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_running_combine_cannot_be_priced_again() {
+        let (hub, mut commands) = hub(false);
+        for status in ["pricing", "running", "repairing"] {
+            hub.lock().state.combine.status = status.into();
+            for action in ["prepare_combine", "prepare_combine_asking"] {
+                assert!(matches!(
+                    act(&hub, json!({"type": action})),
+                    Err(HubError::Conflict(_))
+                ));
+            }
+        }
+        assert!(drain(&mut commands).is_empty());
     }
 }

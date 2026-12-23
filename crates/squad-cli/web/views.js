@@ -529,10 +529,10 @@ export function consentPanel(q) {
     if (sending) return;
     sending = true;
     list.buttons.forEach((b) => { b.disabled = true; });
-    try { await act({ type: 'prepare_combine' }); } catch { sending = false; list.buttons.forEach((b) => { b.disabled = false; }); }
+    try { await act({ type: 'prepare_combine' }); } catch { sending = false; list.buttons.forEach((b) => { b.disabled = b === approveBtn && performance.now() - mountedAt < 700; }); }
   };
   const list = optionList({ label: 'Approve or cancel', selected: 0, items: [
-    { label: asking ? 'Approve and ask me first (recommended)' : approveLabel, icon: 'check', hint: 'Enter', act: approve },
+    { label: asking ? (q.free ? 'Start and ask me first, free (recommended)' : 'Approve and ask me first (recommended)') : approveLabel, icon: 'check', hint: 'Enter', act: approve },
     ...(asking ? [{ label: 'Skip the questions, just combine', icon: 'skip', hint: 'You see the price of the combine alone', act: skip }] : []),
     { label: 'Cancel. Nothing is sent.', icon: 'x', hint: 'Esc', act: decline },
   ] });

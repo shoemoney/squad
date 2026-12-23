@@ -583,8 +583,8 @@ fn a_new_plan_and_engine_failures_clear_the_questions() {
 
 #[test]
 fn run_json_carries_the_question_call_as_its_own_stage() {
-    let folder = std::env::temp_dir().join(format!("squad-ask-{}", std::process::id()));
-    std::fs::create_dir_all(&folder).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().to_path_buf();
     let (mut app, mut rx) = app();
     app.update(Msg::Engine(Ev::Started {
         folder: folder.clone(),
@@ -622,7 +622,6 @@ fn run_json_carries_the_question_call_as_its_own_stage() {
     assert_eq!(stage("combine")["micros"], 200_000);
     assert_eq!(stage("combine")["secs"], 100, "waiting is not combining");
     assert_eq!(costs["total_micros"], 273_000);
-    std::fs::remove_dir_all(folder).unwrap();
 }
 
 /// The longest texts the parser lets through, in the given glyph.
@@ -659,7 +658,9 @@ fn the_longest_texts_never_hide_a_choice_or_a_key() {
         for (w, h) in [(80, 24), (40, 24), (60, 20)] {
             let (mut app, mut rx) = app_with(no_colour());
             approve_asking(&mut app, &mut rx);
-            questions(&mut app, vec![longest(glyph); 5]);
+            let mut long = longest(glyph);
+            long.why_first = long.why_first.chars().take(290).collect::<String>() + " ZZEND";
+            questions(&mut app, vec![long; 5]);
             let see = |app: &mut App, what: &[&str]| {
                 let text = screen_at(app, w, h);
                 for want in what {
@@ -689,11 +690,13 @@ fn the_longest_texts_never_hide_a_choice_or_a_key() {
             let text = see(&mut app, &choices);
             assert!(text.contains("▸ 1  L1"), "{text}");
             assert!(text.contains("PgDn"), "more to read is said: {text}");
+            assert!(!text.contains("ZZEND"), "{text}");
             // Scrolling reaches the reason, and the choices stay.
             for _ in 0..200 {
                 key(&mut app, KeyCode::PageDown);
                 see(&mut app, &["1  L1", "6  Let the Squad"]);
             }
+            see(&mut app, &["ZZEND", "1  L1", "6  Let the Squad"]);
             for n in ['2', '5', '6'] {
                 ch(&mut app, n);
                 see(
@@ -767,8 +770,8 @@ fn no_new_plan_while_the_combine_waits_on_questions() {
 
 #[test]
 fn cancel_while_finding_books_the_late_cost_and_combine_can_be_picked_again() {
-    let folder = std::env::temp_dir().join(format!("squad-ask-cancel-{}", std::process::id()));
-    std::fs::create_dir_all(&folder).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().to_path_buf();
     let (mut app, mut rx) = app();
     app.update(Msg::Engine(Ev::Started {
         folder: folder.clone(),
@@ -816,5 +819,34 @@ fn cancel_while_finding_books_the_late_cost_and_combine_can_be_picked_again() {
     assert!(screen(&mut app).contains("Only the question call was charged"));
     key(&mut app, KeyCode::Enter);
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombineAsking)));
-    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn a_very_short_terminal_still_shows_the_question_or_takes_no_answer() {
+    let (mut app, mut rx) = app();
+    approve_asking(&mut app, &mut rx);
+    questions(&mut app, vec![question(1, 4)]);
+    for h in [13, 12, 11] {
+        let text = screen_at(&mut app, 60, h);
+        assert!(text.contains("Who is question 1 for?"), "{h}:\n{text}");
+        assert!(text.contains("▸ 1  Choice 1"), "{h}:\n{text}");
+    }
+    // The choices follow the highlighted one.
+    ch(&mut app, '6');
+    let text = screen_at(&mut app, 60, 11);
+    assert!(
+        text.contains("▸ 6  Let the Squad") && text.contains("Who is question 1"),
+        "{text}"
+    );
+    ch(&mut app, '1');
+    let text = screen_at(&mut app, 60, 5);
+    assert!(text.contains("Make the window taller"), "{text}");
+    key(&mut app, KeyCode::Enter);
+    ch(&mut app, 'a');
+    key(&mut app, KeyCode::Enter);
+    assert!(rx.try_recv().is_err());
+    assert!(screen(&mut app).contains("Question 1 of 1"));
+    screen_at(&mut app, 60, 5);
+    key(&mut app, KeyCode::Esc);
+    assert_eq!(app.screen, Screen::Results);
 }

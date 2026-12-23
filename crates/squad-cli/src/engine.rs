@@ -707,9 +707,6 @@ pub fn spawn_tuned(
                     }
                     plans[index] = Some(text);
                 }
-                chain = asking::finished(&mut asking) => {
-                    shared.asked(&mut asking, chain, ult_tx.clone());
-                }
                 cmd = async { match queued.pop_front() { Some(cmd) => Some(cmd), None => cmd_rx.recv().await } } => {
                     let Some((cmd, cancel)) = cmd else { break };
                     let cmd = match cmd {
@@ -1013,6 +1010,10 @@ pub fn spawn_tuned(
                             shared.announce_combine(&idea, finished, &mut combine, &mut fit).await;
                         }
                     }
+                }
+                // After the commands: a queued Decline beats a call that just finished.
+                chain = asking::finished(&mut asking) => {
+                    shared.asked(&mut asking, chain, ult_tx.clone());
                 }
             }
         }
@@ -3548,7 +3549,7 @@ impl Shared {
         if self.leader_seat_kind().is_some() {
             // The seat's size cap must also hold the answers that do not exist yet.
             let sized = match ask {
-                Some(_) => format!("{user}{}", "x".repeat(crate::ask::BLOCK_CAP_CHARS)),
+                Some(_) => asking::with_decision_room(&user),
                 None => user.clone(),
             };
             let (mut plan, _) = self
@@ -3682,22 +3683,6 @@ impl Shared {
             let _ = self.tx.send(Ev::Combine(ev));
         };
         send(CombineEv::Running);
-        let decisions_file = folder.decisions_file();
-        let unsaved = prepared
-            .decisions
-            .as_ref()
-            .is_some_and(|block| folder.save(&decisions_file, block).is_err());
-        // A failed combine leaves the old Ultimate PRD, so the file goes back to what that
-        // one was written from.
-        let previous = self.decisions();
-        let undo_decisions = || match &previous {
-            Some(block) if folder.ultimate_file().exists() => {
-                let _ = folder.save(&decisions_file, block);
-            }
-            _ => {
-                let _ = std::fs::remove_file(&decisions_file);
-            }
-        };
         let system = self.system_for();
         let step = Step {
             model: prepared.plan.model.clone(),
@@ -3714,7 +3699,6 @@ impl Shared {
                 Ok(paid) => steps.extend(paid),
                 Err(reason) => {
                     self.release(prepared.plan.max_micros);
-                    undo_decisions();
                     send(CombineEv::Failed {
                         reason,
                         cost: Cost::default(),
@@ -3756,12 +3740,6 @@ impl Shared {
                 let mut warning = completion.truncated().then(|| {
                     "The leader hit its output limit, so this PRD may be cut off.".to_owned()
                 });
-                if unsaved {
-                    warning = Some(join_warning(
-                        warning,
-                        "Squad could not save your decisions.".into(),
-                    ));
-                }
                 let cites = self.citation_notes();
                 let mut cites_left = (!cites.is_empty()).then_some(cites);
                 if let Some(analysis) = parts.analysis {
@@ -3802,19 +3780,32 @@ impl Shared {
                     ));
                 }
                 let path = folder.ultimate_file();
+                // The decisions file only ever describes the Ultimate PRD on disk.
                 if folder.save(&path, &text).is_err() {
                     warning = Some(join_warning(
                         warning,
                         "Squad could not save the Ultimate PRD.".into(),
                     ));
+                } else {
+                    let file = folder.decisions_file();
+                    match &prepared.decisions {
+                        Some(block) if folder.save(&file, block).is_err() => {
+                            // Older answers must not pass for these.
+                            let _ = std::fs::remove_file(&file);
+                            warning = Some(join_warning(
+                                warning,
+                                "Squad could not save your decisions, so a reopened run will not know your answers.".into(),
+                            ));
+                        }
+                        Some(_) => {}
+                        None => {
+                            let _ = std::fs::remove_file(&file);
+                        }
+                    }
                 }
                 if self.mode().is_code() {
                     // The final file of a code run exists from the first Ultimate on.
                     let _ = folder.save(&folder.final_file(), &text);
-                }
-                if prepared.decisions.is_none() {
-                    // This PRD was not written from the older decisions.
-                    let _ = std::fs::remove_file(&decisions_file);
                 }
                 self.decide_on(prepared.decisions.clone());
                 let _ = ultimate.send(text.clone());
@@ -3832,7 +3823,6 @@ impl Shared {
                     (chain.cli, chain.out_of_credits),
                     &reason,
                 );
-                undo_decisions();
                 send(CombineEv::Failed { reason, cost });
             }
         }

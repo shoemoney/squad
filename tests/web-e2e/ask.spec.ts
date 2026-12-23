@@ -113,6 +113,56 @@ test.describe('ask me first', () => {
     expect(decided(stack)).toHaveLength(0);
   });
 
+  test('the run total keeps the question call after a cancel and a plain combine', async ({ app }) => {
+    await toQuestions(app);
+    const total = app.locator('.run-head .meta span').first();
+    const spent = await total.textContent();
+    expect((await state(app)).ask_micros).toBeGreaterThan(0);
+    await app.getByRole('button', { name: 'Cancel the combine' }).click();
+    await expect(app.locator('.ask')).toHaveCount(0);
+    await expect(total).toHaveText(spent!);
+    await app.getByRole('button', { name: /Try the combine again/ }).click();
+    await app.getByRole('button', { name: /Skip the questions, just combine/ }).click();
+    await expect(app.getByText('asks you up to 5 questions')).toHaveCount(0);
+    await expect(total).toHaveText(spent!);
+    expect((await state(app)).ask).toBeNull();
+  });
+
+  test('u leaves the review alone, and a failed send leaves everything working', async ({ app }) => {
+    await toQuestions(app);
+    await app.getByRole('radio', { name: 'Optional account' }).check();
+    await next(app);
+    await next(app);
+    await app.keyboard.press('u');
+    await expect(app.locator('.ask-row-a').first()).toHaveText('Optional account');
+    await app.route('**/api/cmd', (route) => route.fulfill({ status: 500, json: { error: 'No.' } }));
+    await send(app);
+    await expect(app.getByRole('button', { name: /Combine with these answers/ })).toBeEnabled();
+    await expect(app.getByRole('button', { name: 'Cancel the combine' })).toBeEnabled();
+    await app.unroute('**/api/cmd');
+    await app.getByRole('button', { name: /^Back/ }).click();
+    await expect(app.getByRole('group', { name: Q2 })).toBeVisible();
+  });
+
+  test('nothing else acts once the answers are sent', async ({ app }) => {
+    await toQuestions(app);
+    await app.getByRole('button', { name: /Use all recommended answers/ }).click();
+    const commands: string[] = [];
+    // Accepted, but the server never hears of it: the screen stays as it is between the send and the update.
+    await app.route('**/api/cmd', (route) => {
+      commands.push(route.request().postDataJSON().action.type);
+      return route.fulfill({ json: { ok: true } });
+    });
+    await send(app);
+    await expect(app.getByRole('button', { name: 'Cancel the combine' })).toBeDisabled();
+    for (const key of ['Escape', 'u', 'Enter']) await app.keyboard.press(key);
+    await app.getByRole('tab', { name: /^Gemini/ }).click();
+    await app.getByRole('button', { name: /Cancel the combine/ }).click();
+    expect(commands).toEqual(['decide']);
+    await app.getByRole('button', { name: /Answer the questions/ }).click();
+    await expect(app.getByRole('heading', { name: 'Check your answers' })).toBeVisible();
+  });
+
   test('a second tab sees the combine running once the first has answered', async ({ app }) => {
     await toQuestions(app);
     const other = await app.context().newPage();
@@ -134,6 +184,15 @@ test.describe('ask me first', () => {
     await expect(app.getByRole('radio', { name: 'Optional account' })).toBeChecked();
     await app.keyboard.press('Enter');
     await expect(app.getByRole('group', { name: Q2 })).toBeVisible();
+    await app.keyboard.press('3');
+    await app.keyboard.press('Tab');
+    const box = app.getByRole('textbox', { name: 'Your answer' });
+    await expect(box).toBeFocused();
+    await app.keyboard.type('Only me');
+    await app.keyboard.press('Escape'); // out of the box, same question, text kept
+    await expect(app.getByRole('radio', { name: 'Something else' })).toBeFocused();
+    await expect(app.getByRole('group', { name: Q2 })).toBeVisible();
+    await expect(box).toHaveValue('Only me');
     await app.keyboard.press('Escape'); // back, with the answer kept
     await expect(app.getByRole('radio', { name: 'Optional account' })).toBeChecked();
     await expect(app.getByRole('radio', { name: 'Optional account' })).toBeFocused();
@@ -164,5 +223,21 @@ test.describe('nothing to ask', () => {
     await combined(app);
     await expect(app.locator('.tabpanel .notice')).toBeVisible();
     expect((await state(app)).ask.status).toBe('skipped');
+  });
+});
+
+test.describe('a combine that fails', () => {
+  test.use({ stackOptions: { ask: true, mock: { MOCK_FAIL_ALWAYS: 'claude-fable' } } });
+
+  test('pricing it again and cancelling forgets the old questions', async ({ app }) => {
+    await toPrice(app);
+    await approve(app);
+    await waitState(app, 'combine failed', (s) => s.combine.status === 'failed');
+    expect((await state(app)).ask.status).toBe('skipped');
+    await app.getByRole('button', { name: /Try the combine again/ }).click();
+    await app.getByRole('button', { name: /Cancel\. Nothing is sent/ }).click();
+    await expect(app.getByText('Every writer is in.')).toBeVisible();
+    await expect(app.getByText('Starting the combine')).toHaveCount(0);
+    expect((await state(app)).ask).toBeNull();
   });
 });

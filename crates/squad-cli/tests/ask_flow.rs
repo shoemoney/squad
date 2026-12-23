@@ -129,6 +129,19 @@ impl Rig {
             }
         }
     }
+    /// Wait until the leader has been sent `count` requests.
+    async fn leader_called(&mut self, server: &OfflineServer, count: usize) {
+        let arrived = tokio::time::timeout(Duration::from_secs(20), async {
+            while leader_bodies(server).len() < count {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await;
+        if arrived.is_err() {
+            let pending: Vec<Ev> = std::iter::from_fn(|| self.ev.try_recv().ok()).collect();
+            panic!("leader request {count} never arrived: {pending:?}");
+        }
+    }
     fn send(&self, cmd: Cmd) {
         self.cmd.send(cmd).unwrap();
     }
@@ -401,9 +414,7 @@ async fn cancelling_while_the_questions_are_being_written_never_combines() {
         server.behave(LEADER, Reply::Text(QUESTIONS.into()), 5_000, Some(0.002));
         let (mut rig, quote) = priced(&server).await;
         rig.send(Cmd::Approve);
-        while leader_bodies(&server).is_empty() {
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
+        rig.leader_called(&server, 1).await;
         rig.send(cmd);
         let events = rig.combine_end().await;
         // The question stage ends with its cost, then the combine is reported dropped.
@@ -515,9 +526,7 @@ async fn a_new_request_while_the_question_call_runs_releases_every_hold() {
     server.behave(LEADER, Reply::Text(QUESTIONS.into()), 5_000, Some(0.002));
     let (mut rig, quote) = priced(&server).await;
     rig.send(Cmd::Approve);
-    while leader_bodies(&server).is_empty() {
-        tokio::time::sleep(Duration::from_millis(10)).await;
-    }
+    rig.leader_called(&server, 1).await;
     rig.send(Cmd::Submit("Another idea".into()));
     let events = rig.until(|e| matches!(e, Ev::Quote { .. })).await;
     assert!(!events.iter().any(|e| matches!(e, Ev::Combine(_))));
@@ -563,7 +572,7 @@ async fn no_room_for_the_decisions_means_a_plain_quote_with_a_note() {
         )
         .chars()
         .count();
-    let context = money::input_tokens(chars) + 1024 + 1024 + 2000;
+    let context = money::input_tokens(chars) + 1024 + 1024 + 1000;
     let server = server(Reply::Text(QUESTIONS.into())).await;
     let mut entries: Vec<_> = ids()
         .iter()
@@ -719,4 +728,133 @@ async fn a_first_combine_that_fails_leaves_no_decisions_behind() {
     ));
     assert_eq!(rig.decisions_file(), None);
     assert_eq!(rig.ledger.lock().unwrap().held(), 0);
+}
+
+fn done_warning(events: &[Ev]) -> String {
+    match events.last() {
+        Some(Ev::Combine(CombineEv::Done { warning, .. })) => warning.clone().unwrap_or_default(),
+        other => panic!("{other:?}"),
+    }
+}
+
+/// Price, approve and answer an asking combine with option `pick` everywhere.
+async fn ask_and_decide(rig: &mut Rig, pick: usize) {
+    rig.price(Cmd::PrepareCombineAsking).await;
+    rig.approve_to_questions().await;
+    rig.send(Cmd::Decide(vec![Answer::Option { index: pick }; 3]));
+}
+
+#[tokio::test]
+async fn the_decisions_file_changes_only_with_a_saved_ultimate_prd() {
+    let server = server(Reply::Text(QUESTIONS.into())).await;
+    let mut rig = bare_rig(config(&server, &[]));
+    rig.send(Cmd::Submit(IDEA.into()));
+    rig.writers().await;
+    ask_and_decide(&mut rig, 0).await;
+    rig.combine_end().await;
+    let saved = rig.decisions_file().unwrap();
+
+    // While a combine runs, and after it fails, the old PRD keeps its own decisions.
+    server.behave(LEADER, Reply::Status(400), 500, None);
+    let calls = leader_bodies(&server).len();
+    ask_and_decide(&mut rig, 1).await;
+    rig.leader_called(&server, calls + 2).await;
+    assert_eq!(rig.decisions_file().unwrap(), saved, "still running");
+    rig.combine_end().await;
+    assert_eq!(rig.decisions_file().unwrap(), saved, "failed");
+
+    // A PRD that cannot be saved leaves the file alone.
+    server.behave(LEADER, Reply::Text(ultimate()), 0, Some(0.05));
+    let prd = rig.output().ultimate_file();
+    std::fs::remove_file(&prd).unwrap();
+    std::fs::create_dir(&prd).unwrap();
+    ask_and_decide(&mut rig, 1).await;
+    let warning = done_warning(&rig.combine_end().await);
+    assert!(warning.contains("Ultimate PRD"), "{warning}");
+    assert_eq!(rig.decisions_file().unwrap(), saved);
+
+    // Decisions that cannot be saved are said out loud.
+    std::fs::remove_dir(&prd).unwrap();
+    let file = rig.output().decisions_file();
+    std::fs::remove_file(&file).unwrap();
+    std::fs::create_dir(&file).unwrap();
+    ask_and_decide(&mut rig, 1).await;
+    let warning = done_warning(&rig.combine_end().await);
+    assert!(warning.contains("reopened run will not know"), "{warning}");
+}
+
+#[tokio::test]
+async fn a_first_prd_that_cannot_be_saved_leaves_no_decisions_behind() {
+    let server = server(Reply::Text(QUESTIONS.into())).await;
+    let (mut rig, _) = priced(&server).await;
+    rig.approve_to_questions().await;
+    std::fs::create_dir(rig.output().ultimate_file()).unwrap();
+    rig.send(Cmd::Decide(vec![Answer::Option { index: 0 }; 3]));
+    rig.combine_end().await;
+    assert_eq!(rig.decisions_file(), None);
+}
+
+/// A decline that is already queued when the question call ends must win.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_queued_decline_beats_a_question_call_that_just_finished() {
+    use std::os::unix::fs::PermissionsExt;
+    // An empty list would start the combine by itself.
+    let server = OfflineServer::start(&ids()).await;
+    server.behave(
+        LEADER,
+        Reply::Text(r#"{"questions":[]}"#.into()),
+        300,
+        Some(0.002),
+    );
+    let (mut rig, _) = priced(&server).await;
+    // Confirming a CLI path keeps the engine loop busy while the call finishes.
+    let bin = tempfile::tempdir().unwrap();
+    let slow = bin.path().join("codex");
+    std::fs::write(&slow, "#!/bin/sh\nsleep 2\n").unwrap();
+    std::fs::set_permissions(&slow, std::fs::Permissions::from_mode(0o755)).unwrap();
+    rig.send(Cmd::Approve);
+    rig.leader_called(&server, 1).await;
+    rig.send(Cmd::Seat(engine::SeatCommand::Pin {
+        kind: Kind::Combine,
+        cli: squad::cli_seats::CliKind::Codex,
+        path: slow,
+    }));
+    rig.send(Cmd::Decline);
+    let events = rig.combine_end().await;
+    let Some(Ev::Combine(CombineEv::Failed { reason, .. })) = events.last() else {
+        panic!("{events:?}")
+    };
+    assert_eq!(reason, CANCELLED);
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(leader_bodies(&server).len(), 1, "the combine never started");
+    rig.assert_ledger(WRITERS + ASK_COST);
+}
+
+#[test]
+fn the_longest_cjk_block_fits_the_reserved_room() {
+    let long = |n| "漢".repeat(n);
+    let option = |i: usize| ask::AskOption {
+        label: format!("{i}{}", long(79)),
+        means: long(300),
+        votes: 1,
+    };
+    let question = Question {
+        question: long(300),
+        options: (0..4).map(option).collect(),
+        why_first: String::new(),
+    };
+    let questions = vec![question; ask::MAX_QUESTIONS];
+    for answer in [
+        Answer::Option { index: 0 },
+        Answer::Custom {
+            text: long(ask::CUSTOM_CHARS),
+        },
+    ] {
+        let answers = vec![answer; ask::MAX_QUESTIONS];
+        let block = ask::decisions_block(&questions, &answers).unwrap();
+        // The blank line that joins it to the idea counts too.
+        let chars = block.chars().count() + 2;
+        assert!(chars <= ask::BLOCK_CAP_CHARS, "{chars}");
+    }
 }

@@ -1945,14 +1945,18 @@ async fn the_question_actions_refuse_what_is_not_waiting_or_not_a_listed_answer(
         engine::{AskEv, Ev},
     };
     let web = boot().await;
-    let decide = |answers: Value| json!({"type": "decide", "answers": answers});
-    assert_eq!(web.post(decide(json!([]))).await.0, 409);
-    assert_eq!(web.post(json!({"type": "cancel_combine"})).await.0, 409);
+    let none = json!({"generation": 0, "seq": 0});
+    let decide_for =
+        |key: &Value, answers: Value| json!({"type": "decide", "key": key, "answers": answers});
+    assert_eq!(web.post(decide_for(&none, json!([]))).await.0, 409);
+    let cancel = json!({"type": "cancel_combine", "key": none});
+    assert_eq!(web.post(cancel.clone()).await.0, 409);
     assert_eq!(
         web.post(json!({"type": "prepare_combine_asking"})).await.0,
         400
     );
-    assert_eq!(web.post(decide(json!([{"pick": "maybe"}]))).await.0, 400);
+    let odd = decide_for(&none, json!([{"pick": "maybe"}]));
+    assert_eq!(web.post(odd).await.0, 400);
     assert!(web.state().await["ask"].is_null());
 
     let question = Question {
@@ -1974,7 +1978,13 @@ async fn the_question_actions_refuse_what_is_not_waiting_or_not_a_listed_answer(
             questions: vec![question],
             cost: Default::default(),
         }));
-    assert_eq!(web.state().await["ask"]["status"], "waiting");
+    let state = web.state().await;
+    assert_eq!(state["ask"]["status"], "waiting");
+    let key = state["ask"]["key"].clone();
+    let decide = |answers: Value| decide_for(&key, answers);
+    // A tab still on an earlier round.
+    assert_eq!(web.post(decide_for(&none, json!([]))).await.0, 409);
+    assert_eq!(web.post(cancel).await.0, 409);
     for bad in [
         json!([{"pick": "leader"}, {"pick": "leader"}]),
         json!([{"pick": "option", "index": 2}]),

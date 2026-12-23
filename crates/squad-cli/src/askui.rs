@@ -109,6 +109,8 @@ pub struct AskView {
     /// This question was opened from the review page, so confirming goes back there.
     from_review: bool,
     scroll: usize,
+    /// The last frame had no room for the question, so keys must not answer it.
+    cramped: bool,
 }
 
 impl AskView {
@@ -125,6 +127,7 @@ impl AskView {
             empty_typed: false,
             from_review: false,
             scroll: 0,
+            cramped: false,
         }
     }
 
@@ -168,6 +171,12 @@ impl AskView {
     }
 
     pub fn key(&mut self, key: KeyEvent) -> AskAct {
+        if self.cramped {
+            return match key.code {
+                KeyCode::Esc => AskAct::StepOut,
+                _ => AskAct::None,
+            };
+        }
         if self.typing.is_some() {
             self.key_typing(key);
             return AskAct::None;
@@ -359,7 +368,13 @@ impl AskView {
             "Squad · Your call before the combine",
             keys,
         );
-        if body.height < 3 || body.width < 8 {
+        // A question page needs its count, two rows of the question and a choice.
+        let least = if self.on_review() { 3 } else { 4 };
+        self.cramped = body.height < least || body.width < 8;
+        if self.cramped {
+            Paragraph::new("Make the window taller to answer. Esc steps out.")
+                .wrap(ratatui::widgets::Wrap { trim: true })
+                .render(body, buf);
             return;
         }
         if let Some(cursor) = self.typing {
@@ -475,23 +490,37 @@ impl AskView {
                 theme.body(),
             );
         }
+        // The question keeps two rows; the choices scroll around the highlighted one.
+        let choices_h = (choices.len() as u16).min(body.height - 3);
+        let top = body.bottom() - choices_h;
+        let hidden = choices.len() - usize::from(choices_h);
+        let on = choices
+            .iter()
+            .rposition(|l| l.style == theme.selected())
+            .unwrap_or(0);
+        let from = (on + 1).saturating_sub(usize::from(choices_h)).min(hidden);
+        // A blank row separates details and choices when there is room for one.
+        let gap = u16::from(top > body.y + 3);
+        let view = Rect::new(body.x, body.y + 1, body.width, top - body.y - 1 - gap);
+        let max = detail.len().saturating_sub(usize::from(view.height));
+        self.scroll = self.scroll.min(max);
+        let mut head = self.progress();
+        if max > 0 {
+            head.push_str(match (self.scroll, self.scroll < max) {
+                (0, _) => " · PgDn: read more ↓",
+                (_, true) => " · PgUp/PgDn: read more ↑↓",
+                _ => " · PgUp: back to the top ↑",
+            });
+        }
+        if hidden > 0 {
+            head.push_str(" · ↑/↓: more choices");
+        }
         row(
             buf,
             body,
             body.y,
-            Line::styled(self.progress(), theme.accent()),
+            Line::styled(cut_to(&head, width), theme.accent()),
         );
-        let choices_h = (choices.len() as u16).min(body.height - 1);
-        let top = body.bottom() - choices_h;
-        // One row between details and choices says when there is more to read.
-        let view = Rect::new(
-            body.x,
-            body.y + 1,
-            body.width,
-            top.saturating_sub(body.y + 2),
-        );
-        let max = detail.len().saturating_sub(usize::from(view.height));
-        self.scroll = self.scroll.min(max);
         for (y, line) in detail
             .into_iter()
             .skip(self.scroll)
@@ -500,15 +529,12 @@ impl AskView {
         {
             row(buf, body, view.y + y as u16, line);
         }
-        if max > 0 && top > body.y + 1 {
-            let hint = match (self.scroll, self.scroll < max) {
-                (0, _) => "PgDn: read more ↓",
-                (_, true) => "PgUp/PgDn: read more ↑↓",
-                _ => "PgUp: back to the top ↑",
-            };
-            row(buf, body, top - 1, Line::styled(hint, theme.quiet_chrome()));
-        }
-        for (y, line) in choices.into_iter().take(usize::from(choices_h)).enumerate() {
+        for (y, line) in choices
+            .into_iter()
+            .skip(from)
+            .take(usize::from(choices_h))
+            .enumerate()
+        {
             row(buf, body, top + y as u16, line);
         }
     }

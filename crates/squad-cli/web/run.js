@@ -181,7 +181,9 @@ function combinePanel(askBox) {
 // The disagreements only the person can settle. Every question and option is model text: textContent only.
 
 const ASK_CHARS = 300;
-const cancelCombine = () => act({ type: 'cancel_combine' }).catch(() => {});
+let answersSent = false; // from the send until it fails or new questions arrive: nothing else may act
+/** `key` names the round on screen, so a tab that is behind cannot cancel a newer one. */
+const cancelCombine = (key) => { if (!answersSent) act({ type: 'cancel_combine', key }).catch(() => {}); };
 
 /** Time the question call has been running: the server says when it began. */
 function askClock() {
@@ -194,13 +196,13 @@ setInterval(() => {
 }, 1000);
 
 function askRunning() {
-  const note = store.state.ask?.note;
+  const { note, key } = store.state.ask;
   return [
     note ? h('p', { class: 'notice', role: 'status' }, note) : null,
     h('p', { class: 'wait ask-wait' }, spinner('The Squad Leader is finding where the writers disagreed'), h('span', { class: 'wait-clock', id: 'ask-clock', 'aria-hidden': 'true' }, askClock())),
     h('div', { class: 'ask-scan', 'aria-hidden': 'true' }),
     h('p', { class: 'help' }, 'About 30 seconds. Then you answer up to 5 questions, and the combine starts.'),
-    h('div', { class: 'row' }, button({ label: 'Cancel the combine', icon: 'x', onclick: cancelCombine })),
+    h('div', { class: 'row' }, button({ label: 'Cancel the combine', icon: 'x', onclick: () => cancelCombine(key) })),
   ].filter(Boolean);
 }
 
@@ -220,7 +222,7 @@ function decisionsFold() {
 }
 
 // The half-given answers live outside the view, so reading a draft loses nothing; sessionStorage keeps them over a reload.
-const askSig = () => JSON.stringify([store.state.folder, store.state.ask?.since_ms, (store.state.ask?.questions || []).map((q) => [q.question, q.options.map((o) => o.label)])]);
+const askSig = () => JSON.stringify([store.state.folder, store.state.ask?.key, store.state.ask?.since_ms, (store.state.ask?.questions || []).map((q) => [q.question, q.options.map((o) => o.label)])]);
 const freshDraft = (sig, n) => ({ sig, step: 0, back: false, picks: Array.from({ length: n }, () => ({ pick: 'option', index: 0 })), texts: Array(n).fill('') });
 let draft = null;
 function loadDraft() {
@@ -238,12 +240,13 @@ const saveDraft = () => { try { sessionStorage.setItem('squad-ask', JSON.stringi
 /** The question and review steps. The element outlives repaints of the run screen, so focus and typing survive them. */
 function createAsk() {
   const el = h('form', { class: 'ask', novalidate: true, 'aria-label': 'Questions before the combine' });
-  const questions = store.state.ask.questions;
+  const { questions, key: round } = store.state.ask;
   const n = questions.length;
   const d = loadDraft();
   let sending = false;
   let sent = false;
   let error = null;
+  answersSent = false;
 
   const textOf = (i) => d.texts[i].replace(/\s+/g, ' ').trim();
   const missing = (i) => d.picks[i].pick === 'custom' && !textOf(i);
@@ -262,7 +265,7 @@ function createAsk() {
   };
   const previous = () => { if (d.step > 0 && !sending) { show(d.step - 1, { back: false }); return true; } return false; };
   const useRecommended = () => {
-    if (sending) return;
+    if (sending || d.step >= n) return; // the review lists chosen answers: never overwrite them
     d.picks = questions.map(() => ({ pick: 'option', index: 0 }));
     show(n, { back: false });
     announce('Every question now has the recommended answer. Check them, then combine.');
@@ -270,16 +273,16 @@ function createAsk() {
   const submit = async () => {
     const hole = d.picks.findIndex((_, i) => missing(i));
     if (hole >= 0) { show(hole, { back: true }); error.show('Type your answer, or pick another choice.'); return; }
-    sending = true; build(false);
+    sending = true; answersSent = true; build(false);
     try {
-      await act({ type: 'decide', answers: answers() });
+      await act({ type: 'decide', key: round, answers: answers() });
       sent = true;
       gpuPulse(1);
       announce('Your answers are sent. The combine is starting.');
       build(false);
     } catch {
       // Another tab may have answered first: take the server's word for where the run is.
-      sending = false; build(false);
+      sending = false; answersSent = false; build(false);
       try {
         const fresh = await api('/api/state');
         Object.assign(store.state, { ask: fresh.ask, combine: fresh.combine });
@@ -338,7 +341,7 @@ function createAsk() {
         button({ label: d.back ? 'Back to the review' : i === n - 1 ? 'Review answers' : 'Next question', kind: 'primary', icon: 'check', key: 'Enter', onclick: next, id: 'ask-next' })),
       h('div', { class: 'row ask-more' },
         button({ label: 'Use all recommended answers', icon: 'bolt', key: 'u', onclick: useRecommended }),
-        button({ label: 'Cancel the combine', icon: 'x', onclick: cancelCombine })),
+        button({ label: 'Cancel the combine', icon: 'x', onclick: () => cancelCombine(round) })),
     ];
   }
 
@@ -355,7 +358,7 @@ function createAsk() {
       steps(),
       h('ol', { class: 'ask-review' }, ...rows),
       h('div', { class: 'row ask-actions' }, button({ label: 'Back', icon: 'back', onclick: previous, disabled: sending || sent }), go_),
-      h('div', { class: 'row ask-more' }, button({ label: 'Cancel the combine', icon: 'x', onclick: cancelCombine, disabled: sent })),
+      h('div', { class: 'row ask-more' }, button({ label: 'Cancel the combine', icon: 'x', onclick: () => cancelCombine(round), disabled: sending || sent })),
     ];
   }
 
@@ -367,7 +370,12 @@ function createAsk() {
   el.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
     const t = e.target;
-    if (e.key === 'Escape') { if (previous()) e.preventDefault(); return; }
+    if (e.key === 'Escape') {
+      // From the text box, one press only leaves it: preventDefault keeps the page's own Escape away.
+      if (t.tagName === 'TEXTAREA') { e.preventDefault(); el.querySelector(`#ask-${d.step}-own`).focus(); }
+      else if (previous()) e.preventDefault();
+      return;
+    }
     if (e.key === 'Enter' && t.tagName !== 'BUTTON') {
       if (t.tagName === 'TEXTAREA' && e.shiftKey) return;
       e.preventDefault();
@@ -432,7 +440,7 @@ function nextOptions() {
     if (ui.tab === combineTab()) return []; // the questions are the next step, and they are on screen
     return [
       { label: 'Answer the questions (recommended)', icon: 'list', hint: 'The combine waits for you', act: () => root_.openAsk && root_.openAsk() },
-      { label: 'Cancel the combine', icon: 'x', act: cancelCombine },
+      { label: 'Cancel the combine', icon: 'x', act: () => cancelCombine(s.ask.key) },
     ];
   }
   const act1 = (a) => () => act(a).catch(() => {});
@@ -545,7 +553,7 @@ function runView() {
   function head() {
     const s = store.state;
     const sp = (st) => (st.cost_micros || 0) + (st.banked_micros || 0);
-    const total = s.earlier_micros + members().reduce((a, m) => a + sp(m.writer) + sp(m.attack), 0) + sp(s.combine) + sp(s.blow.rule) + (s.ask?.cost_micros || 0);
+    const total = s.earlier_micros + members().reduce((a, m) => a + sp(m.writer) + sp(m.attack), 0) + sp(s.combine) + sp(s.blow.rule) + (s.ask_micros || 0);
     return [
       h('h1', { class: 'idea', title: plainIdea(s.idea) }, plainIdea(s.idea) || 'Your plan'),
       h('div', { class: 'meta' },

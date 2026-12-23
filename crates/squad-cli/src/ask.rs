@@ -13,7 +13,7 @@ pub const CUSTOM_CHARS: usize = 300;
 /// Output allowance of the question call.
 pub const MAX_OUTPUT_TOKENS: u64 = 16_000;
 /// Upper bound of [`decisions_block`], priced into the combine before the answers exist.
-pub const BLOCK_CAP_CHARS: usize = 12_000;
+pub const BLOCK_CAP_CHARS: usize = 5_400;
 
 /// The price line of the question call. Front ends know by it that a price covers the questions.
 pub const QUOTE_LABEL: &str = "Your questions";

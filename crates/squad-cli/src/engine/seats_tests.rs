@@ -7207,7 +7207,7 @@ async fn a_cli_byte_cap_with_no_room_for_decisions_quotes_the_plain_combine() {
         support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
     let mut cfg = phase3_config(t.path(), &server.base_url, "success");
     // Room for the prompts, not for the answers the combine would also have to carry.
-    cfg.cli.max_prompt_bytes = crate::ask::BLOCK_CAP_CHARS;
+    cfg.cli.max_prompt_bytes = 12_000;
     let (s, mut rx) = shared_fixture(cfg, t.path());
     let (_, prepared) = s
         .quote_combine_with("idea", two_plans(), false, true)
@@ -7249,5 +7249,55 @@ async fn repricing_a_combine_after_a_seat_choice_keeps_asking() {
         let (cmd, _) = queued.pop_front().unwrap();
         assert_eq!(matches!(cmd, Cmd::PrepareCombineAsking), asking);
         assert_eq!(matches!(cmd, Cmd::PrepareCombine), !asking);
+    }
+}
+
+/// Room for the plain prompt and 13,000 more bytes, or plenty.
+#[tokio::test]
+async fn a_maximum_cjk_block_at_the_byte_cap_never_fails_after_the_answers() {
+    let long = |n| "漢".repeat(n);
+    let option =
+        |i: usize| serde_json::json!({"label": format!("{i}{}", long(79)), "means": long(300)});
+    let question = serde_json::json!({
+        "question": long(300),
+        "options": (0..4).map(option).collect::<Vec<_>>(),
+    });
+    let answer = serde_json::json!({"questions": vec![question; 5]}).to_string();
+    let plain = cli_seats::run::body_bytes_for(
+        None,
+        &prompts::system_message(),
+        &prompts::leader_user_message("idea", &["plan a", "plan b"]),
+        None,
+    );
+    for (cap, asks) in [(plain + 13_000, false), (plain + 40_000, true)] {
+        let t = workspace::test_dir();
+        let server =
+            support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+        let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+        cfg.cli.max_prompt_bytes = cap;
+        std::fs::write(t.path().join("fixture/answer"), &answer).unwrap();
+        let (s, mut rx) = shared_fixture(cfg, t.path());
+        let (_, mut prepared) = s
+            .quote_combine_with("idea", two_plans(), false, true)
+            .await
+            .unwrap();
+        assert_eq!(prepared.ask.is_some(), asks, "cap {cap}");
+        let folder = OutputDir::create(t.path(), "cjk").unwrap();
+        *s.run_folder.lock().unwrap() = Some(folder.path.clone());
+        let (tx, mut done) = unbounded_channel();
+        match prepared.ask.take() {
+            Some(call) => {
+                let mut asking = Some(s.start_ask(call, prepared, folder));
+                let chain = asking::finished(&mut asking).await;
+                s.asked(&mut asking, chain, tx.clone());
+                let custom = crate::ask::Answer::Custom { text: long(300) };
+                s.decide(&mut asking, &vec![custom; 5], "idea", tx);
+            }
+            None => s.start_combine(prepared, folder, tx),
+        }
+        done.recv().await.unwrap_or_else(|| {
+            let events: Vec<Ev> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+            panic!("cap {cap}: {events:?}")
+        });
     }
 }

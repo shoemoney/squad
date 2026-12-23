@@ -12,7 +12,7 @@ It runs only in Plan My Idea. Code Review, Plan a New Feature, Design Review, MC
 
 1. All writers finish, and you choose Combine.
 2. One price screen covers two calls: the questions and the combine. You can approve and ask (recommended, preselected), skip the questions and just combine, or cancel.
-3. The question call runs. If the first try fails, Squad tries again.
+3. The question call runs. A temporary failure, such as a rate limit, is tried again. Anything else, such as an answer Squad cannot read, skips the questions and the combine starts.
 4. If the leader finds no disagreement worth a question, the combine starts at once.
 5. Otherwise you answer one question per page, up to 5. Each page lists the options, recommended first, with how many writers chose each. You can also type your own answer (up to 300 characters) or choose "Let the Squad Leader decide". A review page lists every answer before anything is sent.
 6. The combine starts by itself. The answers are saved as `<idea>-decisions.md`, and every later prompt is told about them.
@@ -41,7 +41,7 @@ Honest limits:
 - The judges were Antigravity, Kimi and Muse. They read each plan blind to which plan had the answers.
 - The "without" combines are the old runs from the instruction-order test, not fresh runs.
 - The judge script's own tally reads 11 broken, because it breaks a three-way split by set order. This page counts that split as split, as the proof README does.
-- The live proof ran `ask.py`, a Python prototype that holds the same prompt wording (checked line for line). It did not run the Rust build live. The Rust code has its own unit tests.
+- The 14 decisions were measured with a Python prototype that uses the same prompt wording. The built app was then run live once, on a fourth idea, with five CLI-seat writers and a CLI-seat leader: four questions in about 20 seconds, answered with two unrecommended options, one typed answer and one left to the leader. The plan followed all three answers, including a typed rule that no draft had suggested.
 
 ## Tested and not shipped
 
@@ -52,5 +52,5 @@ On the same day (2026-12-22, test run `prompt-order-2026-12-22`), the leader's i
 - It does not run in YOLO, Code Review, Plan a New Feature, Design Review or MCP runs.
 - It does not ask more than 5 questions, and an answer cannot go past 300 characters.
 - It does not re-ask once the combine has started.
-- It does not judge whether an answer is a good one. It checks only that the combine follows it.
+- It does not judge whether an answer is a good one, and Squad does not check the finished plan against your answers. It tells the leader to follow them; the proof above measured how well that works.
 - It does not measure plan quality with the answers. The proof measures obedience, not preference.
