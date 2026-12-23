@@ -3,12 +3,14 @@
 //! `App` is a plain state machine: messages in, a redraw flag out, `render` into a
 //! buffer. It owns no terminal and starts no work; it sends [`Cmd`]s to the engine.
 use crate::{
+    ask::Answer,
+    askui::{self, Ask, AskAct, AskView},
     codepack,
     codeui::{self, FitAct, FitView, RepoAct, RepoView},
     config::Member,
     debate::{self, Debate},
     design,
-    engine::{Cmd, CodeJob, CombineEv, Ev, Kind, MemberEv, RuleEv},
+    engine::{AskEv, Cmd, CodeJob, CombineEv, Ev, Kind, MemberEv, RuleEv},
     files::SavedRun,
     handoff,
     modes::Mode,
@@ -146,6 +148,8 @@ pub enum Screen {
     Finale,
     /// Model Debate: every one of its steps (see `crate::debate`).
     Debate,
+    /// Ask me first: the Squad Leader's questions before the combine.
+    Ask,
 }
 
 #[derive(Clone, Debug)]
@@ -368,6 +372,8 @@ struct NextOpt {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum NextAct {
+    Answer,
+    CancelCombine,
     WatchOther,
     ReadPrd,
     Combine,
@@ -414,6 +420,8 @@ pub struct App {
     pub submitted: String,
     pub members: Vec<MemberView>,
     pub combine: CombineState,
+    /// Ask me first: the question call and the questions waiting for answers.
+    ask: Ask,
     pub combine_pane: Pane,
     pub blow: BlowState,
     /// The leader's ruling and rewrite, streamed.
@@ -545,6 +553,7 @@ impl App {
                 })
                 .collect(),
             combine: CombineState::Idle,
+            ask: Ask::default(),
             combine_pane: Pane::default(),
             blow: BlowState::Idle,
             rule_pane: Pane::default(),
@@ -679,7 +688,10 @@ impl App {
                 .members
                 .iter()
                 .any(|m| matches!(m.state, State::Running { .. } | State::Repairing)),
-            Kind::Combine => matches!(self.combine, CombineState::Running { .. }),
+            Kind::Combine => {
+                matches!(self.combine, CombineState::Running { .. })
+                    || matches!(self.ask.phase, askui::Phase::Finding { .. })
+            }
             Kind::Blow => matches!(
                 self.blow,
                 BlowState::Attacking { .. } | BlowState::Ruling { .. }
@@ -748,6 +760,7 @@ impl App {
         self.carried
             + members
             + attacks
+            + self.ask.cost.map_or(0, |c| c.micros)
             + match &self.combine {
                 CombineState::Done { cost, .. } | CombineState::Failed { cost, .. } => cost.micros,
                 _ => 0,
@@ -812,6 +825,10 @@ impl App {
                     debate.paste(&text);
                 } else if self.screen == Screen::Seats {
                     self.seats_cursor.paste(&text);
+                } else if self.screen == Screen::Ask {
+                    if let askui::Phase::Waiting(view) = &mut self.ask.phase {
+                        view.paste(&text);
+                    }
                 } else if self.screen == Screen::Repo {
                     if let Some(repo) = &mut self.repo {
                         repo.paste(&text);
@@ -829,11 +846,13 @@ impl App {
             Msg::Key(key) => {
                 self.with_fx(|app| app.key(key));
                 self.flush_finale();
+                self.flush_questions();
             }
             Msg::Engine(ev) => self.with_fx(|app| {
                 app.engine(ev);
                 app.yolo_advance();
                 app.continue_after_skip();
+                app.flush_questions();
             }),
         }
         if key_during_scan {
@@ -950,6 +969,9 @@ impl App {
                 add(format!("attack:{}", m.member.nick), cost);
             }
         }
+        if let Some(cost) = &self.ask.cost {
+            add("ask".into(), cost);
+        }
         if let CombineState::Done { cost, .. } | CombineState::Failed { cost, .. } = &self.combine {
             add("combine".into(), cost);
         }
@@ -997,6 +1019,11 @@ impl App {
                 run.kind == Kind::Blow,
             ));
         }
+        stages.push((
+            "ask".into(),
+            self.ask.cost.is_some() && !self.ask.listening(),
+            run.kind == Kind::Combine,
+        ));
         stages.push((
             "combine".into(),
             matches!(
@@ -1413,7 +1440,10 @@ impl App {
                 self.pending_notes.clear();
                 self.quote = None;
                 match kind {
-                    Kind::Combine => self.combine = CombineState::Idle,
+                    Kind::Combine => {
+                        self.end_asking();
+                        self.combine = CombineState::Idle;
+                    }
                     Kind::Blow => self.blow = BlowState::Idle,
                     _ => {}
                 }
@@ -1503,6 +1533,7 @@ impl App {
                         self.reset_members();
                     }
                     Kind::Combine => {
+                        self.end_asking();
                         self.combine = CombineState::Failed {
                             reason: message,
                             cost: Cost::default(),
@@ -1620,9 +1651,31 @@ impl App {
             }
             Ev::Attack(index, ev) => self.attack_event(index, ev),
             Ev::Rule(ev) => self.rule_event(ev),
-            Ev::Ask(_) => {}
+            Ev::Ask(ev) => self.ask_event(ev),
             Ev::Combine(ev) => {
                 let now = self.clock;
+                // The user dropped the combine at the questions: it can be picked again.
+                if matches!(&ev, CombineEv::Failed { reason, .. } if reason.starts_with(askui::CANCELLED))
+                {
+                    if !self.ask.active() {
+                        if matches!(self.combine, CombineState::Pricing) {
+                            self.combine = CombineState::Idle;
+                        }
+                        return;
+                    }
+                    self.end_asking();
+                    self.combine = CombineState::Idle;
+                    return;
+                }
+                if !matches!(ev, CombineEv::Prompt { .. }) {
+                    self.end_asking();
+                }
+                if matches!(ev, CombineEv::Running)
+                    && std::mem::take(&mut self.ask.restart_clock)
+                    && let Some(run) = self.phase_run.as_mut()
+                {
+                    run.since = now;
+                }
                 let was_waiting = self.screen == Screen::Results && self.tab == self.combine_tab();
                 if matches!(ev, CombineEv::Running)
                     && let CombineState::Done { cost, .. } | CombineState::Failed { cost, .. } =
@@ -2151,6 +2204,14 @@ impl App {
                 path: file.path.clone(),
             };
         }
+        self.ask.cost = run
+            .costs
+            .as_ref()
+            .and_then(|c| c.stage("ask"))
+            .map(|s| Cost {
+                micros: s.micros,
+                unknown: s.unknown,
+            });
         self.v2 = run.v2.as_ref().map(|f| Saved {
             text: f.text.clone(),
             path: Some(f.path.clone()),
@@ -2243,6 +2304,7 @@ impl App {
             member.pane = Pane::default();
         }
         self.combine = CombineState::Idle;
+        self.ask = Ask::default();
         self.combine_pane = Pane::default();
         self.folder = None;
         self.code_info = None;
@@ -2282,6 +2344,18 @@ impl App {
             self.flush_finale();
             return;
         }
+        if self.ask.pending_open
+            && key.code == KeyCode::Char('A')
+            && matches!(
+                self.screen,
+                Screen::Reader | Screen::Decide | Screen::Handoff
+            )
+        {
+            self.reader = None;
+            self.decide = None;
+            self.screen = Screen::Results;
+            return;
+        }
         match self.screen.clone() {
             Screen::Menu if key.code == KeyCode::Char('Y') => self.toggle_yolo(),
             Screen::Menu => {
@@ -2307,7 +2381,7 @@ impl App {
                 }
             }
             Screen::SeatIssue => self.key_seat(key),
-            Screen::Pricing(_) => {
+            Screen::Pricing(kind) => {
                 // Enter and 1 keep waiting (the recommended step); Esc and 2 cancel.
                 if matches!(key.code, KeyCode::Esc | KeyCode::Char('2')) {
                     self.clear_yolo_run();
@@ -2317,11 +2391,22 @@ impl App {
                         Cmd::Decline
                     });
                     self.seat_proving = false;
-                    self.screen = self.input_screen();
+                    if kind == Kind::Combine {
+                        self.combine = CombineState::Idle;
+                        self.screen = Screen::Results;
+                    } else {
+                        self.screen = self.input_screen();
+                    }
                 }
             }
             Screen::Consent(kind) => match key.code {
                 KeyCode::Enter | KeyCode::Char('y' | 'a') => self.approve(kind),
+                KeyCode::Char('s') if self.price_asks(kind) => {
+                    self.quote = None;
+                    self.combine = CombineState::Pricing;
+                    self.screen = Screen::Pricing(Kind::Combine);
+                    self.prepare_combine(false);
+                }
                 KeyCode::Esc | KeyCode::Char('n' | 'q') => {
                     self.send(Cmd::Decline);
                     self.quote = None;
@@ -2363,6 +2448,7 @@ impl App {
             Screen::Handoff => self.key_handoff(key),
             Screen::Decide => self.key_decide(key),
             Screen::Finale => self.key_finale(key),
+            Screen::Ask => self.key_ask(key),
             Screen::Debate => {
                 if let Some(debate) = &mut self.debate {
                     match debate.key(key, self.clock) {
@@ -2742,7 +2828,7 @@ impl App {
             && self.screen == Screen::Results
         {
             self.skip_pending = false;
-            self.send(Cmd::PrepareCombine);
+            self.combine_by_hand();
         }
     }
 
@@ -2858,12 +2944,138 @@ impl App {
         }
         if self.combine_unlocked() {
             self.yolo_combine_sent = true;
-            self.send(Cmd::PrepareCombine);
+            self.prepare_combine(false);
         } else {
             self.yolo_stop(
                 "YOLO stopped: fewer than 2 writers finished, so there is nothing to combine. Retry a writer below, or start a new plan.",
             );
         }
+    }
+
+    /// Ask for the combine price; `asking` covers the question call too.
+    fn prepare_combine(&mut self, asking: bool) {
+        self.ask.requested = asking;
+        self.send(if asking {
+            Cmd::PrepareCombineAsking
+        } else {
+            Cmd::PrepareCombine
+        });
+    }
+
+    /// The user picked Combine: Plan My Idea asks first, unless YOLO is on.
+    fn combine_by_hand(&mut self) {
+        self.prepare_combine(self.mode == Mode::Plan && !self.yolo);
+    }
+
+    /// The price on screen is for asking first.
+    fn price_asks(&self, kind: Kind) -> bool {
+        kind == Kind::Combine
+            && self.ask.requested
+            && self
+                .quote
+                .as_ref()
+                .is_some_and(|q| askui::has_question_line(&q.1))
+    }
+
+    /// Asking is over, whatever ended it.
+    fn end_asking(&mut self) {
+        self.ask.phase = askui::Phase::Off;
+        self.ask.pending_open = false;
+        if self.screen == Screen::Ask {
+            self.screen = Screen::Results;
+            self.tab = self.combine_tab();
+        }
+    }
+
+    fn ask_event(&mut self, ev: AskEv) {
+        // Late and repeated events change nothing: questions on screen are never replaced.
+        if !self.ask.listening() {
+            return;
+        }
+        let since = match self.ask.phase {
+            askui::Phase::Finding { since, .. } => since,
+            _ => self.clock,
+        };
+        match ev {
+            AskEv::Running => self.ask.phase = askui::Phase::Finding { since, note: None },
+            AskEv::Retrying(note) => {
+                self.ask.phase = askui::Phase::Finding {
+                    since,
+                    note: Some(note),
+                }
+            }
+            AskEv::Questions { questions, cost } => {
+                self.charge_ask(cost);
+                if questions.is_empty() {
+                    self.ask.phase = askui::Phase::Sent;
+                    self.send(Cmd::Decide(Vec::new()));
+                    return;
+                }
+                let writers = self
+                    .members
+                    .iter()
+                    .filter(|m| matches!(m.state, State::Done { .. }))
+                    .count();
+                self.ask.phase = askui::Phase::Waiting(Box::new(AskView::new(questions, writers)));
+                self.ask.pending_open = true;
+                self.notice = None;
+            }
+            AskEv::Skipped { reason, cost } => {
+                self.charge_ask(cost);
+                self.ask.phase = askui::Phase::Off;
+                self.notice = Some(reason);
+            }
+        }
+    }
+
+    fn charge_ask(&mut self, cost: Cost) {
+        if let Some(old) = self.ask.cost {
+            self.bank(old.micros);
+        }
+        self.ask.cost = Some(cost);
+    }
+
+    /// Open the waiting questions once the user is on the results.
+    fn flush_questions(&mut self) {
+        if self.ask.pending_open && self.screen == Screen::Results && !self.keys_open {
+            self.ask.pending_open = false;
+            self.screen = Screen::Ask;
+        }
+    }
+
+    fn key_ask(&mut self, key: KeyEvent) {
+        let act = match &mut self.ask.phase {
+            askui::Phase::Waiting(view) => view.key(key),
+            _ => AskAct::StepOut,
+        };
+        match act {
+            AskAct::None => {}
+            AskAct::StepOut => {
+                self.screen = Screen::Results;
+                self.tab = self.combine_tab();
+            }
+            AskAct::Send(answers) => self.send_answers(answers),
+        }
+    }
+
+    fn send_answers(&mut self, answers: Vec<Answer>) {
+        self.send(Cmd::Decide(answers));
+        self.ask.phase = askui::Phase::Sent;
+        self.notice = None;
+        self.screen = Screen::Results;
+        self.tab = self.combine_tab();
+    }
+
+    fn cancel_combine(&mut self) {
+        self.send(Cmd::Decline);
+        self.end_asking();
+        self.ask.restart_clock = false;
+        self.combine = CombineState::Idle;
+        self.tab = self.combine_tab();
+        self.notice = Some(format!(
+            "{}. Only the question call was charged.",
+            askui::CANCELLED
+        ));
     }
 
     /// Approve a quote the user agreed to, or that YOLO agrees to for them.
@@ -2914,6 +3126,21 @@ impl App {
         // you happened to be reading (in YOLO that looked like nothing was happening).
         if kind == Kind::Combine {
             self.tab = self.combine_tab();
+            if self.ask.requested {
+                self.ask.restart_clock = true;
+                self.ask.phase = if self
+                    .quote
+                    .as_ref()
+                    .is_some_and(|q| askui::has_question_line(&q.1))
+                {
+                    askui::Phase::Finding {
+                        since: self.clock,
+                        note: None,
+                    }
+                } else {
+                    askui::Phase::Expected
+                };
+            }
         }
         if kind == Kind::Blow {
             self.start_blow_view();
@@ -3116,6 +3343,9 @@ impl App {
             }
             KeyCode::Home => self.pane_mut().view.home(),
             KeyCode::End => self.pane_mut().view.end(),
+            KeyCode::Char('r') if self.ask.active() => {
+                self.notice = Some("Finish or cancel the combine first.".into());
+            }
             KeyCode::Char('r') => {
                 // On a failed writer's tab it retries that writer; elsewhere, the first failed one.
                 let retryable = |m: &MemberView| {
@@ -3196,6 +3426,7 @@ impl App {
     /// True while the combine tab shows the "Squad assembled" summary.
     fn on_assembled_summary(&self) -> bool {
         self.tab == self.combine_tab()
+            && !self.ask.active()
             && self.combine_unlocked()
             && matches!(self.combine, CombineState::Idle | CombineState::Pricing)
     }
@@ -3235,6 +3466,12 @@ impl App {
             }
             v
         };
+        if self.ask.view().is_some() {
+            return None;
+        }
+        if self.ask.active() {
+            return Some(tails("While you wait: ", &["Tab read a draft", "q quit"]));
+        }
         let end = matches!(self.blow, BlowState::Done { .. } | BlowState::Failed { .. })
             || matches!(self.combine, CombineState::Failed { .. });
         let failed_here = matches!(
@@ -3318,6 +3555,17 @@ impl App {
         let read_glyph = if self.look.no_color { "*" } else { "📖" };
         let exit_glyph = if self.look.no_color { "*" } else { "🚪" };
         let any_done = self.first_done().is_some();
+        if self.ask.view().is_some() {
+            let mut v = vec![
+                opt("Answer the questions", NextAct::Answer),
+                opt("Cancel the combine", NextAct::CancelCombine),
+            ];
+            if any_done {
+                v.push(opt("Read a PRD", NextAct::ReadPrd));
+            }
+            v.push(opt("Quit", NextAct::Quit));
+            return v;
+        }
         let failed_here = match self.members.get(self.tab) {
             Some(MemberView {
                 state: State::Failed { .. },
@@ -3543,7 +3791,9 @@ impl App {
                 Some(i) => self.open_reader(Doc::Member(i)),
                 None => self.notice = Some("No PRD has finished yet.".into()),
             },
-            NextAct::Combine | NextAct::RetryCombine => self.send(Cmd::PrepareCombine),
+            NextAct::Combine | NextAct::RetryCombine => self.combine_by_hand(),
+            NextAct::Answer => self.screen = Screen::Ask,
+            NextAct::CancelCombine => self.cancel_combine(),
             NextAct::Blow => self.send(Cmd::PrepareBlow),
             NextAct::Handoff(doc) => self.open_finale(doc),
             NextAct::Stay => {}
@@ -3582,7 +3832,7 @@ impl App {
                         "Skipping {nick}. Its hold is released and only what it already spent counts."
                     ));
                 } else if self.combine_unlocked() {
-                    self.send(Cmd::PrepareCombine);
+                    self.combine_by_hand();
                 } else {
                     let nick = self.members[i].member.nick.clone();
                     self.notice = Some(format!(
@@ -3704,6 +3954,10 @@ impl App {
             Screen::Reader => self.draw_reader(area, buf),
             Screen::Handoff => self.draw_handoff(area, buf),
             Screen::Decide => self.draw_decide(area, buf),
+            Screen::Ask => match &mut self.ask.phase {
+                askui::Phase::Waiting(view) => view.draw(&self.look.theme, area, buf),
+                _ => self.draw_results(area, buf),
+            },
             Screen::Finale => self.draw_finale(area, buf),
             Screen::Debate => {
                 if let Some(debate) = &mut self.debate {
@@ -3721,6 +3975,24 @@ impl App {
             buf.set_style(row, self.look.theme.warning());
             Paragraph::new(Line::styled(text, self.look.theme.warning()).centered())
                 .render(row, buf);
+        }
+        if self.ask.pending_open
+            && area.height > 0
+            && matches!(
+                self.screen,
+                Screen::Reader | Screen::Decide | Screen::Handoff
+            )
+        {
+            let row = Rect::new(area.x, area.y, area.width, 1);
+            buf.set_style(row, self.look.theme.warning());
+            Paragraph::new(
+                Line::styled(
+                    "Your questions are ready · Shift+A to answer",
+                    self.look.theme.warning(),
+                )
+                .centered(),
+            )
+            .render(row, buf);
         }
         self.draw_milestone_fx(area, buf);
         self.draw_battle_fx(area, buf);
@@ -4465,6 +4737,7 @@ impl App {
         let Some((kind, quote, skipped)) = self.quote.clone() else {
             return;
         };
+        let asks = self.price_asks(kind);
         let title = match kind {
             Kind::Members => "Squad · Before anything is spent",
             Kind::Combine => "Squad · Before the combine is spent",
@@ -4476,7 +4749,15 @@ impl App {
             area,
             buf,
             title,
-            &[("Enter", "Approve and start"), ("Esc", "Cancel")],
+            if asks {
+                &[
+                    ("Enter", "Approve and ask me"),
+                    ("s", "Skip questions"),
+                    ("Esc", "Cancel"),
+                ]
+            } else {
+                &[("Enter", "Approve and start"), ("Esc", "Cancel")]
+            },
         );
         let title = quote.title.clone();
         let mut lines: Vec<Line> = vec![
@@ -4576,6 +4857,9 @@ impl App {
             Kind::Members => {
                 "After you approve: writers usually finish in 1-4 min; then you can combine them."
             }
+            Kind::Combine if asks => {
+                "After you approve: the leader takes about 30 seconds to find where the writers disagreed, then asks up to 5 questions. Then it combines (usually 3-10 min)."
+            }
             Kind::Combine => {
                 "After you approve: the combine usually takes 3-10 min; then you choose Blow it up, build it, read it or exit."
             }
@@ -4597,11 +4881,18 @@ impl App {
                     (Kind::Retry(_), true) => "Call it again (free) (recommended)",
                     (Kind::Retry(_), false) => "Approve this price and call it again (recommended)",
                     (_, true) => "Start (free) (recommended)",
+                    (_, false) if asks => "Approve this price and ask me first (recommended)",
                     (_, false) => "Approve this price and start (recommended)",
                 }
             ),
             theme.selected(),
         ));
+        if asks {
+            footer.push(Line::from(vec![
+                Span::styled("  [s]     ", theme.chrome()),
+                Span::raw("Skip the questions, just combine"),
+            ]));
+        }
         footer.push(Line::from(vec![
             Span::styled("  [Esc]   ", theme.chrome()),
             Span::raw(if writer_only_paid_stages {
@@ -4642,6 +4933,9 @@ impl App {
             return (format!("{glyph} Blow it up"), style);
         }
         if index == self.combine_tab() {
+            if self.ask.view().is_some() {
+                return ("? Combine → Ultimate PRD".to_owned(), theme.warning());
+            }
             let (glyph, style) = match &self.combine {
                 CombineState::Done { .. } if self.battle_live() => ("✓", theme.quiet_chrome()),
                 CombineState::Done { .. } => ("✓", theme.success()),
@@ -4872,6 +5166,13 @@ impl App {
         }
         if self.blow_busy() {
             return "Blowing it up… usually 5-10 min".to_owned();
+        }
+        match self.ask.phase {
+            askui::Phase::Finding { .. } => {
+                return "Finding where the writers disagreed…".to_owned();
+            }
+            askui::Phase::Waiting(_) => return "Waiting for your answers".to_owned(),
+            _ => {}
         }
         match self.combine {
             CombineState::Pricing | CombineState::Running { .. } => {
@@ -5266,7 +5567,10 @@ impl App {
         let tab = self.tab;
         let combine = tab == self.combine_tab();
         let blow = tab == self.blow_tab();
-        let has_stream = if blow {
+        // While asking, an earlier combine's transcript stays out of the way.
+        let has_stream = if combine && self.ask.active() {
+            false
+        } else if blow {
             !self.rule_pane.transcript.is_empty()
         } else if combine {
             !self.combine_pane.transcript.is_empty()
@@ -5653,6 +5957,7 @@ impl App {
             || notice.starts_with("Carrying on")
             || notice.starts_with("Not waiting on")
             || notice.starts_with("Skipping ")
+            || notice.starts_with(askui::CANCELLED)
         {
             self.look.theme.accent()
         } else {
@@ -5737,6 +6042,50 @@ impl App {
             }
             lines.push(Line::styled("★ Combine → Ultimate PRD", theme.chrome()));
             lines.push(Line::raw(""));
+            match &self.ask.phase {
+                askui::Phase::Finding { since, note } => {
+                    let spinner = self
+                        .look
+                        .status(theme.palette.chrome())
+                        .thinking(self.clock);
+                    lines.push(Line::from(vec![
+                        Span::styled(spinner.text, spinner.style),
+                        Span::raw(format!(
+                            " The Squad Leader is finding where the writers disagreed · {}",
+                            elapsed(*since)
+                        )),
+                    ]));
+                    lines.push(Line::styled(
+                        "About 30 seconds. Then you answer up to 5 questions.",
+                        theme.quiet_chrome(),
+                    ));
+                    if let Some(note) = note {
+                        lines.push(Line::styled(
+                            plain::summarize(note).unwrap_or_else(|| note.clone()),
+                            theme.warning(),
+                        ));
+                    }
+                    return lines;
+                }
+                askui::Phase::Waiting(view) => {
+                    lines.push(Line::styled("Your answers are needed.", theme.warning()));
+                    let (done, all) = (view.answered(), view.questions.len());
+                    lines.push(Line::raw(if done == all {
+                        "All answered, not sent yet. Nothing is combined until you send them."
+                            .to_owned()
+                    } else {
+                        format!("{done} of {all} answered. Nothing is combined until you answer.")
+                    }));
+                    return lines;
+                }
+                askui::Phase::Sent => {
+                    lines.push(Line::raw(
+                        "Your answers are sent. The Squad Leader starts writing now.",
+                    ));
+                    return lines;
+                }
+                _ => {}
+            }
             match &self.combine {
                 CombineState::Idle => {
                     let waiting = self

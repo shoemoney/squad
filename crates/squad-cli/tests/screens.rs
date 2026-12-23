@@ -263,7 +263,7 @@ fn combine_is_locked_until_everyone_settled_and_two_prds_exist() {
     app.update(Msg::Engine(Ev::Member(5, fail())));
     assert!(app.combine_unlocked());
     app.update(key(KeyCode::Enter));
-    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombineAsking)));
     // Priced, approved, and the Ultimate PRD opens by itself when it lands.
     app.update(Msg::Engine(Ev::Quote {
         requires_price_approval: false,
@@ -299,7 +299,7 @@ fn the_agent_handoff_panel_follows_the_ultimate_prd_and_fits_both_sizes() {
     }
     app.tab = app.combine_tab();
     app.update(key(KeyCode::Enter));
-    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombineAsking)));
     app.update(Msg::Engine(Ev::Quote {
         requires_price_approval: false,
         kind: Kind::Combine,
@@ -1561,7 +1561,7 @@ fn continue_without_it_combines_once_the_rest_have_settled() {
         "{text}"
     );
     app.update(key(KeyCode::Enter));
-    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombineAsking)));
 }
 
 #[test]
@@ -1834,7 +1834,7 @@ fn to_decide(app: &mut App, rx: &mut UnboundedReceiver<Cmd>) {
     }
     app.tab = app.combine_tab();
     app.update(key(KeyCode::Enter));
-    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombineAsking)));
     app.update(Msg::Engine(Ev::Quote {
         requires_price_approval: false,
         kind: Kind::Combine,
@@ -2559,7 +2559,7 @@ fn the_fallback_state_offers_skip_and_tags_one_option_recommended() {
     for i in 1..6 {
         app.update(Msg::Engine(Ev::Member(i, done("# Plan"))));
     }
-    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombineAsking)));
 }
 
 #[test]
@@ -3396,7 +3396,7 @@ fn the_handoff_helper_line_is_complete_at_both_sizes() {
     }
     app.tab = app.combine_tab();
     app.update(key(KeyCode::Enter));
-    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombineAsking)));
     app.update(Msg::Engine(Ev::Quote {
         requires_price_approval: false,
         kind: Kind::Combine,

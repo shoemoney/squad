@@ -545,7 +545,7 @@ fn review5_the_summary_wording_follows_the_combine_state() {
         "{text}"
     );
     app.update(key(KeyCode::Enter));
-    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombineAsking)));
     app.update(Msg::Engine(Ev::Quote {
         requires_price_approval: false,
         kind: Kind::Combine,
@@ -623,7 +623,7 @@ fn r8_the_approval_choice_is_the_same_inverse_bar_as_every_menu() {
     let (mut app, mut rx) = summary_with_one_failed();
     app.tab = app.combine_tab();
     app.update(key(KeyCode::Enter));
-    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombine)));
+    assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombineAsking)));
     app.update(Msg::Engine(Ev::Quote {
         requires_price_approval: false,
         kind: Kind::Combine,
