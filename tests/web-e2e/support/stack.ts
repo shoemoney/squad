@@ -18,6 +18,8 @@ export function squadBinary(): string {
 export type StackOptions = {
   /** Extra mock environment: MOCK_FAIL, MOCK_SMALL, MOCK_DELAY. */
   mock?: Record<string, string>;
+  /** The mock also answers the leader's question call (`mock: { MOCK_ASK: 'none' }` for no questions). */
+  ask?: boolean;
   /** Extra environment for squad: SQUAD_DAILY_MAX_USD, SQUAD_CHROME. */
   env?: Record<string, string>;
   /** Extra arguments, for example ['-y']. */
@@ -109,7 +111,7 @@ export async function startStack(opts: StackOptions = {}): Promise<Stack> {
     try { rmSync(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }); } catch { /* a temp folder: the system clears it */ }
   };
   try {
-    const mock = spawn('python3', [mockScript, '--port', '0'], {
+    const mock = spawn('python3', [opts.ask ? path.join(__dirname, 'mock-ask.py') : mockScript, '--port', '0'], {
       env: { ...process.env, MOCK_DELAY: '0.004', MOCK_LOG: logFile, MOCK_STREAM_HOLD: streamHold, ...opts.mock },
       stdio: ['ignore', 'pipe', 'pipe'],
     });

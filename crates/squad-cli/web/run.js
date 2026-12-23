@@ -1,12 +1,12 @@
 // The run screens: price and fit panels, writer tabs with live streams, the combine, Blow it up,
 // the finale with the hand-off prompt, and the reader. Streaming text is shown with textContent;
 // finished documents are the server's own rendered Markdown.
-import { store, ui, api, act, go, openReader, openHandoff, closeOverlay, isLocal, stageOf } from './core.js';
-import { h, button, optionList, toast, money, display, spinner, setServerHtml, relPath, copyText, chars, announce, demoteHeadings } from './ui.js';
+import { store, ui, api, act, go, on, emit, openReader, openHandoff, closeOverlay, isLocal, stageOf } from './core.js';
+import { h, button, optionList, fieldError, toast, money, display, spinner, setServerHtml, relPath, copyText, chars, announce, demoteHeadings } from './ui.js';
 import { icon } from './icons.js';
 import { pricingPanel, consentPanel, fitPanel, seatRecovery } from './views.js';
-import { createBattle, createRail, setBattle, signature, sigMark, clockText, setFxZone } from './fx.js';
-import { gpuBusy } from './gpu.js';
+import { createBattle, createRail, setBattle, signature, sigMark, clockText, setFxZone, burstTab } from './fx.js';
+import { gpuBusy, gpuPulse } from './gpu.js';
 
 const root_ = { finaleEl: null }; // the finale card on screen, so the Next list can copy from it
 
@@ -18,10 +18,22 @@ const settled = (st) => st.status === 'done' || st.status === 'failed';
 const working = (st) => st.status === 'running' || st.status === 'repairing'; // a price check is not a call in flight
 const live = (st) => ['pricing', 'running', 'repairing'].includes(st.status);
 const unlocked = () => doneCount() >= 2 && members().every((m) => settled(m.writer));
+/** 'running' or 'waiting' while the question call owns the combine; '' otherwise, also once another tab has answered. */
+const askState = () => {
+  const s = store.state;
+  const status = s.ask?.status;
+  if (status !== 'running' && status !== 'waiting') return '';
+  return ['running', 'repairing', 'done'].includes(s.combine.status) ? '' : status;
+};
+/** Plan My Idea asks first; code and design modes, and a run YOLO is approving, combine as before. */
+const combineAction = () => {
+  const s = store.state;
+  return { type: s.mode === 'plan' && !(s.yolo.on && s.yolo.run) ? 'prepare_combine_asking' : 'prepare_combine' };
+};
 const blowBusy = () => live(store.state.blow.rule) || members().some((m) => live(m.attack));
 const runBusy = () => {
   const s = store.state;
-  return members().some((m) => live(m.writer) || live(m.attack)) || live(s.combine) || live(s.blow.rule) || !!s.pricing || !!s.quote;
+  return members().some((m) => live(m.writer) || live(m.attack)) || live(s.combine) || !!askState() || live(s.blow.rule) || !!s.pricing || !!s.quote;
 };
 const combineTab = () => members().length;
 const blowTab = () => members().length + 1;
@@ -142,25 +154,287 @@ function writerPanel(i) {
     ui.retried[`member:${i}`] ? h('span', { class: 'chip retried' }, icon('retry'), ui.retried[`member:${i}`] === 1 ? 'retried once' : `retried ${ui.retried[`member:${i}`]} times`) : null,
     w.cost_micros || w.banked_micros ? h('span', { class: 'dim' }, `${money(w.cost_micros + w.banked_micros)}${w.cost_unknown ? ' (cost not reported)' : ''}`) : null,
     live(w) ? button({ label: 'Skip this writer', icon: 'skip', onclick: () => act({ type: 'skip_member', index: i }).catch(() => {}) }) : null,
-    w.status === 'failed' && !(store.state.seat_recovery || []).length && !blowBusy() ? button({ label: 'Retry', icon: 'retry', key: 'r', onclick: () => act({ type: 'prepare_retry', index: i }).catch(() => {}) }) : null);
+    w.status === 'failed' && !(store.state.seat_recovery || []).length && !blowBusy() && !askState() ? button({ label: 'Retry', icon: 'retry', key: 'r', onclick: () => act({ type: 'prepare_retry', index: i }).catch(() => {}) }) : null);
   return [head, ...stageBody(w, `member:${i}`, `${display(m.nick)}'s PRD`)];
 }
 
-function combinePanel() {
+function combinePanel(askBox) {
   const s = store.state;
   const c = s.combine;
-  const head = h('div', { class: 'panel-head' }, icon('star'), h('h2', null, 'Ultimate PRD'), h('span', { class: `chip ${c.status}` }, { idle: 'not started', pricing: 'pricing', running: 'combining', repairing: 'repairing', done: 'done', failed: 'failed' }[c.status] || c.status), c.cost_micros ? h('span', { class: 'dim' }, money(c.cost_micros)) : null);
+  const asking = askState();
+  const word = asking === 'waiting' ? 'waiting for you' : asking === 'running' ? 'finding disagreements'
+    : { idle: 'not started', pricing: 'pricing', running: 'combining', repairing: 'repairing', done: 'done', failed: 'failed' }[c.status] || c.status;
+  const head = h('div', { class: 'panel-head' }, icon('star'), h('h2', null, 'Ultimate PRD'), h('span', { class: `chip ${asking ? 'running' : c.status}` }, word), c.cost_micros ? h('span', { class: 'dim' }, money(c.cost_micros)) : null);
+  if (asking === 'waiting') return [head, askBox().el];
+  if (asking === 'running') return [head, ...askRunning()];
+  const ask = s.ask;
+  const skipped = ask?.status === 'skipped' ? h('p', { class: 'notice', role: 'status' }, ask.note || 'No questions this time. The combine carries on.') : null;
+  if (c.status === 'pricing' && (ask?.status === 'decided' || skipped)) return [head, skipped, h('p', { class: 'wait' }, spinner('Starting the combine'))].filter(Boolean);
   if (c.status === 'idle') {
+    if (ask?.status === 'decided' || skipped) return [head, skipped, h('p', { class: 'wait' }, spinner('Starting the combine'))].filter(Boolean);
     return [head, h('p', { class: 'lead' }, unlocked() ? 'Every writer is in. Combine them into one Ultimate PRD. You see the price first.' : 'The Ultimate PRD unlocks when every writer has finished and at least two of them made a PRD.')];
   }
-  return [head, ...stageBody(c, 'combine', 'The Ultimate PRD')];
+  return [head, skipped, decisionsFold(), ...stageBody(c, 'combine', 'The Ultimate PRD')].filter(Boolean);
 }
+
+// ---------------------------------------------------------------- ask me first
+// The disagreements only the person can settle. Every question and option is model text: textContent only.
+
+const ASK_CHARS = 300;
+const cancelCombine = () => act({ type: 'cancel_combine' }).catch(() => {});
+
+/** Time the question call has been running: the server says when it began. */
+function askClock() {
+  const t = Math.max(0, Math.floor((Date.now() - (store.state.ask?.since_ms || Date.now())) / 1000));
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+}
+setInterval(() => {
+  const el = document.getElementById('ask-clock');
+  if (el) el.textContent = askClock();
+}, 1000);
+
+function askRunning() {
+  const note = store.state.ask?.note;
+  return [
+    note ? h('p', { class: 'notice', role: 'status' }, note) : null,
+    h('p', { class: 'wait ask-wait' }, spinner('The Squad Leader is finding where the writers disagreed'), h('span', { class: 'wait-clock', id: 'ask-clock', 'aria-hidden': 'true' }, askClock())),
+    h('div', { class: 'ask-scan', 'aria-hidden': 'true' }),
+    h('p', { class: 'help' }, 'About 30 seconds. Then you answer up to 5 questions, and the combine starts.'),
+    h('div', { class: 'row' }, button({ label: 'Cancel the combine', icon: 'x', onclick: cancelCombine })),
+  ].filter(Boolean);
+}
+
+function answerText(q, a) {
+  if (a?.pick === 'custom') return a.text || '';
+  if (a?.pick === 'option') return q.options[a.index]?.label || '';
+  return 'The Squad Leader decides';
+}
+
+/** While the combine runs, or after it: what the person decided, folded away. */
+function decisionsFold() {
+  const ask = store.state.ask;
+  if (ask?.status !== 'decided' || !ask.questions?.length || !ask.answers?.length) return null;
+  return h('details', { class: 'fold', open: ui.decisions, ontoggle: (e) => { ui.decisions = e.target.open; } },
+    h('summary', null, icon('list'), `Your decisions (${ask.questions.length})`),
+    h('dl', { class: 'ask-decided' }, ...ask.questions.flatMap((q, i) => [h('dt', null, q.question), h('dd', null, answerText(q, ask.answers[i]))])));
+}
+
+// The half-given answers live outside the view, so reading a draft loses nothing; sessionStorage keeps them over a reload.
+const askSig = () => JSON.stringify([store.state.folder, store.state.ask?.since_ms, (store.state.ask?.questions || []).map((q) => [q.question, q.options.map((o) => o.label)])]);
+const freshDraft = (sig, n) => ({ sig, step: 0, back: false, picks: Array.from({ length: n }, () => ({ pick: 'option', index: 0 })), texts: Array(n).fill('') });
+let draft = null;
+function loadDraft() {
+  const sig = askSig();
+  const n = store.state.ask.questions.length;
+  if (draft?.sig === sig) return draft;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('squad-ask'));
+    if (saved?.sig === sig && saved.picks?.length === n) return (draft = saved);
+  } catch { /* private window: fine */ }
+  return (draft = freshDraft(sig, n));
+}
+const saveDraft = () => { try { sessionStorage.setItem('squad-ask', JSON.stringify(draft)); } catch { /* private window: fine */ } };
+
+/** The question and review steps. The element outlives repaints of the run screen, so focus and typing survive them. */
+function createAsk() {
+  const el = h('form', { class: 'ask', novalidate: true, 'aria-label': 'Questions before the combine' });
+  const questions = store.state.ask.questions;
+  const n = questions.length;
+  const d = loadDraft();
+  let sending = false;
+  let sent = false;
+  let error = null;
+
+  const textOf = (i) => d.texts[i].replace(/\s+/g, ' ').trim();
+  const missing = (i) => d.picks[i].pick === 'custom' && !textOf(i);
+  const answers = () => d.picks.map((p, i) => (p.pick === 'custom' ? { pick: 'custom', text: textOf(i) } : p));
+
+  const show = (step, { focus = true, back = d.back } = {}) => {
+    d.step = step; d.back = back && step < n; saveDraft();
+    build(true);
+    if (focus) api_.focus(true);
+  };
+  const next = () => {
+    if (sending) return;
+    if (d.step >= n) { submit(); return; }
+    if (missing(d.step)) { error.show('Type your answer, or pick another choice.'); return; }
+    show(d.back ? n : d.step + 1);
+  };
+  const previous = () => { if (d.step > 0 && !sending) { show(d.step - 1, { back: false }); return true; } return false; };
+  const useRecommended = () => {
+    if (sending) return;
+    d.picks = questions.map(() => ({ pick: 'option', index: 0 }));
+    show(n, { back: false });
+    announce('Every question now has the recommended answer. Check them, then combine.');
+  };
+  const submit = async () => {
+    const hole = d.picks.findIndex((_, i) => missing(i));
+    if (hole >= 0) { show(hole, { back: true }); error.show('Type your answer, or pick another choice.'); return; }
+    sending = true; build(false);
+    try {
+      await act({ type: 'decide', answers: answers() });
+      sent = true;
+      gpuPulse(1);
+      announce('Your answers are sent. The combine is starting.');
+      build(false);
+    } catch {
+      // Another tab may have answered first: take the server's word for where the run is.
+      sending = false; build(false);
+      try {
+        const fresh = await api('/api/state');
+        Object.assign(store.state, { ask: fresh.ask, combine: fresh.combine });
+        emit('nav');
+      } catch { /* the stream carries on */ }
+    }
+  };
+
+  const steps = () => h('ol', { class: 'ask-steps', 'aria-hidden': 'true' }, ...questions.map((_, i) => h('li', { 'data-at': i === d.step ? 'now' : i < d.step || d.step >= n ? 'past' : 'ahead' })));
+
+  function choice(i, key, pick, title, extra, more) {
+    const p = d.picks[i];
+    const checked = p.pick === pick.pick && (pick.pick !== 'option' || p.index === pick.index);
+    const id = `ask-${i}-${key}`;
+    const input = h('input', { type: 'radio', name: `ask-${i}`, id, checked, 'aria-labelledby': `${id}-name`, 'aria-describedby': extra.length ? `${id}-about` : null, disabled: sending });
+    const card = h('div', { class: 'ask-choice' + (checked ? ' on' : '') },
+      h('label', { class: 'ask-pick' }, input, h('span', { class: 'ask-body' },
+        h('span', { class: 'ask-name', id: `${id}-name` }, title),
+        extra.length ? h('span', { class: 'ask-about', id: `${id}-about` }, ...extra) : null)),
+      more);
+    input.addEventListener('change', () => {
+      d.picks[i] = pick; saveDraft(); error.clear();
+      for (const c of el.querySelectorAll('.ask-choice')) c.classList.toggle('on', c.contains(input));
+    });
+    return { card, input };
+  }
+
+  function questionStep(i) {
+    const q = questions[i];
+    const writers = doneCount();
+    const options = q.options.map((o, j) => choice(i, j, { pick: 'option', index: j }, j === 0 ? `${o.label} (recommended)` : o.label, [
+      h('span', { class: 'ask-votes' }, o.votes > 0 ? (o.votes <= writers ? `Chosen by ${o.votes} of ${writers} writers` : `Chosen by ${o.votes} writers`) : 'No writer chose this'),
+      o.means ? h('span', null, o.means) : null,
+      j === 0 && q.why_first ? h('span', { class: 'ask-why' }, `Why it is recommended: ${q.why_first}`) : null,
+    ].filter(Boolean)).card);
+    const box = h('textarea', { class: 'textarea', id: `ask-${i}-text`, rows: '2', maxlength: String(ASK_CHARS), disabled: sending, 'aria-describedby': `ask-${i}-count` });
+    box.value = d.texts[i];
+    const count = h('span', { class: 'help', id: `ask-${i}-count` }, `${box.value.length} of ${ASK_CHARS} characters`);
+    error = fieldError(box, `ask-${i}-error`);
+    const custom = choice(i, 'own', { pick: 'custom' }, 'Something else', [h('span', null, 'Write your own answer.')],
+      h('div', { class: 'ask-own' }, h('label', { class: 'label', for: box.id }, 'Your answer'), box, count, error.el));
+    box.addEventListener('input', () => {
+      d.texts[i] = box.value; saveDraft();
+      count.textContent = `${box.value.length} of ${ASK_CHARS} characters`;
+    });
+    box.addEventListener('focus', () => { if (!custom.input.checked) custom.input.click(); });
+    // A click on the card opens the box; arrowing through the radios must not pull focus out of the group.
+    custom.input.addEventListener('click', (e) => { if (e.detail > 0) box.focus(); });
+    const leader = choice(i, 'leader', { pick: 'leader' }, 'Let the Squad Leader decide', [h('span', null, 'It settles this one from the drafts, as it would without asking.')]);
+    return [
+      h('h3', { class: 'ask-at', id: 'ask-at', tabindex: '-1' }, `Question ${i + 1} of ${n}`),
+      steps(),
+      h('fieldset', { class: 'ask-set' }, h('legend', { class: 'ask-q' }, q.question), ...options, custom.card, leader.card),
+      h('div', { class: 'row ask-actions' },
+        i > 0 ? button({ label: 'Back', icon: 'back', onclick: previous }) : null,
+        button({ label: d.back ? 'Back to the review' : i === n - 1 ? 'Review answers' : 'Next question', kind: 'primary', icon: 'check', key: 'Enter', onclick: next, id: 'ask-next' })),
+      h('div', { class: 'row ask-more' },
+        button({ label: 'Use all recommended answers', icon: 'bolt', key: 'u', onclick: useRecommended }),
+        button({ label: 'Cancel the combine', icon: 'x', onclick: cancelCombine })),
+    ];
+  }
+
+  function reviewStep() {
+    error = null;
+    const rows = questions.map((q, i) => h('li', { class: 'ask-row' },
+      h('div', { class: 'ask-row-text' },
+        h('span', { class: 'ask-row-q' }, q.question),
+        h('strong', { class: 'ask-row-a' }, answerText(q, answers()[i]))),
+      h('button', { type: 'button', class: 'btn ghost', disabled: sending || sent, 'aria-label': `Change the answer to question ${i + 1}`, onclick: () => show(i, { back: true }) }, 'Change')));
+    const go_ = button({ label: sending ? 'Sending your answers' : 'Combine with these answers (recommended)', kind: 'primary', icon: 'star', onclick: submit, id: 'ask-send', disabled: sending || sent });
+    return [
+      h('h3', { class: 'ask-at', id: 'ask-at', tabindex: '-1' }, 'Check your answers'),
+      steps(),
+      h('ol', { class: 'ask-review' }, ...rows),
+      h('div', { class: 'row ask-actions' }, button({ label: 'Back', icon: 'back', onclick: previous, disabled: sending || sent }), go_),
+      h('div', { class: 'row ask-more' }, button({ label: 'Cancel the combine', icon: 'x', onclick: cancelCombine, disabled: sent })),
+    ];
+  }
+
+  function build(enter) {
+    el.replaceChildren(h('div', { class: 'ask-step' + (enter ? ' in' : ''), onanimationend: (e) => { if (e.target === e.currentTarget) e.currentTarget.classList.remove('in'); } }, ...(d.step >= n ? reviewStep() : questionStep(d.step)).filter(Boolean)));
+  }
+
+  el.addEventListener('submit', (e) => e.preventDefault());
+  el.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    const t = e.target;
+    if (e.key === 'Escape') { if (previous()) e.preventDefault(); return; }
+    if (e.key === 'Enter' && t.tagName !== 'BUTTON') {
+      if (t.tagName === 'TEXTAREA' && e.shiftKey) return;
+      e.preventDefault();
+      if (!e.repeat) next();
+      return;
+    }
+    if (t.type !== 'radio') return;
+    if (/^[1-9]$/.test(e.key)) { e.preventDefault(); api_.pick(+e.key - 1); }
+    else if (e.key === 'u') { e.preventDefault(); useRecommended(); }
+  });
+
+  const api_ = {
+    el, sig: d.sig, next, previous, useRecommended,
+    pick(k) {
+      const radio = el.querySelectorAll('input[type=radio]')[k];
+      if (radio && !radio.disabled) { radio.checked = true; radio.dispatchEvent(new Event('change')); radio.focus(); }
+    },
+    /** The chosen radio on a question, the heading on the review. */
+    focus(scroll) {
+      const target = d.step >= n ? el.querySelector('#ask-at') : el.querySelector('input[type=radio]:checked');
+      if (!target) return;
+      target.focus({ preventScroll: true });
+      if (!scroll) return;
+      // Bring the question to the top unless it, and its main button, are already in view.
+      const top = el.querySelector('#ask-at').getBoundingClientRect().top;
+      const bottom = el.querySelector('.ask-actions').getBoundingClientRect().bottom;
+      if (top < 90 || bottom > window.innerHeight) window.scrollBy({ top: top - 100, behavior: 'auto' });
+    },
+  };
+  build(true);
+  return api_;
+}
+
+// Say it wherever the person is, also while they read a draft.
+let askWas = '';
+on((kind) => {
+  if (kind !== 'event' || !store.state) return;
+  const now = store.state.ask ? askState() || store.state.ask.status : '';
+  if (now === askWas) return;
+  // A new question call, or one that is over: yesterday's half-given answers must not come back.
+  if (now === 'running' || askWas === 'waiting') {
+    draft = null;
+    try { sessionStorage.removeItem('squad-ask'); } catch { /* private window: fine */ }
+  }
+  askWas = now;
+  if (now === 'running') announce('The Squad Leader is finding where the writers disagreed. About 30 seconds.');
+  else if (now === 'waiting') {
+    const count = store.state.ask.questions.length;
+    const text = `The Squad Leader has ${count} question${count === 1 ? '' : 's'} for you before the combine.`;
+    announce(text);
+    if (ui.reader || ui.handoff) toast(`${text} Go back to answer.`);
+    gpuPulse(1);
+  } else if (now === 'skipped') announce(store.state.ask.note || 'No questions this time. The combine carries on.');
+});
 
 // ---------------------------------------------------------------- next options
 
 function nextOptions() {
   const s = store.state;
   if ((s.seat_recovery || []).length) return [];
+  if (askState() === 'waiting') {
+    if (ui.tab === combineTab()) return []; // the questions are the next step, and they are on screen
+    return [
+      { label: 'Answer the questions (recommended)', icon: 'list', hint: 'The combine waits for you', act: () => root_.openAsk && root_.openAsk() },
+      { label: 'Cancel the combine', icon: 'x', act: cancelCombine },
+    ];
+  }
   const act1 = (a) => () => act(a).catch(() => {});
   const menuOpt = { label: 'Back to the menu', icon: 'back', act: () => root_.leave && root_.leave('menu') };
   const newPlan = { label: 'New plan', icon: 'idea', act: () => (root_.leave ? root_.leave('plan') : null) };
@@ -169,7 +443,7 @@ function nextOptions() {
   const here = members()[ui.tab];
   if (here && here.writer.status === 'failed' && s.combine.status === 'idle' && !blowBusy()) {
     const alive = members().filter((m) => ['done', 'running', 'repairing'].includes(m.writer.status)).length;
-    const without = { label: `Continue without ${display(here.nick)}`, icon: 'skip', act: act1({ type: 'prepare_combine' }), disabled: doneCount() < 2 };
+    const without = { label: `Continue without ${display(here.nick)}`, icon: 'skip', act: () => act(combineAction()).catch(() => {}), disabled: doneCount() < 2 };
     if (alive >= 2) return [{ ...without, label: without.label + ' (recommended)' }, retryOpt(ui.tab), newPlan, menuOpt];
     return [{ ...retryOpt(ui.tab), label: `Retry ${display(here.nick)} (recommended)` }, newPlan, menuOpt];
   }
@@ -192,11 +466,11 @@ function nextOptions() {
   }
   if (s.combine.status === 'failed') {
     return [
-      { label: 'Try the combine again, price first (recommended)', icon: 'retry', act: act1({ type: 'prepare_combine' }) },
+      { label: 'Try the combine again, price first (recommended)', icon: 'retry', act: () => act(combineAction()).catch(() => {}) },
       ...(doneCount() ? [{ label: 'Read a PRD', icon: 'book', act: () => openFirstDone() }] : []), newPlan, menuOpt];
   }
   if (unlocked()) {
-    const o = [{ label: 'Combine into the Ultimate PRD, price first (recommended)', icon: 'star', hint: 'One model reads every draft and writes the best single plan', act: act1({ type: 'prepare_combine' }) }];
+    const o = [{ label: 'Combine into the Ultimate PRD, price first (recommended)', icon: 'star', hint: 'One model reads every draft and writes the best single plan', act: () => act(combineAction()).catch(() => {}) }];
     members().forEach((m, i) => { if (m.writer.status === 'failed') o.push(retryOpt(i, ' first, price shown first')); });
     o.push({ label: 'Read a PRD', icon: 'book', act: () => openFirstDone() }, newPlan, menuOpt);
     return o;
@@ -244,10 +518,19 @@ function runView() {
   let finaleShown = false;
   let confirming = null; // 'menu' or 'plan' while the "leave this run?" question is open
   let fitKey = '';
+  let ask = null; // the question steps, kept across repaints
+  let askSeen = ''; // the questions already given focus
+  let lastAsk = '';
+  const askBox = () => {
+    if (ask?.sig !== askSig()) ask = createAsk();
+    return ask;
+  };
+  const answering = () => askState() === 'waiting' && ui.tab === combineTab() && ask;
 
   /** Leave the run. Drafts that were never combined are kept in Saved, but a stray key must not throw them off screen without asking. */
   const unfinished = () => { const s = store.state; return !runBusy() && members().some((m) => m.writer.status === 'done') && s.combine.status === 'idle'; };
   const doLeave = (where) => { confirming = null; act({ type: 'reset' }).then(() => go(where)).catch(() => {}); };
+  root_.openAsk = () => { selectTab(combineTab()); ask?.focus(true); };
   root_.leave = (where) => {
     if (unfinished()) { confirming = where; paint(); const l = root.querySelector('.leave-ask .opt[data-selected=true]'); l && l.focus({ preventScroll: true }); return; }
     doLeave(where);
@@ -262,7 +545,7 @@ function runView() {
   function head() {
     const s = store.state;
     const sp = (st) => (st.cost_micros || 0) + (st.banked_micros || 0);
-    const total = s.earlier_micros + members().reduce((a, m) => a + sp(m.writer) + sp(m.attack), 0) + sp(s.combine) + sp(s.blow.rule);
+    const total = s.earlier_micros + members().reduce((a, m) => a + sp(m.writer) + sp(m.attack), 0) + sp(s.combine) + sp(s.blow.rule) + (s.ask?.cost_micros || 0);
     return [
       h('h1', { class: 'idea', title: plainIdea(s.idea) }, plainIdea(s.idea) || 'Your plan'),
       h('div', { class: 'meta' },
@@ -294,11 +577,15 @@ function runView() {
     ];
     const list = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Writers and results' });
     const btns = items.map((it, i) => {
+      const asking = i === combineTab() ? askState() : '';
       const locked = (i === combineTab() && s.combine.status === 'idle' && !unlocked()) || (i === blowTab() && s.combine.status !== 'done' && s.blow.rule.status === 'idle');
       const b = h('button', { type: 'button', role: 'tab', id: `tab-${i}`, class: 'tab' + (locked ? ' locked' : ''), 'aria-selected': String(i === ui.tab), 'aria-controls': 'tabpanel', tabindex: i === ui.tab ? '0' : '-1', 'data-tab': i, 'data-live': live(it.stage) && it.stage.status !== 'pricing' ? 'true' : undefined, style: it.sig !== undefined ? `--sig:${sigMark(it.sig)}` : undefined,
         onclick: () => selectTab(i) },
       it.sig !== undefined ? h('span', { class: 'swatch', style: `--sig:${sigMark(it.sig)}`, 'aria-hidden': 'true' }) : icon(it.icon),
-      h('span', { class: 'tab-label' }, it.label), mark(it.stage), locked ? h('span', { class: 'sr-only' }, '(locked)') : null);
+      h('span', { class: 'tab-label' }, it.label),
+      asking === 'waiting' ? h('span', { class: 'mk ask-mark' }, icon('alert'), h('span', { class: 'sr-only' }, ' waiting for your answers'))
+        : asking === 'running' ? h('span', { class: 'mk' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), h('span', { class: 'sr-only' }, ' finding disagreements')) : mark(it.stage),
+      locked ? h('span', { class: 'sr-only' }, '(locked)') : null);
       return b;
     });
     list.append(...btns);
@@ -328,7 +615,7 @@ function runView() {
     const shown = ui.tab < members().length ? members()[ui.tab].writer : ui.tab === combineTab() ? s.combine : null;
     if (shown && live(shown) && shown.status !== 'pricing') { panel.dataset.alive = 'true'; panel.style.setProperty('--sig', ui.tab < members().length ? sigMark(ui.tab) : 'var(--accent-text)'); }
     if (ui.tab < members().length) panel.append(...writerPanel(ui.tab));
-    else if (ui.tab === combineTab()) panel.append(...combinePanel());
+    else if (ui.tab === combineTab()) panel.append(...combinePanel(askBox));
     else {
       if (!battle) battle = createBattle();
       setBattle(battle);
@@ -359,10 +646,12 @@ function runView() {
     if (opts.length === 0) {
       if (!runBusy()) return null;
       const w = members().filter((m) => live(m.writer)).length;
-      const text = live(s.blow.rule) || members().some((m) => live(m.attack)) ? 'Blow it up is running. The attackers go first, then the leader rules on every finding. This usually takes 5 to 10 minutes.'
+      const text = askState() === 'waiting' ? '' : askState() === 'running' ? 'The Squad Leader is reading the drafts for disagreements, about 30 seconds. You can read the finished drafts while you wait.'
+        : live(s.blow.rule) || members().some((m) => live(m.attack)) ? 'Blow it up is running. The attackers go first, then the leader rules on every finding. This usually takes 5 to 10 minutes.'
         : live(s.combine) ? 'The Ultimate PRD is being written. This usually takes 3 to 10 minutes. You can read the finished drafts while you wait.'
           : w ? `${w} writer${w === 1 ? ' is' : 's are'} still working, usually 1 to 4 minutes. Open a tab to watch one, or read a finished draft. When they are in, you can combine them.`
             : 'Working. Nothing needs your answer right now.';
+      if (!text || (askState() && ui.tab === combineTab())) return null; // the panel already says it
       return h('aside', { class: 'next compact', role: 'status' }, h('h2', { class: 'next-title' }, 'Next'), h('p', null, text));
     }
     const list = optionList({ label: 'Next', items: opts, selected: 0 });
@@ -412,7 +701,7 @@ function runView() {
     if (!battle && (s.blow.rule.status !== 'idle' || members().some((m) => m.attack.status !== 'idle'))) { battle = createBattle(); setBattle(battle); }
     if (battle) battle.update(s);
     rail.sync(s);
-    gpuBusy(members().filter((m) => working(m.writer) || working(m.attack)).length + (working(s.combine) ? 1 : 0) + (working(s.blow.rule) ? 1 : 0));
+    gpuBusy(members().filter((m) => working(m.writer) || working(m.attack)).length + (working(s.combine) ? 1 : 0) + (working(s.blow.rule) ? 1 : 0) + (askState() === 'running' ? 1 : 0));
     let body;
     let key;
     if (s.quote && s.quote.scope === 'run') {
@@ -472,6 +761,7 @@ function runView() {
     if (root.leaveList) { root.leaveList.focusSelected(); return; }
     const recovery = root.querySelector('[aria-label="CLI seat recovery"] [role="list"]');
     if (recovery) { recovery.focusSelected(); return; }
+    if (answering()) { ask.focus(); return; }
     const el = root.nextList || root.querySelector('[role=tab][aria-selected=true]');
     el && (el.focusSelected ? el.focusSelected() : el.focus({ preventScroll: true }));
   };
@@ -479,6 +769,9 @@ function runView() {
   function autoTab(s) {
     // Follow the action, as the terminal does: the combine tab when it starts, the blow tab when Blow it up starts.
     if (lastCombine !== 'running' && s.combine.status === 'running') ui.tab = combineTab();
+    const asking = askState();
+    if (asking && asking !== lastAsk) ui.tab = combineTab();
+    lastAsk = asking;
     // The attackers go first: show the fight from the first attacker on, not only once the leader starts ruling.
     const attacking = members().some((m) => m.attack.status === 'running' || m.attack.status === 'repairing');
     if ((!lastAttack && attacking) || (lastBlow !== 'running' && s.blow.rule.status === 'running')) ui.tab = blowTab();
@@ -493,20 +786,31 @@ function runView() {
     focus: focusFirst,
     update(s) {
       autoTab(s);
+      const inAsk = ask && ask.el.contains(document.activeElement) ? document.activeElement : null;
       const before = document.activeElement && root.contains(document.activeElement) ? document.activeElement.id || document.activeElement.className : null;
       const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
       if (typing && root.fit) return; // never rebuild while someone types a path
       paint();
+      // New questions take focus once (they arrive while the person waits, or come back after a reload).
+      if (askState() !== 'waiting') { if (ask && !askState()) ask = null; }
+      else if (ask && ui.tab === combineTab() && askSeen !== ask.sig && !s.quote && !document.querySelector('dialog[open]')) {
+        askSeen = ask.sig;
+        ask.focus(true);
+        burstTab(combineTab());
+        return;
+      }
+      if (inAsk && inAsk.isConnected) { inAsk.focus({ preventScroll: true }); return; }
       if (before && !root.contains(document.activeElement)) { const re = before.startsWith && before.startsWith('tab-') ? root.querySelector('#' + before) : null; if (re) re.focus({ preventScroll: true }); else focusFirst(); }
     },
     delta(d) { queueLive(); rail.delta(d); },
     event(name) {
       if (name === 'stage' || name === 'blow') battle && battle.refresh && battle.refresh();
     },
-    dispose() { rail.dispose(); gpuBusy(0); setBattle(null); setFxZone(null); liveEls.clear(); root_.leave = null; },
+    dispose() { rail.dispose(); gpuBusy(0); setBattle(null); setFxZone(null); liveEls.clear(); root_.leave = null; root_.openAsk = null; },
     keys: [
       ['Left, Right', 'Switch tab'], ['Enter', 'Take the first Next choice'], ['1 to 9', 'Pick a Next choice'], ['d', 'Show or hide thinking'], ['p', 'Show or hide the prompt'],
       ['o', 'Read the document on this tab'], ['r', 'Retry a failed writer'], ['a', 'Open the hand-off prompt'], ['f', 'Read the findings'], ['v', 'Battle camera on or off'], ['c', 'Copy the hand-off prompt when the plan is ready'], ['n', 'Start a new plan'], ['x', 'Pause YOLO'],
+      ['u', 'Use all recommended answers (while questions are open)'],
     ],
     onKey(e) {
       const s = store.state;
@@ -518,6 +822,12 @@ function runView() {
         if (e.key === 'Enter' && !e.repeat && document.activeElement === document.body) { list?.pick(0); return true; }
       }
       if (confirming) { if (/^[12]$/.test(e.key) && root.leaveList) { root.leaveList.pick(+e.key - 1); return true; } return e.key === 'Enter' && document.activeElement === document.body; }
+      if (answering()) {
+        const onBody = document.activeElement === document.body;
+        if (e.key === 'Enter' && onBody) { if (!e.repeat) ask.next(); return true; }
+        if (e.key === 'u') { ask.useRecommended(); return true; }
+        if (/^[1-9]$/.test(e.key)) { ask.pick(+e.key - 1); return true; }
+      }
       if (e.key === 'ArrowRight') { selectTab((ui.tab + 1) % tabCount(), true); return true; }
       if (e.key === 'ArrowLeft') { selectTab((ui.tab + tabCount() - 1) % tabCount(), true); return true; }
       if (e.key === 'Enter' && !e.repeat && document.activeElement === document.body) { const o = nextOptions(); if (o[0] && !o[0].disabled) { o[0].act(); return true; } }
@@ -551,6 +861,7 @@ function runView() {
       }
       if (confirming) { confirming = null; paint(); return true; }
       if (s.fit) { doLeave('menu'); return true; }
+      if (answering() && ask.previous()) return true;
       if (!runBusy()) { root_.leave('menu'); return true; }
       return false;
     },
