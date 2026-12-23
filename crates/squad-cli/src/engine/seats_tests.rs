@@ -7149,3 +7149,76 @@ async fn a_refused_reservation_keeps_the_cli_outcome_and_the_402() {
     assert!(chain.out_of_credits);
     assert_eq!(server.chat_requests("vendor/fallback"), 0);
 }
+
+fn two_plans() -> Vec<(String, String)> {
+    vec![("a".into(), "plan a".into()), ("b".into(), "plan b".into())]
+}
+
+#[tokio::test]
+async fn an_asking_combine_on_a_cli_leader_runs_both_calls_on_the_plan() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let cfg = phase3_config(t.path(), &server.base_url, "success");
+    std::fs::write(
+        t.path().join("fixture/answer"),
+        r#"{"questions":[{"question":"Which?","options":[{"label":"A"},{"label":"B"}]}]}"#,
+    )
+    .unwrap();
+    let (s, mut rx) = shared_fixture(cfg, t.path());
+    let (quote, mut prepared) = s
+        .quote_combine_with("idea", two_plans(), false, true)
+        .await
+        .unwrap();
+    let labels: Vec<&str> = quote.lines.iter().map(|l| l.label.as_str()).collect();
+    assert_eq!(labels, ["Your questions", "Squad Leader"]);
+    assert_eq!(quote.total(), 0);
+    let mut names = Vec::new();
+    while let Ok(ev) = rx.try_recv() {
+        if let Ev::Seats(seats) = ev {
+            names = seats.cli.into_iter().map(|l| l.who).collect();
+        }
+    }
+    assert_eq!(names, ["Your questions", "Squad Leader"]);
+    let call = prepared.ask.take().unwrap();
+    let folder = OutputDir::create(t.path(), "asking").unwrap();
+    *s.run_folder.lock().unwrap() = Some(folder.path.clone());
+    let mut asking = Some(s.start_ask(call, prepared, folder.clone()));
+    let chain = asking::finished(&mut asking).await;
+    let (tx, mut done) = unbounded_channel();
+    s.asked(&mut asking, chain, tx.clone());
+    s.decide(
+        &mut asking,
+        &[crate::ask::Answer::Option { index: 1 }],
+        "idea",
+        tx,
+    );
+    assert!(asking.is_none());
+    done.recv().await.unwrap();
+    assert!(folder.read_decisions().unwrap().contains("Decided: B."));
+    assert!(s.decisions().is_some());
+    assert!(server.chat_bodies().is_empty(), "nothing was paid for");
+}
+
+#[tokio::test]
+async fn a_cli_byte_cap_with_no_room_for_decisions_quotes_the_plain_combine() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+    // Room for the prompts, not for the answers the combine would also have to carry.
+    cfg.cli.max_prompt_bytes = crate::ask::BLOCK_CAP_CHARS;
+    let (s, mut rx) = shared_fixture(cfg, t.path());
+    let (_, prepared) = s
+        .quote_combine_with("idea", two_plans(), false, true)
+        .await
+        .unwrap();
+    assert!(prepared.ask.is_none());
+    let mut noted = false;
+    while let Ok(ev) = rx.try_recv() {
+        if let Ev::QuoteNote(notes) = ev {
+            noted |= notes.iter().any(|n| n.contains("cannot ask you questions"));
+        }
+    }
+    assert!(noted);
+}

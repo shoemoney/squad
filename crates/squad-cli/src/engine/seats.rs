@@ -1218,7 +1218,12 @@ impl Shared {
             if let Some(call) = &plan.cli {
                 gross = gross.zip(typical).map(|(a, b)| a + b);
                 cli.push(CliLine {
-                    who: cli_seats::seat_display_name(seat).to_string(),
+                    // The question call is the leader's seat under its own name.
+                    who: if *seat == "ask" {
+                        "Your questions".to_owned()
+                    } else {
+                        cli_seats::seat_display_name(seat).to_string()
+                    },
                     kind: call.kind,
                     model: call.model.clone().unwrap_or_else(|| "CLI default".into()),
                     version: call.pin.version.clone(),

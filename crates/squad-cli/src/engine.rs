@@ -12,8 +12,10 @@ use crate::{
     openrouter::{self, CallError, Catalog, Completion, Delta, ModelInfo, Sent},
     prompts,
 };
+mod asking;
 mod seats;
 use crate::cli_seats;
+use asking::TYPICAL_ASK_OUT;
 use rand::seq::SliceRandom;
 #[cfg(test)]
 pub(crate) use seats::assert_recovery_label_action;
@@ -425,6 +427,9 @@ pub enum Ev {
     },
 }
 
+/// Why the combine of an asking request was given up.
+const ASK_CANCELLED: &str = "Cancelled before the combine. Only the question call was charged.";
+
 /// Attempts on each model before moving on.
 const ATTEMPTS: usize = 3;
 
@@ -525,6 +530,10 @@ struct PendingCombine {
     user: String,
     /// `plan-a.prd = gpt (model)` lines: which member wrote which anonymised source.
     sources: Vec<String>,
+    /// The question call to run first; only in an asking quote.
+    ask: Option<asking::PendingAsk>,
+    /// The decisions block `user` carries, once the questions are answered.
+    decisions: Option<String>,
 }
 
 /// How long a PRD is assumed to be when the later stages are bounded before it exists: the most
@@ -577,6 +586,11 @@ pub(crate) struct Shared {
     run_folder: Mutex<Option<PathBuf>>,
     seat_baseline: Mutex<std::collections::BTreeMap<String, cli_seats::record::StageEstimate>>,
     estimating: std::sync::atomic::AtomicBool,
+    /// The decisions the current Ultimate PRD was written from; later stages obey them.
+    decisions: Mutex<Option<String>>,
+    /// The last combine price requested was [`Cmd::PrepareCombineAsking`], so pricing it
+    /// again (fit swap, seat recovery) keeps asking.
+    ask_combine: std::sync::atomic::AtomicBool,
     seat_off: Mutex<std::collections::HashSet<String>>,
     seat_skip: Mutex<std::collections::HashSet<String>>,
     cli_overflowed: Mutex<std::collections::HashMap<String, usize>>,
@@ -671,6 +685,8 @@ pub fn spawn_tuned(
         let mut retry: Option<PendingRetry> = None;
         let mut blow: Option<PendingBlow> = None;
         let mut ultimate: Option<String> = None;
+        // An approved combine whose questions are being asked or answered.
+        let mut asking: Option<asking::Asking> = None;
         // The stage whose fit check is waiting for the user's choice.
         let mut fit: Option<Kind> = None;
         let mut dir: Option<OutputDir> = None;
@@ -690,6 +706,9 @@ pub fn spawn_tuned(
                         plans.resize(index + 1, None);
                     }
                     plans[index] = Some(text);
+                }
+                chain = asking::finished(&mut asking) => {
+                    shared.asked(&mut asking, chain, ult_tx.clone());
                 }
                 cmd = async { match queued.pop_front() { Some(cmd) => Some(cmd), None => cmd_rx.recv().await } } => {
                     let Some((cmd, cancel)) = cmd else { break };
@@ -716,6 +735,8 @@ pub fn spawn_tuned(
                     match cmd {
                         Cmd::Seat(_) | Cmd::SeatsConfigure(_) | Cmd::SeatsReload => continue,
                         Cmd::Submit(text) => {
+                            shared.drop_asking(&mut asking).await;
+                            shared.decide_on(None);
                             idea = text;
                             writers_started = false;
                             pending = None;
@@ -728,6 +749,8 @@ pub fn spawn_tuned(
                             shared.announce_members(&idea, &mut pending, &mut fit).await;
                         }
                         Cmd::SubmitCode(job) => {
+                            shared.drop_asking(&mut asking).await;
+                            shared.decide_on(None);
                             writers_started = false;
                             pending = None;
                             combine = None;
@@ -774,6 +797,7 @@ pub fn spawn_tuned(
                                 }
                                 Kind::Blow => {
                                     if let Some(text) = ultimate.clone() {
+                                        let idea = shared.decided_idea(&idea);
                                         shared.announce_blow(&idea, &text, &mut blow, &mut fit).await;
                                     }
                                 }
@@ -791,26 +815,28 @@ pub fn spawn_tuned(
                                         let _ = shared.tx.send(Ev::Failed { kind: Kind::Members, message });
                                     }
                                 }
-                            } else if let Some(prepared) = combine.take()
+                            } else if let Some(mut prepared) = combine.take()
                                 && let Some(dir) = &dir
                             {
-                                    let reserve = shared.ledger.lock().map_err(|_| money::Refusal::Storage).and_then(|mut l| {
-                                        l.reserve(prepared.plan.max_micros, money::usd_up(shared.cfg.daily_max_usd))
-                                    });
-                                    match reserve {
-                                        Ok(()) => {
-                                            shared.approve_seat_estimate(Kind::Combine, &dir.path);
-                                            let s = shared.clone();
-                                            let dir = dir.clone();
-                                            let idea = idea.clone();
-                                            let ult = ult_tx.clone();
-                                            tokio::spawn(async move { s.run_combine(prepared, dir, idea, ult).await });
-                                        }
-                                        Err(refusal) => {
-                                            let message = refusal.to_string();
-                                            let _ = shared.tx.send(Ev::Failed { kind: Kind::Combine, message });
+                                // Both calls of an asking combine are held together.
+                                let held = prepared.plan.max_micros
+                                    + prepared.ask.as_ref().map_or(0, |a| a.plan.max_micros);
+                                let reserve = shared.ledger.lock().map_err(|_| money::Refusal::Storage).and_then(|mut l| {
+                                    l.reserve(held, money::usd_up(shared.cfg.daily_max_usd))
+                                });
+                                match reserve {
+                                    Ok(()) => {
+                                        shared.approve_seat_estimate(Kind::Combine, &dir.path);
+                                        match prepared.ask.take() {
+                                            Some(call) => asking = Some(shared.start_ask(call, prepared, dir.clone())),
+                                            None => shared.start_combine(prepared, dir.clone(), ult_tx.clone()),
                                         }
                                     }
+                                    Err(refusal) => {
+                                        let message = refusal.to_string();
+                                        let _ = shared.tx.send(Ev::Failed { kind: Kind::Combine, message });
+                                    }
+                                }
                             } else if let Some(prepared) = blow.take()
                                 && let Some(dir) = &dir
                             {
@@ -853,6 +879,7 @@ pub fn spawn_tuned(
                             }
                         }
                         Cmd::Estimate { blow: with_blow, swap } => {
+                            let idea = shared.decided_idea(&idea);
                             shared.estimating.store(true, std::sync::atomic::Ordering::Relaxed);
                             let estimate = shared.estimate_rest(&idea, with_blow, swap).await;
                             shared.estimating.store(false, std::sync::atomic::Ordering::Relaxed);
@@ -888,8 +915,20 @@ pub fn spawn_tuned(
                             pending = None;
                             combine = None;
                             retry = None;
+                            if let Some(spent) = shared.drop_asking(&mut asking).await {
+                                // Stopped mid-call: end the question stage with what it cost.
+                                if let Some(cost) = spent.filter(|c| c.micros > 0 || c.unknown) {
+                                    let reason = "Cancelled.".into();
+                                    let _ = shared.tx.send(Ev::Ask(AskEv::Skipped { reason, cost }));
+                                }
+                                let _ = shared.tx.send(Ev::Combine(CombineEv::Failed {
+                                    reason: ASK_CANCELLED.into(),
+                                    cost: Cost::default(),
+                                }));
+                            }
                         }
                         Cmd::Restore(run) => {
+                            shared.drop_asking(&mut asking).await;
                             writers_started = true;
                             let run = *run;
                             idea = run.idea;
@@ -899,6 +938,7 @@ pub fn spawn_tuned(
                             ultimate = run.ultimate;
                             (pending, combine, retry, blow) = (None, None, None, None);
                             fit = None;
+                            shared.decide_on(dir.as_ref().and_then(OutputDir::read_decisions));
                             if let Some(d) = &dir {
                                 shared.restore_code(&d.path);
                                 *shared.run_folder.lock().unwrap() = Some(d.path.clone());
@@ -917,9 +957,12 @@ pub fn spawn_tuned(
                                 continue;
                             }
                             (pending, combine, retry, blow) = (None, None, None, None);
+                            shared.drop_asking(&mut asking).await;
+                            let idea = shared.decided_idea(&idea);
                             shared.announce_blow(&idea, &text, &mut blow, &mut fit).await;
                         }
                         Cmd::PrepareRetry(index) => {
+                            shared.drop_asking(&mut asking).await;
                             blow = None;
                             pending = None;
                             combine = None;
@@ -947,8 +990,15 @@ pub fn spawn_tuned(
                                 }
                             }
                         }
-                        Cmd::Decide(_) => {}
+                        Cmd::Decide(answers) => {
+                            shared.decide(&mut asking, &answers, &idea, ult_tx.clone());
+                        }
                         Cmd::PrepareCombine | Cmd::PrepareCombineAsking => {
+                            shared.drop_asking(&mut asking).await;
+                            shared.ask_combine.store(
+                                matches!(cmd, Cmd::PrepareCombineAsking),
+                                std::sync::atomic::Ordering::Relaxed,
+                            );
                             let finished = shared.finished(&plans);
                             if finished.len() < 2 {
                                 let _ = shared.tx.send(Ev::Failed {
@@ -966,6 +1016,8 @@ pub fn spawn_tuned(
                 }
             }
         }
+        // The front end is gone: nothing may stay held for a combine that will not start.
+        shared.drop_asking(&mut asking).await;
     });
     Ok((ingress_tx, rx))
 }
@@ -984,6 +1036,8 @@ fn make_shared(
         run_folder: Mutex::new(None),
         seat_baseline: Mutex::new(Default::default()),
         estimating: std::sync::atomic::AtomicBool::new(false),
+        ask_combine: std::sync::atomic::AtomicBool::new(false),
+        decisions: Mutex::new(None),
         seats: std::sync::RwLock::new(cli_seats::SeatState {
             router: cli_seats::SeatRouter {
                 seats: cfg.seats.clone(),
@@ -1056,7 +1110,12 @@ impl Shared {
                 Err(e) => self.quote_failed(kind, e, fit),
             },
             Kind::Combine => {
-                queued.push_back((Cmd::PrepareCombine, self.run_cancel.lock().unwrap().clone()))
+                let again = if self.ask_combine.load(std::sync::atomic::Ordering::Relaxed) {
+                    Cmd::PrepareCombineAsking
+                } else {
+                    Cmd::PrepareCombine
+                };
+                queued.push_back((again, self.run_cancel.lock().unwrap().clone()))
             }
             Kind::Blow => {
                 queued.push_back((Cmd::PrepareBlow, self.run_cancel.lock().unwrap().clone()))
@@ -1530,7 +1589,9 @@ impl Shared {
         fit: &mut Option<Kind>,
     ) {
         let _ = self.tx.send(Ev::Pricing(Kind::Combine));
-        match self.quote_combine(idea, finished, false).await {
+        let asking = self.mode() == Mode::Plan
+            && self.ask_combine.load(std::sync::atomic::Ordering::Relaxed);
+        match self.quote_combine_with(idea, finished, false, asking).await {
             Ok((quote, prepared)) => {
                 *combine = Some(prepared);
                 let _ = self.tx.send(Ev::Quote {
@@ -3432,6 +3493,19 @@ impl Shared {
         finished: Vec<(String, String)>,
         bound: bool,
     ) -> Result<(Quote, PendingCombine), QuoteErr> {
+        self.quote_combine_with(idea, finished, bound, false).await
+    }
+
+    /// [`Self::quote_combine`]; with `asking` the quote also covers the question call, and the
+    /// combine is priced with room for the decisions it may bring. A question call that cannot
+    /// be planned leaves a plain combine quote and a note.
+    async fn quote_combine_with(
+        &self,
+        idea: &str,
+        finished: Vec<(String, String)>,
+        bound: bool,
+        asking: bool,
+    ) -> Result<(Quote, PendingCombine), QuoteErr> {
         self.require_writer_only_openrouter("leader", &self.leader_model())?;
         if matches!(
             self.seat_kind("leader"),
@@ -3457,9 +3531,28 @@ impl Shared {
         let user = self.leader_user(idea, &plans);
         let system = self.system_for();
         let mut rest = user.chars().count() + system.chars().count();
+        let ask = if asking {
+            self.plan_ask(&catalog, info, &leader_model, idea, &plans, &system, &user)
+                .await
+                .ok()
+        } else {
+            None
+        };
+        let no_questions = (asking && ask.is_none()).then(|| {
+            "The Squad Leader cannot ask you questions this time, so this price covers the combine only.".to_owned()
+        });
+        let ask_rest = ask.as_ref().map_or(0, |a| a.chars());
+        if ask.is_some() {
+            rest += crate::ask::BLOCK_CAP_CHARS;
+        }
         if self.leader_seat_kind().is_some() {
+            // The seat's size cap must also hold the answers that do not exist yet.
+            let sized = match ask {
+                Some(_) => format!("{user}{}", "x".repeat(crate::ask::BLOCK_CAP_CHARS)),
+                None => user.clone(),
+            };
             let (mut plan, _) = self
-                .plan_seat("leader", &leader_model, info, &system, &user)
+                .plan_seat("leader", &leader_model, info, &system, &sized)
                 .await?;
             plan.max_tokens = COMBINE_MAX_OUTPUT_TOKENS;
             let mut quote = Quote {
@@ -3467,24 +3560,40 @@ impl Shared {
                 ..Quote::default()
             };
             self.add_seat_fallback(&mut quote, &catalog, &plan, &leader_model, rest)?;
-            self.stage_baseline(
-                Kind::Combine,
-                &catalog,
-                &[(
-                    "leader",
-                    &leader_model,
-                    &plan,
-                    money::TYPICAL_COMBINE_OUT,
-                    rest,
-                )],
-            )
-            .await;
+            let mut entries = Vec::new();
+            if let Some(a) = &ask {
+                entries.push(("ask", &*leader_model, &a.plan, TYPICAL_ASK_OUT, ask_rest));
+                // Plan-billed calls have no price lines, but the front ends know a price
+                // covers the questions by the "Your questions" line.
+                for (label, call) in [("Your questions", &a.plan), ("Squad Leader", &plan)] {
+                    quote.lines.push(QuoteLine {
+                        label: label.into(),
+                        model: call
+                            .cli
+                            .as_ref()
+                            .map(|c| format!("{} plan", c.kind.bin_name()))
+                            .unwrap_or_default(),
+                        micros: call.max_micros,
+                    });
+                }
+            }
+            entries.push((
+                "leader",
+                &leader_model,
+                &plan,
+                money::TYPICAL_COMBINE_OUT,
+                rest,
+            ));
+            self.stage_baseline(Kind::Combine, &catalog, &entries).await;
+            self.send_notes(no_questions.into_iter().collect());
             return Ok((
                 quote,
                 PendingCombine {
                     plan,
                     user,
                     sources,
+                    ask,
+                    decisions: None,
                 },
             ));
         }
@@ -3512,41 +3621,52 @@ impl Shared {
             ))));
         }
         let plan = self.plan_with(info, rest, COMBINE_MAX_OUTPUT_TOKENS, money::LEADER_EFFORT)?;
-        self.stage_baseline(
-            Kind::Combine,
-            &catalog,
-            &[(
-                "leader",
-                &leader_model,
-                &plan,
-                money::TYPICAL_COMBINE_OUT,
-                rest,
-            )],
-        )
-        .await;
-        self.send_notes(self.cache_notes(
-            &[(info, plan.max_micros, money::TYPICAL_COMBINE_OUT)],
-            plan.max_micros,
+        let mut entries = Vec::new();
+        let mut readers = Vec::new();
+        let mut lines = Vec::new();
+        let mut calls = Vec::new();
+        if let Some(a) = &ask {
+            entries.push(("ask", &*leader_model, &a.plan, TYPICAL_ASK_OUT, ask_rest));
+            readers.push((info, a.plan.max_micros, TYPICAL_ASK_OUT));
+            lines.push(QuoteLine {
+                label: "Your questions".into(),
+                model: leader_model.clone(),
+                micros: a.plan.max_micros,
+            });
+            calls.push(a.plan.clone());
+        }
+        entries.push((
+            "leader",
+            &leader_model,
+            &plan,
+            money::TYPICAL_COMBINE_OUT,
             rest,
         ));
-        let quote = Quote {
+        readers.push((info, plan.max_micros, money::TYPICAL_COMBINE_OUT));
+        lines.push(QuoteLine {
+            label: "Squad Leader".into(),
+            model: leader_model.clone(),
+            micros: plan.max_micros,
+        });
+        calls.push(plan.clone());
+        self.stage_baseline(Kind::Combine, &catalog, &entries).await;
+        self.send_notes(self.cache_notes(&readers, lines.iter().map(|l| l.micros).sum(), rest));
+        self.send_notes(no_questions.into_iter().collect());
+        let mut quote = Quote {
             title: "Combine into the Ultimate PRD".into(),
-            lines: vec![QuoteLine {
-                label: "Squad Leader".into(),
-                model: leader_model,
-                micros: plan.max_micros,
-            }],
+            lines,
             contingent: vec![],
             extra: None,
         };
-        let mut quote = quote;
-        quote.extra = self.extra_line(&catalog, std::slice::from_ref(&plan), 0, false, false);
+        quote.extra = self.extra_line(&catalog, &calls, 0, false, false);
         Ok((
             quote,
             PendingCombine {
                 plan,
                 user,
                 sources,
+                ask,
+                decisions: None,
             },
         ))
     }
@@ -3562,6 +3682,26 @@ impl Shared {
             let _ = self.tx.send(Ev::Combine(ev));
         };
         send(CombineEv::Running);
+        let decisions_file = folder.decisions_file();
+        let unsaved = prepared
+            .decisions
+            .as_ref()
+            .is_some_and(|block| folder.save(&decisions_file, block).is_err());
+        // A failed combine leaves the old Ultimate PRD, so the file goes back to what that
+        // one was written from.
+        let previous = self.decisions();
+        let undo_decisions = || {
+            if folder.ultimate_file().exists() {
+                match &previous {
+                    Some(block) => {
+                        let _ = folder.save(&decisions_file, block);
+                    }
+                    None => {
+                        let _ = std::fs::remove_file(&decisions_file);
+                    }
+                }
+            }
+        };
         let system = self.system_for();
         let step = Step {
             model: prepared.plan.model.clone(),
@@ -3578,6 +3718,7 @@ impl Shared {
                 Ok(paid) => steps.extend(paid),
                 Err(reason) => {
                     self.release(prepared.plan.max_micros);
+                    undo_decisions();
                     send(CombineEv::Failed {
                         reason,
                         cost: Cost::default(),
@@ -3619,6 +3760,12 @@ impl Shared {
                 let mut warning = completion.truncated().then(|| {
                     "The leader hit its output limit, so this PRD may be cut off.".to_owned()
                 });
+                if unsaved {
+                    warning = Some(join_warning(
+                        warning,
+                        "Squad could not save your decisions.".into(),
+                    ));
+                }
                 let cites = self.citation_notes();
                 let mut cites_left = (!cites.is_empty()).then_some(cites);
                 if let Some(analysis) = parts.analysis {
@@ -3669,6 +3816,11 @@ impl Shared {
                     // The final file of a code run exists from the first Ultimate on.
                     let _ = folder.save(&folder.final_file(), &text);
                 }
+                if prepared.decisions.is_none() {
+                    // This PRD was not written from the older decisions.
+                    let _ = std::fs::remove_file(&decisions_file);
+                }
+                self.decide_on(prepared.decisions.clone());
                 let _ = ultimate.send(text.clone());
                 send(CombineEv::Done {
                     text,
@@ -3684,6 +3836,7 @@ impl Shared {
                     (chain.cli, chain.out_of_credits),
                     &reason,
                 );
+                undo_decisions();
                 send(CombineEv::Failed { reason, cost });
             }
         }
