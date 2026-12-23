@@ -38,7 +38,12 @@ pub struct SeatQuote {
 }
 impl SeatQuote {
     pub fn notes(&self) -> Vec<String> {
-        let count = self.cli.len();
+        // The question call is a second call on the leader's own seat, not another seat.
+        let count = self
+            .cli
+            .iter()
+            .filter(|l| l.who != crate::ask::QUOTE_LABEL)
+            .count();
         let mut notes = vec![format!(
             "{count} {} on your plans · $0 OpenRouter · spends plan quota",
             if count == 1 { "seat" } else { "seats" }

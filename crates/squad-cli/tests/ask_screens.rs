@@ -142,7 +142,7 @@ fn approve_asking(app: &mut App, rx: &mut Rx) {
     app.tab = app.combine_tab();
     key(app, KeyCode::Enter);
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombineAsking)));
-    price(app, &["Questions", "Squad Leader"]);
+    price(app, &["Your questions", "Squad Leader"]);
     key(app, KeyCode::Enter);
     assert!(matches!(rx.try_recv(), Ok(Cmd::Approve)));
 }
@@ -192,7 +192,7 @@ fn the_price_screen_offers_asking_first_and_skipping_prices_a_plain_combine() {
     app.tab = app.combine_tab();
     key(&mut app, KeyCode::Enter);
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombineAsking)));
-    price(&mut app, &["Questions", "Squad Leader"]);
+    price(&mut app, &["Your questions", "Squad Leader"]);
     let text = screen(&mut app);
     for want in [
         "▸ [Enter] Approve this price and ask me first (recommended)",
@@ -223,13 +223,13 @@ fn escape_on_the_price_or_while_repricing_sends_nothing_further() {
     app.tab = app.combine_tab();
     key(&mut app, KeyCode::Enter);
     rx.try_recv().unwrap();
-    price(&mut app, &["Questions", "Squad Leader"]);
+    price(&mut app, &["Your questions", "Squad Leader"]);
     key(&mut app, KeyCode::Esc);
     assert!(matches!(rx.try_recv(), Ok(Cmd::Decline)));
     assert_eq!(app.screen, Screen::Results);
     key(&mut app, KeyCode::Enter);
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombineAsking)));
-    price(&mut app, &["Questions", "Squad Leader"]);
+    price(&mut app, &["Your questions", "Squad Leader"]);
     ch(&mut app, 's');
     rx.try_recv().unwrap();
     key(&mut app, KeyCode::Esc);
@@ -516,7 +516,7 @@ fn cancelling_drops_the_combine_and_it_can_be_picked_again() {
     assert_eq!(app.spent(), 3000 + 70_000);
     key(&mut app, KeyCode::Enter);
     assert!(matches!(rx.try_recv(), Ok(Cmd::PrepareCombineAsking)));
-    price(&mut app, &["Questions", "Squad Leader"]);
+    price(&mut app, &["Your questions", "Squad Leader"]);
     key(&mut app, KeyCode::Enter);
     rx.try_recv().unwrap();
     questions(&mut app, vec![question(1, 2)]);

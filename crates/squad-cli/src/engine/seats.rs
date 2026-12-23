@@ -1220,7 +1220,7 @@ impl Shared {
                 cli.push(CliLine {
                     // The question call is the leader's seat under its own name.
                     who: if *seat == "ask" {
-                        "Your questions".to_owned()
+                        crate::ask::QUOTE_LABEL.to_owned()
                     } else {
                         cli_seats::seat_display_name(seat).to_string()
                     },

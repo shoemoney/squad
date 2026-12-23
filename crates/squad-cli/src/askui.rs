@@ -21,11 +21,10 @@ pub const CANCELLED: &str = "Cancelled before the combine";
 /// True when the price covers the question call too: it then has a line of its own. Without one
 /// the engine fell back to a plain combine.
 pub fn has_question_line(quote: &Quote) -> bool {
-    quote.lines.len() > 1
-        || quote
-            .lines
-            .iter()
-            .any(|l| l.label.to_lowercase().contains("question"))
+    quote
+        .lines
+        .iter()
+        .any(|l| l.label == crate::ask::QUOTE_LABEL)
 }
 
 /// Where asking stands.

@@ -7222,3 +7222,32 @@ async fn a_cli_byte_cap_with_no_room_for_decisions_quotes_the_plain_combine() {
     }
     assert!(noted);
 }
+
+#[tokio::test]
+async fn repricing_a_combine_after_a_seat_choice_keeps_asking() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let (s, _rx) = shared_fixture(
+        phase3_config(t.path(), &server.base_url, "success"),
+        t.path(),
+    );
+    for asking in [true, false] {
+        s.ask_combine
+            .store(asking, std::sync::atomic::Ordering::Relaxed);
+        let mut queued = std::collections::VecDeque::new();
+        s.reprice_seat(
+            Kind::Combine,
+            "idea",
+            true,
+            &mut None,
+            &mut None,
+            &mut None,
+            &mut queued,
+        )
+        .await;
+        let (cmd, _) = queued.pop_front().unwrap();
+        assert_eq!(matches!(cmd, Cmd::PrepareCombineAsking), asking);
+        assert_eq!(matches!(cmd, Cmd::PrepareCombine), !asking);
+    }
+}

@@ -3565,7 +3565,7 @@ impl Shared {
                 entries.push(("ask", &*leader_model, &a.plan, TYPICAL_ASK_OUT, ask_rest));
                 // Plan-billed calls have no price lines, but the front ends know a price
                 // covers the questions by the "Your questions" line.
-                for (label, call) in [("Your questions", &a.plan), ("Squad Leader", &plan)] {
+                for (label, call) in [(crate::ask::QUOTE_LABEL, &a.plan), ("Squad Leader", &plan)] {
                     quote.lines.push(QuoteLine {
                         label: label.into(),
                         model: call
@@ -3629,7 +3629,7 @@ impl Shared {
             entries.push(("ask", &*leader_model, &a.plan, TYPICAL_ASK_OUT, ask_rest));
             readers.push((info, a.plan.max_micros, TYPICAL_ASK_OUT));
             lines.push(QuoteLine {
-                label: "Your questions".into(),
+                label: crate::ask::QUOTE_LABEL.into(),
                 model: leader_model.clone(),
                 micros: a.plan.max_micros,
             });

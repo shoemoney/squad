@@ -137,7 +137,7 @@ impl Shared {
                     Some(ask::SYSTEM.to_owned()),
                     user,
                     true,
-                    "Your questions",
+                    ask::QUOTE_LABEL,
                     |_| {},
                     |_| {},
                     |note| {

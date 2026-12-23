@@ -2189,7 +2189,10 @@ impl Inner {
         let mut view = quote_view(key, "run", name, retry, false, &quote, skipped, notes);
         view.asking = kind == Kind::Combine
             && self.asking_requested
-            && quote.lines.iter().any(|l| l.label == "Your questions");
+            && quote
+                .lines
+                .iter()
+                .any(|l| l.label == crate::ask::QUOTE_LABEL);
         self.state.pricing = None;
         let auto = self.auto_approves(kind) && !requires_price_approval;
         self.push("quote", json!({"quote": view, "auto": auto}));

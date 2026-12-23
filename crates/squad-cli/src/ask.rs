@@ -15,6 +15,9 @@ pub const MAX_OUTPUT_TOKENS: u64 = 16_000;
 /// Upper bound of [`decisions_block`], priced into the combine before the answers exist.
 pub const BLOCK_CAP_CHARS: usize = 12_000;
 
+/// The price line of the question call. Front ends know by it that a price covers the questions.
+pub const QUOTE_LABEL: &str = "Your questions";
+
 pub const SYSTEM: &str = "You read several independent plans for the same idea and find the few disagreements between them that only the person who had the idea can settle.";
 
 /// Follows the plans and the idea; `{N}` and `{list}` are filled in.
