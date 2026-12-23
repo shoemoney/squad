@@ -19,7 +19,7 @@ export async function waitState(page: Page, what: string, pred: (s: State) => bo
 export const menuOption = (page: Page, n: number): Locator => page.getByRole('list', { name: 'Start menu' }).getByRole('button').nth(n - 1);
 
 /** The one primary choice on a price screen. */
-export const approveButton = (page: Page) => page.getByRole('button', { name: /^\d?\s*(Approve this price|Start, free|Call it again)/ });
+export const approveButton = (page: Page) => page.getByRole('button', { name: /^\d?\s*(Approve this price|Approve and ask me first|Start and ask me first|Start, free|Call it again)/ });
 
 export async function openPlan(page: Page) {
   await page.keyboard.press('1');

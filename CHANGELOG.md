@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Added
 
+- Add "Ask me first" to Plan My Idea: before the combine, Squad asks up to 5 questions about where the writers disagreed. Your answers outrank the drafts in the combine and in Blow it up, and are saved as `<idea>-decisions.md`. Works in the terminal and the browser.
+- Show one price for the question call and the combine, let users skip the questions, and combine without questions when the question call fails. YOLO, Code Review, Plan a New Feature, Design Review and MCP runs do not ask.
 - Admit Muse Code 1.5.1 (1.5.1-R11278.1) as a plan-billed CLI seat on Linux, now the recommended release, with its own qualification record and receipt. Muse 1.4.28 stays accepted; a pin must match one record completely.
 - Accept a finished Muse answer that is closed with a second start marker, only after a successful terminal event. Every other wrong framing stays refused.
 - When an OpenRouter fallback is refused with HTTP 402, recommend and preselect the CLI retry and label the OpenRouter choice "add credits first".

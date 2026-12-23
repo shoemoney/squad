@@ -51,6 +51,25 @@ impl OutputDir {
     pub fn ultimate_v2_file(&self) -> PathBuf {
         self.path.join(format!("{}-ultimate-v2.prd.md", self.name))
     }
+    /// What the user decided before the combine, exactly as the later prompts carry it.
+    pub fn decisions_file(&self) -> PathBuf {
+        self.path.join(format!("{}-decisions.md", self.name))
+    }
+    /// The saved decisions, cut at the size [`crate::ask::decisions_block`] can reach.
+    pub fn read_decisions(&self) -> Option<String> {
+        use std::io::Read;
+        let path = self.decisions_file();
+        let cap = crate::ask::BLOCK_CAP_CHARS;
+        let mut bytes = Vec::new();
+        std::fs::File::open(path.is_file().then_some(path)?)
+            .ok()?
+            .take(cap as u64 * 4)
+            .read_to_end(&mut bytes)
+            .ok()?;
+        let text: String = String::from_utf8_lossy(&bytes).chars().take(cap).collect();
+        let text = text.trim_end();
+        (!text.is_empty()).then(|| text.to_owned())
+    }
     /// The idea exactly as typed, written when the run starts.
     pub fn idea_file(&self) -> PathBuf {
         self.path.join("idea.txt")
@@ -92,7 +111,7 @@ pub struct SavedFile {
 /// What one stage of a run cost, as saved in `run.json`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct StageCost {
-    /// `writer:<nick>`, `attack:<nick>`, `combine` or `blow`.
+    /// `writer:<nick>`, `attack:<nick>`, `ask`, `combine` or `blow`.
     pub stage: String,
     pub micros: u64,
     pub unknown: bool,
