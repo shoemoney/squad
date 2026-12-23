@@ -523,8 +523,17 @@ export function consentPanel(q) {
   };
   const decline = async () => { try { await act({ type: declineType, key: q.key }); } catch { /* shown */ } };
   const approveLabel = kind === 'retry' ? (q.free ? 'Call it again, free (recommended)' : 'Approve this price and call it again (recommended)') : q.free ? 'Start, free (recommended)' : 'Approve this price and start (recommended)';
+  // Ask me first: the price covers a short question call, then the combine. Skipping prices the combine alone.
+  const asking = !!q.asking && kind === 'combine';
+  const skip = async () => {
+    if (sending) return;
+    sending = true;
+    list.buttons.forEach((b) => { b.disabled = true; });
+    try { await act({ type: 'prepare_combine' }); } catch { sending = false; list.buttons.forEach((b) => { b.disabled = false; }); }
+  };
   const list = optionList({ label: 'Approve or cancel', selected: 0, items: [
-    { label: approveLabel, icon: 'check', hint: 'Enter', act: approve },
+    { label: asking ? 'Approve and ask me first (recommended)' : approveLabel, icon: 'check', hint: 'Enter', act: approve },
+    ...(asking ? [{ label: 'Skip the questions, just combine', icon: 'skip', hint: 'You see the price of the combine alone', act: skip }] : []),
     { label: 'Cancel. Nothing is sent.', icon: 'x', hint: 'Esc', act: decline },
   ] });
   const approveBtn = list.buttons[0];
@@ -545,7 +554,7 @@ export function consentPanel(q) {
     h('table', { class: 'prices' }, h('caption', { class: 'sr-only' }, 'What each call can cost at most'), h('thead', null, h('tr', null, h('th', null, 'Call'), h('th', { class: 'num' }, 'Up to'), h('th', null, 'Model'))), h('tbody', null, ...rows)),
     q.extra ? h('p', null, h('strong', null, q.extra.label), `: ${q.extra.micros ? q.extra.usd : 'free'} extra, included in this price. Each extra try is held against your daily cap as it happens; Squad stops if the cap would be passed.`) : null,
     ...(q.notes || []).map((t) => h('p', { class: 'help' }, t)));
-  const after = review && kind === 'members' ? 'After you approve: the reviewers usually finish in 1 to 4 minutes; then you can combine them into one review.' : (AFTER[kind] || AFTER.members);
+  const after = asking ? 'After you approve: the questions arrive in about 30 seconds. Once you answer, the combine usually takes 3 to 10 minutes.' : review && kind === 'members' ? 'After you approve: the reviewers usually finish in 1 to 4 minutes; then you can combine them into one review.' : (AFTER[kind] || AFTER.members);
   const el = h('section', { class: 'card panel consent', 'aria-labelledby': 'consent-title' },
     heading,
     h('p', { class: 'lead' }, modeWords(q.title)),
@@ -554,6 +563,7 @@ export function consentPanel(q) {
       h('div', null, h('span', { class: 'dim' }, 'Worst-case total, retries included'), h('strong', { class: 'big' }, q.free ? 'free' : q.total)),
       q.typical ? h('div', null, h('span', { class: 'dim' }, 'Typical cost, about'), h('strong', { class: 'big soft' }, typicalText(q.typical))) : null),
     capLine(q),
+    asking ? h('p', { class: 'ask-first' }, 'The Squad Leader takes about 30 seconds to find where the writers disagreed, then asks you up to 5 questions.') : null,
     list,
     h('p', { class: 'help' }, 'Worst case: the prompt plus every allowed output token at the listed prices. You are usually charged far less.'),
     h('p', { class: 'after' }, after),
@@ -562,7 +572,7 @@ export function consentPanel(q) {
     el, focus: () => (approveBtn.disabled ? heading : approveBtn).focus({ preventScroll: true }),
     onKey(e) {
       if (e.key === 'Enter' && !e.repeat && performance.now() - mountedAt > 700 && !el.contains(document.activeElement)) { approve(); return true; }
-      if (/^[12]$/.test(e.key)) { list.pick(+e.key - 1); return true; }
+      if (/^[1-9]$/.test(e.key) && +e.key <= list.buttons.length) { list.pick(+e.key - 1); return true; }
       return false;
     },
     decline,

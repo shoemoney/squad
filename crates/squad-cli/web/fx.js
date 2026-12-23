@@ -229,6 +229,9 @@ function tabBurst(index, color, count = 26) {
   layer.burst(r.left + r.width / 2, r.bottom - 4, { color, count, speed: 220, angle: -Math.PI / 2, spread: Math.PI * 0.9, gravity: 420, life: 0.8 });
 }
 
+/** A burst from a tab's lower edge, for moments outside the milestones (the questions arriving). Nothing under reduced motion. */
+export function burstTab(index) { if (!motion.reduced) tabBurst(index, cssVar('--accent', '#4A9EF5'), 30); }
+
 // "Blow it up started" waits for the approval: the price screen is not a start.
 let heldBlow = null;
 const priceOpen = () => !!(store.state && (store.state.quote || store.state.pricing || store.state.blow.rule.status === 'pricing'));
@@ -562,7 +565,7 @@ function phaseWorkers(s) {
     // The leader's cell is there from the first attacker on (waiting), so the rail keeps one height for the whole fight.
     ms.forEach((m, i) => { if (m.attack.status !== 'idle' || (attacking && m.writer.status === 'done')) out.push({ target: `attack:${i}`, st: m.attack, nick: display(m.nick), color: sigCol(i), verb: 'attacking', tab: ms.length + 1 }); });
     out.push({ target: 'blow', st: s.blow.rule, nick: 'Leader', color: yellow, verb: 'ruling', tab: ms.length + 1 });
-  } else if (isLiveSt(s.combine)) {
+  } else if (isLiveSt(s.combine) && !['running', 'waiting'].includes(s.ask?.status)) {
     out.push({ target: 'combine', st: s.combine, nick: 'Leader', color: cssVar('--accent-text', '#4A9EF5'), verb: 'combining', tab: ms.length, wide: true });
   } else if (ms.some((m) => isLiveSt(m.writer))) {
     ms.forEach((m, i) => out.push({ target: `member:${i}`, st: m.writer, nick: display(m.nick), color: sigCol(i), verb: 'drafting', tab: i }));

@@ -10,6 +10,7 @@ export const ui = {
   repoScan: null,
   tab: 0,
   details: false,
+  decisions: false,
   prompt: false,
   camera: true,
   reader: null, // {title, path, text}
