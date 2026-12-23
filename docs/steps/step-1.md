@@ -13,7 +13,7 @@ Status: building. Owner of the requirements: Jeremy. One step at a time: nothing
    - a model's tab shows live progress until its PRD lands, then the PRD can be opened; a failed model's tab shows why;
    - ★ Combine unlocks when every model has finished or failed and at least 2 PRDs exist;
    - Tab / → moves right, Shift-Tab / ← moves left, **Enter** opens the selected PRD full screen, **Esc** goes back.
-6. Choosing **★ Combine → Ultimate PRD** sends ALL finished PRDs to the Squad Leader (the ultimate judge) with the leader prompt (below). The result is shown in the same reader. (What happens after that is step 2.)
+6. Choosing **★ Combine → Ultimate PRD** sends ALL finished PRDs to the Squad Leader (the ultimate judge) with the leader prompt (below). The result is shown in the same reader. (What happens after that is step 2.) Since then, Plan My Idea first asks up to 5 questions about the disagreements, see [ask me first](step-3-ask-first.md).
 7. Every PRD is saved the moment it lands, and the Ultimate PRD when it is written, in the folder Squad was started from:
    `./squad-prds/<idea>/<idea>-<model>.prd.md` and `./squad-prds/<idea>/<idea>-ultimate.prd.md`
    (`<idea>` is a short lowercase slug of the idea; `<model>` is the member name such as `opus`; if the idea folder already exists from an earlier run, the new run uses `<idea>-2`, `<idea>-3`, …). The results screen shows the folder.

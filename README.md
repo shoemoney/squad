@@ -80,6 +80,8 @@ While a phase runs, the footer shows `⏱ 1m 12s · spent $0.0310 of up to $0.42
 
 The results screen has one tab per model plus **★ Combine → Ultimate PRD**. A model's tab shows live progress, then the PRD, or why it failed. Combine unlocks when every model has finished or failed and at least two PRDs exist. In the reader: arrows or j/k scroll, PgUp/PgDn page, Home/End jump, Esc returns.
 
+**Ask me first.** In Plan My Idea, Combine asks before it merges. Squad finds where the writers disagreed and asks up to 5 questions, one at a time. Each question lists the options the writers chose, with how many writers chose each. The recommended option comes first and is selected. You can pick an option, type your own answer, or choose **Let the Squad Leader decide**. You can also skip the questions and combine straight away. One price covers the questions and the combine. Your answers outrank the drafts: the combine follows them, and so does Blow it up. They are saved as `<idea>-decisions.md` in the run folder. If you leave every question to the leader, no file is written. YOLO, Code Review, Plan a New Feature, Design Review and MCP runs do not ask. If the question call fails, Squad says so in one sentence and combines without questions. It works in the terminal and the browser.
+
 Files land in `./squad-prds/<idea>/`:
 
 ```
@@ -87,7 +89,9 @@ squad-prds/a-tiny-habit-tracker/a-tiny-habit-tracker-opus.prd.md
 squad-prds/a-tiny-habit-tracker/a-tiny-habit-tracker-ultimate.prd.md
 ```
 
-Each folder also keeps `run.json`, the cost of every stage and the total, so a reopened run shows what it really cost (folders from older versions say "not recorded"). Milestones (a writer landing, all writers done, combine starting and finishing, the finished plan) have their own short effects in blank cells of the screen; `SQUAD_FX=lite` or `off`, mono and reduced motion turn them into static cues.
+When you answer at least one question, the answers are also saved as `a-tiny-habit-tracker-decisions.md` in the same folder.
+
+Each folder also keeps `run.json`, the cost of every stage (the question call is its own `ask` stage) and the total, so a reopened run shows what it really cost (folders from older versions say "not recorded"). Milestones (a writer landing, all writers done, combine starting and finishing, the finished plan) have their own short effects in blank cells of the screen; `SQUAD_FX=lite` or `off`, mono and reduced motion turn them into static cues.
 
 A later run with the same idea uses `a-tiny-habit-tracker-2`, and so on. Each PRD is checked for the 13 required sections; one that is missing some is reformatted once by a cheap model (never shortened).
 
