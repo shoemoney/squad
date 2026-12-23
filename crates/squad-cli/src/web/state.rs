@@ -1861,6 +1861,7 @@ impl Inner {
             }
             Ev::Member(i, ev) => self.stage_ev(&format!("member:{i}"), StageEv::from_member(ev)),
             Ev::Attack(i, ev) => self.stage_ev(&format!("attack:{i}"), StageEv::from_member(ev)),
+            Ev::Ask(_) => {}
             Ev::Combine(ev) => {
                 let done_path = match &ev {
                     CombineEv::Done { path, .. } => Some(path_text(path)),

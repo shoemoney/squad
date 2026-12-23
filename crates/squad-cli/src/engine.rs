@@ -80,6 +80,13 @@ pub enum Cmd {
     Cancel,
     /// Ask what combining the finished PRDs would cost.
     PrepareCombine,
+    /// [`Cmd::PrepareCombine`], and the price also covers one leader call that finds where the
+    /// writers disagreed. After `Approve` the engine sends [`Ev::Ask`] and waits for
+    /// [`Cmd::Decide`] before it combines. Outside Plan My Idea it is a plain `PrepareCombine`.
+    PrepareCombineAsking,
+    /// The answers to [`AskEv::Questions`], in order; empty lets the leader settle everything.
+    /// The combine starts at once: its price was approved with the questions.
+    Decide(Vec<crate::ask::Answer>),
     /// Ask what calling one failed member again would cost. Nothing is sent until `Approve`.
     PrepareRetry(usize),
     /// Stop one writer that is still running. Its hold is released and only what it spent counts.
@@ -278,6 +285,25 @@ pub enum MemberEv {
     },
 }
 
+/// The question call before a combine started with [`Cmd::PrepareCombineAsking`]. It ends with
+/// `Questions` (the engine then waits for [`Cmd::Decide`]) or `Skipped` (the combine starts by
+/// itself), never with a failure of the combine.
+#[derive(Clone, Debug)]
+pub enum AskEv {
+    Running,
+    Retrying(String),
+    /// At least one question.
+    Questions {
+        questions: Vec<crate::ask::Question>,
+        cost: Cost,
+    },
+    /// No question worth asking, or the call failed; `reason` is one plain sentence.
+    Skipped {
+        reason: String,
+        cost: Cost,
+    },
+}
+
 #[derive(Clone, Debug)]
 pub enum CombineEv {
     Retrying(String),
@@ -371,6 +397,8 @@ pub enum Ev {
         path: PathBuf,
     },
     Member(usize, MemberEv),
+    /// Ask me first: the question call before the combine.
+    Ask(AskEv),
     Combine(CombineEv),
     /// One member's attack on the Ultimate PRD (same events as writing a PRD).
     Attack(usize, MemberEv),
@@ -919,7 +947,8 @@ pub fn spawn_tuned(
                                 }
                             }
                         }
-                        Cmd::PrepareCombine => {
+                        Cmd::Decide(_) => {}
+                        Cmd::PrepareCombine | Cmd::PrepareCombineAsking => {
                             let finished = shared.finished(&plans);
                             if finished.len() < 2 {
                                 let _ = shared.tx.send(Ev::Failed {

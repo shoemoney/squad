@@ -1620,6 +1620,7 @@ impl App {
             }
             Ev::Attack(index, ev) => self.attack_event(index, ev),
             Ev::Rule(ev) => self.rule_event(ev),
+            Ev::Ask(_) => {}
             Ev::Combine(ev) => {
                 let now = self.clock;
                 let was_waiting = self.screen == Screen::Results && self.tab == self.combine_tab();
