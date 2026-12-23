@@ -1935,3 +1935,64 @@ async fn milestones_carry_the_words_the_page_shows() {
             .all(|m| m["ms"].as_u64().unwrap() > 0 && m["short"].is_string())
     );
 }
+
+// ---- ask me first ----
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_question_actions_refuse_what_is_not_waiting_or_not_a_listed_answer() {
+    use squad::{
+        ask::{AskOption, CUSTOM_CHARS, Question},
+        engine::{AskEv, Ev},
+    };
+    let web = boot().await;
+    let decide = |answers: Value| json!({"type": "decide", "answers": answers});
+    assert_eq!(web.post(decide(json!([]))).await.0, 409);
+    assert_eq!(web.post(json!({"type": "cancel_combine"})).await.0, 409);
+    assert_eq!(
+        web.post(json!({"type": "prepare_combine_asking"})).await.0,
+        400
+    );
+    assert_eq!(web.post(decide(json!([{"pick": "maybe"}]))).await.0, 400);
+    assert!(web.state().await["ask"].is_null());
+
+    let question = Question {
+        question: "Who is it for?".into(),
+        options: ["Kids", "Adults"]
+            .map(|label| AskOption {
+                label: label.into(),
+                means: String::new(),
+                votes: 1,
+            })
+            .into(),
+        why_first: String::new(),
+    };
+    web.running
+        .as_ref()
+        .unwrap()
+        .hub
+        .apply(Ev::Ask(AskEv::Questions {
+            questions: vec![question],
+            cost: Default::default(),
+        }));
+    assert_eq!(web.state().await["ask"]["status"], "waiting");
+    for bad in [
+        json!([{"pick": "leader"}, {"pick": "leader"}]),
+        json!([{"pick": "option", "index": 2}]),
+        json!([{"pick": "custom", "text": ""}]),
+        json!([{"pick": "custom", "text": "x".repeat(CUSTOM_CHARS + 1)}]),
+    ] {
+        assert_eq!(web.post(decide(bad)).await.0, 400);
+    }
+    // Two tabs answer: only the first is taken.
+    web.ok(decide(json!([{"pick": "option", "index": 1}])))
+        .await;
+    assert_eq!(web.post(decide(json!([]))).await.0, 409);
+    let state = web.state().await;
+    assert_eq!(state["ask"]["status"], "decided");
+    assert_eq!(
+        state["ask"]["answers"],
+        json!([{"pick": "option", "index": 1}])
+    );
+    assert_eq!(web.chats(), 0);
+    web.stop().await;
+}
