@@ -284,6 +284,8 @@ pub struct AskView {
     pub note: Option<String>,
     /// When this status began, in Unix milliseconds (the browser's `Date.now()` clock).
     pub since_ms: u64,
+    /// What the question calls of this run have cost so far.
+    pub cost_micros: Micros,
 }
 
 impl AskView {
@@ -296,6 +298,7 @@ impl AskView {
             since_ms: std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| d.as_millis() as u64),
+            cost_micros: 0,
         }
     }
     fn open(&self) -> bool {
@@ -1100,6 +1103,7 @@ impl WebHub {
                 s.state.ask = Some(AskView {
                     questions: ask.questions.clone(),
                     answers,
+                    cost_micros: ask.cost_micros,
                     ..AskView::new("decided")
                 });
                 s.emit_state_changed("ask");
@@ -2281,6 +2285,10 @@ impl Inner {
                 ..AskView::new("skipped")
             },
         });
+        let spent = self.ask_cost.as_ref().map_or(0, |c| c.micros);
+        if let Some(view) = &mut self.state.ask {
+            view.cost_micros = spent;
+        }
         self.emit_state_changed("ask");
     }
 
