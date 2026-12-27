@@ -1001,20 +1001,24 @@ impl Workspace {
         let mut result = Ok(());
         let mut scrub_failed = false;
         for c in &self.credentials {
-            let after = fs::read(&c.private).map_err(|_| login_error());
-            match after {
-                Ok(after) if c.write_back && after != c.before => {
-                    if fs::read(&c.real).ok().as_deref() != Some(c.before.as_slice()) {
-                        result = Err(Error::new(
-                            CliOutcome::Unconfirmed,
-                            "CLI login changed elsewhere; sign in again",
-                        ));
-                    } else if write_bytes(&c.real, &after).is_err() {
-                        result = Err(login_error());
+            // A copy that is never written back is only deleted: the CLI may have
+            // removed it itself, which must not replace the real failure.
+            if c.write_back {
+                let after = fs::read(&c.private).map_err(|_| login_error());
+                match after {
+                    Ok(after) if c.write_back && after != c.before => {
+                        if fs::read(&c.real).ok().as_deref() != Some(c.before.as_slice()) {
+                            result = Err(Error::new(
+                                CliOutcome::Unconfirmed,
+                                "CLI login changed elsewhere; sign in again",
+                            ));
+                        } else if write_bytes(&c.real, &after).is_err() {
+                            result = Err(login_error());
+                        }
                     }
+                    Err(e) => result = Err(e),
+                    _ => {}
                 }
-                Err(e) => result = Err(e),
-                _ => {}
             }
             if fs::remove_file(&c.private).is_err() && c.private.exists() {
                 scrub_failed = true;
@@ -1305,6 +1309,21 @@ mod tests {
                 }
             }
         }
+    }
+    #[test]
+    fn anything_under_etc_codex_refuses_the_seat() {
+        let (t, mut ws) = fixture(CliKind::Codex);
+        let paths: Vec<_> = CliKind::Codex
+            .system_config_paths()
+            .iter()
+            .map(|p| t.path().join(p.trim_start_matches('/')))
+            .collect();
+        ws.system_paths = paths;
+        ws.recheck().unwrap();
+        let managed = t.path().join("etc/codex/managed_config.toml");
+        fs::create_dir_all(managed.parent().unwrap()).unwrap();
+        fs::write(managed, "model = 'other'").unwrap();
+        assert_eq!(ws.recheck().unwrap_err().outcome, CliOutcome::UnsafeRoot);
     }
     #[test]
     fn root_and_every_ancestor_marker_refuse() {
