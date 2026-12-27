@@ -287,7 +287,7 @@ function render() {
 /** The session is gone for good: it ended, or Squad restarted. */
 function signedOut() {
   const what = 'You are signed out: your session ended or Squad restarted.';
-  if (isLocal()) return [h('span', null, `${what} Start Squad again if it is not running, then open the new link it printed (recommended), or close this tab.`)];
+  if (isLocal()) return [h('span', null, `${what} ${NEW_LINK}`)];
   return [h('span', null, `${what} Sign in again, or close this tab.`),
     button({ label: 'Sign in again (recommended)', kind: 'primary', onclick: () => location.reload() })];
 }
@@ -379,9 +379,19 @@ function loginForm() {
   input.focus();
 }
 
+const NEW_LINK = 'Start Squad again if it is not running, then open the new link it printed (recommended), or close this tab.';
+
+/** Only `-w all` has a token to type; a local page can only be opened from a new link. */
+async function signInScreen() {
+  const res = await fetch('/api/session');
+  const { mode } = await res.json();
+  if (mode === 'local') message(NEW_LINK, 'You are not signed in');
+  else loginForm();
+}
+
 async function start() {
   const stateRes = await fetch('/api/state', { headers: withSession() });
-  if (stateRes.status === 401) { loginForm(); return; }
+  if (stateRes.status === 401) { await signInScreen(); return; }
   if (!stateRes.ok) { message('Squad answered with an error. Reload the page, or start Squad again.'); return; }
   store.state = await stateRes.json();
   try { store.info = await api('/api/info'); } catch { store.info = { local: false, version: '', base: '', repo_start: '' }; }

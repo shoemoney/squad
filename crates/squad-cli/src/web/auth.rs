@@ -381,6 +381,10 @@ pub async fn session(State(auth): State<Arc<AuthState>>, request: Request) -> Re
     if request.method() == Method::GET {
         let mut response = if session_of(&auth, request.headers()).is_some() {
             Json(json!({"ok": true, "mode": auth.mode_name()})).into_response()
+        } else if auth.mode == WebBind::Local {
+            // Tells the page not to ask for a token: only the one-use link works here.
+            let body = json!({"error": "Sign in first.", "mode": auth.mode_name()});
+            (StatusCode::UNAUTHORIZED, Json(body)).into_response()
         } else {
             error(StatusCode::UNAUTHORIZED, "Sign in first.")
         };

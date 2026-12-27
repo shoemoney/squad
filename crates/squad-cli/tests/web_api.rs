@@ -514,6 +514,17 @@ async fn twenty_failed_logins_a_minute_lock_the_address_out() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_local_page_learns_it_has_no_token_to_type() {
+    let web = boot().await;
+    let response = reqwest::get(format!("{}/api/session", web.base))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 401);
+    assert_eq!(response.json::<Value>().await.unwrap()["mode"], "local");
+    web.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn login_headers_never_use_up_the_sign_in_tries_in_local_mode() {
     let web = boot().await;
     for _ in 0..25 {
@@ -1531,6 +1542,15 @@ async fn all_mode_serves_tls_and_refuses_plain_http_and_foreign_hosts() {
             .status(),
         200
     );
+    // A stranger is told nothing about the server beyond "sign in".
+    let stranger = https
+        .get(format!("{origin}/api/session"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(stranger.status(), 401);
+    let body: Value = stranger.json().await.unwrap();
+    assert_eq!(body, json!({"error": "Sign in first."}));
     // A proxy's own password is not a try at Squad's token.
     for _ in 0..25 {
         let r = https

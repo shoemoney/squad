@@ -83,6 +83,12 @@ test.describe('squad -w local', () => {
     await expect(app.locator('.conn')).toBeHidden();
   });
 
+  test('a local page with no session asks for a new link, not a token', async ({ page, stack }) => {
+    await page.goto(stack.origin);
+    await expect(page.getByText('open the new link it printed (recommended)')).toBeVisible();
+    await expect(page.locator('#token')).toHaveCount(0);
+  });
+
   test('it listens on loopback only', async ({ stack }) => {
     const lan = Object.values(networkInterfaces()).flat().find((i) => i && i.family === 'IPv4' && !i.internal);
     test.skip(!lan, 'this machine has no non-loopback IPv4 address to try');
