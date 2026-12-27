@@ -273,9 +273,24 @@ pub struct SavedRun {
     pub costs: Option<RunCosts>,
 }
 
-/// Why `nick` sat the last Blow it up round out, as its findings file says.
-pub fn sat_out(findings: &str, nick: &str) -> Option<String> {
-    // Only Squad's own closing sections: reviewers and the leader write free text around them.
+/// Squad's own record of who sat the round out, beside the findings file. The findings file
+/// quotes reviewers and the leader, so its headings can be imitated; no model writes this one.
+pub fn sat_out_record(findings: &Path) -> PathBuf {
+    findings.with_extension("sat-out.json")
+}
+
+/// Why `nick` sat the last Blow it up round out.
+pub fn sat_out(findings: &SavedFile, nick: &str) -> Option<String> {
+    let record = std::fs::read_to_string(sat_out_record(&findings.path))
+        .ok()
+        .and_then(|text| {
+            serde_json::from_str::<std::collections::BTreeMap<String, String>>(&text).ok()
+        });
+    if let Some(record) = record {
+        return record.get(nick).cloned();
+    }
+    // A folder saved before the record existed: read the findings file.
+    let findings = &findings.text;
     let tail = &findings[findings.rfind("\n## Dropped: ")?..];
     let tail = &tail[..tail.find("\n## The leader").unwrap_or(tail.len())];
     let after = &tail[tail.find(&format!("\n### {nick}: sat out\n\n"))?..];

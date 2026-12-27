@@ -180,7 +180,8 @@ pub struct PromptView {
 /// One writer, attacker, the combine, the ruling, a debate turn or the judge.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct StageView {
-    /// `idle`, `pricing`, `running`, `repairing`, `done` or `failed`.
+    /// `idle`, `pricing`, `running`, `repairing`, `done`, `failed` or `skipped` (an attacker
+    /// that sat the round out).
     pub status: String,
     pub text: String,
     pub think: String,
@@ -247,6 +248,8 @@ impl StageView {
         self.cost_unknown = cost.unknown;
     }
     fn sat_out(&mut self, reason: String) {
+        // Nothing of an earlier round's attack may show as this one's.
+        self.begin();
         self.status = "skipped".into();
         self.reason = Some(reason);
     }
@@ -1734,7 +1737,7 @@ impl Inner {
         }
         if let Some(f) = &run.findings {
             for m in &mut self.state.members {
-                if let Some(reason) = files::sat_out(&f.text, &m.nick) {
+                if let Some(reason) = files::sat_out(f, &m.nick) {
                     m.attack.sat_out(reason);
                 }
             }
@@ -3940,6 +3943,21 @@ mod ask_tests {
             inner.state.members[0].attack.reason.as_deref(),
             Some("too large")
         );
+    }
+
+    #[test]
+    fn a_sat_out_round_keeps_nothing_of_the_round_before() {
+        let mut lane = StageView::idle();
+        lane.prompt("Attack".into(), "m".into(), None, "old prompt".into());
+        lane.text = "old findings".into();
+        lane.think = "old thought".into();
+        lane.cost_micros = 7;
+        lane.status = "done".into();
+        lane.sat_out("too large".into());
+        assert_eq!(lane.status, "skipped");
+        assert!(lane.text.is_empty() && lane.think.is_empty() && lane.prompts.is_empty());
+        // What the round before cost still counts.
+        assert_eq!((lane.cost_micros, lane.banked_micros), (0, 7));
     }
 
     fn act(hub: &WebHub, action: Value) -> Result<Value, HubError> {
