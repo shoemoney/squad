@@ -523,7 +523,6 @@ pub struct App {
     fit: Option<FitView>,
     /// What each writer's plan seat takes, smallest first.
     plan_rooms: Vec<(crate::cli_seats::CliKind, u64)>,
-    /// The realistic token count of the last code pack.
     /// Leaving out the tests would get the code past every writer that refused it.
     leaving_tests_out_fits: bool,
     /// The pack's characters and lines, and its path when it is one file.

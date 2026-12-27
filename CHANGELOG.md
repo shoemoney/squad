@@ -42,6 +42,7 @@ All notable changes to Squad will be documented in this file, following
 - With `-w all` behind a proxy that has its own password, that password no longer counts as a failed Squad sign-in.
 - The web page says you are signed out even if your session ended before live updates started.
 - Signing in works when your browser blocks site storage.
+- If the web page cannot load right after you sign in, it says why and offers Try again, without asking for your token a second time.
 - Signing in or out in one tab updates your other Squad tabs, and a signed-out tab can no longer act.
 - A local page without a sign-in asks you to open a new link instead of asking for a token.
 - A request that stalls halfway is dropped after 15 seconds instead of holding a connection.
@@ -60,16 +61,17 @@ All notable changes to Squad will be documented in this file, following
 - When the installer gets the wrong version, its advice now matches where you downloaded it from.
 - The installer recognises a musl system even when `ldd` prints a warning first.
 - On some Macs, a failed download is now reported as a failed download, not as a missing checksum.
-- Code reviews no longer call a test missing just because you sent only part of the repo: the models get a short list of the test files that were left out, with their test names.
+- Code reviews no longer call a test missing just because you sent only part of the repo: the models get a short list of the test files that were left out, with their test names. With `focus` over MCP, tests outside it are listed the same way; their code is not sent.
 - A code review gives one fix order: F1 is what to do first, everywhere in the report.
 - A plan for an idea says up front how much work it is and the smallest version worth building first.
-- A code review that is too big for your plans says so before you start, with the size and what your smallest plan takes, and recommends choosing folders instead of paying.
-- The folder picker lists only what Squad would read, biggest folders first, with sizes. It never lists files that a folder link leads to outside the repository.
+- A code review that is too big for your plans says so before you start, with the size and what your plan takes, and recommends choosing folders instead of paying.
+- The folder picker lists only what Squad would read, biggest folders first, with sizes. It never lists files that a folder link leads to outside the repository. You can paste paths into it.
 - When one file alone is too big for your plans, Squad says so and suggests choosing other files.
 - Squad offers to leave out the tests only when that makes the code small enough, and the paid model only when it can really take the call.
 - When another Squad run is using a seat, the price check says which seat it waits for and for how long. Code that is too big is refused without waiting.
 - The Gemini (Antigravity) seat is checked once per price, on the model it will really use.
 - The internal answer markers no longer show in the live text.
+- Cancelling while Squad reads the repo stops at once instead of going on with a shortened list of tests.
 - `squad doctor --seats` no longer tells you to keep OpenRouter when your plan seats are ready.
 - `squad doctor --seats` shows the warning about a Squad Leader limit on its `Next:` line, also when every check passes.
 - `squad doctor --seats` does not promise $0 when your failure setting lets OpenRouter take over a plan seat.

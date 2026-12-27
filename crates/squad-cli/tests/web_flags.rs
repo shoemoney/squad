@@ -374,7 +374,9 @@ impl Squad {
 }
 
 fn free_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0")
+    // Free on both families: `-w all` opens the port on IPv6 and IPv4.
+    std::net::TcpListener::bind("[::]:0")
+        .or_else(|_| std::net::TcpListener::bind("0.0.0.0:0"))
         .unwrap()
         .local_addr()
         .unwrap()
