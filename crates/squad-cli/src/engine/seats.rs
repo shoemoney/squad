@@ -732,12 +732,19 @@ impl Shared {
     ) -> SeatSize {
         let state = self.seats.read().unwrap();
         let ctx = self.ctx();
-        let bytes = cli_seats::run::body_bytes_for(
-            ctx.as_ref().map(|c| c.text.as_str()),
-            system,
-            user,
-            attack,
-        );
+        // The Codex seat adds its length limit after the prompt is built.
+        let suffix = if kind == CliKind::Codex {
+            cli_seats::codex::SUFFIX_CHARS
+        } else {
+            0
+        };
+        let bytes = suffix
+            + cli_seats::run::body_bytes_for(
+                ctx.as_ref().map(|c| c.text.as_str()),
+                system,
+                user,
+                attack,
+            );
         let pack = ctx.as_ref().map_or(0, |c| {
             money::pack_window_tokens(kind.bin_name(), c.tokens, c.est_tokens, c.chars)
         });
@@ -762,7 +769,9 @@ impl Shared {
             cap_bytes: state.settings.max_prompt_bytes,
             est_tokens: agy_prompt_tokens.unwrap_or_else(|| {
                 pack
-                + money::input_tokens(system.chars().count() + user.chars().count() + extra_chars)
+                + money::input_tokens(
+                    system.chars().count() + user.chars().count() + extra_chars + suffix,
+                )
                 // CLI argv has no OpenRouter max_tokens flag. Reserve the
                 // writer fit allowance, rather than the API's 64k hard ceiling.
                 + cli_seats::plan::fit_reserve(kind, out)

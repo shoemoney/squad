@@ -193,6 +193,9 @@ pub(super) async fn prepare(
     ws.write_codex_catalog(&catalog)
 }
 
+/// What [`input`] adds to a prompt, so the size checks can count it.
+pub(crate) const SUFFIX_CHARS: usize = LENGTH_LIMIT.len() + 2;
+
 /// The prompt as the seat sends it on stdin.
 pub(crate) fn input(prompt: &str) -> String {
     format!("{prompt}\n\n{LENGTH_LIMIT}")

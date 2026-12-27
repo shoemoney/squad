@@ -1165,3 +1165,35 @@ async fn antigravity_attacks_over_mcp_unless_the_prd_is_too_large() {
         assert!(!text.contains("Writer-only CLI seat"), "{status}");
     }
 }
+
+/// The up-front estimate must count an Antigravity attack: its paid cover with
+/// fallback on, and its plan seat with fallback off.
+#[tokio::test]
+async fn the_estimate_counts_the_antigravity_attack() {
+    for fallback in [true, false] {
+        let mut worst = Vec::new();
+        for kind in [CliKind::Claude, CliKind::Antigravity] {
+            let (t, _server, mut b) = claude_fixture().await;
+            if kind == CliKind::Antigravity {
+                let bin = fakecli::write(&t.path().join("agy"), "agy-ok");
+                let mut pin = b.cfg.cli.pins[&CliKind::Muse].clone();
+                pin.bin = bin.clone();
+                pin.sha256 = cli_seats::detect::hash(&bin).unwrap();
+                pin.version = "1.5.30".into();
+                pin.runtime_sha256 = cli_seats::detect::runtime_hash(kind, &bin);
+                b.cfg.cli.pins.insert(kind, pin);
+                b.cfg.seats.insert("member:c".into(), kind);
+            }
+            let mut a = args();
+            a["blow_it_up"] = json!(true);
+            a["allow_openrouter_fallback"] = json!(fallback);
+            let view = quote(&b, a).await;
+            assert!(!view.to_string().contains("sits out"), "{view}");
+            assert_eq!(view["cliSeats"].as_array().unwrap().len(), 4, "{view}");
+            worst.push(view["worstCaseUsd"].as_f64().unwrap());
+        }
+        // Left out, the Antigravity attack and its findings would price lower.
+        assert!((worst[0] - worst[1]).abs() < 1e-6, "{fallback}: {worst:?}");
+        assert_eq!(worst[0] > 0.0, fallback, "{worst:?}");
+    }
+}

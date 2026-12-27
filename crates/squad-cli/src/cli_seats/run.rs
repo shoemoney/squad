@@ -805,7 +805,14 @@ pub(crate) async fn call_tracked(
         .unwrap_or_else(|| format!("{:016x}", rand::random::<u64>()));
     let tail = user_text_for(user, &nonce, attack);
     let input = format!("{}\n\n{system}\n\n{tail}", prefix.unwrap_or_default());
-    if prefix.map_or(0, str::len) + system.len() + tail.len() + 4 > settings.max_prompt_bytes {
+    let suffix = if call.kind == super::CliKind::Codex {
+        super::codex::SUFFIX_CHARS
+    } else {
+        0
+    };
+    if prefix.map_or(0, str::len) + system.len() + tail.len() + 4 + suffix
+        > settings.max_prompt_bytes
+    {
         let result = Err(failure(workspace::Error::new(
             CliOutcome::TooBig,
             "CLI prompt exceeds the configured byte cap. Nothing was sent.",
