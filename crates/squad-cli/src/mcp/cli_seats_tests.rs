@@ -1114,6 +1114,11 @@ async fn writer_only_attacker_is_left_out_without_consent() {
         let view = quote(&b, a).await;
         assert_eq!(view["worstCaseUsd"], json!(0.0), "{view}");
         let notes = view["notes"].to_string();
-        assert!(notes.contains("c: Writer-only CLI seat"), "{notes}");
+        // Antigravity attacks on its plan; only Gemini is left out.
+        assert_eq!(
+            notes.contains("c: Writer-only CLI seat"),
+            kind == CliKind::Gemini,
+            "{notes}"
+        );
     }
 }

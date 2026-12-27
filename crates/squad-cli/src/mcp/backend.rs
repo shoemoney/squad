@@ -1029,7 +1029,7 @@ impl Backend {
             if req.blow() && !p.cfg.cli.off && !req.allow_openrouter_fallback {
                 for member in &p.cfg.members {
                     let seat = p.cfg.seats.get(&cli_seats::member_seat(&member.nick));
-                    if matches!(seat, Some(CliKind::Gemini | CliKind::Antigravity)) {
+                    if seat == Some(&CliKind::Gemini) {
                         p.view["notes"].as_array_mut().unwrap().push(json!(format!(
                             "{}: {} Pass allow_openrouter_fallback: true to include it.",
                             member.nick,

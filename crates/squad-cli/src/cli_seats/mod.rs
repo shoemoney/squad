@@ -134,16 +134,16 @@ pub fn sent_effort(kind: CliKind, model: Option<&str>, effort: Option<Effort>) -
         _ => None,
     }
 }
-/// Google seats write only; their attacks, combine and ruling go to OpenRouter.
+/// Gemini seats write only; their attacks, combine and ruling go to OpenRouter.
 pub fn writer_only(kind: CliKind) -> bool {
-    matches!(kind, CliKind::Gemini | CliKind::Antigravity)
+    kind == CliKind::Gemini
 }
 /// Doctor's Code Review effort, for the stages this seat can really run.
 /// None for seats that take no part in a Code Review.
 pub fn review_stages(settings: &CliSettings, seat: &str, kind: CliKind) -> Option<String> {
     let label = || effort_label(settings, Mode::Review, seat, kind);
     if seat == LEADER {
-        Some(if writer_only(kind) || settings.member_only(kind) {
+        Some(if writer_only(kind) || kind == CliKind::Antigravity || settings.member_only(kind) {
             "no CLI stage (combine and ruling use OpenRouter)".into()
         } else {
             format!("{} (combine and ruling)", label())

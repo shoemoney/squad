@@ -1245,7 +1245,7 @@ mod seat_tests {
         })
         .await;
         for want in [
-            "Code Review: high (writer only; attacks use OpenRouter)",
+            "Code Review: high (writer and attacks)",
             "Code Review: no CLI stage (combine and ruling use OpenRouter)",
         ] {
             assert!(output.contains(want), "{output}");
