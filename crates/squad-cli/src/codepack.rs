@@ -1088,6 +1088,15 @@ const TEST_INDEX_LINE_BYTES: usize = TEST_INDEX_BYTES / 3;
 /// Names stop here, so the rest of the list still has room for the paths of more files.
 const TEST_INDEX_NAMED_BYTES: usize = TEST_INDEX_BYTES * 3 / 4;
 
+/// The most characters a pack of some of `files` holds besides their numbered lines: its opening
+/// and, when the repository has tests, the list of those left out.
+pub fn own_chars(files: &[(String, u64)]) -> usize {
+    let tests = files
+        .iter()
+        .any(|(path, _)| classify(path) == Class::Test && is_code(path));
+    1024 + if tests { TEST_INDEX_BYTES } else { 0 }
+}
+
 const CANCELLED: &str = "Reading the repo was cancelled.";
 
 const OUTSIDE_WHY: &str = "outside the paths you chose";

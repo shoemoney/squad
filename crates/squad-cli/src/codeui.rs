@@ -312,11 +312,18 @@ impl RepoView {
                     back,
                 ]
             }
-            Ok(_) if self.is_git => vec![
-                (RepoChoice::Read, "Read this repo (recommended)".to_owned()),
-                (RepoChoice::Change, "Change folder".to_owned()),
-                back,
-            ],
+            Ok(_) if self.is_git || !self.only.is_empty() => {
+                let read = if self.only.is_empty() {
+                    "Read this repo (recommended)"
+                } else {
+                    "Read only what you chose (recommended)"
+                };
+                vec![
+                    (RepoChoice::Read, read.to_owned()),
+                    (RepoChoice::Change, "Change folder".to_owned()),
+                    back,
+                ]
+            }
             Ok(pack) => {
                 let tiny = pack.files.len() < TINY_FOLDER_FILES;
                 let (read, change) = if tiny {
@@ -805,7 +812,7 @@ fn draw_summary(
         .collect();
     line(
         format!(
-            "Left out     {} files{}  (press s to see each with its reason)",
+            "Left out     {} files{}",
             pack.skipped.len(),
             if why.is_empty() {
                 String::new()
@@ -848,6 +855,7 @@ pub fn folders_box(files: Vec<(String, u64)>, rooms: &[(CliKind, u64)], typed: &
         found: codepack::Suggestions::default(),
         mark: None,
         rooms: rooms.to_vec(),
+        own: 0,
     };
     pick.refresh();
     let line = pick.fit_line();
@@ -890,15 +898,18 @@ struct PathPick {
     mark: Option<usize>,
     /// What each writer's plan seat takes per run, smallest first.
     rooms: Vec<(CliKind, u64)>,
+    /// Characters Squad's own words add to a pack of some of `files`.
+    own: usize,
 }
 
 const SHOWN: usize = 6;
 
 /// About what `bytes` of files count as on a seat, once packed with line numbers.
-fn counted(kind: CliKind, bytes: u64) -> u64 {
+/// `own` is what Squad's words around the code add: a choice called fitting must not be refused.
+fn counted(kind: CliKind, bytes: u64, own: usize) -> u64 {
     let bytes = bytes as usize;
     let lines = bytes / 35;
-    crate::cli_seats::plan::code_tokens(kind, (bytes + lines * 7, lines))
+    crate::cli_seats::plan::code_tokens(kind, (bytes + lines * 7 + own, lines))
 }
 
 impl PathPick {
@@ -909,6 +920,7 @@ impl PathPick {
             found: codepack::Suggestions::default(),
             mark: None,
             rooms: rooms.to_vec(),
+            own: 0,
         };
         pick.refresh();
         pick
@@ -920,6 +932,7 @@ impl PathPick {
 
     fn refresh(&mut self) {
         self.found = codepack::suggest_paths(&self.files, self.last());
+        self.own = codepack::own_chars(&self.files);
         self.mark = None;
     }
 
@@ -1046,11 +1059,11 @@ impl PathPick {
             .filter(|f| codepack::under_only(&f.0, &chosen))
             .map(|f| f.1)
             .sum();
-        let over = |&&(kind, room): &&(CliKind, u64)| counted(kind, bytes) > room;
+        let over = |&&(kind, room): &&(CliKind, u64)| counted(kind, bytes, self.own) > room;
         // Smallest first, so the first seat it does not fit is the one that decides.
         let refusing = self.rooms.iter().find(over);
         let &(kind, room) = refusing.or_else(|| self.rooms.first())?;
-        let about = codepack::fmt_tokens(counted(kind, bytes));
+        let about = codepack::fmt_tokens(counted(kind, bytes, self.own));
         Some(match refusing {
             Some(_) => (
                 format!(
@@ -1069,7 +1082,7 @@ impl PathPick {
             && self
                 .rooms
                 .iter()
-                .all(|&(kind, room)| counted(kind, bytes) <= room)
+                .all(|&(kind, room)| counted(kind, bytes, self.own) <= room)
     }
 
     fn draw(&self, theme: &Theme, body: Rect, buf: &mut Buffer, mut y: u16) {
@@ -1502,6 +1515,36 @@ mod tests {
     }
 
     #[test]
+    fn what_the_box_calls_fitting_is_never_smaller_than_the_real_pack() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::create_dir_all(root.join("tests")).unwrap();
+        let line = "    let renamed_total = add(first);\n";
+        std::fs::write(root.join("src/app.rs"), line.repeat(400)).unwrap();
+        for file in 0..40 {
+            let test = |n| format!("#[test]\nfn renamed_total_{file}_{n}_adds_up() {{}}\n");
+            let tests: String = (0..30).map(test).collect();
+            std::fs::write(root.join(format!("tests/app_{file}.rs")), tests).unwrap();
+        }
+        let options = codepack::PackOptions {
+            include_tests: true,
+            only: vec!["src/app.rs".to_owned()],
+        };
+        let pack = codepack::build(root, &options).unwrap();
+        for kind in [CliKind::Antigravity, CliKind::Claude, CliKind::Codex] {
+            let real = crate::cli_seats::plan::code_tokens(kind, pack.text_size());
+            let mut pick = PathPick::new(Some(root), &[(kind, real - 1)]);
+            assert!(
+                !pick.fits(pack.bytes),
+                "{kind:?}: {real} is one over the room"
+            );
+            pick.paste("src/app.rs");
+            assert!(seen(&pick).contains("too big for"), "{}", seen(&pick));
+        }
+    }
+
+    #[test]
     fn a_path_that_matches_nothing_says_so() {
         let mut pick = picker(&[]);
         pick.paste("zzz");
@@ -1520,14 +1563,14 @@ mod tests {
         pick.paste("crates/cli/src/app.rs");
         let text = seen(&pick);
         assert!(
-            text.contains("About 16.1k tokens: fits your plans."),
+            text.contains("About 16.4k tokens: fits your plans."),
             "{text}"
         );
         pick.typed.clear();
         pick.paste("crates/cli/src/web/");
         let text = seen(&pick);
         assert!(
-            text.contains("About 81.3k tokens: too big for Gemini (29.0k)."),
+            text.contains("About 81.6k tokens: too big for Gemini (29.0k)."),
             "{text}"
         );
         // In the list, what fits by itself carries the word, with a legend.
