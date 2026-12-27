@@ -46,7 +46,7 @@ export async function planToWriters(page: Page, idea: string) {
 }
 
 export async function combine(page: Page) {
-  await page.getByRole('button', { name: /Combine into the Ultimate PRD/ }).click();
+  await page.getByRole('button', { name: /Combine into the Ultimate (PRD|review)/ }).click();
   await expect(page.locator('#consent-title')).toHaveText('Before the combine is spent');
   await approve(page);
   await waitState(page, 'combine done', (s) => s.combine.status === 'done');
