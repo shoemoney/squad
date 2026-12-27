@@ -571,6 +571,14 @@ main() {
 2. If $dir does not allow programs to run, choose another with --dir <path>.
 3. Stop here."
   fi
+  if [ -n "$VERSION" ]; then
+    local offered=${started#squad }
+    offered=${offered%% *}
+    [ "$offered" = "${tag#v}" ] || die "you asked for squad ${tag#v}, but the download is squad $offered. Nothing was replaced; any existing copy was kept.
+1. (recommended) Point SQUAD_BASE_URL at a folder that holds ${tag#v}, or unset it to download from GitHub.
+2. To take what the mirror has, run again with --version $offered.
+3. Stop here."
+  fi
   mv -f "$STAGED" "$dest" || die "cannot replace $dest. Check directory permissions, then retry. Any existing copy was kept."
   STAGED=""
 

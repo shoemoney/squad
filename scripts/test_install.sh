@@ -159,4 +159,15 @@ for arg in '--dir=~/bin' '--dir=~'; do
   said '$HOME' || fail "$arg: no hint"
 done
 
+# J8: a mirror cannot swap in another version.
+new_home
+release 1.0.0
+installer --version 1.0.0 || fail "the asked-for version was refused"
+if installer --version 9.9.9; then fail "asked for 9.9.9 and got 1.0.0"; fi
+said "you asked for squad 9.9.9, but the download is squad 1.0.0" || fail "wrong version: does not name both"
+said "(recommended)" || fail "wrong version: no recommended choice"
+release 2.0.0
+if installer --version v3.0.0; then fail "wrong version was installed over a working copy"; fi
+[ "$("$work/home/.local/bin/squad" --version)" = "squad 1.0.0" ] || fail "wrong version replaced the working copy"
+
 echo "install.sh checks passed"
