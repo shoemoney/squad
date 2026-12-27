@@ -1204,3 +1204,95 @@ async fn failed_paid_ruling_reports_the_failure_and_the_spend() {
     assert!(!error.contains("not used"), "{error}");
     assert!(server.chat_requests("vendor/own") > 0);
 }
+
+/// Writers a and b on Claude, c on Muse with a cap its attack prompt overruns once the
+/// Ultimate PRD exists.
+#[tokio::test]
+async fn a_moved_attacker_uses_only_its_own_model() {
+    let (t, server, mut b) = claude_fixture().await;
+    server.set_listing(json!({"data":[
+        price_entry("vendor/own","0.000001","0.000004"),
+        price_entry("vendor/other","0.000001","0.000004"),
+        price_entry("vendor/repair","0","0")
+    ]}));
+    b.cfg.fallback_models = vec!["vendor/other".into()];
+    b.cfg.seats.insert("member:c".into(), CliKind::Muse);
+    b.cfg.cli.token_limits.insert(CliKind::Muse, 45_000);
+    let write = |name: &str, text: String| {
+        std::fs::write(t.path().join("claude").join(name), text).unwrap();
+    };
+    write(
+        "combine-answer",
+        format!(
+            "# Analysis\nAgreed.\n# Master PRD\n{}\n# Audit\nComplete.",
+            full_prd("Synthetic", 60_000)
+        ),
+    );
+    write("review-answer", "# Rulings\nnone".into());
+    server.behave("vendor/own", Reply::Status(500), 0, None);
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    a["allow_openrouter_fallback"] = json!(true);
+    let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    let status = b.run_status(&run.id).unwrap();
+    assert!(server.chat_requests("vendor/own") > 0, "{status}");
+    assert_eq!(server.chat_requests("vendor/other"), 0, "{status}");
+}
+
+#[tokio::test]
+async fn a_ruling_returns_to_the_plan_seat_after_an_oversize_combine() {
+    let (t, server, b) = oversize().await;
+    server.behave(
+        "vendor/own",
+        Reply::Text(format!(
+            "# Analysis\nAgreed.\n# Master PRD\n{}\n# Audit\nComplete.",
+            full_prd("Synthetic", 200)
+        )),
+        0,
+        None,
+    );
+    std::fs::write(t.path().join("claude/review-answer"), "# Rulings\nnone").unwrap();
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    a["allow_openrouter_fallback"] = json!(true);
+    let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    let status = b.run_status(&run.id).unwrap();
+    // Only the combine was paid: the attacks and the ruling ran on the plan.
+    assert_eq!(server.chat_requests("vendor/own"), 1, "{status}");
+}
+
+#[tokio::test]
+async fn the_note_and_descriptions_fit_the_call() {
+    let (_t, _server, mut b) = claude_fixture().await;
+    let mut a = args();
+    a["allow_openrouter_fallback"] = json!(true);
+    let notes = quote(&b, a).await["notes"].to_string();
+    assert!(
+        notes.contains("allow_openrouter_fallback: true and max_usd"),
+        "{notes}"
+    );
+    assert!(
+        !notes.contains("without allow_openrouter_fallback"),
+        "{notes}"
+    );
+
+    b.cfg.cli.off = true;
+    let server = crate::mcp::SquadMcp::new(Arc::new(b));
+    for tool in server.tool_router.list_all() {
+        let text = tool.description.unwrap_or_default();
+        assert!(!text.contains("plan seats at $0"), "{}: {text}", tool.name);
+    }
+}
+
+#[tokio::test]
+async fn a_job_without_a_plan_seat_keeps_none_in_its_config() {
+    let (_t, _server, mut b) = claude_fixture().await;
+    b.cfg.seats.clear();
+    b.cfg.seats.insert("debate_a".into(), CliKind::Claude);
+    let req = b.parse(Tool::PlanIdea, args()).unwrap();
+    assert!(b.call_config(&req).seats.is_empty());
+}

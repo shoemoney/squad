@@ -563,7 +563,7 @@ async fn priced(
                     "{}: the real prompt is too big for its plan seat, so it runs on OpenRouter (you allowed the fallback).",
                     problem.who
                 ));
-                s.send(Cmd::Seat(SeatCommand::UseOpenRouter {
+                s.send(Cmd::Seat(SeatCommand::PayStage {
                     kind,
                     seat: problem.seat.clone(),
                 }));

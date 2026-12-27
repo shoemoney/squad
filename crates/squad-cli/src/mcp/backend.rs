@@ -367,9 +367,12 @@ fn plan_seat_note(view: &Value, fallback: bool) -> String {
     } else {
         paid.join("; ")
     };
-    format!(
-        "Plan seat calls cost $0 on OpenRouter. Start with use_cli_seats: true and max_usd of at least startWith.max_usd; without allow_openrouter_fallback no seat's work moves to OpenRouter. OpenRouter work in this quote: {paid}."
-    )
+    let start = if fallback {
+        "Start with use_cli_seats: true, allow_openrouter_fallback: true and max_usd of at least startWith.max_usd; a plan seat that cannot do its call moves to its own OpenRouter model."
+    } else {
+        "Start with use_cli_seats: true and max_usd of at least startWith.max_usd; without allow_openrouter_fallback no seat's work moves to OpenRouter."
+    };
+    format!("Plan seat calls cost $0 on OpenRouter. {start} OpenRouter work in this quote: {paid}.")
 }
 const RECEIPT_TTL: Duration = Duration::from_secs(15 * 60);
 const MAX_ACTIVE_RUNS: usize = 8;
@@ -486,6 +489,10 @@ impl Backend {
     pub(super) fn cli_allowed(&self) -> bool {
         self.opts.allow_cli
     }
+    /// Whether tool descriptions may offer plan seats: not while the operator switched them off.
+    pub(super) fn offers_seats(&self) -> bool {
+        self.opts.allow_cli && !self.cfg.cli.off
+    }
 
     /// Every call starts from the server settings; no prior call can grant consent.
     fn call_config(&self, req: &Req) -> Config {
@@ -495,6 +502,9 @@ impl Backend {
             || req.max_usd.is_none()
             || matches!(req.spec, Spec::Design { .. });
         cfg.cli.skip_paid_attackers = !req.allow_openrouter_fallback;
+        // Only the seats this job can use, so a run without one keeps the short silence limit.
+        cfg.seats
+            .retain(|seat, _| Self::uses_seat(req, &self.cfg, seat));
         cfg.cli.on_failure = if req.allow_openrouter_fallback {
             crate::cli_seats::FailurePolicy::OpenRouter
         } else {
@@ -523,8 +533,6 @@ impl Backend {
     async fn fingerprint(&self, req: &Req) -> String {
         let mut cfg = self.call_config(req);
         // Only this roster's seats and installations can affect its receipt.
-        cfg.seats
-            .retain(|seat, _| Self::uses_seat(req, &self.cfg, seat));
         let kinds: std::collections::HashSet<_> = cfg.seats.values().copied().collect();
         cfg.cli.pins.retain(|kind, _| kinds.contains(kind));
         cfg.cli.models.retain(|kind, _| kinds.contains(kind));

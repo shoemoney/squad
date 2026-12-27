@@ -72,7 +72,7 @@ impl SquadMcp {
     pub fn new(backend: Arc<Backend>) -> Self {
         let mut tool_router = Self::tool_router();
         for route in tool_router.map.values_mut() {
-            if backend.cli_allowed()
+            if backend.offers_seats()
                 && matches!(
                     route.attr.name.as_ref(),
                     "squad_plan_idea"

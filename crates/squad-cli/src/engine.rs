@@ -141,6 +141,12 @@ pub enum SeatCommand {
         kind: Kind,
         seat: String,
     },
+    /// [`SeatCommand::UseOpenRouter`] for one stage only, with the seat's own model and no
+    /// other fallback: what a caller without a screen consented to.
+    PayStage {
+        kind: Kind,
+        seat: String,
+    },
     Recheck {
         kind: Kind,
     },
@@ -553,6 +559,8 @@ struct PendingBlow {
     ultimate: String,
     attackers: Vec<AttackRun>,
     leader: CallPlan,
+    /// The most the paid cover of a routed ruling was quoted at.
+    ruling_cover: Micros,
     total: Micros,
 }
 struct AttackRun {
@@ -594,6 +602,8 @@ pub(crate) struct Shared {
     /// again (fit swap, seat recovery) keeps asking.
     ask_combine: std::sync::atomic::AtomicBool,
     seat_off: Mutex<std::collections::HashSet<String>>,
+    /// Seats moved to OpenRouter for one stage; see [`SeatCommand::PayStage`].
+    stage_paid: Mutex<HashMap<String, Kind>>,
     seat_skip: Mutex<std::collections::HashSet<String>>,
     cli_overflowed: Mutex<std::collections::HashMap<String, usize>>,
     cli_permits: Mutex<
@@ -944,6 +954,7 @@ pub fn spawn_tuned(
                             }
                         }
                         Cmd::PrepareBlow => {
+                            shared.stage_paid.lock().unwrap().retain(|_, k| *k == Kind::Blow);
                             let Some(text) = ultimate.clone().filter(|_| dir.is_some()) else {
                                 let _ = shared.tx.send(Ev::Failed {
                                     kind: Kind::Blow,
@@ -993,6 +1004,7 @@ pub fn spawn_tuned(
                             shared.decide(&mut asking, &answers, &idea, ult_tx.clone());
                         }
                         Cmd::PrepareCombine | Cmd::PrepareCombineAsking => {
+                            shared.stage_paid.lock().unwrap().retain(|_, k| *k == Kind::Combine);
                             shared.drop_asking(&mut asking).await;
                             shared.ask_combine.store(
                                 matches!(cmd, Cmd::PrepareCombineAsking),
@@ -1049,6 +1061,7 @@ fn make_shared(
             settings: cfg.cli.clone(),
         }),
         seat_off: Mutex::new(Default::default()),
+        stage_paid: Mutex::new(Default::default()),
         seat_skip: Mutex::new(Default::default()),
         cli_overflowed: Mutex::new(Default::default()),
         cli_permits: Mutex::new(
@@ -1158,6 +1171,14 @@ impl Shared {
                 } else {
                     shared.seat_off.lock().unwrap().insert(seat);
                 }
+                *pending = None;
+                *retry = None;
+                shared
+                    .reprice_seat(kind, idea, started, pending, retry, fit, queued)
+                    .await
+            }
+            SeatCommand::PayStage { kind, seat } => {
+                shared.stage_paid.lock().unwrap().insert(seat, kind);
                 *pending = None;
                 *retry = None;
                 shared
@@ -1335,6 +1356,7 @@ impl Shared {
         self.seat_baseline.lock().unwrap().clear();
         self.seat_skip.lock().unwrap().clear();
         self.seat_off.lock().unwrap().clear();
+        self.stage_paid.lock().unwrap().clear();
         self.cli_overflowed.lock().unwrap().clear();
         if let Ok(mut c) = self.code.lock() {
             *c = None;
@@ -1772,6 +1794,47 @@ impl Shared {
             1024.max(info.context_length / 20) + pack + allowance(info, stage_min) + 64,
         )?;
         (room > 0).then(|| rest_chars.min(room as usize * 3))
+    }
+    /// The highest price of a call whose real prompt is only known to be at most `rest_chars`:
+    /// a shorter prompt leaves more room for the answer, which can cost more than the input it
+    /// replaces, and a long-prompt price tier raises the rates on the way. The returned plan is
+    /// for pricing, never for sending.
+    fn dearest_plan(
+        &self,
+        info: &ModelInfo,
+        rest_chars: usize,
+        cap: u64,
+        effort: &'static str,
+    ) -> Result<CallPlan, String> {
+        let mut worst = self.plan_with(info, rest_chars, cap, effort)?;
+        let window = self.pack_window(&info.id);
+        let billed = if money::is_anthropic(&info.id) {
+            window
+        } else {
+            self.ctx().map_or(0, |c| c.tokens)
+        };
+        let answer = cap.min(info.max_completion.unwrap_or(openrouter::MAX_OUTPUT_TOKENS));
+        // The inverse of `money::input_tokens`: the shortest prompt of that many tokens.
+        let chars = |tokens: u64| tokens.saturating_sub(64) as usize * 3;
+        // The longest prompt that still leaves the whole answer room.
+        let room = info
+            .context_length
+            .saturating_sub(window + 1024.max(info.context_length / 20) + answer);
+        let mut turns = vec![chars(room) + 2];
+        for tier in &info.overrides {
+            let at = tier.min_prompt_tokens.saturating_sub(billed);
+            turns.push(chars(at));
+            turns.push(chars(at.saturating_sub(1)) + 2);
+        }
+        for turn in turns {
+            if turn < rest_chars {
+                let plan = self.plan_with(info, turn, cap, effort)?;
+                if plan.max_micros > worst.max_micros {
+                    worst = plan;
+                }
+            }
+        }
+        Ok(worst)
     }
     /// True when `info`'s context window holds the pack, the prompt and an answer.
     pub(crate) fn fits(&self, info: &ModelInfo, rest_chars: usize, stage_min: u64) -> bool {
@@ -2256,9 +2319,17 @@ impl Shared {
             chars,
             true,
             true,
+            0,
         );
         for run in &runs {
-            self.add_seat_fallback(&mut quote, &catalog, &run.plan, &run.member.model, chars)?;
+            self.add_seat_fallback(
+                &mut quote,
+                &catalog,
+                &run.plan,
+                &run.member.model,
+                chars,
+                false,
+            )?;
         }
         self.baseline_notes(
             Kind::Members,
@@ -2295,6 +2366,8 @@ impl Shared {
         chars: usize,
         fallbacks: bool,
         repairs: bool,
+        // How many of `plans` retry only their own model.
+        own_only: usize,
     ) -> Option<QuoteLine> {
         let mut micros: Micros = plans.iter().map(|p| p.max_micros * 2).sum();
         let mut names = Vec::new();
@@ -2320,14 +2393,32 @@ impl Shared {
                     }
                 }
             }
+            let users = plans
+                .iter()
+                .filter(|p| p.cli.is_none())
+                .count()
+                .saturating_sub(own_only);
+            let up_front = self.estimating.load(std::sync::atomic::Ordering::Relaxed);
             for model in &self.cfg.fallback_models {
-                if let Ok(plan) = catalog
-                    .priced(model)
-                    .and_then(|info| self.plan_member(info, chars))
-                {
-                    micros += plan.max_micros
-                        * ATTEMPTS as u64
-                        * plans.iter().filter(|p| p.cli.is_none()).count() as u64;
+                if users == 0 {
+                    break;
+                }
+                if let Ok(plan) = catalog.priced(model).and_then(|info| {
+                    if up_front {
+                        let chars = self
+                            .bound_rest(info, chars, MEMBER_FIT_OUTPUT_TOKENS)
+                            .unwrap_or(chars);
+                        self.dearest_plan(
+                            info,
+                            chars,
+                            openrouter::MAX_OUTPUT_TOKENS,
+                            money::MEMBER_EFFORT,
+                        )
+                    } else {
+                        self.plan_member(info, chars)
+                    }
+                }) {
+                    micros += plan.max_micros * ATTEMPTS as u64 * users as u64;
                     names.push(short_model(model).to_owned());
                 }
             }
@@ -2428,8 +2519,8 @@ impl Shared {
                 micros: repair.max_micros,
             });
         }
-        quote.extra = self.extra_line(&catalog, std::slice::from_ref(&plan), chars, true, true);
-        self.add_seat_fallback(&mut quote, &catalog, &plan, &member.model, chars)?;
+        quote.extra = self.extra_line(&catalog, std::slice::from_ref(&plan), chars, true, true, 0);
+        self.add_seat_fallback(&mut quote, &catalog, &plan, &member.model, chars, false)?;
         let typical = info.map(|i| {
             money::usd_up(money::typical_call_usd(
                 i,
@@ -3577,6 +3668,21 @@ impl Shared {
                 }
             };
             if up_front && let Some(info) = info {
+                // With a swap asked for, a paid cover that cannot hold the stage is a fit
+                // choice now, not an error after the writers are paid for.
+                if !bound && self.paid_cover() && !self.fits(info, rest, FIT_OUTPUT_TOKENS) {
+                    let rows = vec![FitRow {
+                        who: "Squad Leader".into(),
+                        model: leader_model.clone(),
+                        context: self.fit_context(info),
+                    }];
+                    return Err(QuoteErr::Fit(Box::new(self.fit_report(
+                        Kind::Combine,
+                        &catalog,
+                        rows,
+                        rest,
+                    ))));
+                }
                 rest = self
                     .bound_rest(info, rest, FIT_OUTPUT_TOKENS)
                     .unwrap_or(rest);
@@ -3589,7 +3695,15 @@ impl Shared {
                 title: "Combine into the Ultimate PRD".into(),
                 ..Quote::default()
             };
-            self.add_seat_fallback(&mut quote, &catalog, &plan, &leader_model, rest)?;
+            // Answers still to come make this prompt a ceiling too.
+            self.add_seat_fallback(
+                &mut quote,
+                &catalog,
+                &plan,
+                &leader_model,
+                rest,
+                up_front || ask.is_some(),
+            )?;
             let mut entries = Vec::new();
             if let Some(a) = &ask {
                 entries.push(("ask", &*leader_model, &a.plan, TYPICAL_ASK_OUT, ask_rest));
@@ -3650,7 +3764,11 @@ impl Shared {
                 rest,
             ))));
         }
-        let plan = self.plan_with(info, rest, COMBINE_MAX_OUTPUT_TOKENS, money::LEADER_EFFORT)?;
+        let plan = if up_front {
+            self.dearest_plan(info, rest, COMBINE_MAX_OUTPUT_TOKENS, money::LEADER_EFFORT)?
+        } else {
+            self.plan_with(info, rest, COMBINE_MAX_OUTPUT_TOKENS, money::LEADER_EFFORT)?
+        };
         let mut entries = Vec::new();
         let mut readers = Vec::new();
         let mut lines = Vec::new();
@@ -3688,7 +3806,7 @@ impl Shared {
             contingent: vec![],
             extra: None,
         };
-        quote.extra = self.extra_line(&catalog, &calls, 0, false, false);
+        quote.extra = self.extra_line(&catalog, &calls, 0, false, false, 0);
         Ok((
             quote,
             PendingCombine {
@@ -3952,6 +4070,24 @@ impl Shared {
             }
             if self.attack_seat_kind(&seat).is_some() {
                 let info = catalog.priced(&member.model).ok();
+                // What the paid cover is priced on.
+                let mut cover = chars;
+                if up_front && let Some(info) = info {
+                    if !bound
+                        && self.paid_cover()
+                        && !self.fits(info, chars, MEMBER_FIT_OUTPUT_TOKENS)
+                    {
+                        unfit.push(FitRow {
+                            who: format!("{} attack", member.nick),
+                            model: member.model.clone(),
+                            context: self.fit_context(info),
+                        });
+                        continue;
+                    }
+                    cover = self
+                        .bound_rest(info, chars, MEMBER_FIT_OUTPUT_TOKENS)
+                        .unwrap_or(chars);
+                }
                 let (plan, _) = self
                     .plan_seat_for(
                         &seat,
@@ -3966,12 +4102,7 @@ impl Shared {
                         ))),
                     )
                     .await?;
-                attacker_chars.push(match info {
-                    Some(info) if up_front => self
-                        .bound_rest(info, chars, FIT_OUTPUT_TOKENS)
-                        .unwrap_or(chars),
-                    _ => chars,
-                });
+                attacker_chars.push(cover);
                 attackers.push(AttackRun {
                     index,
                     member,
@@ -3980,15 +4111,21 @@ impl Shared {
                 continue;
             }
             let mut chars = chars;
+            // A seat moved here for this stage keeps the answer room its cover was quoted with.
+            let reserve = if self.moved(&seat) {
+                MEMBER_FIT_OUTPUT_TOKENS
+            } else {
+                FIT_OUTPUT_TOKENS
+            };
             if bound && let Ok(info) = catalog.priced(&member.model) {
                 // Too small to ever hold the prompt: that call is never sent.
-                let Some(clamped) = self.bound_rest(info, chars, FIT_OUTPUT_TOKENS) else {
+                let Some(clamped) = self.bound_rest(info, chars, reserve) else {
                     continue;
                 };
                 chars = clamped;
             }
             if let Ok(info) = catalog.priced(&member.model)
-                && !self.fits(info, chars, FIT_OUTPUT_TOKENS)
+                && !self.fits(info, chars, reserve)
             {
                 unfit.push(FitRow {
                     who: format!("{} attack", member.nick),
@@ -3997,10 +4134,18 @@ impl Shared {
                 });
                 continue;
             }
-            match catalog
-                .priced(&member.model)
-                .and_then(|info| self.plan_member(info, chars))
-            {
+            match catalog.priced(&member.model).and_then(|info| {
+                if up_front {
+                    self.dearest_plan(
+                        info,
+                        chars,
+                        openrouter::MAX_OUTPUT_TOKENS,
+                        money::MEMBER_EFFORT,
+                    )
+                } else {
+                    self.plan_member(info, chars)
+                }
+            }) {
                 Ok(plan) => {
                     quote.lines.push(QuoteLine {
                         label: format!("{} attack", member.nick),
@@ -4072,6 +4217,19 @@ impl Shared {
                 context: self.fit_context(leader_info),
             });
         }
+        if routed_leader
+            && up_front
+            && !bound
+            && self.paid_cover()
+            && let Some(info) = leader_info
+            && !self.fits(info, leader_chars, FIT_OUTPUT_TOKENS)
+        {
+            unfit.push(FitRow {
+                who: "Squad Leader".into(),
+                model: leader_model.clone(),
+                context: self.fit_context(info),
+            });
+        }
         if !unfit.is_empty() {
             return Err(QuoteErr::Fit(Box::new(self.fit_report(
                 Kind::Blow,
@@ -4098,12 +4256,21 @@ impl Shared {
         }
         let leader = match routed_plan {
             Some(p) => p,
-            None => self.plan_leader(
-                leader_info.ok_or_else(|| {
+            None => {
+                let info = leader_info.ok_or_else(|| {
                     format!("{leader_model} is not in OpenRouter's model list, so its price is unknown and no call was made.")
-                })?,
-                leader_chars,
-            )?,
+                })?;
+                if up_front {
+                    self.dearest_plan(
+                        info,
+                        leader_chars,
+                        openrouter::MAX_OUTPUT_TOKENS,
+                        money::LEADER_EFFORT,
+                    )?
+                } else {
+                    self.plan_leader(info, leader_chars)?
+                }
+            }
         };
         {
             let mut readers: Vec<(&ModelInfo, Micros, u64)> = attackers
@@ -4130,12 +4297,17 @@ impl Shared {
                 micros: leader.max_micros,
             });
         }
+        let own_only = attackers
+            .iter()
+            .filter(|a| self.moved(&cli_seats::member_seat(&a.member.nick)))
+            .count();
         quote.extra = self.extra_line(
             &catalog,
             &attackers.iter().map(|a| a.plan.clone()).collect::<Vec<_>>(),
             chars,
             true,
             false,
+            own_only,
         );
         if leader.cli.is_none() {
             // The leader's ruling is tried up to ATTEMPTS times, each holding its full ceiling.
@@ -4155,9 +4327,26 @@ impl Shared {
             });
         }
         for (a, chars) in attackers.iter().zip(attacker_chars) {
-            self.add_seat_fallback(&mut quote, &catalog, &a.plan, &a.member.model, chars)?;
+            self.add_seat_fallback(
+                &mut quote,
+                &catalog,
+                &a.plan,
+                &a.member.model,
+                chars,
+                up_front,
+            )?;
         }
-        self.add_seat_fallback(&mut quote, &catalog, &leader, &leader_model, leader_chars)?;
+        let before = quote.extra.as_ref().map_or(0, |line| line.micros);
+        // The ruling prompt is only known once the attacks are in: always a ceiling.
+        self.add_seat_fallback(
+            &mut quote,
+            &catalog,
+            &leader,
+            &leader_model,
+            leader_chars,
+            true,
+        )?;
+        let ruling_cover = quote.extra.as_ref().map_or(0, |line| line.micros) - before;
         let mut entries: Vec<_> = attackers
             .iter()
             .map(|a| {
@@ -4187,6 +4376,7 @@ impl Shared {
                 ultimate: ultimate.to_owned(),
                 attackers,
                 leader,
+                ruling_cover,
                 total,
             },
         ))
@@ -4211,7 +4401,10 @@ impl Shared {
             plan: run.plan.clone(),
         }];
         if run.plan.cli.is_none() {
-            steps.extend(self.fallback_steps_for(chars, true).await);
+            // A seat moved here for this stage may use only its own model, as quoted.
+            if !self.moved(&cli_seats::member_seat(&run.member.nick)) {
+                steps.extend(self.fallback_steps_for(chars, true).await);
+            }
         } else if let Ok(catalog) = self.catalog().await {
             match self.seat_paid_steps(&catalog, &run.plan, &run.member.model, chars) {
                 Ok(paid) => steps.extend(paid),
@@ -4277,6 +4470,7 @@ impl Shared {
             ultimate,
             attackers,
             leader,
+            ruling_cover,
             ..
         } = prepared;
         let mode = self.mode();
@@ -4388,7 +4582,17 @@ impl Shared {
                 &self.leader_model(),
                 system.chars().count() + user.chars().count(),
             ) {
-                Ok(paid) => steps.extend(paid),
+                Ok(paid) => {
+                    // The approved price (and the caller's limit) covers this much; a dearer
+                    // cover is never sent.
+                    let cost: Micros = paid
+                        .iter()
+                        .map(|s| s.plan.max_micros * ATTEMPTS as u64)
+                        .sum();
+                    if cost <= ruling_cover {
+                        steps.extend(paid);
+                    }
+                }
                 Err(reason) => {
                     self.release(leader.max_micros);
                     send(RuleEv::Failed {
