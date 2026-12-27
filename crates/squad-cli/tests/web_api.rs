@@ -481,7 +481,7 @@ async fn the_local_bootstrap_token_works_once_and_logout_ends_the_session() {
     let why = again.json::<Value>().await.unwrap();
     assert_eq!(
         why["error"],
-        "This link has expired or was already used. Start Squad again for a new one."
+        "This link has expired or was already used. Press Enter in the terminal that runs Squad for a new link."
     );
     // A second browser with no session is still locked out.
     let other = reqwest::Client::new()

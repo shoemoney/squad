@@ -38,7 +38,7 @@ test.describe('squad -w local', () => {
     const second = await other.newPage();
     await second.goto(stack.url);
     await expect(second.getByRole('heading', { name: 'Link not valid' })).toBeVisible();
-    await expect(second.getByText('This link has expired or was already used. Start Squad again for a new one (recommended)')).toBeVisible();
+    await expect(second.getByText('This link has expired or was already used. Press Enter in the terminal that runs Squad for a new link (recommended)')).toBeVisible();
     await other.close();
   });
 
@@ -85,8 +85,15 @@ test.describe('squad -w local', () => {
 
   test('a local page with no session asks for a new link, not a token', async ({ page, stack }) => {
     await page.goto(stack.origin);
-    await expect(page.getByText('open the new link it printed (recommended)')).toBeVisible();
+    await expect(page.getByText('Press Enter in the terminal that runs Squad for a new link (recommended)')).toBeVisible();
     await expect(page.locator('#token')).toHaveCount(0);
+  });
+
+  test('a new link pasted into a signed-out tab is used, not ignored', async ({ page, stack }) => {
+    await page.goto(stack.origin);
+    await expect(page.getByRole('heading', { name: 'You are not signed in' })).toBeVisible();
+    await page.goto(stack.url); // same page, new fragment
+    await expect(menuHeading(page)).toBeVisible();
   });
 
   test('it listens on loopback only', async ({ stack }) => {
