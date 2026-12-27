@@ -268,26 +268,33 @@ unsupported() {
 }
 
 check_linux_libc() {
-  local out="" ver="" major minor loader musl=0 rest version_pattern='[0-9]+\.[0-9]+'
-  # ldd belongs to the C library in use. A musl loader on its own only means
-  # musl tools are installed, so it counts only when there is no ldd.
+  local out="" line glibc="" ver="" major minor loader musl=0 rest version_pattern='[0-9]+\.[0-9]+'
+  # ldd belongs to the C library in use. Warnings can come before its answer, and
+  # only glibc's answer is a line that starts with "ldd ".
   if have ldd; then
     out=$(ldd --version 2>&1 || true)
-    out=${out%%$'\n'*}
-    case "$out" in *musl*|*Musl*) musl=1 ;; esac
-  else
+    while IFS= read -r line; do
+      case "$line" in "ldd "*) glibc=$line; break ;; esac
+    done <<<"$out"
+    if [ -z "$glibc" ]; then
+      case "$out" in *musl*|*Musl*) musl=1 ;; esac
+    fi
+  fi
+  rest=$glibc
+  while [[ $rest =~ $version_pattern ]]; do
+    ver=${BASH_REMATCH[0]}
+    rest=${rest#*"$ver"}
+  done
+  # A musl loader on its own only means musl tools are installed, so it counts
+  # only when there is no glibc version to go by.
+  if [ -z "$ver" ]; then
     for loader in /lib/ld-musl-*; do [ ! -e "$loader" ] || musl=1; done
-    [ "$musl" = 1 ] || need ldd
+    [ "$musl" = 1 ] || have ldd || need ldd
   fi
   if [ "$musl" = 1 ]; then
     refuse "This looks like a musl system (for example Alpine). The Squad release is built
 for glibc and will not run here." "Use a glibc system (Debian, Ubuntu, Fedora) and run this installer again."
   fi
-  rest=$out
-  while [[ $rest =~ $version_pattern ]]; do
-    ver=${BASH_REMATCH[0]}
-    rest=${rest#*"$ver"}
-  done
   if [ -z "$ver" ]; then
     warn "could not read the glibc version; continuing (Squad needs glibc $MIN_GLIBC or newer)."
     return 0
