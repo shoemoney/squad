@@ -191,11 +191,14 @@ fn plan_seats(cfg: &Config) -> usize {
 
 /// Every member and the Squad Leader on a plan, with no stage left on OpenRouter.
 fn all_on_plans(cfg: &Config) -> bool {
-    plan_seats(cfg) == cfg.members.len() + 1
-        && !cfg
-            .seats
-            .values()
-            .any(|k| *k == crate::cli_seats::CliKind::Gemini)
+    plan_seats(cfg) == cfg.members.len() + 1 && !gemini_member(cfg)
+}
+
+/// Whether a member of this roster sits on a Gemini CLI seat. Other seat lines do not count.
+fn gemini_member(cfg: &Config) -> bool {
+    cfg.members.iter().any(|m| {
+        cfg.seats.get(&format!("member:{}", m.nick)) == Some(&crate::cli_seats::CliKind::Gemini)
+    })
 }
 
 /// What to do next when nothing failed and at least one plan seat is ready.
@@ -242,11 +245,7 @@ fn leader_on_plan(cfg: &Config) -> bool {
 }
 
 fn antigravity_stages(cfg: &Config) -> &'static str {
-    let gemini = cfg
-        .seats
-        .values()
-        .any(|k| *k == crate::cli_seats::CliKind::Gemini);
-    if leader_on_plan(cfg) && !gemini {
+    if leader_on_plan(cfg) && !gemini_member(cfg) {
         "Antigravity (agy) seats write PRDs and attack in Blow it up. The Squad Leader's plan does the combine and ruling."
     } else {
         crate::cli_seats::antigravity::STAGE_POLICY
@@ -917,6 +916,22 @@ mod seat_tests {
             ready_seat_step(&cfg),
             "start Squad to price the mixed roster"
         );
+    }
+    #[test]
+    fn a_gemini_seat_outside_the_roster_does_not_make_it_mixed() {
+        use crate::cli_seats::CliKind;
+        let mut cfg = seated(&[
+            ("member:opus", CliKind::Claude),
+            ("member:gemini", CliKind::Antigravity),
+            ("member:gpt", CliKind::Codex),
+            ("leader", CliKind::Claude),
+            ("member:old", CliKind::Gemini),
+            ("debate:a", CliKind::Gemini),
+        ]);
+        assert!(all_on_plans(&cfg));
+        assert!(antigravity_stages(&cfg).contains("Squad Leader's plan"));
+        cfg.seats.insert("member:gemini".into(), CliKind::Gemini);
+        assert!(!all_on_plans(&cfg));
     }
     #[test]
     fn checks_line_never_ends_with_an_empty_detail() {
