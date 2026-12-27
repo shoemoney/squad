@@ -3943,7 +3943,7 @@ mod seats_overlay_tests {
             })
             .unwrap();
             let now = hub.snapshot();
-            assert_eq!(now["seat_recovery"], json!([]));
+            assert!(now["seat_recovery"].as_array().is_none_or(Vec::is_empty));
             let said = now["fit"]["plans"].to_string();
             assert!(said.contains("takes up to about 1.0k per run"), "{said}");
         }

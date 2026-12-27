@@ -1438,13 +1438,11 @@ async fn markdown_is_rendered_on_the_server_with_script_shown_as_text() {
         doc["markdown"].as_str().unwrap().contains("<script>"),
         "the raw text is still there"
     );
-    // A missing file and a forbidden one look the same: no way to probe what exists.
-    let missing = web
-        .get("/api/doc?path=squad-prds/x/none.md")
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(missing.status(), 403);
+    // Missing inside the plans folder says so; anything outside is refused, there or not.
+    for (path, status) in [("squad-prds/x/none.md", 404), ("none.md", 403)] {
+        let asked = web.get(&format!("/api/doc?path={path}")).send().await;
+        assert_eq!(asked.unwrap().status(), status, "{path}");
+    }
     web.stop().await;
 }
 
