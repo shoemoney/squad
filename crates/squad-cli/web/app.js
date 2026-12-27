@@ -274,7 +274,7 @@ function render() {
   document.title = pageTitle(s, route);
   const conn = $('#conn');
   if (conn) {
-    conn.hidden = store.connected || !store.wasConnected;
+    conn.hidden = store.connected || !(store.wasConnected || store.restarted);
     const want = store.restarted ? 'restarted' : 'lost';
     if (conn.dataset.kind !== want) {
       conn.dataset.kind = want;

@@ -65,6 +65,13 @@ test.describe('squad -w local', () => {
     await expect(app.locator('.conn')).toContainText('(recommended)');
   });
 
+  test('a session that ended before the live updates started is still announced', async ({ page, stack }) => {
+    await page.route('**/api/events', (route) => route.fulfill({ status: 401, json: { error: 'Sign in first.' } }));
+    await page.goto(stack.url);
+    await expect(page.locator('.conn')).toBeVisible();
+    await expect(page.locator('.conn')).toContainText('You are signed out');
+  });
+
   test('it listens on loopback only', async ({ stack }) => {
     const lan = Object.values(networkInterfaces()).flat().find((i) => i && i.family === 'IPv4' && !i.internal);
     test.skip(!lan, 'this machine has no non-loopback IPv4 address to try');
