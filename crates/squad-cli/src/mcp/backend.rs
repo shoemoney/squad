@@ -5,7 +5,6 @@ use super::{
     types::*,
 };
 use crate::{
-    cli_seats::CliKind,
     codepack::{self, PackOptions},
     config::{self, Config},
     debate::{
