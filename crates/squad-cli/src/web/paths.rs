@@ -18,20 +18,20 @@ pub fn confine_repo(raw: &str, base: &Path, roots: &[PathBuf]) -> Result<PathBuf
     } else {
         base.join(given)
     };
-    let canon = joined
-        .canonicalize()
-        .map_err(|_| format!("{raw} does not exist or cannot be read."))?;
+    // Missing and outside read the same, so a refusal says nothing about the rest of the disk.
+    let refused = || {
+        format!(
+            "{raw} does not exist or is not a folder the web front end may read (add one with --web-allow-path)."
+        )
+    };
+    let canon = joined.canonicalize().map_err(|_| refused())?;
+    if !roots.iter().any(|root| canon.starts_with(root)) {
+        return Err(refused());
+    }
     if !canon.is_dir() {
         return Err(format!("{raw} is not a folder."));
     }
-    if roots.iter().any(|root| canon.starts_with(root)) {
-        Ok(canon)
-    } else {
-        Err(format!(
-            "{} is outside the folders the web front end may read (add one with --web-allow-path).",
-            canon.display()
-        ))
-    }
+    Ok(canon)
 }
 
 /// Why an artifact path gave nothing.
@@ -124,6 +124,27 @@ mod tests {
         assert!(confine_repo("link", &canon_root, &roots).is_err());
         assert!(confine_repo(outside.path().to_str().unwrap(), &canon_root, &roots).is_err());
         assert!(confine_repo("", &canon_root, &roots).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_refused_folder_says_nothing_about_what_is_outside() {
+        let root = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let canon_root = root.path().canonicalize().unwrap();
+        std::fs::write(outside.path().join("file"), "x").unwrap();
+        std::os::unix::fs::symlink(outside.path(), root.path().join("link")).unwrap();
+        let roots = vec![canon_root.clone()];
+        let said = |raw: &str| confine_repo(raw, &canon_root, &roots).unwrap_err();
+        let outside = outside.path().to_str().unwrap();
+        for raw in [
+            outside.to_owned(),
+            format!("{outside}/file"),
+            format!("{outside}/nothing"),
+            "link".to_owned(),
+        ] {
+            assert_eq!(said(&raw), said("nothing").replacen("nothing", &raw, 1));
+        }
     }
 
     #[cfg(unix)]
