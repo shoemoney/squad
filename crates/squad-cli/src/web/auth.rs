@@ -16,7 +16,10 @@ use serde_json::{Value, json};
 use std::{
     collections::{HashMap, VecDeque},
     net::{IpAddr, SocketAddr},
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
     time::{Duration, Instant},
 };
 use tokio_util::sync::CancellationToken;
@@ -115,6 +118,8 @@ pub struct AuthState {
     secret: Mutex<Option<(Vec<u8>, Instant)>>,
     sessions: Mutex<HashMap<String, Session>>,
     failures: Mutex<HashMap<IpAddr, VecDeque<Instant>>>,
+    /// Enter in the terminal prints a new link right now (`-w local` only).
+    links_on_enter: AtomicBool,
 }
 
 impl AuthState {
@@ -157,7 +162,16 @@ impl AuthState {
                 .collect(),
             sessions: Mutex::new(HashMap::new()),
             failures: Mutex::new(HashMap::new()),
+            links_on_enter: AtomicBool::new(false),
         })
+    }
+
+    pub(super) fn enter_watched(&self, on: bool) {
+        self.links_on_enter.store(on, Ordering::Relaxed);
+    }
+
+    fn links_on_enter(&self) -> bool {
+        self.links_on_enter.load(Ordering::Relaxed)
     }
 
     fn mode_name(&self) -> &'static str {
@@ -426,7 +440,11 @@ pub async fn session(State(auth): State<Arc<AuthState>>, request: Request) -> Re
             Json(json!({"ok": true, "mode": auth.mode_name()})).into_response()
         } else if auth.mode == WebBind::Local {
             // Tells the page not to ask for a token: only the one-use link works here.
-            let body = json!({"error": "Sign in first.", "mode": auth.mode_name()});
+            let body = json!({
+                "error": "Sign in first.",
+                "mode": auth.mode_name(),
+                "links_on_enter": auth.links_on_enter(),
+            });
             (StatusCode::UNAUTHORIZED, Json(body)).into_response()
         } else {
             error(StatusCode::UNAUTHORIZED, "Sign in first.")
@@ -456,8 +474,11 @@ pub async fn session(State(auth): State<Arc<AuthState>>, request: Request) -> Re
     if !auth.exchange(&token) {
         auth.fail(ip);
         let why = match auth.mode {
+            WebBind::Local if auth.links_on_enter() => {
+                "This link has expired or was already used. Press Enter in the terminal that runs Squad for a new link (if Squad is in the background, run fg first)."
+            }
             WebBind::Local => {
-                "This link has expired or was already used. Press Enter in the terminal that runs Squad for a new link."
+                "This link has expired or was already used. Restart Squad for a new link."
             }
             WebBind::All => "That token is not valid.",
         };

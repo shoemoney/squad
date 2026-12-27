@@ -38,7 +38,7 @@ test.describe('squad -w local', () => {
     const second = await other.newPage();
     await second.goto(stack.url);
     await expect(second.getByRole('heading', { name: 'Link not valid' })).toBeVisible();
-    await expect(second.getByText('This link has expired or was already used. Press Enter in the terminal that runs Squad for a new link (recommended)')).toBeVisible();
+    await expect(second.getByText('This link has expired or was already used. Restart Squad for a new link (recommended)')).toBeVisible();
     await other.close();
   });
 
@@ -85,6 +85,12 @@ test.describe('squad -w local', () => {
 
   test('a local page with no session asks for a new link, not a token', async ({ page, stack }) => {
     await page.goto(stack.origin);
+    // This server's input is not a terminal: nothing listens for Enter, and the page does not offer it.
+    await expect(page.getByText('Restart Squad for a new link (recommended)')).toBeVisible();
+    await expect(page.getByText('Press Enter')).toHaveCount(0);
+    // When Squad does watch for Enter, the page says so.
+    await page.route('**/api/session', (r) => r.fulfill({ status: 401, contentType: 'application/json', body: '{"mode":"local","links_on_enter":true}' }));
+    await page.reload();
     await expect(page.getByText('Press Enter in the terminal that runs Squad for a new link (recommended)')).toBeVisible();
     await expect(page.locator('#token')).toHaveCount(0);
   });

@@ -1,20 +1,28 @@
 //! Enter in the terminal that runs `squad -w` asks for a new sign-in link.
 
 /// Call `enter` each time Enter is pressed. False, and nothing is watched, unless stdin is a
-/// terminal: a service, a pipe or /dev/null must never produce links.
+/// terminal: a service, a pipe or /dev/null must never produce links. `watching` hears when the
+/// watch starts and when it ends for good (Ctrl+D, or the terminal is gone).
 #[cfg(unix)]
-pub(super) fn on_enter(enter: impl Fn() + Send + 'static) -> bool {
+pub(super) fn on_enter(
+    enter: impl Fn() + Send + 'static,
+    watching: impl Fn(bool) + Send + 'static,
+) -> bool {
     use std::io::IsTerminal;
     if !std::io::stdin().is_terminal() {
         return false;
     }
+    watching(true);
     // A plain thread: it never holds up Ctrl+C or the shutdown.
-    std::thread::spawn(move || watch(&enter));
+    std::thread::spawn(move || {
+        watch(&enter);
+        watching(false);
+    });
     true
 }
 
 #[cfg(not(unix))]
-pub(super) fn on_enter(_: impl Fn() + Send + 'static) -> bool {
+pub(super) fn on_enter(_: impl Fn() + Send + 'static, _: impl Fn(bool) + Send + 'static) -> bool {
     false
 }
 

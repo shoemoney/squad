@@ -50,6 +50,11 @@ window.addEventListener('storage', (e) => {
   if ((e.key === SESSION_KEY || e.key === null) && stored() !== session) location.reload();
 });
 
+/** Whether Enter in Squad's terminal prints a new link right now (`-w local`); false when unknown. */
+export async function linksOnEnter() {
+  try { return (await (await fetch('/api/session')).json()).links_on_enter === true; } catch { return false; }
+}
+
 export class ApiError extends Error {
   constructor(message, status) { super(message); this.status = status; }
 }
@@ -193,7 +198,7 @@ export async function connect() {
       const res = await fetch('/api/events', { headers: withSession(last ? { 'Last-Event-ID': last } : {}), signal });
       // A restarted Squad forgets every session: the old tab can never reconnect, and must not claim it will.
       store.restarted = res.status === 401;
-      if (store.restarted) break;
+      if (store.restarted) { store.newLinks = await linksOnEnter(); break; }
       if (res.ok) {
         if (store.wasConnected && !store.connected) announce('Reconnected.');
         store.connected = true; store.wasConnected = true; emit('conn');
