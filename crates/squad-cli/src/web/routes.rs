@@ -7,7 +7,7 @@ use super::{
 };
 use axum::{
     Extension, Json, Router,
-    extract::{DefaultBodyLimit, Query, Request, State},
+    extract::{Query, Request, State},
     http::{HeaderMap, HeaderValue, StatusCode, header},
     middleware::{self, Next},
     response::{
@@ -48,6 +48,7 @@ const ASSETS: &[(&str, &str, &str)] = &[
     ),
 ];
 const MAX_DOC_BYTES: u64 = 8 * 1024 * 1024;
+const MAX_BODY_BYTES: usize = 1024 * 1024;
 
 pub struct RouteState {
     pub hub: Arc<WebHub>,
@@ -90,7 +91,6 @@ pub fn router(state: Shared) -> Router {
         .route("/api/open-folder", post(open_folder))
         .route("/api/themes", get(themes))
         .route("/api/info", get(info))
-        .layer(DefaultBodyLimit::max(1024 * 1024))
         .layer(middleware::from_fn_with_state(auth, auth::guard))
         .layer(middleware::from_fn(move |request, next| {
             security_headers(request, next, hsts)
@@ -232,7 +232,11 @@ fn hub_error(error: HubError) -> Response {
     }
 }
 
-async fn command(State(app): State<Shared>, body: axum::body::Bytes) -> Response {
+async fn command(State(app): State<Shared>, body: axum::body::Body) -> Response {
+    let body = match auth::read_body(body, MAX_BODY_BYTES).await {
+        Ok(body) => body,
+        Err(response) => return response,
+    };
     let request: ActionRequest = match serde_json::from_slice(&body) {
         Ok(request) => request,
         Err(e) => {
@@ -460,7 +464,11 @@ async fn handoff(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
     Json(json!({"prompt": prompt, "title": crate::handoff::TITLE, "slug": slug})).into_response()
 }
 
-async fn open_folder(State(app): State<Shared>, body: axum::body::Bytes) -> Response {
+async fn open_folder(State(app): State<Shared>, body: axum::body::Body) -> Response {
+    let body = match auth::read_body(body, MAX_BODY_BYTES).await {
+        Ok(body) => body,
+        Err(response) => return response,
+    };
     if !app.local {
         return auth::error(
             StatusCode::FORBIDDEN,

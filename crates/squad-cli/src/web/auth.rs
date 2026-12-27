@@ -6,6 +6,7 @@ use super::opts::WebBind;
 use crate::auth_token::{constant_time_eq, valid_token};
 use axum::{
     Json,
+    body::{Body, Bytes},
     extract::{Request, State},
     http::{HeaderMap, HeaderValue, Method, StatusCode, header},
     middleware::Next,
@@ -30,6 +31,30 @@ const SESSION_IDLE: Duration = Duration::from_secs(12 * 3600);
 const SESSION_ABSOLUTE: Duration = Duration::from_secs(7 * 24 * 3600);
 /// A local bootstrap token stops working after this long unused.
 const BOOTSTRAP_TTL: Duration = Duration::from_secs(10 * 60);
+
+/// A request body must arrive within this long, or its connection slot is given back.
+const BODY_DEADLINE: Duration = Duration::from_secs(15);
+
+/// The request body, up to `limit` bytes and only for so long.
+#[allow(clippy::result_large_err)] // the error is the response to send, built once
+pub(super) async fn read_body(body: Body, limit: usize) -> Result<Bytes, Response> {
+    match tokio::time::timeout(BODY_DEADLINE, axum::body::to_bytes(body, limit)).await {
+        Ok(Ok(bytes)) => Ok(bytes),
+        Ok(Err(_)) => Err(error(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "The body is too large.",
+        )),
+        Err(_) => {
+            let mut response = error(
+                StatusCode::REQUEST_TIMEOUT,
+                "The request took too long to arrive. Send it again.",
+            );
+            let close = HeaderValue::from_static("close");
+            response.headers_mut().insert(header::CONNECTION, close);
+            Err(response)
+        }
+    }
+}
 
 /// The address of the peer, put on every request by the connection loop.
 #[derive(Clone, Copy, Debug)]
@@ -402,8 +427,9 @@ pub async fn session(State(auth): State<Arc<AuthState>>, request: Request) -> Re
             "Too many failed attempts. Wait a minute.",
         );
     }
-    let Ok(bytes) = axum::body::to_bytes(request.into_body(), 64 * 1024).await else {
-        return error(StatusCode::BAD_REQUEST, "The body is too large.");
+    let bytes = match read_body(request.into_body(), 64 * 1024).await {
+        Ok(bytes) => bytes,
+        Err(response) => return response,
     };
     let token = serde_json::from_slice::<Value>(&bytes)
         .ok()

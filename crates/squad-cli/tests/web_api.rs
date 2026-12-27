@@ -1646,6 +1646,51 @@ async fn a_connection_that_sends_nothing_is_closed_after_the_header_timeout() {
     web.stop().await;
 }
 
+/// Every slot one address may hold is taken by a request whose body never comes.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_body_that_never_arrives_is_answered_408_and_frees_its_slot() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let web = boot().await;
+    let mut stalled = Vec::new();
+    for i in 0..TEST_CAP {
+        let path = ["/api/session", "/api/cmd", "/api/open-folder"][i % 3];
+        let mut stream = tokio::net::TcpStream::connect(("127.0.0.1", web.port))
+            .await
+            .unwrap();
+        let head = format!(
+            "POST {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-Squad-Session: {}\r\nContent-Length: 10\r\n\r\n",
+            web.port, web.session
+        );
+        // Some slots are still held by the rig's own client; those connections are dropped.
+        if stream.write_all(head.as_bytes()).await.is_ok() {
+            stalled.push((path, stream));
+        }
+    }
+    let answers = stalled.into_iter().map(|(path, mut stream)| async move {
+        let mut answer = String::new();
+        let closed =
+            tokio::time::timeout(Duration::from_secs(25), stream.read_to_string(&mut answer));
+        assert!(closed.await.is_ok(), "{path} is still open");
+        (path, answer)
+    });
+    let answers = futures_util::future::join_all(answers).await;
+    for path in ["/api/session", "/api/cmd", "/api/open-folder"] {
+        assert!(
+            answers
+                .iter()
+                .any(|(p, a)| *p == path && a.starts_with("HTTP/1.1 408")),
+            "{path}: {answers:?}"
+        );
+    }
+    let health = reqwest::Client::new()
+        .get(format!("{}/healthz", web.base))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(health.status(), 200);
+    web.stop().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn connections_past_the_cap_are_dropped_at_once() {
     let web = boot().await;
