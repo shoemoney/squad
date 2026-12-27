@@ -942,8 +942,8 @@ pub struct FitView {
 #[derive(Clone, Copy, Debug)]
 pub struct PlanSize {
     pub code_tokens: u64,
-    /// The smallest writer seat and the code it takes, when known.
-    pub smallest: Option<(crate::cli_seats::CliKind, u64)>,
+    /// The seat that refused the code and the code it takes, when known.
+    pub seat: Option<(crate::cli_seats::CliKind, u64)>,
 }
 
 impl PlanSize {
@@ -952,13 +952,13 @@ impl PlanSize {
             "This code is about {} tokens.",
             codepack::fmt_tokens(self.code_tokens)
         );
-        let room = self.smallest.map_or_else(
+        let room = self.seat.map_or_else(
             || "That is more than your plans take in one run.".into(),
             |(kind, room)| {
                 format!(
-                    "Your plans take up to about {} per run ({} is the smallest).",
-                    codepack::fmt_tokens(room),
-                    kind.seat_name()
+                    "The {} seat takes up to about {} per run.",
+                    kind.seat_name(),
+                    codepack::fmt_tokens(room)
                 )
             },
         );

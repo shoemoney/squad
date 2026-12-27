@@ -524,7 +524,6 @@ pub struct App {
     /// What each writer's plan seat takes, smallest first.
     plan_rooms: Vec<(crate::cli_seats::CliKind, u64)>,
     /// The realistic token count of the last code pack.
-    code_tokens: u64,
     /// Leaving out the tests would get the code past every writer that refused it.
     leaving_tests_out_fits: bool,
     /// The pack's characters and lines, and its path when it is one file.
@@ -634,7 +633,6 @@ impl App {
             leaving_tests_out_fits: false,
             code_size: (0, 0),
             code_only_file: None,
-            code_tokens: 0,
             seat_busy: None,
             seats_cursor: Default::default(),
             seats_back: None,
@@ -1461,12 +1459,6 @@ impl App {
                 }
             }
             Ev::Pack(info) => {
-                self.code_tokens = self
-                    .plan_rooms
-                    .first()
-                    .map_or(info.est_tokens, |&(kind, _)| {
-                        crate::cli_seats::plan::code_tokens(kind, info.size)
-                    });
                 self.leaving_tests_out_fits = false;
                 self.code_size = info.size;
                 self.code_only_file = info.only_file.clone();
@@ -4237,12 +4229,7 @@ impl App {
                 {
                     crate::cli_seats::recovery::repeated_choices(&mut options);
                 }
-                if p.outcome == crate::cli_seats::health::CliOutcome::TooBig
-                    && p.seat != "leader"
-                    && *kind == Kind::Members
-                    && self.folder.is_none()
-                    && matches!(self.mode, Mode::Review | Mode::Feature)
-                {
+                if self.offers_trim(*kind, p) {
                     let limit = if self.lone_file_too_big().is_some() {
                         "Choose other files (type-ahead)"
                     } else {
@@ -4253,6 +4240,14 @@ impl App {
                 options
             })
             .unwrap_or_default()
+    }
+    /// A writer refused the code before the run started, so reading less of it can help.
+    fn offers_trim(&self, kind: Kind, p: &crate::engine::SeatProblem) -> bool {
+        p.outcome == crate::cli_seats::health::CliOutcome::TooBig
+            && p.seat != "leader"
+            && kind == Kind::Members
+            && self.folder.is_none()
+            && matches!(self.mode, Mode::Review | Mode::Feature)
     }
     /// The one file in the pack, when it is over a plan seat's room by itself.
     fn lone_file_too_big(&self) -> Option<&str> {
@@ -4403,9 +4398,17 @@ impl App {
                             has_tests: false,
                             tests_cut: 0,
                         };
+                        // Count and room of the seat that refused, not of another writer.
                         let mut view = FitView::new(report, root.as_deref()).for_plans(PlanSize {
-                            code_tokens: self.code_tokens,
-                            smallest: self.plan_rooms.first().copied(),
+                            code_tokens: crate::cli_seats::plan::code_tokens(
+                                p.kind,
+                                self.code_size,
+                            ),
+                            seat: self
+                                .plan_rooms
+                                .iter()
+                                .find(|(kind, _)| *kind == p.kind)
+                                .copied(),
                         });
                         view.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
                         self.fit = Some(view);
@@ -4453,7 +4456,7 @@ impl App {
                 self.seat_problems.len()
             )));
         }
-        if let Some((_, p)) = &self.seat_issue {
+        if let Some((kind, p)) = &self.seat_issue {
             if p.proof && p.outcome != crate::cli_seats::health::CliOutcome::Cancelled {
                 lines.push(Line::raw("The proof did not pass; no proof was saved."));
             }
@@ -4478,7 +4481,7 @@ impl App {
                 };
                 lines.push(Line::raw(detail));
             }
-            if p.outcome == crate::cli_seats::health::CliOutcome::TooBig
+            if self.offers_trim(*kind, p)
                 && let Some(file) = self.lone_file_too_big()
             {
                 let paid = if p.openrouter_model.is_empty() {
@@ -8951,7 +8954,8 @@ mod phase2_seat_choices {
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
         let mut app = App::new(Look::plain(), vec![], tx);
         app.mode = Mode::Review;
-        app.code_tokens = 2_270_000;
+        // About 2.27M tokens on the Claude seat.
+        app.code_size = (7_945_000, 0);
         app.set_plan_rooms(vec![
             (CliKind::Antigravity, 32_000),
             (CliKind::Claude, 116_000),
@@ -8984,7 +8988,7 @@ mod phase2_seat_choices {
         let text: String = buf.content().iter().map(|c| c.symbol()).collect();
         for expected in [
             "This code is about 2.27M tokens.",
-            "Your plans take up to about 32.0k per run (Gemini is the smallest).",
+            "The Claude seat takes up to about 116.0k per run.",
         ] {
             assert!(text.contains(expected), "{text}");
         }
@@ -9044,6 +9048,14 @@ mod phase2_seat_choices {
             text.contains(&format!("{said}, or use the paid model.")),
             "{text}"
         );
+        // The Squad Leader has no such choice, so no such line.
+        let mut leader = app.seat_issue.clone().unwrap().1;
+        leader.seat = "leader".into();
+        app.seat_issue = Some((Kind::Combine, leader));
+        assert!(!screen(&mut app).contains("is one file"));
+        let mut writer = app.seat_issue.clone().unwrap().1;
+        writer.seat = "member:gemini".into();
+        app.seat_issue = Some((Kind::Members, writer));
         // No paid model can take it, so none is mentioned.
         app.seat_issue.as_mut().unwrap().1.openrouter_model.clear();
         let text = screen(&mut app);
