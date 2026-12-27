@@ -556,6 +556,19 @@ impl Backend {
         cfg
     }
 
+    /// Plan seats were asked for and would apply, but without max_usd they are not priced.
+    fn seats_left_unpriced(&self, req: &Req) -> bool {
+        req.use_cli_seats
+            && req.max_usd.is_none()
+            && !self.cfg.cli.off
+            && !matches!(req.spec, Spec::Design { .. })
+            && self
+                .cfg
+                .seats
+                .keys()
+                .any(|seat| Self::uses_seat(req, &self.cfg, seat))
+    }
+
     fn uses_seat(req: &Req, cfg: &Config, seat: &str) -> bool {
         match &req.spec {
             Spec::Design { .. } => false,
@@ -1133,16 +1146,7 @@ impl Backend {
                 }
                 return Ok(priced);
             }
-            if req.use_cli_seats
-                && req.max_usd.is_none()
-                && !self.cfg.cli.off
-                && self
-                    .cfg
-                    .seats
-                    .keys()
-                    .any(|seat| Self::uses_seat(req, &self.cfg, seat))
-                && !matches!(req.spec, Spec::Design { .. })
-            {
+            if self.seats_left_unpriced(req) {
                 let receipt = if self.over_confirm_line(p.worst) {
                     "."
                 } else {
@@ -1735,7 +1739,7 @@ impl Backend {
         let drop_seats = self.opts.allow_cli && self.cfg.cli.off && req.use_cli_seats && !design;
         base.use_cli_seats &= !drop_seats;
         // Asked-for seats are priced only with a ceiling: the whole job may start on them.
-        let whole = if req.use_cli_seats && req.max_usd.is_none() && !self.cfg.cli.off && !design {
+        let whole = if self.seats_left_unpriced(req) {
             self.startable(&base).await
         } else {
             None

@@ -1123,14 +1123,22 @@ async fn a_free_quote_says_zero_and_a_start_with_zero_runs() {
 }
 
 /// What a caller does with an offer: its own arguments with the offered ones on top.
-async fn take_offer(b: &Backend, mut args: Value, offer: &Value) {
+async fn take_offer(b: &Backend, mut args: Value, offer: &Value) -> Value {
     for (k, v) in offer.as_object().unwrap() {
         args[k] = v.clone();
     }
     let q = quote(b, args.clone()).await;
     assert_eq!(q["wouldStart"], true, "{q}");
     let (_, run) = b.start(Tool::PlanIdea, args).await.unwrap();
-    terminal(&run.unwrap()).await;
+    let run = run.unwrap();
+    terminal(&run).await;
+    assert_eq!(
+        run.status().word(),
+        "completed",
+        "{}",
+        run.status_json(false)["error"]
+    );
+    b.run_result(&run.id).unwrap()
 }
 
 #[tokio::test]
@@ -1158,9 +1166,36 @@ async fn a_held_job_that_only_lacks_max_usd_is_offered_whole_on_its_seats() {
         "{notes}"
     );
     assert!(!notes.contains("receipt"), "{notes}");
-    a["blow_it_up"] = json!(false);
-    take_offer(&b, a, &q["smallerThatStarts"]["args"]).await;
+    // The whole job, Blow it up included: the attackers need a finding to report.
+    std::fs::write(
+        _t.path().join("claude/attacker-answer"),
+        "### D1. Clarify scope\n- Type: CLARIFY\n- Section: 3\n- Quote: \"Synthetic section 3 body.\"\n- Problem: The scope is vague.\n- Fix: say it is offline.\n",
+    )
+    .unwrap();
+    let result = take_offer(&b, a, &q["smallerThatStarts"]["args"]).await;
+    let attackers = result["attackers"].as_array().unwrap();
+    assert_eq!(attackers.len(), 3, "{result}");
+    assert!(attackers.iter().all(|a| a["state"] == "done"), "{result}");
     assert_eq!(server.chat_requests("vendor/own"), 0);
+}
+
+#[tokio::test]
+async fn a_held_job_no_seat_applies_to_is_not_priced_whole_again() {
+    let (_t, server, mut b) = fixture("ok", true).await;
+    b.cfg.seats.clear();
+    b.opts.allow_self_confirm = false;
+    b.opts.confirm_usd = 0.01;
+    let mut a = args();
+    a.as_object_mut().unwrap().remove("max_usd");
+    a["blow_it_up"] = json!(true);
+    let mut listed = Vec::new();
+    for seats in [false, true] {
+        a["use_cli_seats"] = json!(seats);
+        let before = server.listing_requests();
+        quote(&b, a.clone()).await;
+        listed.push(server.listing_requests() - before);
+    }
+    assert_eq!(listed[0], listed[1]);
 }
 
 #[tokio::test]
