@@ -525,6 +525,8 @@ pub struct App {
     plan_rooms: Vec<(crate::cli_seats::CliKind, u64)>,
     /// The realistic token count of the last code pack.
     code_tokens: u64,
+    /// The pack's characters and lines without its tests, when leaving them out changes it.
+    code_without_tests: Option<(usize, usize)>,
     /// The seat the price check is waiting for, and since when.
     seat_busy: Option<(crate::cli_seats::CliKind, Duration)>,
     /// What `run.json` keeps about a code run's pack; set when the pack is read or a run is opened.
@@ -626,6 +628,7 @@ impl App {
             seat_issue: None,
             seats_view: None,
             plan_rooms: Vec::new(),
+            code_without_tests: None,
             code_tokens: 0,
             seat_busy: None,
             seats_cursor: Default::default(),
@@ -1453,6 +1456,7 @@ impl App {
             }
             Ev::Pack(info) => {
                 self.code_tokens = info.est_tokens;
+                self.code_without_tests = info.without_tests;
                 self.code_info = Some(crate::files::CodeInfo {
                     mode: info.mode.key().to_owned(),
                     repo: info.repo.display().to_string(),
@@ -4214,11 +4218,19 @@ impl App {
                     && self.folder.is_none()
                     && matches!(self.mode, Mode::Review | Mode::Feature)
                 {
-                    trim_first(&mut options);
+                    trim_first(&mut options, self.leaving_tests_out_fits());
                 }
                 options
             })
             .unwrap_or_default()
+    }
+    /// The pack holds tests, and without them every writer's plan seat takes the code.
+    fn leaving_tests_out_fits(&self) -> bool {
+        self.code_without_tests.is_some_and(|size| {
+            self.plan_rooms
+                .iter()
+                .all(|(kind, room)| crate::cli_seats::plan::code_tokens(*kind, size) <= *room)
+        })
     }
     fn key_seat(&mut self, key: KeyEvent) {
         if let Some(path) = &mut self.seat_path {
@@ -8924,6 +8936,17 @@ mod phase2_seat_choices {
                 openrouter_model: "vendor/own".into(),
             },
         ));
+        let offers_tests = |app: &App| {
+            app.seat_options()
+                .iter()
+                .any(|o| o.starts_with("Leave out"))
+        };
+        app.set_plan_rooms(vec![(crate::cli_seats::CliKind::Muse, 1_000)]);
+        // No tests in the pack, then tests whose removal still leaves it too big.
+        assert!(!offers_tests(&app));
+        app.code_without_tests = Some((100_000, 100));
+        assert!(!offers_tests(&app));
+        app.code_without_tests = Some((100, 2));
         let options = app.seat_options();
         assert_eq!(
             options,
@@ -8948,7 +8971,7 @@ mod phase2_seat_choices {
 }
 
 /// Cutting the code is free, so those choices lead and Back closes the list.
-fn trim_first(options: &mut Vec<crate::engine::RecoveryOption>) {
+fn trim_first(options: &mut Vec<crate::engine::RecoveryOption>, no_tests: bool) {
     use crate::engine::{RecoveryAction, RecoveryOption};
     options.retain(|o| o.action != RecoveryAction::Back);
     for option in options.iter_mut() {
@@ -8961,13 +8984,15 @@ fn trim_first(options: &mut Vec<crate::engine::RecoveryOption>) {
             RecoveryAction::LimitPaths,
         ),
     );
-    options.insert(
-        1,
-        RecoveryOption::new(
-            "Leave out the tests and price again",
-            RecoveryAction::NoTests,
-        ),
-    );
+    if no_tests {
+        options.insert(
+            1,
+            RecoveryOption::new(
+                "Leave out the tests and price again",
+                RecoveryAction::NoTests,
+            ),
+        );
+    }
     options.push(RecoveryOption::new("Back", RecoveryAction::Back));
 }
 

@@ -104,6 +104,19 @@ pub fn answer_reserve(kind: CliKind, out: u64) -> u64 {
     })
 }
 
+/// The tokens a seat counts for code of this many characters and lines, as its size check does.
+pub fn code_tokens(kind: CliKind, (chars, lines): (usize, usize)) -> u64 {
+    if kind == CliKind::Antigravity {
+        return crate::money::input_tokens(chars);
+    }
+    crate::money::pack_window_tokens(
+        kind.bin_name(),
+        crate::money::pack_tokens(chars, lines),
+        crate::money::pack_tokens_est(chars, lines),
+        chars,
+    )
+}
+
 /// The most code each writer's plan seat takes in one call, smallest first.
 pub fn writer_rooms<'a>(
     seats: &super::SeatMap,

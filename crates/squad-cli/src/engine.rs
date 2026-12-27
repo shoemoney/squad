@@ -176,6 +176,9 @@ pub struct PackInfo {
     pub tokens: u64,
     /// The realistic count, for showing the size against a plan seat's limit.
     pub est_tokens: u64,
+    /// Characters and lines of the pack's text, and the same without its tests.
+    pub size: (usize, usize),
+    pub without_tests: Option<(usize, usize)>,
     pub bytes: u64,
     pub hash: String,
 }
@@ -1463,6 +1466,8 @@ impl Shared {
             lines: pack.lines(),
             tokens: pack.tokens,
             est_tokens: pack.est_tokens,
+            size: pack.text_size(),
+            without_tests: pack.size_without_tests(),
             bytes: pack.bytes,
             hash: pack.hash.clone(),
         };

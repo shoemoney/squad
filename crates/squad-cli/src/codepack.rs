@@ -108,6 +108,32 @@ impl Pack {
     pub fn count(&self, class: Class) -> usize {
         self.files.iter().filter(|f| f.class == class).count()
     }
+    /// Characters and lines of the pack's text, which every seat's size is counted from.
+    pub fn text_size(&self) -> (usize, usize) {
+        (self.chars(), self.text.lines().count())
+    }
+    /// The same without the test files; None when there are none, or nothing else is left.
+    pub fn size_without_tests(&self) -> Option<(usize, usize)> {
+        let tests = self.count(Class::Test);
+        if tests == 0 || tests == self.files.len() {
+            return None;
+        }
+        let (mut chars, mut lines) = self.text_size();
+        let mut in_test = false;
+        for line in self.text.split_inclusive('\n') {
+            let line_start = line.trim_end();
+            if let Some((path, _)) = parse_header(line_start) {
+                in_test = classify(&path) == Class::Test;
+            } else if line_start == "=== END OF CODE PACK ===" {
+                in_test = false;
+            }
+            if in_test {
+                chars -= line.chars().count();
+                lines -= 1;
+            }
+        }
+        Some((chars, lines))
+    }
     /// Test files the size limit cut before they could be read. Tests come last, so a big
     /// repo can lose all of them; leaving tests out then changes nothing.
     pub fn tests_cut_by_size(&self) -> usize {
@@ -1522,6 +1548,22 @@ mod tests {
     }
 
     #[test]
+    fn the_size_without_tests_matches_a_pack_built_without_them() {
+        let dir = sample();
+        let opts = |include_tests| PackOptions {
+            include_tests,
+            only: vec![],
+        };
+        let full = build(dir.path(), &opts(true)).unwrap();
+        let cut = full.size_without_tests().unwrap();
+        let built = build(dir.path(), &opts(false)).unwrap().text_size();
+        assert_eq!(cut.1, built.1);
+        // Only the counts in the pack's first line differ.
+        assert!(cut.0.abs_diff(built.0) <= 4, "{cut:?} {built:?}");
+        assert!(cut.0 < full.text_size().0);
+    }
+
+    #[test]
     fn leaving_out_tests_and_limiting_paths_each_say_why() {
         let dir = sample();
         let no_tests = build(
@@ -1534,6 +1576,7 @@ mod tests {
         .unwrap();
         assert!(no_tests.files.iter().all(|f| f.class != Class::Test));
         assert!(why(&no_tests, "tests/it.rs").contains("left out by your choice"));
+        assert_eq!(no_tests.size_without_tests(), None);
         let only = build(
             dir.path(),
             &PackOptions {
