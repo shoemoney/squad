@@ -227,7 +227,7 @@ fn code_server(server: &OfflineServer, delay_ms: u64, feature: bool) {
         )
     } else {
         (
-            "ONE complete, extremely detailed ultimate code review",
+            "ONE complete ultimate code review",
             review_prd("Ultimate"),
         )
     };
