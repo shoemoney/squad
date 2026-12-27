@@ -123,6 +123,26 @@ pub fn check_ancestors(root: &Path, real_home: &Path) -> Result<(), Error> {
     let boundary: Option<PathBuf> = None;
     walk_ancestors(root, boundary.as_deref(), inspect_ancestor)
 }
+/// Codex's Linux sandbox makes these folders, empty, for the moment a command runs, in places
+/// such as /tmp. An empty one configures nothing. One that is gone again counts as absent.
+pub(super) fn empty_sandbox_folder(path: &Path) -> bool {
+    if !matches!(
+        path.file_name().and_then(|name| name.to_str()),
+        Some(".git" | ".agents" | ".codex")
+    ) {
+        return false;
+    }
+    let gone = |e: std::io::Error| e.kind() == std::io::ErrorKind::NotFound;
+    match fs::symlink_metadata(path) {
+        // A symlink is not a directory here, so it stays refused.
+        Ok(m) if m.is_dir() => match fs::read_dir(path) {
+            Ok(mut entries) => entries.next().is_none(),
+            Err(e) => gone(e),
+        },
+        Ok(_) => false,
+        Err(e) => gone(e),
+    }
+}
 fn inspect_ancestor(ancestor: &Path) -> Result<(), Error> {
     const MARKERS: [&str; 31] = [
         ".env",
@@ -183,7 +203,8 @@ fn inspect_ancestor(ancestor: &Path) -> Result<(), Error> {
                 .to_string_lossy()
                 .to_ascii_lowercase()
                 .as_str(),
-        ) {
+        ) && !empty_sandbox_folder(&e.path())
+        {
             return Err(unsafe_root(
                 &e.path(),
                 "ancestor contains a CLI configuration or guidance marker",
@@ -1324,6 +1345,57 @@ mod tests {
         fs::create_dir_all(managed.parent().unwrap()).unwrap();
         fs::write(managed, "model = 'other'").unwrap();
         assert_eq!(ws.recheck().unwrap_err().outcome, CliOutcome::UnsafeRoot);
+    }
+    #[cfg(unix)]
+    #[test]
+    fn only_an_empty_sandbox_folder_is_let_through() {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        let t = test_dir();
+        let home = t.path().join("home");
+        fs::create_dir(&home).unwrap();
+        let check = || check_ancestors(&t.path().join("deep/root"), &home);
+        for name in [".git", ".agents", ".codex"] {
+            let marker = t.path().join(name);
+            fs::create_dir(&marker).unwrap();
+            check().unwrap_or_else(|e| panic!("{name}: {}", e.message));
+            fs::remove_dir(marker).unwrap();
+        }
+        let refused = |what: &str| {
+            let error = check().expect_err(what);
+            assert!(
+                error.message.contains("marker"),
+                "{what}: {}",
+                error.message
+            );
+        };
+        let git = t.path().join(".git");
+        fs::create_dir(&git).unwrap();
+        fs::write(git.join("config"), "").unwrap();
+        refused("a .git with a file in it");
+        fs::remove_dir_all(&git).unwrap();
+
+        fs::write(&git, "").unwrap();
+        refused("a .git file");
+        fs::remove_file(&git).unwrap();
+
+        let empty = t.path().join("empty");
+        fs::create_dir(&empty).unwrap();
+        symlink(&empty, &git).unwrap();
+        refused("a symlink named .git");
+        fs::remove_file(&git).unwrap();
+
+        let claude = t.path().join(".claude");
+        fs::create_dir(&claude).unwrap();
+        refused("an empty .claude");
+        fs::remove_dir(claude).unwrap();
+
+        fs::create_dir(&git).unwrap();
+        fs::set_permissions(&git, fs::Permissions::from_mode(0o000)).unwrap();
+        // Root reads it anyway, and there is then nothing to show.
+        if fs::read_dir(&git).is_err() {
+            refused("an unreadable .git");
+        }
+        fs::set_permissions(&git, fs::Permissions::from_mode(0o700)).unwrap();
     }
     #[test]
     fn root_and_every_ancestor_marker_refuse() {

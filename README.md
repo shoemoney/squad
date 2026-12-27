@@ -373,6 +373,8 @@ under your seat failure setting, with the price shown first. An Antigravity
 attacker whose prompt is over its seat's limit sits out that round instead: it
 is shown as sat out with the reason, costs nothing and is not a failure.
 
+**"Unsafe CLI workspace root".** Squad will not start a seat while a folder above its private workspace holds something that could configure the CLI, such as a `.git` or a `CLAUDE.md`. The message names the path to move or remove. Empty `.git`, `.agents` and `.codex` folders are ignored, because Codex's Linux sandbox makes them in `/tmp` for a moment.
+
 **Code Review effort.** Set `SQUAD_CLI_REVIEW_EFFORT=high` (writers and attackers) and `SQUAD_CLI_REVIEW_LEADER_EFFORT=medium` (combine and ruling) in `seats.env` to make Claude Code, Codex and Antigravity seats think harder in Code Review only. Values are `low`, `medium` and `high`; unset keeps each seat's normal setting. See [Code Review effort](docs/cli-seats.md#code-review-effort).
 
 CLI attacks use explicit task/document parts, with the document first and the nonce contract last. Claude and Muse retain the normal ten-finding review depth. Gemini is offered for writers only. Configured Gemini attacks, combine and ruling use OpenRouter with the seat failure policy: `ask` opens the seat choices, `fail` sends no paid call, and paid choices always show prices even in YOLO. Price-screen choices: **[Enter] Approve priced attacks and ruling (recommended)**; **[Esc] Back without sending** (edit `seats.env` to change seats). See the [current benchmark record](docs/benchmarks/cli-seats-p5/README.md).

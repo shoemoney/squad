@@ -483,7 +483,10 @@ File identity, size, modification time and change time are rechecked before and
 after every probe; a write or replacement invalidates that check immediately.
 
 The root must be outside the real HOME. Root owner/mode/symlinks and ancestor config
-markers through `/` are checked at creation and before spawning. Managed system
+markers through `/` are checked at creation and before spawning. An empty `.git`,
+`.agents` or `.codex` folder is not a marker: Codex's Linux sandbox leaves those in
+places such as `/tmp` while it runs a command. A file, a symlink, a folder with anything
+in it or one that cannot be read is still refused. Managed system
 paths that cannot be relocated are refused. Gemini and Qwen receive owned empty
 system settings/defaults; Gemini system policies are refused. Unknown system layers
 and incomplete launcher-bundle inventories continue to bar admission.
