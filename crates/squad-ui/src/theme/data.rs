@@ -447,10 +447,8 @@ pub fn builtin(name: &str) -> Option<ThemeData> {
                 );
             }
         }
-        for color in &mut data.members {
-            if *color == Color::Reset {
-                *color = fg;
-            }
+        if mode == ThemeMode::Mono {
+            data.members = [fg; 12];
         }
         return Some(data);
     }

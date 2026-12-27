@@ -2,7 +2,7 @@
 use ratatui::layout::Size;
 use squad_ui::{
     frame::theme_in,
-    fx::TerminalCaps,
+    fx::{ColorTier, TerminalCaps},
     theme::{Theme, data},
 };
 use std::path::Path;
@@ -146,4 +146,28 @@ fn a_theme_that_only_clashes_in_256_colours_is_refused_with_its_line() {
         why,
         "clash.toml:4: text: no readable foreground on surface with 256 colours"
     );
+}
+
+#[test]
+fn a_theme_based_on_mono_gives_every_name_the_same_colour() {
+    let dir = folder("mono");
+    data::starter("copied", "mono", &dir).unwrap();
+    std::fs::write(dir.join("themes/inherited.toml"), "inherits = \"mono\"\n").unwrap();
+    for name in ["copied", "inherited"] {
+        for tier in [
+            ColorTier::TrueColor,
+            ColorTier::Indexed256,
+            ColorTier::Ansi16,
+        ] {
+            let palette = Theme::named(tier, name, &dir).unwrap().palette;
+            for slot in 0..12 {
+                assert_eq!(
+                    palette.member("x", slot),
+                    palette.member("x", 0),
+                    "{name} {tier:?} slot {slot}"
+                );
+            }
+        }
+    }
+    std::fs::remove_dir_all(dir).unwrap();
 }
