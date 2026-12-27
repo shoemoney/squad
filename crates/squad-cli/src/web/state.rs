@@ -1268,8 +1268,13 @@ impl WebHub {
                 let rel = Path::new(&folder)
                     .strip_prefix(&self.cfg.base)
                     .map_or_else(|_| folder.clone(), |p| p.display().to_string());
-                let path = super::paths::confine_artifact(&self.cfg.base, &rel)
-                    .map_err(HubError::Forbidden)?;
+                let path =
+                    super::paths::confine_artifact(&self.cfg.base, &rel).map_err(
+                        |why| match why {
+                            super::paths::NoArtifact::Missing(m)
+                            | super::paths::NoArtifact::Refused(m) => HubError::Forbidden(m),
+                        },
+                    )?;
                 let nicks: Vec<String> = self.cfg.members.iter().map(|m| m.nick.clone()).collect();
                 let run = files::load_run(&path, &nicks, None).map_err(HubError::Bad)?;
                 s.open_saved(&self.cfg, run);

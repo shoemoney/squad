@@ -95,7 +95,7 @@ fn record(failures: &mut Failures, key: IpAddr, now: Instant) {
 pub(super) async fn read_body(body: Body, limit: usize) -> Result<Bytes, Response> {
     match tokio::time::timeout(BODY_DEADLINE, axum::body::to_bytes(body, limit)).await {
         Ok(Ok(bytes)) => Ok(bytes),
-        Ok(Err(e)) if e.into_inner().to_string().contains("length limit") => Err(error(
+        Ok(Err(e)) if e.to_string().contains("length limit") => Err(error(
             StatusCode::PAYLOAD_TOO_LARGE,
             "The body is too large.",
         )),
