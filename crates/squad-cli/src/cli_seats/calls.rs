@@ -9,6 +9,7 @@ use tokio_util::sync::CancellationToken;
 pub enum CallRefusal {
     Cap { used: u64, cap: u64 },
     Storage,
+    Corrupt,
     Cancelled,
     Timeout,
 }
@@ -19,6 +20,7 @@ impl std::fmt::Display for CallRefusal {
             Self::Cap { used, cap } => write!(f, "Used {used} of {cap} CLI calls today (SQUAD_CLI_DAILY_MAX_CALLS). Resets at 00:00 local time tomorrow. Nothing was sent."),
             Self::Timeout => f.write_str("Timed out waiting for the CLI call counter. Nothing was sent; try again or Back."),
             Self::Storage => f.write_str("Squad cannot save its daily CLI call record, so it will not start a CLI. Nothing was sent."),
+            Self::Corrupt => f.write_str("Squad cannot read its daily CLI call count (cli-calls.json in its data folder), so it will not start a CLI. Run squad doctor for the fix. Nothing was sent."),
             Self::Cancelled => f.write_str("CLI call cancelled before dispatch. Nothing was sent."),
         }
     }
@@ -173,9 +175,9 @@ impl CallCounter {
         // Writers replace the complete record atomically. Reading that snapshot
         // needs no lock and works in a read-only directory.
         let data = fs::read(&self.path).map_err(|_| CallRefusal::Storage)?;
-        let r: Record = serde_json::from_slice(&data).map_err(|_| CallRefusal::Storage)?;
+        let r: Record = serde_json::from_slice(&data).map_err(|_| CallRefusal::Corrupt)?;
         if chrono::NaiveDate::parse_from_str(&r.day, "%Y-%m-%d").is_err() {
-            return Err(CallRefusal::Storage);
+            return Err(CallRefusal::Corrupt);
         }
         Ok(
             if r.day == chrono::Local::now().format("%Y-%m-%d").to_string() {
@@ -379,7 +381,15 @@ mod tests {
         assert_eq!(counter.today(&c).await, Ok(0));
         assert_eq!(fs::read_dir(t.path()).unwrap().count(), 0);
         fs::write(t.path().join("cli-calls.json"), "bad").unwrap();
-        assert_eq!(counter.today(&c).await, Err(CallRefusal::Storage));
+        assert_eq!(counter.today(&c).await, Err(CallRefusal::Corrupt));
+        fs::write(
+            t.path().join("cli-calls.json"),
+            r#"{"day":"soon","calls":1}"#,
+        )
+        .unwrap();
+        assert_eq!(counter.today(&c).await, Err(CallRefusal::Corrupt));
+        let message = CallRefusal::Corrupt.to_string();
+        assert!(message.contains("cli-calls.json") && message.contains("squad doctor"));
         fs::write(
             t.path().join("cli-calls.json"),
             format!(

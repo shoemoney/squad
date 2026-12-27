@@ -33,6 +33,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- A damaged `cli-calls.json` is now reported as unreadable, naming the file and pointing to `squad doctor`, instead of saying Squad cannot save it.
 - MCP can quote and run plan, feature and code review jobs on plan seats whenever the terminal app can: it gates a seat on the expected PRD size, not the writers' maximum, instead of refusing with `CLI_UNHEALTHY`. A real prompt that is too big stops the run with `CLI_PROMPT_TOO_BIG` (or moves that stage to OpenRouter with `allow_openrouter_fallback: true`), and without that consent a Gemini writer is left out of Blow it up instead of refusing the run.
 - MCP no longer fails a healthy run whose plan seat stays silent for more than 10 minutes (the Codex seat answers only when done): with seats on, the silence limit follows the seat time limit.
 - Keep a complete Muse answer when Muse restarts it mid-stream (its stream guard does this for some Chinese or Japanese text). The abandoned draft is no longer glued in front of the finished answer and rejected as badly framed.
