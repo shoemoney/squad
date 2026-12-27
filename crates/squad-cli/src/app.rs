@@ -1652,6 +1652,8 @@ impl App {
                         }
                         State::Failed { reason, cost }
                     }
+                    // Only attackers sit out.
+                    MemberEv::SatOut(_) => return,
                 };
                 self.yolo_advance();
             }
