@@ -46,7 +46,7 @@ Each start tool returns `runId`. Results use camelCase; arguments are snake_case
 | `squad_design_review` | `url` (http, https or localhost), `repo_path` (optional), `blow_it_up`, `fit`, `max_usd`, `request_id`, `receipt_id`, `wait` |
 | `squad_debate` | `question`, `model_a`, `model_b`, `judge`, `rounds` (1 to 10), `summarize` (default true), `max_usd`, `request_id`, `receipt_id`, `wait` |
 | `squad_quote` | `tool` (one of the five above), `args` (that tool's arguments). Read-only. |
-| `squad_run_status` | `run_id` |
+| `squad_run_status` | `run_id`, `wait_seconds` (0 to 600, default 0) |
 | `squad_run_result` | `run_id`, `full_text` (default false) |
 | `squad_run_cancel` | `run_id` |
 | `squad_runs_list` | none |
@@ -116,7 +116,12 @@ cannot help, and the `FIT_PROBLEM` message offers only the choices that can (a s
 Each start tool takes `wait: true`: the call stays open, sends one `notifications/progress` per phase step
 (writers landing, the combine, each attacker, the ruling, each debate turn, the summary) when the client
 sent a progress token, and returns the result. Cancelling the request cancels the run.
-Without `wait`, poll `squad_run_status` (phase, per-model state, spend, recent progress lines).
+Without `wait`, call `squad_run_status` (phase, per-model state, spend, the last few progress lines). Pass
+`wait_seconds` to have that call stay open until the run ends instead of sleeping and polling: it answers as
+soon as the run finishes, fails or is cancelled, else after that time with the normal status. Use 50 where the
+client cuts calls after a minute (Codex does by default) and 240 in Claude Code. A number above 600 is cut to
+600 and the answer says so. Cancelling a waiting status call leaves the run running. `next` in the answer
+says what to call, and during the combine and the ruling `live` counts the words written so far.
 MCP tasks (`tasks/get`) from the earlier server were not ported.
 
 ### Cancel

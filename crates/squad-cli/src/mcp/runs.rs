@@ -89,6 +89,9 @@ struct Inner {
     result: Option<Value>,
     error: Option<String>,
     warnings: Vec<String>,
+    /// Words of the live answer since the last progress line.
+    words: usize,
+    mid_word: bool,
     finished: Option<String>,
 }
 
@@ -136,26 +139,47 @@ impl RunHandle {
                 result: None,
                 error: None,
                 warnings: Vec::new(),
+                words: 0,
+                mid_word: false,
                 finished: None,
             }),
             tick: watch::channel(0).0,
             cancel: watch::channel(false).0,
         })
     }
+    /// Change the run and wake whoever is waiting on it.
     fn with<T>(&self, f: impl FnOnce(&mut Inner) -> T) -> T {
+        let out = self.quietly(f);
+        self.tick.send_modify(|n| *n += 1);
+        out
+    }
+    /// Read the run (or count live words) without waking anyone: a waiter reads it in its loop,
+    /// so a read that woke waiters would keep them spinning.
+    fn quietly<T>(&self, f: impl FnOnce(&mut Inner) -> T) -> T {
         let mut guard = self
             .inner
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let out = f(&mut guard);
-        drop(guard);
-        self.tick.send_modify(|n| *n += 1);
-        out
+        f(&mut guard)
+    }
+    /// Count the words of the leader's live answer, so a long stage is seen to move.
+    fn heard(&self, text: &str) {
+        self.quietly(|i| {
+            for c in text.chars() {
+                let letter = !c.is_whitespace();
+                i.words += usize::from(letter && !i.mid_word);
+                i.mid_word = letter;
+            }
+        });
+    }
+    pub fn progress_count(&self) -> usize {
+        self.quietly(|i| i.log.len())
     }
     pub fn note(&self, phase: &str, message: impl Into<String>) {
         let message = message.into();
         self.with(|i| {
             i.phase = phase.to_owned();
+            (i.words, i.mid_word) = (0, false);
             let n = i.log.len() + 1;
             i.log.push(LogLine {
                 n,
@@ -198,13 +222,13 @@ impl RunHandle {
         self.with(|i| i.spent += micros);
     }
     pub fn spent(&self) -> Micros {
-        self.with(|i| i.spent)
+        self.quietly(|i| i.spent)
     }
     fn set_folder(&self, folder: PathBuf) {
         self.with(|i| i.folder = Some(folder));
     }
     pub fn status(&self) -> Status {
-        self.with(|i| i.status)
+        self.quietly(|i| i.status)
     }
     pub fn is_terminal(&self) -> bool {
         self.status() != Status::Running
@@ -215,6 +239,7 @@ impl RunHandle {
             i.result = Some(result);
             i.error = error;
             i.finished = Some(now());
+            (i.words, i.mid_word) = (0, false);
             i.phase = status.word().to_owned();
         });
     }
@@ -232,7 +257,7 @@ impl RunHandle {
     }
     /// Log lines after the first `seen`, and whether the run is over.
     pub fn log_since(&self, seen: usize) -> (Vec<LogLine>, bool) {
-        self.with(|i| {
+        self.quietly(|i| {
             (
                 i.log.iter().skip(seen).cloned().collect(),
                 i.status != Status::Running,
@@ -240,26 +265,32 @@ impl RunHandle {
         })
     }
     pub fn result_value(&self) -> Option<Value> {
-        self.with(|i| i.result.clone())
+        self.quietly(|i| i.result.clone())
     }
     fn attacker_lanes(&self) -> Vec<Value> {
-        self.with(|i| i.attackers.iter().map(Lane::json).collect())
+        self.quietly(|i| i.attackers.iter().map(Lane::json).collect())
     }
     pub fn status_json(&self, max_micros_note: bool) -> Value {
         let _ = max_micros_note;
         let requested = self.cancel_requested();
-        self.with(|i| {
+        self.quietly(|i| {
             // From the moment a cancel is accepted until the drain ends, never report "running".
             let cancelling = requested && i.status == Status::Running;
             let tail: Vec<Value> = i
                 .log
                 .iter()
                 .rev()
-                .take(20)
+                // The last few lines: every line also goes out as a progress notification.
+                .take(6)
                 .rev()
                 .map(|l| json!({"n": l.n, "at": l.at, "phase": l.phase, "message": l.message}))
                 .collect();
-            json!({
+            let next = if i.status == Status::Running {
+                "Call squad_run_status again with this runId and wait_seconds (240 in Claude Code; 50 where the client cuts calls after a minute, as Codex does by default). It answers as soon as the run ends. (recommended)".to_owned()
+            } else {
+                format!("Call squad_run_result with run_id \"{}\". (recommended)", self.id)
+            };
+            let mut status = json!({
                 "runId": self.id,
                 "tool": self.tool,
                 "status": if cancelling { "cancelling" } else { i.status.word() },
@@ -277,7 +308,15 @@ impl RunHandle {
                 "error": i.error,
                 "recentProgress": tail,
                 "progressCount": i.log.len(),
-            })
+                "next": next,
+            });
+            if i.status == Status::Running && i.words > 0 {
+                status["live"] = json!(format!(
+                    "The Squad Leader has written about {} words so far.",
+                    i.words
+                ));
+            }
+            status
         })
     }
 }
@@ -743,6 +782,7 @@ async fn prd_phases(
             Wait::Cancelled => return Err(Stop::Cancelled),
             Wait::Closed => return Err(Stop::Failed("The engine stopped unexpectedly.".into())),
             Wait::Got(Ev::Combine(ev)) => match ev {
+                CombineEv::Text(text) => run.heard(&text),
                 CombineEv::Retrying(why) => {
                     run.note("combine", format!("Combine retrying ({why})"))
                 }
@@ -842,6 +882,7 @@ async fn prd_phases(
                 RuleEv::Running => {
                     run.note("ruling", "The Squad Leader is ruling on every finding.")
                 }
+                RuleEv::Text(text) => run.heard(&text),
                 RuleEv::Retrying(why) => run.note("ruling", format!("Ruling retrying ({why})")),
                 RuleEv::Done {
                     rulings,
@@ -1555,5 +1596,22 @@ mod idle_tests {
             assert!(matches!(s.recv(&mut cancel).await, Wait::Closed));
             assert_eq!(start.elapsed().as_secs(), limit.as_secs());
         }
+    }
+}
+
+#[cfg(test)]
+mod wait_tests {
+    use super::*;
+
+    #[test]
+    fn reading_a_run_does_not_wake_its_waiters() {
+        let run = RunHandle::new("r".into(), "squad_plan_idea", None, 0, Vec::new());
+        run.note("writers", "Writers started.");
+        let waiter = run.subscribe();
+        let _ = (run.status_json(false), run.log_since(0), run.is_terminal());
+        let _ = (run.spent(), run.result_value(), run.progress_count());
+        assert!(!waiter.has_changed().unwrap(), "a read woke the waiter");
+        run.note("combine", "Combining.");
+        assert!(waiter.has_changed().unwrap());
     }
 }

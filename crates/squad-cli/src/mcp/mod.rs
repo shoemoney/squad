@@ -21,12 +21,15 @@ use rmcp::{
 use runs::RunHandle;
 use serde_json::{Value, json};
 use std::sync::Arc;
+use std::time::Duration;
 use types::{
     CodeReviewArgs, DebateArgs, DesignReviewArgs, EmptyArgs, PlanFeatureArgs, PlanIdeaArgs,
-    QuoteArgs, ResultArgs, RunArgs,
+    QuoteArgs, ResultArgs, RunArgs, StatusArgs,
 };
 
-const MONEY: &str = "With max_usd omitted a paid run returns a quote only. A run starts only if its complete worst case, retries included, is at or below max_usd. Above SQUAD_CONFIRM_USD (default $2) the server must have been started with --allow-self-confirm; a receipt_id does not lift that. The daily cap (SQUAD_DAILY_MAX_USD) always applies. Pass a stable request_id when retrying so no second run starts. Returns a runId at once; poll squad_run_status and read squad_run_result, or pass wait: true to hold the call open with progress notifications.";
+/// The longest one squad_run_status call waits.
+const MAX_WAIT_SECONDS: u64 = 600;
+const MONEY: &str = "With max_usd omitted a paid run returns a quote only. A run starts only if its complete worst case, retries included, is at or below max_usd. Above SQUAD_CONFIRM_USD (default $2) the server must have been started with --allow-self-confirm; a receipt_id does not lift that. The daily cap (SQUAD_DAILY_MAX_USD) always applies. Pass a stable request_id when retrying so no second run starts. Returns a runId at once; call squad_run_status with wait_seconds until the run ends and then squad_run_result, or pass wait: true to hold the call open with progress notifications.";
 
 const PLAN_SEATS: &str = " To run on saved plan seats at $0 on OpenRouter, pass use_cli_seats: true and max_usd (take startWith.max_usd from squad_quote) and leave allow_openrouter_fallback out; squad_quote's cliSeats shows which seats will be used.";
 
@@ -141,34 +144,60 @@ impl SquadMcp {
 
     /// Hold the call open until the run ends, one progress notification per phase step. A client
     /// cancellation cancels the run.
-    async fn follow(
-        &self,
-        run: Arc<RunHandle>,
-        ctx: &RequestContext<RoleServer>,
-    ) -> Result<Value, McpError> {
+    /// Send each progress line after the first `seen`, until the run ends.
+    async fn report(run: &RunHandle, ctx: &RequestContext<RoleServer>, mut seen: usize) {
         let mut changes = run.subscribe();
-        let mut seen = 0usize;
         loop {
             let (lines, over) = run.log_since(seen);
             for line in lines {
                 seen = line.n;
                 Self::progress(ctx, line.n, format!("[{}] {}", line.phase, line.message)).await;
             }
-            if over {
+            if over || changes.changed().await.is_err() {
                 break;
             }
+        }
+    }
+
+    /// The status of a run, after waiting up to `wait_seconds` for it to end. Giving up on
+    /// this call leaves the run alone.
+    async fn status(
+        &self,
+        args: StatusArgs,
+        ctx: RequestContext<RoleServer>,
+    ) -> Result<Value, McpError> {
+        let asked = args.wait_seconds.unwrap_or(0);
+        if asked > 0
+            && let Some(run) = self.backend.find_run(&args.run_id)
+            && !run.is_terminal()
+        {
+            let seen = run.progress_count();
             tokio::select! {
-                biased;
-                () = ctx.ct.cancelled() => {
-                    let _ = self.backend.run_cancel(&run.id).await;
-                    break;
-                }
-                changed = changes.changed() => {
-                    if changed.is_err() {
-                        break;
-                    }
-                }
+                () = ctx.ct.cancelled() => {}
+                () = Self::report(&run, &ctx, seen) => {}
+                () = tokio::time::sleep(Duration::from_secs(asked.min(MAX_WAIT_SECONDS))) => {}
             }
+        }
+        let mut status = self.backend.run_status(&args.run_id)?;
+        if asked > MAX_WAIT_SECONDS {
+            status["waitNote"] = json!(format!(
+                "wait_seconds was cut to {MAX_WAIT_SECONDS}, the most one call can wait."
+            ));
+        }
+        Ok(status)
+    }
+
+    async fn follow(
+        &self,
+        run: Arc<RunHandle>,
+        ctx: &RequestContext<RoleServer>,
+    ) -> Result<Value, McpError> {
+        tokio::select! {
+            biased;
+            () = ctx.ct.cancelled() => {
+                let _ = self.backend.run_cancel(&run.id).await;
+            }
+            () = Self::report(&run, ctx, 0) => {}
         }
         let mut result = self.backend.run_result(&run.id)?;
         result["runId"] = json!(run.id);
@@ -303,11 +332,15 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Read a run's phase, per-model progress, spend so far and recent progress lines by runId.",
+        description = "Read a run's phase, per-model progress, spend so far and recent progress lines by runId. To wait for a run, pass wait_seconds instead of sleeping and polling: the call answers as soon as the run ends, else after that time. Use 240 in Claude Code, and 50 where the client cuts calls after a minute (Codex does by default). Cancelling this call leaves the run running.",
         annotations(read_only_hint = true, idempotent_hint = true)
     )]
-    async fn squad_run_status(&self, Parameters(args): Parameters<RunArgs>) -> CallToolResult {
-        reply(self.backend.run_status(&args.run_id))
+    async fn squad_run_status(
+        &self,
+        Parameters(args): Parameters<StatusArgs>,
+        ctx: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        reply(self.status(args, ctx).await)
     }
 
     #[tool(

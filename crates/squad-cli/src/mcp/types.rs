@@ -168,6 +168,14 @@ pub struct RunArgs {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StatusArgs {
+    /// The runId a start call returned.
+    pub run_id: String,
+    /// Keep the call open until the run ends, for at most this many seconds (0 to 600; default 0 answers at once).
+    pub wait_seconds: Option<u64>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ResultArgs {
     /// The runId a start call returned.
     pub run_id: String,

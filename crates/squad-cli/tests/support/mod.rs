@@ -55,6 +55,8 @@ pub enum Reply {
     Text(String),
     /// Answer with this HTTP status and an error body.
     Status(u16),
+    /// Stream this text, then say nothing more and keep the connection open.
+    Stall(String),
     /// Send part of an answer and drop the connection.
     Cut(String),
     /// Stream this reasoning first, then this text, then finish.
@@ -328,6 +330,16 @@ async fn serve(mut socket: tokio::net::TcpStream, state: Arc<State>) {
                 json!({"error": error})
             );
             let _ = socket.write_all(out.as_bytes()).await;
+        }
+        Reply::Stall(text) => {
+            let head =
+                "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nconnection: close\r\n\r\n";
+            let out = format!(
+                "{head}data: {}\n\n",
+                json!({"choices":[{"delta":{"content":text}}]})
+            );
+            let _ = socket.write_all(out.as_bytes()).await;
+            tokio::time::sleep(Duration::from_secs(600)).await;
         }
         Reply::Status(code) => {
             let body = json!({"error":{"message":"fixture failure"}}).to_string();
