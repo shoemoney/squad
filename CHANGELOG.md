@@ -30,7 +30,7 @@ All notable changes to Squad will be documented in this file, following
 - Add a build log post, [The alias was the pin](blog/2026-12-21-the-alias-was-the-pin.md), on how a real run found what the seat check could not.
 - Document a private frozen folder for the pinned Muse, because a normal install updates itself and the seat then reports an unconfirmed pin.
 
-- See which folders fit before you choose. When code is too big for a plan seat, the folders and files box finds what you type anywhere in a path, lets you pick with the arrow keys and Enter, shows each size, marks what fits, and says how big your whole choice is. It plans for the smallest plan that has to read the code. In the browser too, for Code Review and Plan a New Feature.
+- See which folders fit before you choose. When code is too big for a plan seat, the folders and files box finds what you type anywhere in a path, lets you pick with the arrow keys and Enter, shows each size, marks what fits, and says how big your whole choice is. It measures the files as they will be sent, for the smallest plan that has to read them, and takes off your request and an attached review. In the browser too, for Code Review and Plan a New Feature.
 - MCP: `squad_run_status` can wait. Pass `wait_seconds` (up to 600) and it answers as soon as the run ends; cancelling that wait does not cancel the run. The answer says what to call next, and shows how many words are written while the Squad Leader is writing.
 - MCP: a job too big for your plan seats is refused with `CLI_PROMPT_TOO_BIG`, its size, what the smallest seat takes and, for code, the folders that would fit.
 - MCP: `squad_quote` with `use_cli_seats: true` prices your plan seats without a `max_usd`. Starting still needs one.
@@ -39,7 +39,7 @@ All notable changes to Squad will be documented in this file, following
 ### Changed
 
 - The price screen of a run that is all on plans says in a few lines that it is free, what will run and what to press. Estimated prices show whole cents.
-- Code Review and Design Review call their documents reviews, not PRDs, on every screen, and a Code Review says 3 to 7 minutes instead of 1 to 4.
+- Code Review and Design Review call their documents reviews, not PRDs, on every screen and in every warning, and a Code Review says 3 to 7 minutes instead of 1 to 4.
 - The repository screen shows one token figure, the same in the terminal and the browser.
 - A review no longer puts a problem at the top when it depends on code the models never saw; it goes under **Not checked**.
 - Blow it up counts duplicate findings as merged instead of as extra accepted ones.
@@ -49,9 +49,11 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
-- A CLI that is stopped while saving its login, or that empties it after an error, no longer replaces your working login with a broken one, and the answer it had already finished is kept.
+- A CLI that is stopped while saving its login, or that empties it after an error, no longer replaces your working login with a broken one, and the answer it had already finished is kept. A login in two files is saved whole or not at all.
 - The MCP server no longer keeps a processor core busy while a call with `wait: true` is open.
-- A too-big refusal no longer shows byte figures for a limit that was not hit.
+- A too-big refusal no longer shows byte figures for a limit that was not hit, and a Squad Leader that is signed out is no longer called too big.
+- `squad doctor` no longer says the Squad Leader runs on OpenRouter when its plan seat cannot run here, or promises a format repair that cannot run.
+- In the browser, a free OpenRouter writer among plan seats is listed on the price screen.
 - The web page no longer reads through a `squad-prds` or `squad-debates` folder that is a link.
 - With `-w all`, sign-in tries sent all at once can no longer pass the limit.
 - With `-w all`, a broken or mismatched certificate and key is reported at start with every other fault, and a key everyone on the computer can read gets a warning.

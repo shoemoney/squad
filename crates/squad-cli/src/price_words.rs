@@ -14,7 +14,7 @@ pub fn free_line(seats: Option<&SeatQuote>, total: u64) -> Option<String> {
         .filter(|l| l.who != crate::ask::QUOTE_LABEL)
         .count();
     let s = if count == 1 { "seat" } else { "seats" };
-    (total == 0)
+    (total == 0 && count > 0)
         .then(|| format!("Free: $0 on OpenRouter. {count} {s} on your plans; uses plan quota."))
 }
 
@@ -216,6 +216,13 @@ pub fn after(kind: Kind, asking: bool, mode: Mode, seats: Option<&SeatQuote>) ->
 
 #[cfg(test)]
 pub(crate) mod tests {
+    #[test]
+    fn a_free_quote_with_no_plan_seat_says_nothing_about_plans() {
+        let mut none = seats("high");
+        none.cli.clear();
+        assert_eq!(super::free_line(Some(&none), 0), None);
+    }
+
     #[test]
     fn estimates_are_whole_cents_and_caps_are_not_touched() {
         let notes = [

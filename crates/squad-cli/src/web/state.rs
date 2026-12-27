@@ -1449,11 +1449,13 @@ impl WebHub {
 
     // ---- engine events ----
 
-    pub fn apply(&self, ev: Ev) {
+    pub fn apply(&self, mut ev: Ev) {
         if !self.persist_yolo && matches!(&ev, Ev::SeatsConfig(_)) {
             return;
         }
         let mut s = self.lock();
+        // The engine says PRD; the terminal rewords it in the review modes, so does this.
+        price_words::event(Mode::from_key(&s.state.mode), &mut ev);
         s.apply(&self.cfg, ev);
         let spent = s.spent();
         s.state.session_micros = spent;
@@ -2384,7 +2386,7 @@ impl Inner {
         let mode = Mode::from_key(&self.state.mode);
         let seats = self.seats_pending.take();
         let money = price_words::free_line(seats.as_ref(), quote.total());
-        let tokens = self.code_info.as_ref().map(|c| c.tokens);
+        let tokens = crate::codeui::plan_tokens(&self.plan_rooms, self.code_size);
         let notes = price_words::notes(
             seats.as_ref(),
             &std::mem::take(&mut self.notes_pending),
@@ -3743,6 +3745,81 @@ mod seat_review_tests {
             assert!(matches!(commands.try_recv().unwrap(), Cmd::Approve));
             assert!(commands.try_recv().is_err());
         }
+    }
+
+    #[tokio::test]
+    async fn a_review_never_says_prd_in_what_the_engine_reports() {
+        let (hub, _commands) = yolo_quote_hub();
+        hub.lock().state.mode = "review".into();
+        hub.apply(Ev::Combine(CombineEv::Done {
+            text: "The PRD the model wrote.".into(),
+            warning: Some("The PRD is missing a section.".into()),
+            cost: Cost::default(),
+            path: PathBuf::from("x.md"),
+        }));
+        let combine = hub.snapshot()["combine"].to_string();
+        assert!(combine.contains("The review is missing"), "{combine}");
+        assert!(combine.contains("The PRD the model wrote."), "{combine}");
+        hub.apply(Ev::Combine(CombineEv::Failed {
+            reason: "No PRD came back.".into(),
+            cost: Cost::default(),
+        }));
+        let combine = hub.snapshot()["combine"].to_string();
+        assert!(combine.contains("No review came back."), "{combine}");
+        hub.apply(Ev::Rule(RuleEv::Done {
+            rulings: String::new(),
+            v2: None,
+            kept_v1: Some("The first PRD stays.".into()),
+            warning: None,
+            cost: Cost::default(),
+            findings: crate::engine::Findings {
+                text: String::new(),
+                path: None,
+            },
+        }));
+        let blow = hub.snapshot()["blow"].to_string();
+        assert!(blow.contains("The first review stays."), "{blow}");
+    }
+
+    #[tokio::test]
+    async fn the_quote_counts_the_code_as_the_terminal_does() {
+        let (hub, _commands) = yolo_quote_hub();
+        hub.lock().state.yolo.on = false;
+        hub.lock().state.mode = "review".into();
+        let rooms = vec![(CliKind::Claude, 100_000)];
+        hub.apply(Ev::PlanRooms(rooms.clone()));
+        let size = (80_000, 2_000);
+        hub.apply(Ev::Pack(PackInfo {
+            mode: Mode::Review,
+            name: "demo".into(),
+            repo: "demo".into(),
+            files: 1,
+            skipped: 0,
+            lines: size.1,
+            tokens: 70_000,
+            est_tokens: 50_000,
+            size,
+            only_file: None,
+            bytes: 80_000,
+            hash: "h".into(),
+        }));
+        hub.apply(Ev::Seats(crate::price_words::tests::seats("high")));
+        hub.apply(Ev::QuoteNote(vec![
+            "Code pack: 1 files, 2000 lines, about 70000 tokens.".into(),
+        ]));
+        hub.apply(Ev::Quote {
+            requires_price_approval: false,
+            kind: Kind::Members,
+            quote: Default::default(),
+            skipped: vec![],
+        });
+        let about = crate::codeui::plan_tokens(&rooms, size).unwrap();
+        let about = crate::codepack::fmt_tokens(about);
+        let now = hub.snapshot();
+        let notes = now["quote"]["notes"].to_string();
+        let said = format!("about {about} tokens.");
+        assert!(notes.contains(&said), "{said}: {notes}");
+        assert_eq!(now["pack"]["tokens_about"], about.as_str());
     }
 
     #[tokio::test]

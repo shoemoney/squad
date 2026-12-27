@@ -23,7 +23,7 @@ use std::{
     convert::Infallible,
     path::{Path, PathBuf},
     sync::Arc,
-    time::{Duration, UNIX_EPOCH},
+    time::{Duration, Instant, UNIX_EPOCH},
 };
 use tokio::sync::broadcast::error::RecvError;
 
@@ -60,6 +60,44 @@ pub struct RouteState {
     pub allow: Vec<PathBuf>,
     /// Local mode: this computer's own browser may ask to open a folder.
     pub local: bool,
+    pub files: FileList,
+}
+
+/// The last repository listed for the folders box, kept for a few seconds: the box asks
+/// again as a path is typed, and a listing looks at every file.
+#[derive(Default)]
+pub struct FileList(std::sync::Mutex<Option<Listed>>);
+
+struct Listed {
+    root: PathBuf,
+    at: Instant,
+    files: Vec<(String, u64)>,
+}
+
+impl FileList {
+    const KEPT: Duration = Duration::from_secs(5);
+
+    fn get(
+        &self,
+        root: &Path,
+        now: Instant,
+        read: impl FnOnce() -> Vec<(String, u64)>,
+    ) -> Vec<(String, u64)> {
+        let mut kept = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(l) = kept.as_ref()
+            && l.root == root
+            && now.duration_since(l.at) < Self::KEPT
+        {
+            return l.files.clone();
+        }
+        let files = read();
+        *kept = Some(Listed {
+            root: root.to_owned(),
+            at: now,
+            files: files.clone(),
+        });
+        files
+    }
 }
 
 type Shared = Arc<RouteState>;
@@ -425,7 +463,9 @@ async fn repo_paths(State(app): State<Shared>, Query(q): Query<Typed>) -> Respon
     let rooms = app.hub.run_rooms();
     let typed = q.typed.unwrap_or_default();
     let found = tokio::task::spawn_blocking(move || {
-        let files = crate::codepack::readable_files(&root);
+        let files = app.files.get(&root, Instant::now(), || {
+            crate::codepack::readable_files(&root)
+        });
         crate::codeui::folders_box(&root, files, &rooms, &typed)
     })
     .await;
@@ -633,6 +673,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_file_list_is_read_again_for_another_root_or_after_a_while() {
+        let list = FileList::default();
+        let reads = std::cell::Cell::new(0);
+        let read = || {
+            reads.set(reads.get() + 1);
+            Vec::new()
+        };
+        let start = Instant::now();
+        list.get(Path::new("a"), start, read);
+        list.get(Path::new("a"), start + Duration::from_secs(4), read);
+        assert_eq!(reads.get(), 1);
+        list.get(Path::new("b"), start + Duration::from_secs(4), read);
+        list.get(Path::new("b"), start + Duration::from_secs(10), read);
+        assert_eq!(reads.get(), 3);
+    }
+
+    #[test]
     fn reading_stops_at_the_limit_however_much_there_is() {
         let endless = std::io::repeat(b'a');
         assert_eq!(read_capped(endless), Err(DocError::TooLarge));
@@ -668,6 +725,7 @@ mod tests {
             base: folder.path().into(),
             allow: Vec::new(),
             local: false,
+            files: Default::default(),
         });
         let never = stream::pending::<Result<axum::body::Bytes, std::io::Error>>();
         let body = axum::body::Body::from_stream(never);

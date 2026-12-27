@@ -2078,6 +2078,11 @@ async fn the_folders_box_lists_paths_with_their_sizes() {
     let found = found.json::<Value>().await.unwrap();
     assert_eq!(found["rows"][0]["path"], "src/lib.rs", "{found}");
     assert_eq!(found["rows"][0]["size"], "16 B");
+    // The next letter is answered from the list just read, not by reading again.
+    std::fs::write(web.cwd.path().join("src/later.rs"), "").unwrap();
+    let again = web.get(&asked).send().await.unwrap();
+    let again = again.json::<Value>().await.unwrap();
+    assert_eq!(again["rows"], found["rows"], "{again}");
     let outside = web
         .get("/api/repo/paths?path=/&typed=")
         .send()
