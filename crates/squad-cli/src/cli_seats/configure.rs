@@ -1,5 +1,7 @@
 //! Syntax-only seat and pin parsing. File contents are checked at load/use time.
-use super::{CliKind, CliSettings, FailurePolicy, Pin, SeatMap, kinds::valid_model, member_seat};
+use super::{
+    CliKind, CliSettings, Effort, FailurePolicy, Pin, SeatMap, kinds::valid_model, member_seat,
+};
 use crate::config::{ConfigError, Member, yolo_truthy};
 use std::{collections::BTreeMap, path::PathBuf, time::Duration};
 #[derive(Clone, Copy, Debug, Default)]
@@ -72,6 +74,20 @@ pub fn parse(
     cli.max_prompt_bytes = number("SQUAD_CLI_MAX_PROMPT_BYTES", 16 * 1024 * 1024)
         .try_into()
         .unwrap_or(usize::MAX);
+    for (key, slot) in [
+        ("SQUAD_CLI_REVIEW_EFFORT", &mut cli.review_effort),
+        (
+            "SQUAD_CLI_REVIEW_LEADER_EFFORT",
+            &mut cli.review_leader_effort,
+        ),
+    ] {
+        if let Some(value) = get(key) {
+            *slot = Effort::parse(value);
+            if slot.is_none() {
+                errors.push(ConfigError::CliSetting(key.into()));
+            }
+        }
+    }
     cli.off = limits.off || get("SQUAD_SEATS_OFF").is_some_and(yolo_truthy);
     cli.keep_workspace = get("SQUAD_CLI_KEEP_WORKSPACE").is_some_and(yolo_truthy);
     cli.on_failure = match get("SQUAD_CLI_ON_FAILURE") {
@@ -135,7 +151,7 @@ pub fn parse(
             match n.parse::<u64>() {
                 Ok(n) if n > 0 => {
                     cli.token_limits
-                        .insert(kind, n.min(kind.prompt_token_limit()));
+                        .insert(kind, n.min(kind.attack_token_limit()));
                 }
                 _ => errors.push(ConfigError::CliSetting(format!(
                     "{prefix}MAX_PROMPT_TOKENS"
@@ -223,6 +239,8 @@ fn valid_cli_keys() -> Vec<String> {
         "MAX_PROMPT_BYTES",
         "ENV_PASS",
         "KEEP_WORKSPACE",
+        "REVIEW_EFFORT",
+        "REVIEW_LEADER_EFFORT",
     ]
     .iter()
     .map(|s| format!("SQUAD_CLI_{s}"))
@@ -264,6 +282,37 @@ fn edit_distance(a: &str, b: &str) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn review_efforts_accept_three_values_and_refuse_the_rest_with_guidance() {
+        let read = |key: &str, value: &str| {
+            parse(
+                &BTreeMap::from([(key.into(), value.into())]),
+                &[],
+                LaunchLimits::default(),
+            )
+        };
+        for key in ["SQUAD_CLI_REVIEW_EFFORT", "SQUAD_CLI_REVIEW_LEADER_EFFORT"] {
+            assert!(is_seat_key(key), "a launch .env must not set {key}");
+            for value in ["low", "medium", "high"] {
+                let (_, cli) = read(key, value).unwrap();
+                let (own, other) = if key == "SQUAD_CLI_REVIEW_EFFORT" {
+                    (cli.review_effort, cli.review_leader_effort)
+                } else {
+                    (cli.review_leader_effort, cli.review_effort)
+                };
+                assert_eq!(own.map(Effort::as_str), Some(value), "{key}");
+                assert_eq!(other, None, "{key}");
+            }
+            let (_, cli) = read(key, "").unwrap();
+            assert!(cli.review_effort.is_none() && cli.review_leader_effort.is_none());
+            for value in ["xhigh", "max", "none", "HIGH", "hgih"] {
+                let error = read(key, value).unwrap_err()[0].to_string();
+                assert!(error.starts_with(key), "{error}");
+                assert!(error.contains("low, medium, high"), "{error}");
+                assert!(error.contains("remove the line"), "{error}");
+            }
+        }
+    }
     #[test]
     fn muse_prompt_limit_can_only_lower_the_proven_cap() {
         for (requested, expected) in [("100000", 60_000), ("60000", 60_000), ("4096", 4096)] {

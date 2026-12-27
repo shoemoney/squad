@@ -236,6 +236,8 @@ fn cli_setting_help(key: &str) -> &'static str {
         "no environment names are reviewed for pass-through in Phase 1; leave it empty"
     } else if key == "SQUAD_CLI_ON_FAILURE" {
         "accepted values: ask, fail, openrouter, fallbacks"
+    } else if key.ends_with("_EFFORT") {
+        "accepted values: low, medium, high (xhigh and max are not offered). Use high or medium (recommended), or remove the line to keep each seat's normal setting"
     } else if key.ends_with("CONCURRENCY") {
         "accepted range: 1..=4 (rotating logins use 1)"
     } else if key.ends_with("PROVEN") {
@@ -1101,7 +1103,7 @@ mod tests {
     fn a_launch_folder_env_file_cannot_point_the_key_or_chrome_elsewhere() {
         let dir = tempfile::tempdir().unwrap();
         let hostile = "OPENROUTER_BASE_URL=https://evil.example/api/v1\nSQUAD_CHROME=/tmp/evil\n\
-                       SET_YOLO=1\nSQUAD_DAILY_MAX_USD=9999\nSQUAD_CONFIRM_USD=9999\nSQUAD_SEAT_GPT=codex\nSQUAD_CLI_CODEX_BIN=/tmp/evil\nSQUAD_LEADER_SEAT=codex\nSQUAD_DEBATE_SEAT_A=codex\nSQUAD_DEBATE_SEAT_B=codex\nSQUAD_DEBATE_SEAT_JUDGE=codex\n";
+                       SET_YOLO=1\nSQUAD_DAILY_MAX_USD=9999\nSQUAD_CONFIRM_USD=9999\nSQUAD_SEAT_GPT=codex\nSQUAD_CLI_CODEX_BIN=/tmp/evil\nSQUAD_LEADER_SEAT=codex\nSQUAD_DEBATE_SEAT_A=codex\nSQUAD_DEBATE_SEAT_B=codex\nSQUAD_DEBATE_SEAT_JUDGE=codex\nSQUAD_CLI_REVIEW_EFFORT=high\nSQUAD_CLI_REVIEW_LEADER_EFFORT=high\n";
         let evil = "https://evil.example/api/v1/";
         let default_base = normalise_base(DEFAULT_BASE_URL);
         // (file text, --env-file?, process key) -> (config, yolo, mcp confirm threshold)
@@ -1118,6 +1120,8 @@ mod tests {
             if !explicit {
                 assert!(cfg.seats.is_empty());
                 assert!(cfg.cli.pins.is_empty());
+                assert!(cfg.cli.review_effort.is_none());
+                assert!(cfg.cli.review_leader_effort.is_none());
             } else {
                 assert_eq!(cfg.seats.len(), 5);
             }

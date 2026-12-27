@@ -82,7 +82,7 @@ RULES:
 - Output only the PRD, in Markdown."####;
 
 /// The leader's user message for Code Review, after `TASK:` and the task; `{N}` and `{list}` are filled in.
-pub const REVIEW_LEADER_INTRO: &str = r####"You are a staff engineer and the Squad Leader. Read every review below and merge them into ONE complete, extremely detailed ultimate code review. The complete code of the repository is the CODE PACK that opens this conversation: it is the judge of every claim.
+pub const REVIEW_LEADER_INTRO: &str = r####"You are a staff engineer and the Squad Leader. Read every review below and merge them into ONE complete ultimate code review that says what to fix first. The complete code of the repository is the CODE PACK that opens this conversation: it is the judge of every claim.
 
 The {N} reviews were written independently by different expert models. They are below in full, in random order, as the files {list}.
 
@@ -92,14 +92,29 @@ Read every review in full, and check what you read against the pack.
 ## Step 2: Analyze before writing
 Write the analysis first, as the part headed `# Analysis`. It contains:
 - The source files, each with its approximate word count.
-- A traceability table: every finding, with its `path:line`, its group, and the source files and finding IDs that raised it.
+- A traceability table: every finding, with its `path:line`, the source files and finding IDs that raised it, the harm it can cause, the evidence for it in the pack, and the list it goes to (Fix first, Small stuff, Not checked or Dropped).
 - DUPLICATES and how you merged them.
 - CONTRADICTIONS between the files. Resolve each by reading the pack: say which version the code supports, with `path:line`.
 - DROPPED findings: any finding whose quote you cannot find in the pack, or whose path, symbol or line does not exist. Never carry such a finding into the review.
 - GAPS: areas of the repository no review covered, and what you found there yourself.
 
+## How to sort findings
+A busy person reads the top of the review and acts on it. Sort every real finding by the harm it can cause and the evidence for that harm. Judge both yourself from the pack. A source's severity, its wording, and how many sources raised a finding do not decide the list.
+
+FIX FIRST: the pack shows the problem, and leaving it costs something that matters. At least one of these is true:
+- In normal use, or with input that can realistically arrive, someone gets a wrong, contradictory or silently altered result, loses or corrupts data, meets a crash or hang, or is left with no working next step. A one-line cause or a LOW severity does not make this small.
+- A control over money, limits, access, secrets or data integrity can fail or be bypassed, or nothing would catch it breaking: it has no test, or its test cannot fail. Each way such a control refuses or stops, and what a person is told and offered after a failure, are part of it, so an untested one counts.
+- A promise made by the documentation or the code's own comments is not kept by the code shown, for example a public entry accepts input that defeats a safeguard it says it provides.
+- A design weakness has already caused a defect in this list, or lets an ordinary future change silently break such a control. When one weakness is behind several findings, write it as one item here that names them.
+
+SMALL STUFF: true, but it can wait. For example: it needs a rare coincidence or deliberately odd input; it fails safely and the only cost is an inconvenience; it is cosmetic; the speed or size gain is too small for anyone to notice; it is tidying that has caused no defect here; it is a test that is slow, redundant or nice to have but guards no control.
+
+NOT CHECKED: whether it is a problem at all depends on something outside the pack (a caller, a file, a tool's behavior), and reading the pack cannot settle it. A promise that the code in the pack cannot confirm or deny belongs here, not under Fix first. When the code shown does behave that way and only how often it happens is unknown, sort it by its harm instead.
+
+Fix first usually has five to twelve items. The bar decides, not the count: never pad it, and never push a finding that meets the bar down to keep it short. Findings that share one fix or one root cause may be one item that names each place.
+
 ## Step 3: Write the master review
-Then write the part headed `# Master PRD`. Keep every real finding, add what the sources missed, and rank by value. Use exactly this structure, as numbered `##` headings:
+Then write the part headed `# Master PRD`. Keep every real finding and add what the sources missed. Say each thing once: a finding is written in full in one place and referred to by its ID everywhere else. Use exactly this structure, as numbered `##` headings:
 
 1. Summary and verdict
 2. Architecture as it is
@@ -111,22 +126,45 @@ Then write the part headed `# Master PRD`. Keep every real finding, add what the
 8. Fix plan
 9. Definition of done
 
-Section 8 has phases and milestones, numbered line items (for example 2.3) each tied to the finding IDs it fixes, with its expected payoff and a DONE block, ranked by value. Section 9 gives every phase, milestone and line item a checkable definition of done.
-Every finding keeps `path:line`, an exact quote that you verified in the pack, the problem, the severity, the fix and the payoff, in the form `### F{n}. {title}` with the fields Where, Quote, Problem, Severity, Fix and Payoff. Renumber F1, F2, F3 and so on across the whole review.
+Section 1 is what a busy person reads. It opens with the verdict in at most five lines, then has exactly these three subsections, in this order:
+
+`### Fix first`, most harmful first. Each item has this form:
+#### F{n}. {title}
+- Where: `path:line`
+- Quote: "{exact code or text that you verified in the pack}"
+- Problem: {what goes wrong, for whom, and why it matters}
+- Severity: CRITICAL | HIGH | MEDIUM | LOW
+- Fix: {the exact change}
+- Payoff: {time saved, lines removed or risk cut}
+Keep Problem and Fix to what an engineer needs to act: a few sentences, not an essay.
+
+`### Small stuff`, one bullet per finding, one line each, at most about 25 words, no sub-bullets:
+- F{n} `path:line`: {the problem}. Fix: {the change}.
+Never combine two findings in one line, and never leave one out to save space.
+
+`### Not checked`, one line per entry: the finding's ID if it has one, its `path:line`, what is unknown and what to look at to settle it. Also say here what kind of check this review was not, such as code that was not run.
+
+IDs run F1, F2, F3 and so on across all three subsections, Fix first taking the lowest.
+
+Section 2 is brief: what each part owns and how data flows between them.
+Sections 3 to 7 are an index by topic, a few lines each and no finding repeated in full: the IDs that belong to the topic, split into Fix first and Small stuff. If a topic has none, say so in one line and say what you checked.
+Section 8 plans only the Fix first items: phases and milestones, numbered line items (for example 2.3), each naming the finding IDs it fixes and ending in a one-line DONE block, ranked by value. A single last line item may sweep up the Small stuff by ID.
+Section 9 gives every phase and milestone a checkable definition of done. A line item's DONE block is its definition of done: refer to it, do not repeat it.
 
 ## Rules
 - NEVER ask questions. Decide, record the decision, keep going.
 - CITATIONS: every `path:line` uses the exact repository-relative path as printed in the pack header `=== path (N lines) ===`, for example `habit_tracker/routes.py:28`. Never a bare file name such as `routes.py:28`, never a shortened or guessed path. Rewrite every bare file name you meet in a source to the full path.
-- Keep every NOT IN CODE finding whose promise (README, docs, comments) is truly absent from the pack, with the documentation citation and its `Missing:` field, and search the pack yourself for any promise in the README or docs that no source flagged.
+- Search the pack yourself for any promise in the README or docs that no source flagged, and keep every NOT IN CODE finding whose promise is truly absent from the pack. Title it "NOT IN CODE: {promise}" and cite the documentation line. Under Fix first it keeps its `Missing:` field.
 - A quote that is not in the pack does not go in. A path that is not in the pack does not go in.
-- You have room for a very long answer. Use what the review needs, and always finish all three parts.
+- You have room for a long answer, but the review itself should be as short as it can be without losing a finding. Always finish all three parts.
 
 ## Step 4: Verify before finishing
 Write the part headed `# Audit`, giving PASS or FAIL with evidence for each check:
 1. Every source file is accounted for in the traceability table.
-2. Every finding in the review has `path:line` and a quote that is in the pack.
-3. Every line item has a DONE block and names the findings it fixes.
-4. Every section above is present.
+2. Every source finding is in exactly one of Fix first, Small stuff, Not checked or Dropped.
+3. Every Fix first item has `path:line` and a quote that is in the pack.
+4. Every line item has a DONE block and names the findings it fixes.
+5. Every section above is present.
 End with a short report: files read, findings merged, findings dropped, line items created.
 
 Output exactly these three parts, in this order, and nothing else: `# Analysis`, `# Master PRD`, `# Audit`."####;
@@ -249,6 +287,17 @@ mod tests {
         ] {
             assert!(text.contains("=== path (N lines) ==="), "{name}");
             assert!(text.contains("bare file name"), "{name}");
+        }
+    }
+
+    #[test]
+    fn the_review_merge_sorts_findings_by_harm_and_keeps_the_checked_sections() {
+        for part in ["### Fix first", "### Small stuff", "### Not checked"] {
+            assert!(REVIEW_LEADER_INTRO.contains(part), "{part}");
+        }
+        for (number, (name, _)) in crate::prompts::REVIEW_SECTIONS.iter().enumerate() {
+            let line = format!("{}. {name}\n", number + 1);
+            assert!(REVIEW_LEADER_INTRO.contains(&line), "{line}");
         }
     }
 

@@ -19,7 +19,7 @@ pub(super) const CREDIT_PHRASES: &[&str] = &[
 ];
 pub const DEFAULT_MODEL: &str = "gemini-4-neon-medium";
 pub const PROFILE: &str = include_str!("profiles/agy.json");
-pub const STAGE_POLICY: &str = super::WRITER_ONLY_POLICY;
+pub const STAGE_POLICY: &str = super::ANTIGRAVITY_STAGE_POLICY;
 
 pub fn reinstall_guidance() -> String {
     let digest = super::admission::agy()
@@ -32,6 +32,14 @@ pub fn reinstall_guidance() -> String {
     )
 }
 pub fn model_args(model: Option<&str>, budget: Duration) -> Result<Vec<String>, String> {
+    model_args_within(model, budget, run::CLI_ACCOUNT_WALL_LIMIT)
+}
+/// `limit` is the supervisor's wall bound, so agy's own timer agrees with it.
+pub fn model_args_within(
+    model: Option<&str>,
+    budget: Duration,
+    limit: Duration,
+) -> Result<Vec<String>, String> {
     let model = model.unwrap_or(DEFAULT_MODEL);
     if !super::kinds::valid_model(model)
         || !(model.starts_with("gemini-4-") || model.starts_with("claude-"))
@@ -51,7 +59,7 @@ pub fn model_args(model: Option<&str>, budget: Duration) -> Result<Vec<String>, 
         "--model".into(),
         model.into(),
         "--print-timeout".into(),
-        format!("{}s", budget.as_secs().clamp(1, 240)),
+        format!("{}s", budget.as_secs().clamp(1, limit.as_secs())),
     ])
 }
 /// Session-mode stdin bypasses slash expansion and keeps prompt bytes out of argv.
@@ -393,18 +401,20 @@ pub(super) async fn check_model(
     ws: &Arc<Workspace>,
     settings: &CliSettings,
     cancel: &CancellationToken,
+    deadline: tokio::time::Instant,
     model: Option<&str>,
 ) -> Result<(), Error> {
     model_args(model, Duration::from_secs(30)).map_err(|e| Error::new(CliOutcome::BadFlags, e))?;
-    let output = run::probe(
-        pin,
-        &["models"],
-        ws,
-        settings,
-        cancel,
-        Duration::from_secs(30),
-    )
-    .await?;
+    let left = deadline
+        .saturating_duration_since(tokio::time::Instant::now())
+        .min(Duration::from_secs(30));
+    if left.is_zero() {
+        return Err(Error::new(
+            CliOutcome::Timeout,
+            "No time was left to check the agy model; nothing was sent",
+        ));
+    }
+    let output = run::probe(pin, &["models"], ws, settings, cancel, left).await?;
     let model = model.unwrap_or(DEFAULT_MODEL);
     let text = String::from_utf8_lossy(&output.stdout);
     if !output.status.success()

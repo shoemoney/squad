@@ -350,6 +350,12 @@ export function createBattle() {
     const ln = lane[i];
     if (!ln) return;
     const n = display(m.nick);
+    if (a.status === 'skipped') {
+      ln.node.dataset.status = a.status;
+      ln.status.textContent = `Sat out: ${a.reason}`;
+      ln.hits.textContent = '-';
+      return;
+    }
     if (savedLanes) {
       const v = savedLanes[i];
       ln.node.dataset.status = 'done';
@@ -435,7 +441,7 @@ export function createBattle() {
   function update(s) {
     layout(s);
     const first = !primed;
-    if (first && s.from_disk && s.blow.rule.status === 'done' && s.members.every((m) => m.attack.status === 'idle')) {
+    if (first && s.from_disk && s.blow.rule.status === 'done' && s.members.every((m) => ['idle', 'skipped'].includes(m.attack.status))) {
       const byNick = savedHitsByNick(s.blow.findings);
       savedLanes = s.members.map((m) => (m.nick.toLowerCase() in byNick ? byNick[m.nick.toLowerCase()] : null));
       hitsBy = savedLanes.map((v) => v || 0);
@@ -454,6 +460,7 @@ export function createBattle() {
             if (ui.camera && !motion.reduced && el.isConnected) lane[i].node.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
           }
           if (a.status === 'done') strike(i, countHits(a.text), m);
+          if (a.status === 'skipped') log(`${n} sat out: ${a.reason}`, 'dim');
           if (a.status === 'failed') { log(`${n} is out of the fight: ${a.reason || 'it failed'}`, 'bad'); lane[i].node.classList.remove('spot'); }
         } else if (a.status === 'done') {
           hitsBy[i] = countHits(a.text); lane[i].node.classList.add('struck');
@@ -571,7 +578,7 @@ function phaseWorkers(s) {
   const yellow = cssVar('--yellow', '#f2c45a');
   if (attacking || ruling) {
     // The leader's cell is there from the first attacker on (waiting), so the rail keeps one height for the whole fight.
-    ms.forEach((m, i) => { if (m.attack.status !== 'idle' || (attacking && m.writer.status === 'done')) out.push({ target: `attack:${i}`, st: m.attack, nick: display(m.nick), color: sigCol(i), verb: 'attacking', tab: ms.length + 1 }); });
+    ms.forEach((m, i) => { if (m.attack.status !== 'skipped' && (m.attack.status !== 'idle' || (attacking && m.writer.status === 'done'))) out.push({ target: `attack:${i}`, st: m.attack, nick: display(m.nick), color: sigCol(i), verb: 'attacking', tab: ms.length + 1 }); });
     out.push({ target: 'blow', st: s.blow.rule, nick: 'Leader', color: yellow, verb: 'ruling', tab: ms.length + 1 });
   } else if (isLiveSt(s.combine) && !['running', 'waiting'].includes(s.ask?.status)) {
     out.push({ target: 'combine', st: s.combine, nick: 'Leader', color: cssVar('--accent-text', '#4A9EF5'), verb: 'combining', tab: ms.length, wide: true });

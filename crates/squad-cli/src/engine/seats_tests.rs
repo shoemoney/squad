@@ -912,7 +912,7 @@ async fn fake_writer_streams_saves_and_never_uses_openrouter_for_generation() {
         record["stdin"]
             .as_str()
             .unwrap()
-            .ends_with(&transcript.unwrap())
+            .ends_with(&cli_seats::codex::input(&transcript.unwrap()))
     );
     assert!(
         std::fs::read_to_string(saved.unwrap())
@@ -1919,7 +1919,7 @@ async fn real_approved_cli_run_records_seats_and_old_folders_still_open() {
     for (index, seat) in ["member:fake", "member:other"].iter().enumerate() {
         assert_eq!(
             records[index],
-            serde_json::json!({"seat":seat,"kind":"codex","version":"synthetic-1","model":"fixture-model","flags_ok":true,"auth":"plan"})
+            serde_json::json!({"seat":seat,"kind":"codex","version":"synthetic-1","model":"fixture-model","effort":"low","flags_ok":true,"auth":"plan"})
         );
     }
     let nicks = vec!["fake".into(), "other".into()];
@@ -2299,7 +2299,8 @@ async fn phase3_combine_uses_framed_cli_parser_and_no_paid_request() {
     for seat in seats.as_array().unwrap() {
         assert_eq!(seat["flags_ok"], true);
         assert_eq!(seat["auth"], "plan");
-        assert_eq!(seat.as_object().unwrap().len(), 6);
+        assert_eq!(seat.as_object().unwrap().len(), 7);
+        assert_eq!(seat["effort"], "low");
         assert!(
             seat.get("kind").is_some()
                 && seat.get("version").is_some()
@@ -2402,7 +2403,8 @@ async fn phase4_claude_leader_combine_routes_through_fake_claude_seat() {
     for seat in seats.as_array().unwrap() {
         assert_eq!(seat["flags_ok"], true);
         assert_eq!(seat["auth"], "plan");
-        assert_eq!(seat.as_object().unwrap().len(), 6);
+        assert_eq!(seat.as_object().unwrap().len(), 7);
+        assert_eq!(seat["effort"], "low");
         assert!(
             seat.get("kind").is_some()
                 && seat.get("version").is_some()
@@ -2541,7 +2543,7 @@ async fn phase3_member_paid_policy_and_bound_are_once_per_seat() {
             }
         );
         let existing = s
-            .extra_line(&catalog, std::slice::from_ref(plan), chars, true, true)
+            .extra_line(&catalog, std::slice::from_ref(plan), chars, true, true, 0)
             .map_or(0, |l| l.micros);
         assert_eq!(
             q.extra.as_ref().map_or(0, |l| l.micros) - existing,
@@ -3088,6 +3090,14 @@ async fn phase3_retry_and_blow_quotes_hold_routed_paid_bounds_once() {
                 .max_micros
                 * 3;
         }
+        // The paid cover also prices the OpenRouter repair; "ask" leaves it to the plan.
+        let repair_chars = openrouter::MAX_OUTPUT_TOKENS as usize * PRD_CHARS_PER_TOKEN + 4000;
+        for model in ["vendor/repair", "vendor/fallback"] {
+            expected += money::plan_call(catalog.priced(model).unwrap(), repair_chars)
+                .unwrap()
+                .max_micros
+                * 3;
+        }
         assert_eq!(retry.total() - ask_retry.total(), expected);
         assert!(server.chat_bodies().is_empty());
         assert!(!t.path().join("fixture/spawns").exists());
@@ -3583,7 +3593,16 @@ async fn case_22b_writer_overflow_refuses_next_stage_attack_without_spawn() {
         )
         .await;
     assert_eq!(chain.cli, Some(CliOutcome::Overflow));
-    assert!(s.cli_overflowed.lock().unwrap().contains_key("member:fake"));
+    // What is remembered is measured the way the next check measures, Codex's own ending included.
+    let size = s.seat_size_for(
+        CliKind::Codex,
+        &s.system_for(),
+        &s.member_user("idea"),
+        plan.max_tokens,
+        None,
+        false,
+    );
+    assert_eq!(s.cli_overflowed.lock().unwrap()["member:fake"], size.bytes);
     let before = std::fs::read_to_string(t.path().join("fixture/spawns")).unwrap();
     let error = s
         .quote_blow("idea", &support::full_prd("Ultimate", 2600), false)
@@ -4622,6 +4641,242 @@ async fn codex_is_a_member_seat_that_attacks_but_never_leads() {
     );
 }
 
+fn agy_attack_config(t: &std::path::Path, base: &str, mode: &str) -> Config {
+    let mut cfg = config(t, base, mode);
+    let mut pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+    pin.version = "1.5.30".into();
+    cfg.cli.pins.insert(CliKind::Antigravity, pin);
+    cfg.seats.clear();
+    cfg.seats.insert("member:fake".into(), CliKind::Antigravity);
+    cfg.leader = "vendor/own".into();
+    for (nick, model) in [("peer", "vendor/peer"), ("third", "vendor/repair")] {
+        cfg.members.push(Member {
+            nick: nick.into(),
+            model: model.into(),
+        });
+    }
+    let login = PathBuf::from(&cfg.cli.fake_env["HOME"]).join(".gemini/antigravity-cli");
+    std::fs::create_dir_all(&login).unwrap();
+    crate::config::write_private(
+        &login.join("antigravity-oauth-token-unified"),
+        r#"{"token":{"access_token":"synthetic-agy-engine-token"}}"#,
+    )
+    .unwrap();
+    cfg
+}
+
+#[tokio::test]
+async fn agy_attack_is_planned_free_when_it_fits_and_sits_out_when_it_does_not() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let cfg = agy_attack_config(t.path(), &server.base_url, "agy-ok");
+    let (s, mut rx) = shared_fixture(cfg, t.path());
+
+    let (quote, skipped, blow) = s.quote_blow("idea", "Ultimate", false).await.unwrap();
+    assert!(skipped.is_empty());
+    let agy = blow.attackers.iter().find(|a| a.index == 0).unwrap();
+    assert_eq!(agy.plan.cli.as_ref().unwrap().kind, CliKind::Antigravity);
+    assert_eq!(agy.plan.max_micros, 0);
+    assert!(agy.plan.cli_attack.is_some());
+    assert!(!quote.lines.iter().any(|l| l.label.starts_with("fake ")));
+
+    // About 40k tokens: over the writer cap, inside the attack cap.
+    let (_, skipped, blow) = s
+        .quote_blow("idea", &"x".repeat(120_000), false)
+        .await
+        .unwrap();
+    assert!(skipped.is_empty());
+    assert_eq!(blow.attackers.len(), 3);
+
+    while rx.try_recv().is_ok() {}
+    let (quote, skipped, blow) = s
+        .quote_blow("idea", &"x".repeat(150_000), false)
+        .await
+        .unwrap();
+    assert_eq!(blow.attackers.len(), 2);
+    assert_eq!(skipped.len(), 1);
+    assert!(skipped[0].1.contains("sits out"), "{}", skipped[0].1);
+    assert!(skipped[0].1.contains("limit 48000"), "{}", skipped[0].1);
+    assert!(!quote.lines.iter().any(|l| l.label.starts_with("fake ")));
+    // Pricing alone says nothing on the attack lanes: a declined price leaves no trace.
+    while let Ok(ev) = rx.try_recv() {
+        assert!(!matches!(ev, Ev::Attack(..)));
+    }
+    assert!(server.chat_bodies().is_empty());
+}
+
+/// Price and run one round with an agy attacker and two OpenRouter attackers.
+async fn agy_round(
+    ultimate: &str,
+    mode: &str,
+    timeout: Option<Duration>,
+) -> (tempfile::TempDir, Vec<Ev>, String, PathBuf) {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let finding = "### D1. Gap\n- Type: WRONG\n- Section: 1\n- Quote: \"the marker sentence to quote\"\n- Problem: p\n- Fix: f\n";
+    server.answer_when(
+        None,
+        "the marker sentence to quote",
+        support::Reply::Text(finding.into()),
+        None,
+    );
+    let mut cfg = agy_attack_config(t.path(), &server.base_url, mode);
+    if let Some(timeout) = timeout {
+        cfg.cli.timeout = timeout;
+    }
+    std::fs::write(t.path().join("fixture/answer"), finding).unwrap();
+    let (s, mut rx) = shared_fixture(cfg, t.path());
+    let (_, _, pending) = s.quote_blow("idea", ultimate, false).await.unwrap();
+    let folder = OutputDir::create(t.path(), "agy-round").unwrap();
+    s.run_blow(pending, folder.clone()).await;
+    let events = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+    let findings = std::fs::read_to_string(folder.blow_file()).unwrap();
+    (t, events, findings, folder.blow_file())
+}
+
+fn agy_spawns(t: &std::path::Path) -> usize {
+    std::fs::read_to_string(t.join("fixture/spawns")).map_or(0, |s| s.lines().count())
+}
+
+fn ultimate_of(chars: usize) -> String {
+    format!("the marker sentence to quote\n{}", "x".repeat(chars))
+}
+
+#[tokio::test]
+async fn agy_attack_between_the_writer_and_attack_caps_really_runs() {
+    let (t, events, findings, _) = agy_round(&ultimate_of(120_000), "agy-ok", None).await;
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Ev::Attack(0, MemberEv::Done { text, .. }) if text.contains("D1. Gap")
+    )));
+    assert_eq!(agy_spawns(t.path()), 1);
+    // The attack framing survived from the quote to the CLI.
+    let sent = std::fs::read_to_string(t.path().join("fixture/assert.json")).unwrap();
+    assert!(
+        sent.contains("=== END PRD ==="),
+        "attack parts were dropped"
+    );
+    assert!(findings.contains("(fake, vendor/own)"), "{findings}");
+    assert!(!findings.contains("sat out"), "{findings}");
+}
+
+#[tokio::test]
+async fn agy_over_the_attack_cap_sits_out_once_while_the_others_attack() {
+    let (t, events, findings, blow) = agy_round(&ultimate_of(150_000), "agy-ok", None).await;
+    let lane: Vec<_> = events
+        .iter()
+        .filter_map(|e| match e {
+            Ev::Attack(0, ev) => Some(ev),
+            _ => None,
+        })
+        .collect();
+    assert!(matches!(lane[..], [MemberEv::SatOut(_)]), "{lane:?}");
+    for other in [1, 2] {
+        assert!(events.iter().any(|e| matches!(
+            e,
+            Ev::Attack(i, MemberEv::Done { .. }) if *i == other
+        )));
+    }
+    assert_eq!(agy_spawns(t.path()), 0);
+    // Text the leader or a reviewer could write after it does not hide the record of who sat out.
+    let saved = format!(
+        "{findings}\n## The leader's answer (could not be read)\n\n\n## Dropped: imitated\n"
+    );
+    let why = crate::files::sat_out(&saved, Some(&blow), "fake").expect(&saved);
+    assert!(why.contains("limit 48000"), "{why}");
+    assert!(crate::files::sat_out(&saved, Some(&blow), "peer").is_none());
+    assert!(!findings.contains("fake: did not answer"), "{findings}");
+}
+
+#[tokio::test]
+async fn agy_attack_timeout_is_unanswered_never_finished() {
+    let (t, events, findings, _) = agy_round(
+        &ultimate_of(10),
+        "agy-timeout",
+        Some(Duration::from_secs(3)),
+    )
+    .await;
+    assert_eq!(agy_spawns(t.path()), 1);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Ev::Attack(0, MemberEv::Failed { .. })))
+    );
+    assert!(!events.iter().any(|e| matches!(
+        e,
+        Ev::Attack(0, MemberEv::Done { .. } | MemberEv::SatOut(_))
+    )));
+    assert!(findings.contains("### fake: did not answer"), "{findings}");
+    assert!(!findings.contains("(fake, vendor/own)"), "{findings}");
+}
+
+#[tokio::test]
+async fn agy_sit_out_reason_names_what_triggered_it() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let cfg = agy_attack_config(t.path(), &server.base_url, "agy-ok");
+    let (s, _) = shared_fixture(cfg, t.path());
+    let why = || async {
+        s.quote_blow("idea", "Ultimate", false).await.unwrap().1[0]
+            .1
+            .clone()
+    };
+    s.cli_overflowed
+        .lock()
+        .unwrap()
+        .insert("member:fake".into(), 1);
+    assert!(why().await.contains("already overflowed"));
+    s.cli_overflowed.lock().unwrap().clear();
+    s.seats.write().unwrap().settings.max_prompt_bytes = 100;
+    let bytes = why().await;
+    assert!(bytes.contains("byte limit 100"), "{bytes}");
+    assert!(!bytes.contains("prompt tokens"), "{bytes}");
+    s.seats.write().unwrap().settings.max_prompt_bytes = 1 << 20;
+    s.seats
+        .write()
+        .unwrap()
+        .settings
+        .token_limits
+        .insert(CliKind::Antigravity, 10);
+    assert!(why().await.contains("prompt tokens, limit 10"));
+}
+
+#[tokio::test]
+async fn agy_attack_cap_is_separate_from_the_writer_cap_and_can_only_be_lowered() {
+    let t = workspace::test_dir();
+    let cfg = agy_attack_config(t.path(), "http://localhost/", "agy-ok");
+    let (s, _) = shared_fixture(cfg, t.path());
+    let attack = crate::prompts::cli_attack(crate::modes::Mode::Plan, "idea", "prd");
+    let limit = |a| {
+        s.seat_size_for(CliKind::Antigravity, "", "", 64_000, a, true)
+            .limit_tokens
+    };
+    assert_eq!((limit(None), limit(Some(&attack))), (32_000, 48_000));
+    let set = |n| {
+        s.seats
+            .write()
+            .unwrap()
+            .settings
+            .token_limits
+            .insert(CliKind::Antigravity, n);
+    };
+    set(60_000);
+    assert_eq!((limit(None), limit(Some(&attack))), (32_000, 48_000));
+    let values = std::collections::BTreeMap::from([(
+        "SQUAD_CLI_AGY_MAX_PROMPT_TOKENS".to_owned(),
+        "60000".to_owned(),
+    )]);
+    let (_, parsed) = cli_seats::configure::parse(&values, &[], Default::default()).unwrap();
+    assert_eq!(parsed.token_limits[&CliKind::Antigravity], 48_000);
+    set(40_000);
+    assert_eq!((limit(None), limit(Some(&attack))), (32_000, 40_000));
+    set(1_000);
+    assert_eq!((limit(None), limit(Some(&attack))), (1_000, 1_000));
+}
+
 #[tokio::test]
 async fn agy_unqualified_stages_obey_policy_and_emit_typed_price_approval() {
     for policy in [
@@ -4632,13 +4887,43 @@ async fn agy_unqualified_stages_obey_policy_and_emit_typed_price_approval() {
         let t = workspace::test_dir();
         let server =
             support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
-        let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+        let mut cfg = agy_attack_config(t.path(), &server.base_url, "agy-ok");
         cfg.seats.insert("leader".into(), CliKind::Antigravity);
-        cfg.seats.insert("member:fake".into(), CliKind::Antigravity);
         cfg.cli.on_failure = policy;
         let (s, mut rx) = shared_fixture(cfg, t.path());
-        assert_eq!(s.attack_seat_kind("member:fake"), None);
+        // Attacks run on the plan; combine and ruling on agy stay refused.
+        assert_eq!(
+            s.attack_seat_kind("member:fake"),
+            Some(CliKind::Antigravity)
+        );
         assert_eq!(s.leader_seat_kind(), None);
+        assert!(
+            s.require_writer_only_openrouter("member:fake", "vendor/own")
+                .is_ok()
+        );
+        if policy != FailurePolicy::OpenRouter {
+            for error in [
+                s.quote_blow("idea", "Ultimate", false).await.err(),
+                s.quote_combine("idea", s.stand_ins(), false).await.err(),
+            ] {
+                let Some(QuoteErr::Seat(problems)) = error else {
+                    panic!("combine and ruling on agy must be refused")
+                };
+                assert_eq!(problems[0].seat, "leader");
+                assert_eq!(problems[0].outcome, CliOutcome::NotAdmitted);
+            }
+        } else {
+            s.announce_blow("idea", "Ultimate", &mut None, &mut None)
+                .await;
+            assert!(std::iter::from_fn(|| rx.try_recv().ok()).any(|ev| matches!(
+                ev,
+                Ev::Quote {
+                    kind: Kind::Blow,
+                    requires_price_approval: true,
+                    ..
+                }
+            )));
+        }
         match policy {
             FailurePolicy::Ask => assert!(matches!(
                 s.quote_combine("idea", s.stand_ins(), false).await,
@@ -5144,6 +5429,229 @@ mod debate_phase7 {
     }
     fn send(tx: &UnboundedSender<Cmd>, cmd: D) {
         tx.send(Cmd::Debate(cmd)).unwrap();
+    }
+    #[tokio::test]
+    async fn a_debate_summary_after_a_code_review_takes_no_review_effort() {
+        let t = workspace::test_dir();
+        let server = server().await;
+        let mut cfg = config(t.path(), &server.base_url, "success");
+        let pin = cfg.cli.pins[&CliKind::Codex].clone();
+        cfg.seats.clear();
+        cfg.seats.insert("leader".into(), CliKind::Claude);
+        cfg.cli.pins.insert(CliKind::Claude, pin);
+        cfg.cli.token_limits.insert(CliKind::Claude, 1_000_000);
+        cfg.cli.review_leader_effort = Some(crate::cli_seats::Effort::High);
+        cfg.leader = "vendor/own".into();
+        let (s, mut rx) = shared_fixture(cfg, t.path());
+        let job = CodeJob {
+            mode: Mode::Review,
+            repo: t.path().into(),
+            opts: PackOptions {
+                include_tests: true,
+                only: vec![],
+            },
+            feature: String::new(),
+            context: None,
+        };
+        let pack = crate::codepack::Pack::from_saved("demo", t.path(), String::new());
+        s.install(job, pack, "idea".into(), None);
+        let tx = debate::runner::spawn(s.clone());
+        let id = next_id();
+        tx.send(D::EstimateSummary(setup(), id)).unwrap();
+        loop {
+            match next(&mut rx, id).await {
+                E::Seats(seats) => {
+                    assert_eq!(seats.cli[0].effort, "low");
+                    break;
+                }
+                E::Quote { .. } => panic!("no seat line"),
+                E::Failed(e) => panic!("{e}"),
+                _ => {}
+            }
+        }
+    }
+    #[tokio::test]
+    async fn a_debate_after_a_code_review_runs_at_low_effort() {
+        use crate::cli_seats::Effort;
+        let t = workspace::test_dir();
+        let server = server().await;
+        let mut cfg = config(t.path(), &server.base_url, "claude-success");
+        let mut pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+        pin.version = "2.1.346 (Claude Code)".into();
+        pin.runtime_sha256 = None;
+        cfg.cli.pins.insert(CliKind::Claude, pin);
+        cfg.cli.token_limits.insert(CliKind::Claude, 1_000_000);
+        cfg.cli.fake_env.insert(
+            "CLAUDE_CODE_OAUTH_TOKEN".into(),
+            "synthetic-plan-token".into(),
+        );
+        cfg.cli.fake_real_claude = true;
+        // A combine needs two finished reviews.
+        cfg.members.push(Member {
+            nick: "other".into(),
+            model: "vendor/own".into(),
+        });
+        cfg.seats.clear();
+        for seat in [
+            "member:fake",
+            "member:other",
+            "leader",
+            "debate_a",
+            "debate_b",
+            "debate_judge",
+        ] {
+            cfg.seats.insert(seat.into(), CliKind::Claude);
+        }
+        cfg.cli.review_effort = Some(Effort::High);
+        cfg.cli.review_leader_effort = Some(Effort::Medium);
+        cfg.leader = "vendor/own".into();
+        std::fs::write(
+            t.path().join("fixture/answer"),
+            support::full_prd("Reviewed", 2600),
+        )
+        .unwrap();
+        let repo = t.path().join("repo");
+        std::fs::create_dir(&repo).unwrap();
+        std::fs::write(repo.join("README.md"), "pack material\n").unwrap();
+        let (cmd, mut rx) = spawn(
+            cfg,
+            t.path().into(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+        )
+        .unwrap();
+        let argvs = t.path().join("fixture/argvs");
+        let efforts = |from: usize| -> Vec<String> {
+            std::fs::read_to_string(&argvs)
+                .unwrap()
+                .lines()
+                .skip(from)
+                .map(|line| {
+                    let args: Vec<String> = serde_json::from_str(line).unwrap();
+                    let at = args.iter().position(|a| a == "--effort");
+                    let at = at.unwrap_or_else(|| panic!("no effort in {args:?}"));
+                    args[at + 1].clone()
+                })
+                .collect()
+        };
+
+        // A whole Code Review: the writer at high, the leader's combine at medium.
+        cmd.send(Cmd::SubmitCode(CodeJob {
+            mode: Mode::Review,
+            repo,
+            opts: PackOptions {
+                include_tests: true,
+                only: vec![],
+            },
+            feature: String::new(),
+            context: None,
+        }))
+        .unwrap();
+        let mut folder = None;
+        let mut saved = 0;
+        let quote = |ev: &Ev| matches!(ev, Ev::Quote { .. });
+        while !quote(&event(&mut rx).await) {}
+        cmd.send(Cmd::Approve).unwrap();
+        while saved < 2 {
+            match event(&mut rx).await {
+                Ev::Started { folder: f } => folder = Some(f),
+                Ev::Saved { .. } => saved += 1,
+                Ev::Failed { message, .. } => panic!("{message}"),
+                Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
+                _ => {}
+            }
+        }
+        // The engine counts a writer as finished a little after its file is saved.
+        cmd.send(Cmd::PrepareCombine).unwrap();
+        for attempt in 0.. {
+            match event(&mut rx).await {
+                Ev::Quote { .. } => break,
+                Ev::Failed { message, .. } => {
+                    assert!(attempt < 500, "{message}");
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                    cmd.send(Cmd::PrepareCombine).unwrap();
+                }
+                Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
+                _ => {}
+            }
+        }
+        cmd.send(Cmd::Approve).unwrap();
+        loop {
+            match event(&mut rx).await {
+                Ev::Combine(CombineEv::Done { .. }) => break,
+                Ev::Combine(CombineEv::Failed { .. }) => panic!("combine failed"),
+                Ev::Failed { message, .. } => panic!("{message}"),
+                Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
+                _ => {}
+            }
+        }
+        // Both drafts miss review sections, so each is also repaired on the leader's plan, at low.
+        let mut sent = efforts(0);
+        sent.sort();
+        assert_eq!(sent, ["high", "high", "low", "low", "medium"]);
+        let record = folder.unwrap().join("cli-seats.json");
+        let reviewed = std::fs::read_to_string(&record).unwrap();
+
+        // Same session: an estimate, a debate, then its summary.
+        let summary = debate::runner::SummaryJob {
+            prompt: QUESTION.into(),
+            rounds: 1,
+            transcript: vec![],
+            ruling: String::new(),
+        };
+        for (command, id) in [
+            {
+                let id = next_id();
+                (D::EstimateSummary(setup(), id), id)
+            },
+            {
+                let id = next_id();
+                (D::Prepare(setup(), id), id)
+            },
+            {
+                let id = next_id();
+                (D::PrepareSummary(summary, id), id)
+            },
+        ] {
+            let run = !matches!(command, D::EstimateSummary(..));
+            let before = efforts(0).len();
+            send(&cmd, command);
+            let mut lines = vec![];
+            loop {
+                match next(&mut rx, id).await {
+                    E::Seats(seats) => lines.extend(seats.cli.into_iter().map(|c| c.effort)),
+                    E::Quote { .. } => break,
+                    E::SeatIssue { problems, .. } => panic!("{problems:?}"),
+                    E::Failed(e) => panic!("{e}"),
+                    _ => {}
+                }
+            }
+            assert!(!lines.is_empty());
+            assert!(lines.iter().all(|e| e == "low"), "price line: {lines:?}");
+            if !run {
+                continue;
+            }
+            send(&cmd, D::Approve);
+            loop {
+                match next(&mut rx, id).await {
+                    E::Finished | E::Summary(TurnEv::Done { .. }) => break,
+                    E::SeatIssue { problems, .. } => panic!("{problems:?}"),
+                    E::Failed(e) => panic!("{e}"),
+                    _ => {}
+                }
+            }
+            let sent = efforts(before);
+            assert!(!sent.is_empty());
+            assert!(sent.iter().all(|e| e == "low"), "arguments: {sent:?}");
+        }
+        // Debate calls save no seat record, and never touch the review's.
+        assert_eq!(std::fs::read_to_string(&record).unwrap(), reviewed);
+        let paid: Vec<_> = server
+            .chat_bodies()
+            .iter()
+            .map(|b| b["model"].clone())
+            .collect();
+        // Nothing was paid: no seat fell back, and format repair ran on the leader's plan.
+        assert!(paid.is_empty(), "{paid:?}");
     }
     async fn server() -> support::OfflineServer {
         let server = support::OfflineServer::start(&[
@@ -7323,5 +7831,575 @@ async fn a_maximum_cjk_block_at_the_byte_cap_never_fails_after_the_answers() {
             let events: Vec<Ev> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
             panic!("cap {cap}: {events:?}")
         });
+    }
+}
+
+/// The argv and price line of every role, per mode, through the engine's own quote.
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn review_effort_reaches_review_seats_only() {
+    use crate::cli_seats::Effort;
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "success");
+    let pin = cfg.cli.pins[&CliKind::Codex].clone();
+    cfg.seats.clear();
+    for (seat, kind) in [
+        ("member:opus", CliKind::Claude),
+        ("member:gemini", CliKind::Antigravity),
+        ("member:gpt", CliKind::Codex),
+        ("leader", CliKind::Claude),
+    ] {
+        cfg.seats.insert(seat.into(), kind);
+        cfg.cli.pins.insert(kind, pin.clone());
+        cfg.cli.token_limits.insert(kind, 1_000_000);
+    }
+    cfg.cli.review_effort = Some(Effort::High);
+    cfg.cli.review_leader_effort = Some(Effort::Medium);
+    let (s, _rx) = shared_fixture(cfg, t.path());
+    for mode in [Mode::Plan, Mode::Feature, Mode::Review] {
+        if mode != Mode::Plan {
+            let job = CodeJob {
+                mode,
+                repo: t.path().into(),
+                opts: PackOptions {
+                    include_tests: true,
+                    only: vec![],
+                },
+                feature: "a feature".into(),
+                context: None,
+            };
+            let pack = crate::codepack::Pack::from_saved("demo", t.path(), String::new());
+            s.install(job, pack, "idea".into(), None);
+        }
+        let review = mode == Mode::Review;
+        for (seat, high) in [
+            ("member:opus", "high"),
+            ("member:gemini", "high"),
+            ("member:gpt", "high"),
+            ("leader", "medium"),
+        ] {
+            let (plan, line) = s
+                .plan_seat(seat, "vendor/own", None, "system", "user")
+                .await
+                .unwrap();
+            let call = plan.cli.unwrap();
+            let argv: Vec<String> = call
+                .kind
+                .argv(&call, t.path())
+                .unwrap()
+                .0
+                .into_iter()
+                .map(|a| a.into_string().unwrap())
+                .collect();
+            let want = if review { high } else { "low" };
+            let flag = |name: &str| {
+                let at = argv.iter().position(|a| a == name).unwrap();
+                argv[at + 1].as_str()
+            };
+            if call.kind == CliKind::Antigravity {
+                // Outside a review agy keeps its configured model and 240s bound.
+                let want = if review { "high" } else { "medium" };
+                assert_eq!(flag("--model"), format!("gemini-4-neon-{want}"));
+                assert_eq!(
+                    flag("--print-timeout"),
+                    if review { "900s" } else { "240s" }
+                );
+                assert_eq!(line.unwrap().effort, want, "{mode:?} {seat}");
+            } else {
+                assert_eq!(flag("--effort"), want, "{mode:?} {seat}");
+                assert_eq!(line.unwrap().effort, want, "{mode:?} {seat}");
+            }
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn a_high_review_effort_reaches_the_agy_attack_with_the_longer_limit() {
+    use crate::cli_seats::Effort;
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = agy_attack_config(t.path(), &server.base_url, "agy-ok");
+    cfg.cli.review_effort = Some(Effort::High);
+    let (s, _rx) = shared_fixture(cfg, t.path());
+    let job = CodeJob {
+        mode: Mode::Review,
+        repo: t.path().into(),
+        opts: PackOptions {
+            include_tests: true,
+            only: vec![],
+        },
+        feature: String::new(),
+        context: None,
+    };
+    let pack = crate::codepack::Pack::from_saved("demo", t.path(), String::new());
+    s.install(job, pack, "idea".into(), None);
+
+    let (_, skipped, blow) = s.quote_blow("idea", "Ultimate", false).await.unwrap();
+    assert!(skipped.is_empty(), "{skipped:?}");
+    let agy = blow.attackers.iter().find(|a| a.index == 0).unwrap();
+    assert!(agy.plan.cli_attack.is_some());
+    let call = agy.plan.cli.as_ref().unwrap();
+    let argv: Vec<String> = call
+        .kind
+        .argv(call, t.path())
+        .unwrap()
+        .0
+        .into_iter()
+        .map(|a| a.into_string().unwrap())
+        .collect();
+    let flag = |name: &str| {
+        let at = argv.iter().position(|a| a == name).unwrap();
+        argv[at + 1].as_str()
+    };
+    assert_eq!(flag("--model"), "gemini-4-neon-high");
+    assert_eq!(flag("--print-timeout"), "900s");
+    assert_eq!(
+        cli_seats::run::supervised_budget(call.kind, call.effort, Duration::from_secs(1800)),
+        Duration::from_secs(900)
+    );
+}
+
+#[tokio::test]
+async fn a_member_named_like_the_leader_shows_its_own_effort() {
+    use crate::cli_seats::Effort;
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "success");
+    let pin = cfg.cli.pins[&CliKind::Codex].clone();
+    cfg.seats.clear();
+    for nick in ["leader", "ask"] {
+        cfg.seats
+            .insert(cli_seats::member_seat(nick), CliKind::Claude);
+    }
+    cfg.cli.pins.insert(CliKind::Claude, pin);
+    cfg.cli.token_limits.insert(CliKind::Claude, 1_000_000);
+    cfg.cli.review_effort = Some(Effort::High);
+    cfg.cli.review_leader_effort = Some(Effort::Medium);
+    let (s, mut rx) = shared_fixture(cfg, t.path());
+    let job = CodeJob {
+        mode: Mode::Review,
+        repo: t.path().into(),
+        opts: PackOptions {
+            include_tests: true,
+            only: vec![],
+        },
+        feature: String::new(),
+        context: None,
+    };
+    let pack = crate::codepack::Pack::from_saved("demo", t.path(), String::new());
+    s.install(job, pack, "idea".into(), None);
+    let catalog = s.catalog().await.unwrap();
+    for nick in ["leader", "ask"] {
+        let (plan, _) = s
+            .plan_seat(
+                &cli_seats::member_seat(nick),
+                "vendor/own",
+                None,
+                "system",
+                "user",
+            )
+            .await
+            .unwrap();
+        while rx.try_recv().is_ok() {}
+        s.stage_baseline(
+            Kind::Blow,
+            &catalog,
+            &[(nick, "vendor/own", &plan, 100, 100)],
+        )
+        .await;
+        let mut seen = None;
+        while let Ok(ev) = rx.try_recv() {
+            if let Ev::Seats(quote) = ev {
+                seen = Some(quote.cli[0].clone());
+            }
+        }
+        let line = seen.unwrap();
+        assert_eq!((line.who.as_str(), line.effort.as_str()), (nick, "high"));
+    }
+}
+
+#[tokio::test]
+async fn codex_size_counts_the_length_limit_it_adds_to_the_prompt() {
+    let t = workspace::test_dir();
+    let cfg = config(t.path(), "http://localhost/", "success");
+    let (s, _rx) = shared_fixture(cfg, t.path());
+    let (system, user) = ("system", "x".repeat(3000));
+    let size = s.seat_size_for(CliKind::Codex, system, &user, 16_000, None, true);
+    let plain = s.seat_size_for(CliKind::Claude, system, &user, 16_000, None, true);
+    let added = cli_seats::codex::input("").len();
+    assert_eq!(added, cli_seats::codex::SUFFIX_CHARS);
+    assert_eq!(size.bytes, plain.bytes + added);
+    assert!(size.est_tokens > plain.est_tokens);
+}
+
+#[tokio::test]
+async fn the_estimate_and_the_real_quote_count_attackers_the_same_way() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/peer"]).await;
+    let mut cfg = agy_attack_config(t.path(), &server.base_url, "agy-ok");
+    cfg.members.truncate(2);
+    // Too small for any PRD, so agy sits out and one attacker is left.
+    cfg.cli.token_limits.insert(CliKind::Antigravity, 100);
+    let (s, _rx) = shared_fixture(cfg, t.path());
+    let prd = "x".repeat(60_000);
+    for estimate in [false, true] {
+        let refused = s.quote_blow("idea", &prd, estimate).await;
+        assert!(refused.is_err(), "estimate: {estimate}");
+    }
+}
+
+#[tokio::test]
+async fn an_estimate_counts_an_agy_attacker_that_only_the_stand_in_is_too_large_for() {
+    let mut covered = Vec::new();
+    for policy in [FailurePolicy::Fail, FailurePolicy::OpenRouter] {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/peer"]).await;
+        let mut cfg = agy_attack_config(t.path(), &server.base_url, "agy-ok");
+        cfg.members.truncate(2);
+        cfg.cli.on_failure = policy;
+        // Room for a short PRD, not for the stand-in.
+        cfg.cli.token_limits.insert(CliKind::Antigravity, 8_000);
+        let (s, mut rx) = shared_fixture(cfg, t.path());
+        let prd = "x".repeat(60_000);
+        let Ok((quote, skipped, pending)) = s.quote_blow("idea", &prd, true).await else {
+            panic!("the estimate counts the attacker")
+        };
+        assert!(skipped.is_empty(), "{skipped:?}");
+        assert_eq!(pending.attackers.len(), 2);
+        assert!(pending.attackers[0].plan.cli.is_some());
+        let mut notes = Vec::new();
+        while let Ok(ev) = rx.try_recv() {
+            if let Ev::QuoteNote(lines) = ev {
+                notes.extend(lines);
+            }
+        }
+        assert!(
+            notes.iter().any(|n| n.contains("sits out the attack if")),
+            "{notes:?}"
+        );
+        covered.push(quote.extra.as_ref().map_or(0, |line| line.micros));
+    }
+    // Its paid cover is priced only when the fallback is allowed.
+    assert!(covered[1] > covered[0], "{covered:?}");
+}
+
+#[tokio::test]
+async fn writer_only_attacker_stops_a_fail_policy_unless_mcp_withheld_the_fallback() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+    cfg.members.push(Member {
+        nick: "google".into(),
+        model: "vendor/own".into(),
+    });
+    cfg.seats.insert("member:google".into(), CliKind::Gemini);
+    cfg.cli.on_failure = FailurePolicy::Fail;
+    // A terminal or web session: the policy alone never drops an attacker.
+    let (s, _rx) = shared_fixture(cfg.clone(), t.path());
+    let Err(QuoteErr::Seat(problems)) = s.quote_blow("idea", "Ultimate", false).await else {
+        panic!("expected the writer-only stop")
+    };
+    assert_eq!(problems[0].kind, CliKind::Gemini);
+    cfg.cli.skip_paid_attackers = true;
+    let (s, _rx) = shared_fixture(cfg, t.path());
+    let Ok((_, skipped, _)) = s.quote_blow("idea", "Ultimate", false).await else {
+        panic!("expected the other writers to go on")
+    };
+    assert_eq!(skipped[0].0, "google");
+}
+
+/// A model with a 200,000-token window and a dearer long-prompt tier: a ceiling-sized prompt
+/// leaves it little room to answer, so a shorter one can cost more.
+fn narrow_listing() -> serde_json::Value {
+    let mut own = support::price_entry("vendor/own", "0.000003", "0.000015");
+    own["context_length"] = serde_json::json!(200_000);
+    own["top_provider"]["context_length"] = serde_json::json!(200_000);
+    own["pricing"]["overrides"] = serde_json::json!([
+        {"min_prompt_tokens": 100_000, "prompt": "0.000006", "completion": "0.0000225"}
+    ]);
+    serde_json::json!({"data":[
+        own,
+        support::price_entry("vendor/peer", "0.000001", "0.000004"),
+        support::price_entry("vendor/repair", "0.000001", "0.000004")
+    ]})
+}
+
+#[tokio::test]
+async fn an_up_front_price_is_never_below_the_same_stage_with_a_shorter_prompt() {
+    for seated in [true, false] {
+        let t = workspace::test_dir();
+        let server =
+            support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+        server.set_listing(narrow_listing());
+        let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+        cfg.cli.on_failure = FailurePolicy::OpenRouter;
+        cfg.cli.token_limits.insert(CliKind::Codex, 1_000_000);
+        if !seated {
+            cfg.seats.remove("leader");
+        }
+        let (s, _rx) = shared_fixture(cfg, t.path());
+        let Ok((combine, _)) = s.quote_combine("idea", s.stand_ins(), true).await else {
+            panic!("combine estimate")
+        };
+        let Ok((blow, _, _)) = s.quote_blow("idea", &s.stand_in_ultimate(), true).await else {
+            panic!("Blow it up estimate")
+        };
+        for words in [100, 10_000, 20_000, 40_000] {
+            let prd = support::full_prd("Real", words);
+            let plans = vec![("a".into(), prd.clone()), ("b".into(), prd.clone())];
+            let Ok((real, _)) = s.quote_combine("idea", plans, false).await else {
+                panic!("combine at {words}")
+            };
+            assert!(
+                combine.total() >= real.total(),
+                "seated {seated}, combine at {words}: {} < {}",
+                combine.total(),
+                real.total()
+            );
+        }
+        for words in [100, 20_000, 60_000] {
+            let prd = support::full_prd("Real", words);
+            let Ok((real, _, _)) = s.quote_blow("idea", &prd, false).await else {
+                panic!("Blow it up at {words}")
+            };
+            assert!(
+                blow.total() >= real.total(),
+                "seated {seated}, Blow it up at {words}: {} < {}",
+                blow.total(),
+                real.total()
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_swap_is_still_proposed_up_front_when_the_paid_cover_cannot_hold_the_ceiling() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    server.set_listing(narrow_listing());
+    let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+    cfg.cli.on_failure = FailurePolicy::OpenRouter;
+    cfg.cli.token_limits.insert(CliKind::Codex, 1_000_000);
+    // Three PRD stand-ins are past 200,000 tokens less the answer's room.
+    cfg.members.push(Member {
+        nick: "third".into(),
+        model: "vendor/peer".into(),
+    });
+    let (s, _rx) = shared_fixture(cfg, t.path());
+    let pack = Arc::new(codepack::Pack::from_saved(
+        "swap-test",
+        t.path(),
+        "code ".repeat(100),
+    ));
+    *s.code.lock().unwrap() = Some(Arc::new(CodeCtx {
+        job: CodeJob {
+            mode: Mode::Feature,
+            repo: t.path().into(),
+            opts: Default::default(),
+            feature: "feature".into(),
+            context: None,
+        },
+        text: pack.text.clone(),
+        tokens: pack.tokens,
+        est_tokens: pack.est_tokens,
+        chars: pack.chars(),
+        pack,
+        idea: "feature".into(),
+        evidence: None,
+        images: Arc::new(Vec::new()),
+    }));
+    s.estimating
+        .store(true, std::sync::atomic::Ordering::Relaxed);
+    let Err(QuoteErr::Fit(report)) = s.quote_combine("idea", s.stand_ins(), false).await else {
+        panic!("expected a fit choice")
+    };
+    assert_eq!(report.too_small[0].who, "Squad Leader");
+}
+
+#[tokio::test]
+async fn a_paid_ruling_cover_dearer_than_the_approved_one_is_not_sent() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+    cfg.cli.on_failure = FailurePolicy::OpenRouter;
+    cfg.cli.token_limits.insert(CliKind::Codex, 20_000);
+    let ultimate = support::full_prd("Ultimate", 130);
+    let attack = format!(
+        "### D1. Scope\n- Type: CLARIFY\n- Section: 3\n- Quote: \"Ultimate section 3 body.\"\n- Problem: {}\n- Fix: define offline\n",
+        "word ".repeat(6000)
+    );
+    std::fs::write(t.path().join("fixture/attack-answer"), attack).unwrap();
+    let (s, mut rx) = shared_fixture(cfg, t.path());
+    let Ok((_, _, mut pending)) = s.quote_blow("idea", &ultimate, false).await else {
+        panic!("Blow it up price")
+    };
+    pending.ruling_cover = 0;
+    let folder = OutputDir::create(t.path(), "ruling-cover").unwrap();
+    s.run_blow(pending, folder).await;
+    assert!(server.chat_bodies().is_empty());
+    let events: Vec<Ev> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+    let failed = events
+        .iter()
+        .find_map(|ev| match ev {
+            Ev::Rule(RuleEv::Failed { reason, .. }) => Some(reason),
+            _ => None,
+        })
+        .expect("the ruling fails");
+    assert!(failed.contains(RULING_COVER_NOT_SENT), "{failed}");
+    // The terminal and browser recovery screens show the seat's problem.
+    let detail = events
+        .iter()
+        .find_map(|ev| match ev {
+            Ev::SeatIssue { problems, .. } => Some(&problems[0].detail),
+            _ => None,
+        })
+        .expect("the seat's problem");
+    assert!(detail.contains(RULING_COVER_NOT_SENT), "{detail}");
+    assert!(detail.contains("price Blow it up again"), "{detail}");
+}
+
+#[tokio::test]
+async fn typical_cost_leaves_out_an_attacker_that_sits_out() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+    cfg.members.push(Member {
+        nick: "google".into(),
+        model: "vendor/own".into(),
+    });
+    cfg.seats.insert("member:google".into(), CliKind::Gemini);
+    cfg.cli.on_failure = FailurePolicy::Fail;
+    let (s, _rx) = shared_fixture(cfg.clone(), t.path());
+    let counted = s.later_cost(true, false).await.unwrap();
+    cfg.cli.skip_paid_attackers = true;
+    let (s, _rx) = shared_fixture(cfg, t.path());
+    let left_out = s.later_cost(true, false).await.unwrap();
+    assert!(left_out < counted, "{left_out} >= {counted}");
+}
+
+/// The cap sits between a short PRD and the expected size: the estimate must still cover the
+/// Antigravity attack the real run will make.
+#[tokio::test]
+async fn an_antigravity_attack_never_costs_more_than_its_up_front_price() {
+    for policy in [FailurePolicy::OpenRouter, FailurePolicy::Fail] {
+        let t = workspace::test_dir();
+        let server =
+            support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+        let mut cfg = agy_attack_config(t.path(), &server.base_url, "agy-ok");
+        cfg.cli.on_failure = policy;
+        cfg.cli.token_limits.insert(CliKind::Antigravity, 8_000);
+        let (s, _rx) = shared_fixture(cfg, t.path());
+        let Ok((up_front, skipped, priced)) =
+            s.quote_blow("idea", &s.stand_in_ultimate(), true).await
+        else {
+            panic!("estimate, {policy:?}")
+        };
+        assert!(skipped.is_empty(), "{skipped:?}");
+        assert!(priced.attackers.iter().any(|a| a.index == 0));
+        let prd = support::full_prd("Real", 100);
+        let Ok((real, skipped, blow)) = s.quote_blow("idea", &prd, false).await else {
+            panic!("real quote, {policy:?}")
+        };
+        assert!(skipped.is_empty(), "{skipped:?}");
+        assert!(blow.attackers.iter().any(|a| a.index == 0));
+        assert!(
+            up_front.total() >= real.total(),
+            "{policy:?}: {} < {}",
+            up_front.total(),
+            real.total()
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_repair_fallback_is_priced_for_the_shortest_prd_too() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    // A window the longest repair prompt nearly fills: a short PRD leaves far more answer room.
+    let mut small = support::price_entry("vendor/small", "0.000001", "0.00001");
+    small["context_length"] = 100_000.into();
+    small["top_provider"]["context_length"] = 100_000.into();
+    server.set_listing(serde_json::json!({"data":[
+        support::price_entry("vendor/own", "0.000001", "0.000004"),
+        support::price_entry("vendor/repair", "0.000001", "0.000004"),
+        small
+    ]}));
+    let mut cfg = config(t.path(), &server.base_url, "success");
+    cfg.fallback_models = vec!["vendor/small".into()];
+    cfg.format_model = "vendor/repair".into();
+    let (s, _rx) = shared_fixture(cfg, t.path());
+    let catalog = s.catalog().await.unwrap();
+    let info = catalog.priced("vendor/small").unwrap();
+    let short = money::plan_call(info, 4_000).unwrap().max_micros;
+    let priced = s
+        .repair_micros(
+            info,
+            openrouter::MAX_OUTPUT_TOKENS as usize * PRD_CHARS_PER_TOKEN + 4000,
+        )
+        .unwrap();
+    assert!(priced >= short, "{priced} < {short}");
+    let plan = money::plan_call(info, 4_000).unwrap();
+    let line = |repairs| {
+        s.extra_line(&catalog, std::slice::from_ref(&plan), 100, true, repairs, 0)
+            .unwrap()
+            .micros
+    };
+    let repair = s.repair_plan(&catalog).unwrap().max_micros;
+    let added = line(true) - line(false) - repair * (ATTEMPTS as u64 - 1);
+    assert!(added >= short * ATTEMPTS as u64, "{added} < {short} each");
+}
+
+#[tokio::test]
+async fn a_code_ruling_is_priced_with_its_whole_frame() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "success");
+    cfg.seats.clear();
+    cfg.leader = "vendor/own".into();
+    cfg.members = ["one", "two"]
+        .into_iter()
+        .map(|nick| Member {
+            nick: nick.into(),
+            model: "vendor/own".into(),
+        })
+        .collect();
+    for mode in [Mode::Feature, Mode::Review] {
+        let (s, _rx) = shared_fixture(cfg.clone(), t.path());
+        let job = CodeJob {
+            mode,
+            repo: t.path().into(),
+            opts: PackOptions {
+                include_tests: true,
+                only: vec![],
+            },
+            feature: "Add a flag".into(),
+            context: None,
+        };
+        let pack = crate::codepack::Pack::from_saved("demo", t.path(), String::new());
+        s.install(job, pack, "idea".into(), None);
+        let (quote, _, pending) = s.quote_blow("idea", "Ultimate", false).await.unwrap();
+        let ruled = quote
+            .lines
+            .iter()
+            .find(|line| line.label == "Squad Leader ruling + v2")
+            .unwrap();
+        // The longest ruling prompt the attacks can make: every list at its cap.
+        let chars = s.system_for().chars().count()
+            + prompts::ruling_user_message_for(mode, "idea", "Ultimate", &[])
+                .chars()
+                .count()
+            + pending.attackers.len() * (prompts::DEFECT_CAP_CHARS + 80);
+        let catalog = s.catalog().await.unwrap();
+        let info = catalog.priced(&s.leader_model()).unwrap();
+        let real = s.plan_leader(info, chars).unwrap().max_micros;
+        assert!(ruled.micros >= real, "{mode:?}: {} < {real}", ruled.micros);
     }
 }

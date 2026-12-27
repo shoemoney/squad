@@ -11,6 +11,12 @@ pub const DEFAULT_MODEL: &str = "gpt-6.3-astra";
 pub const MODELS: &[&str] = &["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-sol"];
 /// Stage policy shown wherever Codex seats are configured or priced.
 pub const STAGE_POLICY: &str = "Codex is a member seat: it writes PRDs and attacks in Blow it up. Combine, ruling, debate and design use OpenRouter under the seat failure policy, with prices shown.";
+/// Replaces the coding-agent instructions Codex sends as its developer message.
+/// Those tell the model to keep going and add more.
+const BASE_INSTRUCTIONS: &str = "You have no tools. Give your whole answer in one reply, in the structure the request asks for.";
+/// Ends every Codex seat prompt. Without it an idea PRD ran to about 17,600
+/// words, and a limit placed only in the developer message was ignored.
+const LENGTH_LIMIT: &str = "LENGTH LIMIT for the reply requested above. It overrides any wording there that asks for more detail. Aim for 4,000 words and never exceed 5,000, counting tables and code blocks. Give each section its share of that before writing, and stop adding rows, examples and sub-cases once the share is used. State each fact once and refer to it by number. Keep every required section and every real finding: shorten their text instead of dropping any.";
 /// A copied login must outlive the longest call, because it cannot be refreshed.
 const LOGIN_MARGIN_SECS: i64 = 3600;
 const BUNDLED: [&str; 3] = ["debug", "models", "--bundled"];
@@ -36,6 +42,9 @@ const DISABLED: [&str; 18] = [
 ];
 
 pub fn model_args(model: Option<&str>) -> Result<Vec<String>, String> {
+    model_args_at(model, super::Effort::Low)
+}
+pub fn model_args_at(model: Option<&str>, effort: super::Effort) -> Result<Vec<String>, String> {
     let model = model.unwrap_or(DEFAULT_MODEL);
     if !MODELS.contains(&model) {
         return Err(format!(
@@ -55,7 +64,7 @@ pub fn model_args(model: Option<&str>) -> Result<Vec<String>, String> {
         "-m",
         model,
         "--effort",
-        "low",
+        effort.as_str(),
     ]
     .map(str::to_owned)
     .into();
@@ -120,7 +129,8 @@ pub(super) const CATALOG_FIELDS: &[&str] = &[
     "web_search_tool_type",
 ];
 
-/// Keep one model from the binary's own catalog and remove every tool from it.
+/// Keep one model from the binary's own catalog, remove every tool from it and
+/// give it the seat's own instructions.
 /// A field that is missing means the release changed shape: refuse.
 pub(super) fn patch_catalog(bundled: &[u8], model: &str) -> Result<String, String> {
     let catalog: Value = serde_json::from_slice(bundled)
@@ -149,9 +159,10 @@ pub(super) fn patch_catalog(bundled: &[u8], model: &str) -> Result<String, Strin
         ("multi_agent_version", Value::Null),
         ("supports_search_tool", json!(false)),
         ("input_modalities", json!(["text"])),
+        ("base_instructions", json!(BASE_INSTRUCTIONS)),
     ] {
         *object.get_mut(field).ok_or_else(|| {
-            format!("Codex catalog field {field} is missing, so its tools cannot be removed")
+            format!("Codex catalog field {field} is missing, so the seat cannot be locked down")
         })? = value;
     }
     Ok(json!({"models": [entry]}).to_string())
@@ -180,6 +191,14 @@ pub(super) async fn prepare(
     let catalog = patch_catalog(&output.stdout, model.unwrap_or(DEFAULT_MODEL))
         .map_err(|e| Error::new(CliOutcome::BadFlags, e))?;
     ws.write_codex_catalog(&catalog)
+}
+
+/// What [`input`] adds to a prompt, so the size checks can count it.
+pub(crate) const SUFFIX_CHARS: usize = LENGTH_LIMIT.len() + 2;
+
+/// The prompt as the seat sends it on stdin.
+pub(crate) fn input(prompt: &str) -> String {
+    format!("{prompt}\n\n{LENGTH_LIMIT}")
 }
 
 fn refused(outcome: CliOutcome, message: &str) -> Error {
@@ -303,7 +322,8 @@ mod tests {
         let entry = json!({"slug": DEFAULT_MODEL, "apply_patch_tool_type": "freeform",
             "shell_type": "unified_exec", "experimental_supported_tools": ["clock"],
             "tool_mode": "code_mode_only", "multi_agent_version": "v2",
-            "supports_search_tool": true, "input_modalities": ["text", "image"], "priority": 1});
+            "supports_search_tool": true, "input_modalities": ["text", "image"],
+            "base_instructions": "You are Codex", "priority": 1});
         let bundled = json!({"models": [{"slug": "other"}, entry]}).to_string();
         let patched: Value =
             serde_json::from_str(&patch_catalog(bundled.as_bytes(), DEFAULT_MODEL).unwrap())
@@ -313,6 +333,7 @@ mod tests {
         assert_eq!(model["shell_type"], "disabled");
         assert_eq!(model["apply_patch_tool_type"], Value::Null);
         assert_eq!(model["experimental_supported_tools"], json!([]));
+        assert_eq!(model["base_instructions"], BASE_INSTRUCTIONS);
         assert_eq!(model["priority"], 1);
         let mut extended = entry.clone();
         extended["new_tool_switch"] = json!(true);
@@ -324,6 +345,7 @@ mod tests {
             "shell_type",
             "tool_mode",
             "multi_agent_version",
+            "base_instructions",
         ] {
             let mut broken = entry.clone();
             broken.as_object_mut().unwrap().remove(field);
@@ -331,6 +353,13 @@ mod tests {
             let error = patch_catalog(bundled.as_bytes(), DEFAULT_MODEL).unwrap_err();
             assert!(error.contains(field), "{error}");
         }
+    }
+
+    #[test]
+    fn seat_prompt_keeps_the_request_and_ends_with_the_length_limit() {
+        let sent = input("the request");
+        assert!(sent.starts_with("the request\n\n"));
+        assert!(sent.ends_with(LENGTH_LIMIT));
     }
 
     #[test]

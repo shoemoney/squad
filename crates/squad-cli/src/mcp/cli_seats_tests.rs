@@ -166,7 +166,16 @@ async fn missing_required_gate_routes_openrouter_and_all_three_run_fake_cli() {
 }
 #[tokio::test]
 async fn max_usd_below_remainder_refuses_above_remainder_below_baseline_starts() {
-    let (_t, _server, b) = fixture("ok", true).await;
+    let (_t, server, mut b) = fixture("ok", true).await;
+    // One cheap writer without a seat is what is left to pay for.
+    b.cfg.seats.remove("member:b");
+    b.cfg.members[1].model = "vendor/repair".into();
+    server.behave(
+        "vendor/repair",
+        Reply::Text(full_prd("Paid", 2600)),
+        0,
+        None,
+    );
     let q = quote(&b, args()).await;
     let remainder = q["worstCaseUsd"].as_f64().unwrap();
     let baseline = q["counterfactualUsd"].as_f64().unwrap();
@@ -498,33 +507,25 @@ async fn cancelling_live_mcp_cli_reaps_process() {
 }
 #[tokio::test]
 async fn writer_only_stage_refusal_has_mcp_recovery() {
-    for kind in [CliKind::Gemini, CliKind::Antigravity] {
-        let (_t, _server, mut b) = fixture("ok", true).await;
-        b.cfg.seats.clear();
-        b.cfg.seats.insert("member:a".into(), kind);
-        let bin = fakecli::write(
-            &_t.path().join("writer"),
-            if kind == CliKind::Gemini {
-                "gemini-ok"
-            } else {
-                "agy-ok"
-            },
-        );
-        let mut pin = b.cfg.cli.pins[&CliKind::Muse].clone();
-        pin.bin = bin.clone();
-        pin.sha256 = cli_seats::detect::hash(&bin).unwrap();
-        pin.runtime_sha256 = cli_seats::detect::runtime_hash(kind, &bin);
-        b.cfg.cli.pins.insert(kind, pin);
-        b.cfg.cli.token_limits.insert(kind, 1_000_000);
-        let mut a = args();
-        a["blow_it_up"] = json!(true);
-        let e = b.start(Tool::PlanIdea, a).await.err().unwrap();
-        assert_eq!(e.code, "CLI_UNHEALTHY");
-        assert!(e.message.contains("blow_it_up: false"), "{}", e.message);
-        assert_eq!(e.message.matches("Next:").count(), 1);
-        for unwanted in ["Back", "recommended", "doctor", "1."] {
-            assert!(!e.message.contains(unwanted), "{}", e.message);
-        }
+    let kind = CliKind::Gemini;
+    let (_t, _server, mut b) = fixture("ok", true).await;
+    b.cfg.seats.clear();
+    b.cfg.seats.insert("member:a".into(), kind);
+    let bin = fakecli::write(&_t.path().join("writer"), "gemini-ok");
+    let mut pin = b.cfg.cli.pins[&CliKind::Muse].clone();
+    pin.bin = bin.clone();
+    pin.sha256 = cli_seats::detect::hash(&bin).unwrap();
+    pin.runtime_sha256 = cli_seats::detect::runtime_hash(kind, &bin);
+    b.cfg.cli.pins.insert(kind, pin);
+    b.cfg.cli.token_limits.insert(kind, 1_000_000);
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    let e = b.start(Tool::PlanIdea, a).await.err().unwrap();
+    assert_eq!(e.code, "CLI_UNHEALTHY");
+    assert!(e.message.contains("blow_it_up: false"), "{}", e.message);
+    assert_eq!(e.message.matches("Next:").count(), 1);
+    for unwanted in ["Back", "recommended", "doctor", "1."] {
+        assert!(!e.message.contains(unwanted), "{}", e.message);
     }
 }
 
@@ -982,4 +983,682 @@ async fn whole_prd_quote_merges_stage_counterfactual_and_saving_notes() {
             .count(),
         1
     );
+}
+
+/// Three writers and the Squad Leader on Claude plan seats, at the real Claude prompt cap.
+async fn claude_fixture() -> (tempfile::TempDir, OfflineServer, Backend) {
+    let (t, server, mut b) = fixture("ok", true).await;
+    // A free format model, so nothing paid is left in an all-seat quote.
+    server.set_listing(json!({"data":[
+        price_entry("vendor/own","0.000001","0.000004"),
+        price_entry("vendor/repair","0","0")
+    ]}));
+    let bin = fakecli::write(&t.path().join("claude"), "claude-success");
+    let mut pin = b.cfg.cli.pins[&CliKind::Muse].clone();
+    pin.bin = bin.clone();
+    pin.sha256 = cli_seats::detect::hash(&bin).unwrap();
+    pin.runtime_sha256 = cli_seats::detect::runtime_hash(CliKind::Claude, &bin);
+    b.cfg.cli.pins.insert(CliKind::Claude, pin);
+    std::fs::write(t.path().join("claude/answer"), full_prd("Synthetic", 2600)).unwrap();
+    b.cfg
+        .cli
+        .token_limits
+        .insert(CliKind::Claude, CliKind::Claude.prompt_token_limit());
+    b.cfg.cli.fake_env.insert(
+        "CLAUDE_CODE_OAUTH_TOKEN".into(),
+        "synthetic-plan-token".into(),
+    );
+    b.cfg.members = ["a", "b", "c"]
+        .into_iter()
+        .map(|nick| config::Member {
+            nick: nick.into(),
+            model: "vendor/own".into(),
+        })
+        .collect();
+    b.cfg.seats.clear();
+    for seat in ["member:a", "member:b", "member:c", "leader"] {
+        b.cfg.seats.insert(seat.into(), CliKind::Claude);
+    }
+    (t, server, b)
+}
+
+#[tokio::test]
+async fn three_writer_claude_leader_quote_is_free_instead_of_unhealthy() {
+    let (t, server, b) = claude_fixture().await;
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    let view = quote(&b, a).await;
+    assert_eq!(view["worstCaseUsd"], json!(0.0), "{view}");
+    assert_eq!(view["typicalUsd"], json!(0.0), "{view}");
+    assert_eq!(view["cliSeats"].as_array().unwrap().len(), 4, "{view}");
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+    assert!(!t.path().join("fixture/spawns").exists());
+}
+
+#[tokio::test]
+async fn paid_cover_for_a_seat_leader_is_still_priced_on_the_ceiling() {
+    let mut a = args();
+    a["allow_openrouter_fallback"] = json!(true);
+    let (_t, _server, b) = claude_fixture().await;
+    let seat = quote(&b, a.clone()).await;
+    // The same combine with a paid leader is priced on three 64,000-token PRDs.
+    let (_t2, _server2, mut paid) = claude_fixture().await;
+    paid.cfg.seats.remove("leader");
+    let paid = quote(&paid, a).await;
+    let cover = seat["stages"]["combineWorstCaseUsd"].as_f64().unwrap();
+    let ceiling = paid["stages"]["combineWorstCaseUsd"].as_f64().unwrap();
+    assert!(
+        (cover - ceiling).abs() < 0.001,
+        "cover {cover}, ceiling {ceiling}"
+    );
+}
+
+/// The writers answer with PRDs far past the expected size, and the seat cap admits the
+/// expected combine but not the real one.
+async fn oversize() -> (tempfile::TempDir, OfflineServer, Backend) {
+    let (t, server, mut b) = claude_fixture().await;
+    b.cfg.cli.token_limits.insert(CliKind::Claude, 90_000);
+    std::fs::write(
+        t.path().join("claude/answer"),
+        full_prd("Synthetic", 60_000),
+    )
+    .unwrap();
+    (t, server, b)
+}
+
+#[tokio::test]
+async fn oversize_real_combine_stops_typed_and_never_pays() {
+    let (_t, server, b) = oversize().await;
+    let (_, run) = b.start(Tool::PlanIdea, args()).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    let result = b.run_result(&run.id).unwrap();
+    let status = b.run_status(&run.id).unwrap();
+    let error = status["error"].as_str().unwrap();
+    assert!(error.starts_with("CLI_PROMPT_TOO_BIG"), "{error}");
+    assert!(error.contains("Saved in"), "{error}");
+    assert!(error.contains("allow_openrouter_fallback: true"), "{error}");
+    assert!(result["members"].as_array().unwrap().len() == 3, "{result}");
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+}
+
+#[tokio::test]
+async fn oversize_real_combine_moves_to_openrouter_only_with_consent() {
+    let (_t, server, b) = oversize().await;
+    server.behave(
+        "vendor/own",
+        Reply::Text(format!(
+            "# Analysis\nAgreed.\n# Master PRD\n{}\n# Audit\nComplete.",
+            full_prd("Ultimate", 200)
+        )),
+        0,
+        None,
+    );
+    let mut a = args();
+    a["allow_openrouter_fallback"] = json!(true);
+    let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    let status = b.run_status(&run.id).unwrap();
+    assert_eq!(status["status"], "completed", "{status}");
+    assert_eq!(server.chat_requests("vendor/own"), 1);
+}
+
+#[tokio::test]
+async fn writer_only_attacker_is_left_out_without_consent() {
+    for kind in [CliKind::Gemini, CliKind::Antigravity] {
+        let (t, _server, mut b) = claude_fixture().await;
+        let bin = fakecli::write(
+            &t.path().join("writer"),
+            if kind == CliKind::Gemini {
+                "gemini-ok"
+            } else {
+                "agy-ok"
+            },
+        );
+        let mut pin = b.cfg.cli.pins[&CliKind::Muse].clone();
+        pin.bin = bin.clone();
+        pin.sha256 = cli_seats::detect::hash(&bin).unwrap();
+        pin.runtime_sha256 = cli_seats::detect::runtime_hash(kind, &bin);
+        b.cfg.cli.pins.insert(kind, pin);
+        b.cfg.cli.token_limits.insert(kind, 1_000_000);
+        b.cfg.seats.insert("member:c".into(), kind);
+        let mut a = args();
+        a["blow_it_up"] = json!(true);
+        let view = quote(&b, a).await;
+        assert_eq!(view["worstCaseUsd"], json!(0.0), "{view}");
+        let notes = view["notes"].to_string();
+        // Antigravity attacks on its plan; only Gemini is left out.
+        assert_eq!(
+            notes.contains("c: Writer-only CLI seat"),
+            kind == CliKind::Gemini,
+            "{notes}"
+        );
+    }
+}
+
+/// Over MCP an Antigravity member attacks on its plan, and sits out only when the
+/// PRD is too large for its seat.
+#[tokio::test]
+async fn antigravity_attacks_over_mcp_unless_the_prd_is_too_large() {
+    for (words, attacks) in [(2600, true), (30_000, false)] {
+        let (t, _server, mut b) = claude_fixture().await;
+        let kind = CliKind::Antigravity;
+        let dir = t.path().join("agy");
+        let bin = fakecli::write(&dir, "agy-ok");
+        let mut pin = b.cfg.cli.pins[&CliKind::Muse].clone();
+        pin.bin = bin.clone();
+        pin.sha256 = cli_seats::detect::hash(&bin).unwrap();
+        pin.version = "1.5.30".into();
+        pin.runtime_sha256 = cli_seats::detect::runtime_hash(kind, &bin);
+        b.cfg.cli.pins.insert(kind, pin);
+        b.cfg.cli.token_limits.insert(CliKind::Claude, 1_000_000);
+        b.cfg.seats.insert("member:c".into(), kind);
+        let login =
+            std::path::PathBuf::from(&b.cfg.cli.fake_env["HOME"]).join(".gemini/antigravity-cli");
+        std::fs::create_dir_all(&login).unwrap();
+        config::write_private(
+            &login.join("antigravity-oauth-token-unified"),
+            r#"{"token":{"access_token":"synthetic-agy-mcp-token"}}"#,
+        )
+        .unwrap();
+        std::fs::write(dir.join("answer"), full_prd("Agy", 2600)).unwrap();
+        std::fs::write(t.path().join("claude/answer"), full_prd("Synthetic", words)).unwrap();
+        // A finding that survives the quote check, so the round can finish.
+        std::fs::write(
+            t.path().join("claude/review-answer"),
+            "### D1. Thin\n- Type: EXPAND\n- Section: 1\n- Quote: \"Synthetic section 1 body.\"\n- Problem: thin\n- Fix: more\n",
+        )
+        .unwrap();
+        let mut a = args();
+        a["blow_it_up"] = json!(true);
+        let (view, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+        let run = run.unwrap_or_else(|| panic!("{view}"));
+        terminal(&run).await;
+        let status = b.run_status(&run.id).unwrap();
+        let lane = &status["attackers"][2];
+        assert_eq!(lane["state"] == "skipped", !attacks, "{status}");
+        let spawns = std::fs::read_to_string(dir.join("spawns")).unwrap();
+        assert_eq!(
+            spawns.lines().count(),
+            if attacks { 2 } else { 1 },
+            "{status}"
+        );
+        let text = status.to_string();
+        assert_eq!(text.contains("sits out"), !attacks, "{status}");
+        assert!(!text.contains("Writer-only CLI seat"), "{status}");
+        // The lane says why, and sitting out neither fails the run nor leaves it unfinished.
+        assert_eq!(status["status"], "completed", "{status}");
+        let result = b.run_result(&run.id).unwrap();
+        for lane in [lane, &result["attackers"][2]] {
+            let reason = lane["reason"].as_str().unwrap_or_default();
+            assert_eq!(reason.contains("sits out"), !attacks, "{status} {result}");
+        }
+    }
+}
+
+/// The up-front estimate must count an Antigravity attack: its paid cover with
+/// fallback on, and its plan seat with fallback off.
+#[tokio::test]
+async fn the_estimate_counts_the_antigravity_attack() {
+    for fallback in [true, false] {
+        let mut worst = Vec::new();
+        for kind in [CliKind::Claude, CliKind::Antigravity] {
+            let (t, _server, mut b) = claude_fixture().await;
+            if kind == CliKind::Antigravity {
+                let bin = fakecli::write(&t.path().join("agy"), "agy-ok");
+                let mut pin = b.cfg.cli.pins[&CliKind::Muse].clone();
+                pin.bin = bin.clone();
+                pin.sha256 = cli_seats::detect::hash(&bin).unwrap();
+                pin.version = "1.5.30".into();
+                pin.runtime_sha256 = cli_seats::detect::runtime_hash(kind, &bin);
+                b.cfg.cli.pins.insert(kind, pin);
+                b.cfg.seats.insert("member:c".into(), kind);
+            }
+            let mut a = args();
+            a["blow_it_up"] = json!(true);
+            a["allow_openrouter_fallback"] = json!(fallback);
+            let view = quote(&b, a).await;
+            assert!(!view.to_string().contains("sits out"), "{view}");
+            assert_eq!(view["cliSeats"].as_array().unwrap().len(), 4, "{view}");
+            worst.push(view["worstCaseUsd"].as_f64().unwrap());
+        }
+        // Left out, the Antigravity attack and its findings would price lower.
+        assert!((worst[0] - worst[1]).abs() < 1e-6, "{fallback}: {worst:?}");
+        assert_eq!(worst[0] > 0.0, fallback, "{worst:?}");
+    }
+}
+
+#[tokio::test]
+async fn plan_seat_note_names_the_paid_stages_of_a_mixed_roster() {
+    let (_t, _server, mut b) = claude_fixture().await;
+    b.cfg.seats.remove("leader");
+    b.cfg.seats.remove("member:c");
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    let view = quote(&b, a).await;
+    let notes = view["notes"].to_string();
+    assert!(
+        notes.contains("writing by c; the combine; Blow it up; format repair"),
+        "{notes}"
+    );
+}
+
+#[tokio::test]
+async fn plan_seat_note_leaves_out_stages_that_only_carry_cover() {
+    let (_t, _server, mut b) = claude_fixture().await;
+    b.cfg.seats.remove("member:c");
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    a["allow_openrouter_fallback"] = json!(true);
+    let view = quote(&b, a).await;
+    let notes = view["notes"].to_string();
+    // c attacks on OpenRouter; the combine runs on the leader's plan.
+    assert!(notes.contains("writing by c; Blow it up"), "{view}");
+    assert!(!notes.contains("the combine;"), "{notes}");
+    assert!(notes.contains("the cover you allowed"), "{notes}");
+}
+
+#[tokio::test]
+async fn plan_seat_note_ignores_a_skipped_writer() {
+    let (_t, _server, mut b) = claude_fixture().await;
+    // c has no seat and no price, so it is left out of the whole run.
+    b.cfg.seats.remove("member:c");
+    b.cfg.members[2].model = "vendor/unlisted".into();
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    a["allow_openrouter_fallback"] = json!(true);
+    let view = quote(&b, a).await;
+    assert_eq!(view["skippedWriters"][0]["nick"], "c", "{view}");
+    let note = view["notes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .find(|note| note.starts_with("Plan seat calls cost"))
+        .unwrap();
+    assert!(!note.contains("Blow it up"), "{note}");
+}
+
+#[tokio::test]
+async fn a_leader_seat_that_cannot_lead_names_the_ways_on() {
+    let (_t, server, mut b) = claude_fixture().await;
+    b.cfg.seats.insert("leader".into(), CliKind::Antigravity);
+    let error = b
+        .quote(crate::mcp::types::QuoteArgs {
+            tool: Tool::PlanIdea.name().into(),
+            args: args(),
+        })
+        .await
+        .unwrap_err()
+        .message;
+    assert!(error.contains("allow_openrouter_fallback: true"), "{error}");
+    assert!(error.contains("SQUAD_LEADER_SEAT"), "{error}");
+    assert!(!error.contains("use_cli_seats: false"), "{error}");
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+}
+
+#[tokio::test]
+async fn a_plan_repair_shows_the_prompt_its_seat_received() {
+    let (t, _server, b) = priced_repair_fixture().await;
+    let (draft, full) = draft_and_full();
+    std::fs::write(t.path().join("claude/answer"), &draft).unwrap();
+    std::fs::write(t.path().join("claude/repair-answer"), &full).unwrap();
+    std::fs::create_dir_all(t.path().join("output")).unwrap();
+    let (cmd, mut events) = engine::spawn_tuned(
+        b.cfg.clone(),
+        t.path().join("output"),
+        std::sync::Arc::new(std::sync::Mutex::new(crate::money::Ledger::in_memory())),
+        engine::Tuning {
+            retry_wait: Duration::ZERO,
+        },
+    )
+    .unwrap();
+    cmd.send(engine::Cmd::Submit("A scheduling app".into()))
+        .unwrap();
+    let mut shown = Vec::new();
+    let mut done = 0;
+    while done < 3 {
+        match tokio::time::timeout(Duration::from_secs(30), events.recv())
+            .await
+            .unwrap()
+            .unwrap()
+        {
+            engine::Ev::Quote { .. } => cmd.send(engine::Cmd::Approve).unwrap(),
+            engine::Ev::Member(_, engine::MemberEv::Prompt { label, user, .. })
+                if label.contains("Format repair") =>
+            {
+                shown.push(user)
+            }
+            engine::Ev::Member(_, engine::MemberEv::Done { .. }) => done += 1,
+            _ => {}
+        }
+    }
+    let received: Vec<String> = std::fs::read_to_string(t.path().join("claude/repairs"))
+        .unwrap()
+        .lines()
+        .map(|line| {
+            serde_json::from_str::<Value>(line).unwrap()["text"]
+                .as_str()
+                .unwrap()
+                .to_owned()
+        })
+        .collect();
+    assert_eq!(shown.len(), 3, "{shown:?}");
+    for prompt in shown {
+        // The seat's own framing is part of what it was sent.
+        assert!(prompt.contains("SQUAD_ANSWER"), "{prompt}");
+        assert!(
+            received.iter().any(|sent| sent.contains(&prompt)),
+            "shown: {prompt}\nreceived: {received:?}"
+        );
+    }
+}
+
+/// The Ultimate PRD fits the leader's seat, and the ruling prompt with three long finding
+/// lists does not.
+async fn oversize_ruling() -> (tempfile::TempDir, OfflineServer, Backend) {
+    let (t, server, mut b) = claude_fixture().await;
+    b.cfg.cli.token_limits.insert(CliKind::Claude, 90_000);
+    let write = |name: &str, text: String| {
+        std::fs::write(t.path().join("claude").join(name), text).unwrap();
+    };
+    write(
+        "combine-answer",
+        format!(
+            "# Analysis\nAgreed.\n# Master PRD\n{}\n# Audit\nComplete.",
+            full_prd("Synthetic", 30_000)
+        ),
+    );
+    write(
+        "review-answer",
+        format!(
+            "### D1. Thin\n- Type: EXPAND\n- Section: 1\n- Quote: \"Synthetic section 1 body.\"\n- Problem: thin\n- Fix: {}\n",
+            "more ".repeat(8_000)
+        ),
+    );
+    (t, server, b)
+}
+
+#[tokio::test]
+async fn oversize_ruling_stops_typed_and_never_pays() {
+    let (_t, server, b) = oversize_ruling().await;
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    let status = b.run_status(&run.id).unwrap();
+    let error = status["error"].as_str().unwrap();
+    assert!(error.starts_with("CLI_PROMPT_TOO_BIG"), "{error}");
+    assert!(error.contains("Ultimate PRD"), "{error}");
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+}
+
+#[tokio::test]
+async fn failed_paid_ruling_reports_the_failure_and_the_spend() {
+    let (_t, server, b) = oversize_ruling().await;
+    server.behave("vendor/own", Reply::Status(500), 0, None);
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    a["allow_openrouter_fallback"] = json!(true);
+    let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    let status = b.run_status(&run.id).unwrap();
+    let error = status["error"].as_str().unwrap();
+    assert!(error.starts_with("The ruling failed"), "{error}");
+    assert!(error.contains("HTTP 5xx"), "{error}");
+    assert!(error.contains("Spent on OpenRouter"), "{error}");
+    assert!(!error.contains("not used"), "{error}");
+    assert!(server.chat_requests("vendor/own") > 0);
+}
+
+/// Writers a and b on Claude, c on Muse with a cap its attack prompt overruns once the
+/// Ultimate PRD exists.
+#[tokio::test]
+async fn a_moved_attacker_uses_only_its_own_model() {
+    let (t, server, mut b) = claude_fixture().await;
+    server.set_listing(json!({"data":[
+        price_entry("vendor/own","0.000001","0.000004"),
+        price_entry("vendor/other","0.000001","0.000004"),
+        price_entry("vendor/repair","0","0")
+    ]}));
+    b.cfg.fallback_models = vec!["vendor/other".into()];
+    b.cfg.seats.insert("member:c".into(), CliKind::Muse);
+    b.cfg.cli.token_limits.insert(CliKind::Muse, 45_000);
+    let write = |name: &str, text: String| {
+        std::fs::write(t.path().join("claude").join(name), text).unwrap();
+    };
+    write(
+        "combine-answer",
+        format!(
+            "# Analysis\nAgreed.\n# Master PRD\n{}\n# Audit\nComplete.",
+            full_prd("Synthetic", 60_000)
+        ),
+    );
+    server.behave("vendor/own", Reply::Status(500), 0, None);
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    a["allow_openrouter_fallback"] = json!(true);
+    let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    let status = b.run_status(&run.id).unwrap();
+    assert!(server.chat_requests("vendor/own") > 0, "{status}");
+    assert_eq!(server.chat_requests("vendor/other"), 0, "{status}");
+}
+
+#[tokio::test]
+async fn a_ruling_returns_to_the_plan_seat_after_an_oversize_combine() {
+    let (t, server, b) = oversize().await;
+    server.behave(
+        "vendor/own",
+        Reply::Text(format!(
+            "# Analysis\nAgreed.\n# Master PRD\n{}\n# Audit\nComplete.",
+            full_prd("Synthetic", 200)
+        )),
+        0,
+        None,
+    );
+    // A finding that survives the quote check, so the ruling is really sent.
+    std::fs::write(
+        t.path().join("claude/review-answer"),
+        "### D1. Thin\n- Type: EXPAND\n- Section: 1\n- Quote: \"Synthetic section 1 body.\"\n- Problem: thin\n- Fix: more\n",
+    )
+    .unwrap();
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    a["allow_openrouter_fallback"] = json!(true);
+    let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    let status = b.run_status(&run.id).unwrap();
+    assert_eq!(status["status"], "completed", "{status}");
+    // Only the combine was paid: the attacks and the ruling ran on the plan.
+    assert_eq!(server.chat_requests("vendor/own"), 1, "{status}");
+}
+
+#[tokio::test]
+async fn the_note_and_descriptions_fit_the_call() {
+    let (_t, _server, mut b) = claude_fixture().await;
+    let mut a = args();
+    a["allow_openrouter_fallback"] = json!(true);
+    let notes = quote(&b, a).await["notes"].to_string();
+    assert!(
+        notes.contains("allow_openrouter_fallback: true and max_usd"),
+        "{notes}"
+    );
+    assert!(
+        !notes.contains("without allow_openrouter_fallback"),
+        "{notes}"
+    );
+
+    b.cfg.cli.off = true;
+    let server = crate::mcp::SquadMcp::new(Arc::new(b));
+    for tool in server.tool_router.list_all() {
+        let text = tool.description.unwrap_or_default();
+        assert!(!text.contains("plan seats at $0"), "{}: {text}", tool.name);
+    }
+}
+
+#[tokio::test]
+async fn a_job_without_a_plan_seat_keeps_none_in_its_config() {
+    let (_t, _server, mut b) = claude_fixture().await;
+    b.cfg.seats.clear();
+    b.cfg.seats.insert("debate_a".into(), CliKind::Claude);
+    let req = b.parse(Tool::PlanIdea, args()).unwrap();
+    assert!(b.call_config(&req).seats.is_empty());
+}
+
+/// Three writers and a leader on Claude plan seats, with a format model that costs money.
+async fn priced_repair_fixture() -> (tempfile::TempDir, OfflineServer, Backend) {
+    let (t, server, mut b) = claude_fixture().await;
+    server.set_listing(json!({"data":[
+        price_entry("vendor/own","0.000001","0.000004"),
+        price_entry("vendor/repair","0.000001","0.000004")
+    ]}));
+    b.cfg.cli.review_leader_effort = Some(cli_seats::Effort::High);
+    (t, server, b)
+}
+
+/// A PRD with its last section removed, and the whole one.
+fn draft_and_full() -> (String, String) {
+    let full = full_prd("Synthetic", 2600);
+    let draft = full.split("## 13.").next().unwrap().to_owned();
+    (draft, full)
+}
+
+#[tokio::test]
+async fn all_plan_seats_quote_zero_with_a_priced_format_model() {
+    let (t, server, b) = priced_repair_fixture().await;
+    let repo = t.path().join("repo");
+    std::fs::create_dir_all(&repo).unwrap();
+    std::fs::write(repo.join("main.rs"), "fn main() {}\n").unwrap();
+    for (tool, mut a) in [
+        (Tool::PlanIdea, json!({"idea":"A scheduling app"})),
+        (
+            Tool::PlanFeature,
+            json!({"repo_path":repo,"feature":"Add reminders"}),
+        ),
+        (Tool::CodeReview, json!({"repo_path":repo})),
+    ] {
+        a["use_cli_seats"] = json!(true);
+        a["max_usd"] = json!(100);
+        let view = b
+            .quote(crate::mcp::types::QuoteArgs {
+                tool: tool.name().into(),
+                args: a,
+            })
+            .await
+            .unwrap();
+        assert_eq!(view["worstCaseUsd"], json!(0.0), "{view}");
+        assert!(
+            view["notes"].to_string().contains("Possible plan call"),
+            "{view}"
+        );
+    }
+    assert!(server.chat_bodies().is_empty());
+}
+
+#[tokio::test]
+async fn a_missing_section_is_repaired_on_the_leader_plan_and_never_posts() {
+    let (t, server, b) = priced_repair_fixture().await;
+    let (draft, full) = draft_and_full();
+    std::fs::write(t.path().join("claude/answer"), &draft).unwrap();
+    std::fs::write(t.path().join("claude/repair-answer"), &full).unwrap();
+    let (_, run) = b.start(Tool::PlanIdea, args()).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    assert!(
+        server.chat_bodies().is_empty(),
+        "{:?}",
+        server.chat_bodies()
+    );
+    let repairs = std::fs::read_to_string(t.path().join("claude/repairs")).unwrap();
+    assert_eq!(repairs.lines().count(), 3, "{repairs}");
+    let result = b.run_result(&run.id).unwrap();
+    let folder = std::path::PathBuf::from(result["folder"].as_str().unwrap());
+    let record: Value =
+        serde_json::from_slice(&std::fs::read(folder.join("run.json")).unwrap()).unwrap();
+    assert_eq!(record["openrouterMicros"], 0, "{record}");
+    assert_eq!(record["cliCalls"], 7, "{record}");
+    assert_eq!(record["seatFallbacks"], 0, "{record}");
+    let turns = record["turns"].as_array().unwrap();
+    let leader: Vec<_> = turns.iter().filter(|t| t["seat"] == "leader").collect();
+    assert_eq!(leader.len(), 4, "{record}");
+    assert!(leader.iter().all(|t| t["effort"] == "low"), "{record}");
+    for nick in ["a", "b", "c"] {
+        let prd = std::fs::read_to_string(folder.join(format!(
+            "{}-{nick}.prd.md",
+            folder.file_name().unwrap().to_str().unwrap()
+        )))
+        .unwrap();
+        assert!(prd.contains("## 13."), "{prd}");
+    }
+}
+
+#[tokio::test]
+async fn a_failed_plan_repair_keeps_the_draft_unless_paid_cover_was_allowed() {
+    for allow in [false, true] {
+        let (t, server, b) = priced_repair_fixture().await;
+        let (draft, full) = draft_and_full();
+        std::fs::write(t.path().join("claude/answer"), &draft).unwrap();
+        std::fs::write(t.path().join("claude/repair-fail"), "").unwrap();
+        server.repair_with(Reply::Text(full));
+        let mut a = args();
+        a["allow_openrouter_fallback"] = json!(allow);
+        let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+        let run = run.unwrap();
+        terminal(&run).await;
+        assert_eq!(
+            server.chat_requests("vendor/repair"),
+            if allow { 3 } else { 0 }
+        );
+        let result = b.run_result(&run.id).unwrap();
+        assert_eq!(
+            result.to_string().contains("Missing sections"),
+            !allow,
+            "{result}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_review_repair_carries_no_code_pack_and_stays_at_low_effort() {
+    let (t, server, b) = priced_repair_fixture().await;
+    let repo = t.path().join("repo");
+    std::fs::create_dir_all(&repo).unwrap();
+    std::fs::write(
+        repo.join("main.rs"),
+        format!("fn main() {{}}\n{}", "// filler line\n".repeat(4000)),
+    )
+    .unwrap();
+    let a = json!({"repo_path":repo,"blow_it_up":false,"use_cli_seats":true,"max_usd":100});
+    let (view, run) = b.start(Tool::CodeReview, a).await.unwrap();
+    let run = run.unwrap_or_else(|| panic!("{view}"));
+    terminal(&run).await;
+    assert!(server.chat_bodies().is_empty());
+    let repairs = std::fs::read_to_string(t.path().join("claude/repairs")).unwrap();
+    assert_eq!(repairs.lines().count(), 3, "{repairs}");
+    for line in repairs.lines() {
+        let call: Value = serde_json::from_str(line).unwrap();
+        assert!(call["bytes"].as_u64().unwrap() < 40_000, "{call}");
+    }
+    let result = b.run_result(&run.id).unwrap();
+    let folder = std::path::PathBuf::from(result["folder"].as_str().unwrap());
+    let record: Value =
+        serde_json::from_slice(&std::fs::read(folder.join("run.json")).unwrap()).unwrap();
+    // The three writers carry the pack at low effort, the repairs carry none, and only the
+    // combine runs at the leader's high review effort.
+    let turns = record["turns"].as_array().unwrap();
+    let repairs: Vec<_> = turns.iter().filter(|t| t["pack"] == false).collect();
+    assert_eq!(repairs.len(), 3, "{record}");
+    assert!(
+        repairs
+            .iter()
+            .all(|t| t["seat"] == "leader" && t["effort"] == "low"),
+        "{record}"
+    );
+    assert!(turns.iter().any(|t| t["effort"] == "high"), "{record}");
 }

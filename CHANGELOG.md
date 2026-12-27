@@ -8,8 +8,13 @@ All notable changes to Squad will be documented in this file, following
 
 ### Added
 
-- Admit Codex CLI 0.180.0 on Linux as a ChatGPT-plan member seat (PRD writer and Blow it up attacker): exact release-folder pin, `gpt-6.3-astra` at low effort, no tools, a private login copy that cannot refresh or overwrite yours, and a 160,000-token prompt cap. Leading, combining, debate and design stay on OpenRouter for this seat.
+- When the Squad Leader is on a plan seat, a PRD that misses sections is repaired on that plan at low effort, so an all-plan quote's worst case is $0. OpenRouter repairs it only when the leader is on OpenRouter or the paid fallback is allowed.
 
+- Antigravity (`agy`) seats now attack in Blow it up on the Google plan, so a Claude, Codex and agy roster runs for $0 on OpenRouter. Attack prompts may be up to 48,000 estimated tokens (writers stay at 32,000); a larger PRD makes that one attacker sit out instead of asking for money. The terminal, web and MCP (the attacker's lane in `squad_run_status` and `squad_run_result`) show it as sat out with the reason, not as failed, and it is left out of the progress count. An up-front estimate counts such an attacker when only its stand-in text is too large, and says it sits out if the real PRD is. Combine, ruling, debate and design are still not offered on this seat, and Gemini CLI stays writer-only.
+- Open a merged Code Review with what to do first. The Squad Leader now sorts every finding by the harm it can cause and the evidence for it into **Fix first** (file, line, why it matters and the fix), **Small stuff** (one line each) and **Not checked**, all under the summary. Sections 3 to 7 become an index by topic and the fix plan covers Fix first, so the review is shorter without losing findings. Writers, Plan My Idea, Plan a New Feature, Blow it up and debates are unchanged.
+- Admit Codex CLI 0.180.0 on Linux as a ChatGPT-plan member seat (PRD writer and Blow it up attacker): exact release-folder pin, `gpt-6.3-astra` at low effort, no tools, a private login copy that cannot refresh or overwrite yours, and a 160,000-token prompt cap. Leading, combining, debate and design stay on OpenRouter for this seat.
+- The Codex seat ends its own prompt with a length limit and replaces Codex's coding-agent instructions with one sentence, so an idea PRD no longer runs to about 17,600 words. Other seats and OpenRouter send the same prompts as before.
+- Let Code Review run its plan seats at a higher effort: `SQUAD_CLI_REVIEW_EFFORT` for writers and attackers and `SQUAD_CLI_REVIEW_LEADER_EFFORT` for the combine and ruling (`low`, `medium`, `high`; unset keeps each seat's normal setting). Claude Code and Codex get the effort flag, Antigravity gets the model name's suffix and at `medium` or `high` up to 900 seconds instead of 240. The price screen and `squad doctor --seats` show each seat's effort, and the saved run record holds the effort sent.
 - Add "Ask me first" to Plan My Idea: before the combine, Squad asks up to 5 questions about where the writers disagreed. Your answers outrank the drafts in the combine and in Blow it up, and are saved as `<idea>-decisions.md`. Works in the terminal and the browser.
 - Show one price for the question call and the combine, let users skip the questions, and combine without questions when the question call fails. YOLO, Code Review, Plan a New Feature, Design Review and MCP runs do not ask.
 - Admit Muse Code 1.5.1 (1.5.1-R11278.1) as a plan-billed CLI seat on Linux, now the recommended release, with its own qualification record and receipt. Muse 1.4.28 stays accepted; a pin must match one record completely.
@@ -31,6 +36,30 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Some up-front estimates are now higher, with or without plan seats, because two were too low. A format repair on a fallback model is priced for the shortest PRD as well as the longest, since a short one leaves more room for the answer. A Code Review, Plan a New Feature or Design Review ruling is priced with the whole of its real prompt.
+- A paid cover for the ruling that turns out dearer than you approved is no longer dropped without a word: the failed ruling says so and how to price it again.
+- The quote's note lists only stages whose first call is on OpenRouter, and a Squad Leader seat that cannot lead now names the ways on instead of telling you to turn seats off.
+- A reopened run can no longer lose who sat Blow it up out to headings quoted by a reviewer or the leader, a second round in the browser starts that attacker clean, and a format repair shows the prompt its seat really received.
+- A reopened older run shows the whole sat-out reason, not only its first line, and after Codex reports a prompt too big, only a prompt of that size or larger is refused.
+- A doubled escape inside a hidden terminal code no longer swallows the rest of an answer.
+
+- Tests now cover raising the concurrent-seat limit while a call waits, and giving up a wait.
+- Tests now cover the per-run call budget for unlisted and separate seat kinds.
+- A test now proves that giving up on a busy call counter counts nothing.
+- An empty or malformed answer code is refused instead of accepted.
+- Counting a plan call now requires holding the counter lock, so a later change cannot count without it.
+- Longer terminal codes are removed whole from answers, so they no longer leave a stray letter such as the B in "PRDB".
+- The test for the daily call limit now starts 20 counts at once on four threads, so it fails if the lock is removed.
+- Tests now cover all nine Claude recovery problems: one recommended choice, listed first, the expected actions, and doctor text without app-only words.
+- The sign-in choice marks its recommendation the same way as every other, so moving the mark can no longer leave it saying "recommended" twice.
+- `squad doctor` no longer asks you to "confirm its binary path" when Claude is missing, and its retry advice starts with a capital letter.
+- The daily CLI call count also syncs its folder, so a power cut cannot bring back yesterday's smaller number.
+- A reply that only repeats the answer instruction is refused as having no text, instead of being saved as the words "Your answer".
+- A damaged `cli-calls.json` is now reported as unreadable, naming the file and pointing to `squad doctor --seats`, instead of saying Squad cannot save it.
+- MCP can quote and run plan, feature and code review jobs on plan seats whenever the terminal app can: it gates a seat on the expected PRD size, not the writers' maximum, instead of refusing with `CLI_UNHEALTHY`. A real prompt that is too big stops the run with `CLI_PROMPT_TOO_BIG` (or moves that stage to OpenRouter with `allow_openrouter_fallback: true`), and without that consent a Gemini writer is left out of Blow it up instead of refusing the run.
+- A price given before the PRDs exist is no longer below what the stage can cost when a model's window leaves a long prompt less room to answer, or a long-prompt price tier applies. Some up-front estimates and plan-seat cover prices go up.
+- A plan seat moved to OpenRouter by MCP uses only that seat's own model, for that stage only; typical costs no longer count an attacker that sits out.
+- MCP no longer fails a healthy run whose plan seat stays silent for more than 10 minutes (the Codex seat answers only when done): with seats on, the silence limit follows the seat time limit.
 - Keep a complete Muse answer when Muse restarts it mid-stream (its stream guard does this for some Chinese or Japanese text). The abandoned draft is no longer glued in front of the finished answer and rejected as badly framed.
 
 ## [1.1.0-beta.1] - 2026-12-15

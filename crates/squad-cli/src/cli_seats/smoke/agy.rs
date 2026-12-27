@@ -190,6 +190,7 @@ pub(super) async fn run(
         bin: pin.bin.clone(),
         pin: pin.clone(),
         model: None,
+        effort: None,
         budget: Duration::from_secs(90),
         flags_ok: true,
         auth: health::Auth::Plan,

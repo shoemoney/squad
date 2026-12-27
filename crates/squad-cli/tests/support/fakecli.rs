@@ -48,6 +48,7 @@ if args in (['auth', 'status', '--json'], ['auth', 'status']):
 if AGY and args in (['models'], ['login','--status'], ['usage','--json']):
     with open(ROOT+'/probes','a') as f: f.write(' '.join(args)+'\n')
 if AGY and args == ['models']:
+    if MODE == 'agy-slow-models': time.sleep(30)
     print(__AGY_MODELS__); sys.exit(0)
 if AGY and args == ['login','--status']:
     print('Signed in as test@example.com (Antigravity Starter Quota).' if MODE == 'agy-starter' else 'Signed in as test@example.com (Workspace account; Google OAuth).' if MODE == 'agy-workspace' else 'Signed in as test@example.com (Google OAuth).'); sys.exit(0)
@@ -93,6 +94,7 @@ if os.path.isfile(os.environ.get('CODEX_HOME','')+'/config.toml'):
     record['owned_config'] = open(os.environ['CODEX_HOME']+'/config.toml').read()
 save_record()
 with open(ROOT + '/spawns', 'a') as f: f.write('spawn\n')
+with open(ROOT + '/argvs', 'a') as f: f.write(json.dumps(args)+'\n')
 with open(ROOT + '/timeline', 'a') as f: f.write(json.dumps({'event':'start','at':time.time()})+'\n')
 if MODE == 'refresh':
     auth=os.environ['CODEX_HOME']+'/auth.json'
@@ -149,7 +151,14 @@ if MODE in ['muse-proof-mcp','muse-proof-mcp-protocol']:
 if MODE == 'muse-proof-fail':
     print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'tool.call','payload':{}}),flush=True); sys.exit(0)
 if os.path.exists(ROOT+'/answer'): answer = open(ROOT+'/answer').read()
+if os.path.exists(ROOT+'/combine-answer') and '# Master PRD' in text and '=== DEFECTS ===' not in text: answer = open(ROOT+'/combine-answer').read()
+if os.path.exists(ROOT+'/review-answer') and '### D{n}.' in text: answer = open(ROOT+'/review-answer').read()
 if os.path.exists(ROOT+'/attack-answer'): answer = open(ROOT+('/ruling-answer' if '=== DEFECTS ===' in text else '/attack-answer')).read()
+# A format repair may be answered or failed on its own.
+if 'Reorganise it into that structure' in text:
+    with open(ROOT+'/repairs','a') as f: f.write(json.dumps({'argv':args,'bytes':len(text.encode()),'text':text})+'\n')
+    if os.path.exists(ROOT+'/repair-fail'): sys.exit(1)
+    if os.path.exists(ROOT+'/repair-answer'): answer = open(ROOT+'/repair-answer').read()
 if MODE == 'claude-token-split': answer = os.environ['CLAUDE_CODE_OAUTH_TOKEN']
 if BEHAVIOR == 'empty': answer = ''
 if BEHAVIOR == 'protocol': answer = 'no markers'

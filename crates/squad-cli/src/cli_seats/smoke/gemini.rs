@@ -96,6 +96,7 @@ pub(super) async fn run(
         bin: pin.bin.clone(),
         pin: pin.clone(),
         model: Some(MODEL.into()),
+        effort: None,
         budget: Duration::from_secs(180),
         flags_ok: true,
         auth: health::Auth::Plan,
@@ -386,7 +387,7 @@ async fn bare(binary: &Path, home: &Path, args: &[&str]) -> Result<String, Strin
 // Match the production wall ceiling; the former 180-second control budget was
 // shorter than a qualified call and caused a live false-negative qualification.
 fn positive_control_budget() -> Duration {
-    run::supervised_budget(CliKind::Gemini, Duration::from_secs(300))
+    run::supervised_budget(CliKind::Gemini, None, Duration::from_secs(300))
 }
 
 /// The same planted HOME, loaded by a bare (non-Squad) invocation: proves the

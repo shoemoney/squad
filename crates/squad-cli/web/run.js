@@ -41,7 +41,7 @@ const tabCount = () => members().length + 2;
 const blowDone = () => store.state.blow.rule.status === 'done';
 
 function statusWord(st) {
-  return { idle: 'waiting', pricing: 'pricing', running: 'writing', repairing: 'repairing', done: 'done', failed: 'failed' }[st.status] || st.status;
+  return { idle: 'waiting', pricing: 'pricing', running: 'writing', repairing: 'repairing', done: 'done', failed: 'failed', skipped: 'sat out' }[st.status] || st.status;
 }
 function mark(st) {
   let glyph;

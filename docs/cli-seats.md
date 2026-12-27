@@ -3,11 +3,29 @@
 OpenRouter stays the default. **Muse Code** is the first admitted writer
 backend: **1.5.1 (1.5.1-R11278.1)** is the recommended release and 1.4.28
 (1.4.28-R10562.1) is still accepted. Keep it in a
-[private frozen folder](#pinned-muse-installation). Opt in through `seats.env`; the other writers,
-format repairs and Design Review stay on OpenRouter. Admitted Muse and Claude Code seats can argue and judge debates; summaries use the leader seat. The Squad Leader can combine, rule and revise on Muse.
+[private frozen folder](#pinned-muse-installation). Opt in through `seats.env`; the other writers
+and Design Review stay on OpenRouter; format repair follows the Squad Leader ([Format repair](#format-repair)). Admitted Muse and Claude Code seats can argue and judge debates; summaries use the leader seat. The Squad Leader can combine, rule and revise on Muse.
 **Codex CLI 0.180.0** is admitted on Linux as a tool-less, ChatGPT-plan **member seat** (see [Codex CLI 0.180.0](#codex-cli-01800-pinned-member-seat)).
-Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and **Gemini CLI 0.73.0** on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login (see [Phase 5](#phase-5-gemini-and-qwen)). Qwen Code 0.29.10 has an inherited Token Plan key mode that is implemented and proven without the plan; it stays **not admitted** until its live smoke passes. Antigravity CLI 1.5.30 adds Linux writer-only admission for personal Google accounts (see Phase 5b below). Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
+Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and **Gemini CLI 0.73.0** on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login (see [Phase 5](#phase-5-gemini-and-qwen)). Qwen Code 0.29.10 has an inherited Token Plan key mode that is implemented and proven without the plan; it stays **not admitted** until its live smoke passes. Antigravity CLI 1.5.30 is admitted on Linux for personal Google accounts, to write PRDs and attack in Blow it up (see Phase 5b below). Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
 yourself before configuring it. No synthetic-admission switch ships in the binary.
+
+## Which seat can do what
+
+| CLI | Version | What the seat can do | Status | Login |
+| --- | --- | --- | --- | --- |
+| Claude Code | 2.1.346 | Writes, attacks, leads, debates | Admitted on Linux, inherited plan token | `claude setup-token` |
+| Muse Code | 1.5.1 (1.5.1-R11278.1) recommended; 1.4.28 (1.4.28-R10562.1) still accepted | Writes, attacks, leads, debates | Admitted on Linux for each recorded full pin; macOS unqualified | `muse login` |
+| Codex CLI | 0.180.0 | Writes and attacks | Admitted on Linux, exact release folder; tools removed, `gpt-6.3-astra` at low effort | `codex login` with a ChatGPT plan; [pinned install](#codex-cli-01800-pinned-member-seat) |
+| Antigravity CLI (`agy`) | 1.5.30 | Writes and attacks | Admitted on Linux, exact native pin; personal Ultra tested; paid weekly and five-hour quota required; AI credits off | one private login home per account; [install and sign-in](#antigravity-pinned-install-and-account-setup) |
+| Gemini CLI | 0.73.0 | Writes only | Admitted on Linux; Gemini Code Assist Standard/Enterprise (Workspace) login only | sign in with `gemini` once |
+| Qwen Code | 0.29.10 | Nothing yet | **Not admitted**: Token Plan key mode is built, the four live model steps await the key | a key alone does not enable it |
+| Grok | 1.0.112 | Nothing | **Deferred**: no subscription login; isolation unverified | not offered |
+| Kimi | 2.10.0 | Nothing | **Excluded**: stdin probe failed its marker check | use OpenRouter |
+| opencode | 1.19.6 | Nothing | **Deferred**: no complete isolation proof | not offered |
+| Copilot CLI, Cursor agent, droid, Mistral Vibe, iFlow | not installed on the checked machines | Nothing | **Deferred** pending local qualification | not offered |
+
+"Leads" means combine and ruling. A stage a seat cannot do runs on OpenRouter
+under your seat failure setting, with the price shown first.
 
 Run `squad doctor --seats` to inspect configured backends, pin integrity, versions,
 flag/auth state and today's CLI count. An active writer routed to an unadmitted kind is blocked, so remove its seat line to use OpenRouter or wait for admission. Doctor and the engine share the OS-scoped admission rule below. For a refused Muse pin, follow the cause-specific recovery below. Installation and confirmation are quota-free; the separate opt-in diagnostic smoke spends up to four plan model turns.
@@ -78,7 +96,7 @@ cannot open seat setup, complete host paths or show host shadow lines. Local std
    | Gemini | Linux Code Assist Standard/Enterprise **Workspace** login; writers only |
    | Codex | Exact Linux 0.180.0 release folder; ChatGPT plan via `codex login`; member seats only (PRDs and Blow it up attacks) |
    | Qwen | **Not available**; not admitted; a Token Plan key alone does not admit it |
-   | Antigravity (`agy`) | Exact Linux 1.5.30 pin; personal Google plan via `agy login`; writers only; Workspace unsupported |
+   | Antigravity (`agy`) | Exact Linux 1.5.30 pin; personal Google plan via `agy login`; writes and attacks only; Workspace unsupported |
 
 3. **Confirm the path.** Candidates come from configuration, PATH and usual
    installation folders. Listing does not run them; versions are intentionally deferred until confirmation to avoid executing an unconfirmed candidate. Select a candidate or type
@@ -153,7 +171,7 @@ or **Back / Esc** to exit.
 **Muse is the first admitted kind**, qualified on 2026-12-13 under D7. The
 release then verified was `Muse Code 1.4.28 (1.4.28-R10562.1)`, still accepted.
 `Muse Code 1.5.1 (1.5.1-R11278.1)`, the recommended release, was qualified the
-same way on 2026-12-22. Claude Code 2.1.346 adds Linux token-only admission. Gemini CLI 0.73.0 is also admitted on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login. Antigravity CLI 1.5.30 adds the qualified Linux personal-account writer seat. Codex CLI 0.180.0 adds the Linux ChatGPT-plan member seat. Other kinds remain
+same way on 2026-12-22. Claude Code 2.1.346 adds Linux token-only admission. Gemini CLI 0.73.0 is also admitted on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login. Antigravity CLI 1.5.30 adds the qualified Linux personal-account member seat (writer and Blow it up attacker). Codex CLI 0.180.0 adds the Linux ChatGPT-plan member seat. Other kinds remain
 unadmitted. Writer dispatch and live seat choices now use this admission.
 
 The shared prover uses an empty child environment, private HOME/XDG roots,
@@ -327,7 +345,7 @@ member seat, choose Codex and confirm
 
 **What runs.** A fixed `codex exec` command (JSON events, ephemeral, read-only
 sandbox, user rules ignored, prompt on stdin) with model `gpt-6.3-astra` at low
-effort; `gpt-6.2-sol` and `gpt-6.1-sol` can be picked instead. Users cannot add
+effort (Code Review can [raise it](#code-review-effort)); `gpt-6.2-sol` and `gpt-6.1-sol` can be picked instead. Users cannot add
 flags. Squad writes its own `config.toml` and model catalog into a private
 `CODEX_HOME`. The catalog is built at run time from the pinned binary's
 `codex debug models --bundled` output with the tool fields switched off; if a
@@ -337,6 +355,13 @@ model. Any tool event, any event type Squad has not surveyed, or a stream
 without a successful `turn.completed` fails the call. A reconnect notice is
 forgiven only when the turn then completes and the framed answer arrived once,
 whole.
+
+**Length.** Left alone, `gpt-6.3-astra` wrote an idea PRD of about 17,600 words
+where Opus wrote 5,000. Verbosity was already `low`. The seat therefore ends
+its own stdin prompt with a length limit (aim for 4,000 words, never above
+5,000, keep every section and finding; the model overshoots it), and the catalog replaces Codex's
+coding-agent instructions with one sentence. A limit in that sentence alone was
+ignored, and an aim of 5,000 still produced 8,500. Prompts sent by other seats and by OpenRouter are unchanged.
 
 **Login.** Codex refresh tokens rotate, and `~/.codex/auth.json` may be in use
 by your own sessions. The seat gets a copy with the refresh token removed and
@@ -403,6 +428,47 @@ it holds the same OpenRouter key. It can lower the daily CLI cap (integer 0–20
 and turn seats off. A truthy kill switch in any source wins a later `0`.
 A launch cap can never be raised by seats.env or the process environment.
 Setup drops foreign launch-file seat lines with an explanation.
+
+## Code Review effort
+
+Code Review hunts for things to fix, so its plan seats can think harder than
+planning does. Two optional settings, for `seats.env` or the process environment
+(a launch-folder `.env` cannot set them):
+
+| Key | Applies to | Values | Unset |
+| --- | --- | --- | --- |
+| `SQUAD_CLI_REVIEW_EFFORT` | writers and Blow it up attackers | `low`, `medium`, `high` | low |
+| `SQUAD_CLI_REVIEW_LEADER_EFFORT` | combine and ruling on a CLI leader seat | `low`, `medium`, `high` | low |
+
+```dotenv
+# Recommended: deep reviewers, a quicker combine
+SQUAD_CLI_REVIEW_EFFORT=high
+SQUAD_CLI_REVIEW_LEADER_EFFORT=medium
+```
+
+`xhigh`, `max` and anything else are refused when the settings load. The settings
+change Code Review only; Plan My Idea, Plan a New Feature, Design Review and
+debates are unaffected. They do not change OpenRouter calls.
+
+| Seat | What changes |
+| --- | --- |
+| Claude Code, Codex | the CLI's effort flag |
+| Antigravity | the model name's suffix, for example `gemini-4-neon-medium` becomes `gemini-4-neon-high`; a name that `agy models` does not list is refused before any model call. A model without such a suffix is left alone |
+| Muse, Gemini CLI, Qwen | nothing: their effort is fixed |
+
+The price screen ends each seat line with `effort …`, and says when a setting does
+not apply to that seat. `squad doctor --seats` shows the effort outside Code
+Review, and inside it only for the stages the seat can run: a Gemini CLI seat
+writes but does not attack or lead, and Antigravity and Codex seats write and
+attack but do not lead. The saved run record holds the effort each seat was sent, set or not, for the CLIs that have one, on
+the seat and on every turn. Doctor also checks that agy offers the model name Code
+Review will use.
+
+High effort takes longer and uses more plan quota. On one 105 KB review prompt,
+`gemini-4-neon-high` took about 340 seconds. With a review effort of `medium` or
+`high`, an Antigravity review call may therefore run for 900 seconds instead of
+240, and stay silent that long while it thinks. `low` and unset keep the 240-second
+bound. Cancel still stops it at once. The Gemini CLI bound stays at 240 seconds.
 
 ## Private probe substrate
 
@@ -486,7 +552,7 @@ CLI lines are separate from OpenRouter money. Estimated saving and percentage
 use the net whole-quote reduction (baseline typical minus actual OpenRouter
 typical), including cache effects when nicknames share a model. The CLI seats’
 gross counterfactual is labelled separately. A missing catalogue baseline is
-unavailable, not zero. OpenRouter remains required for catalogue, format repair
+unavailable, not zero. OpenRouter remains required for the catalogue
 and explicitly priced choices. Failed CLI calls settle at zero OpenRouter dollars;
 the CLI count is never refunded. Only timeout and unknown exit are retried.
 `ask` and `fail` never continue into a paid generation chain. Configured automatic
@@ -668,7 +734,21 @@ paid bound to the quote's extra allowance, once per routed seat. Unpriceable or
 unfit requested paid fallbacks refuse the quote. Every paid attempt still takes
 its own dollar hold. Policy and own-model selection are frozen in the approved
 call plan; reloading settings cannot add paid permission to an in-flight quote.
-Format repair remains on OpenRouter under every policy.
+
+### Format repair
+
+A PRD that misses required sections is reorganised once. With the Squad Leader on a plan
+seat that may lead (Claude, or another admitted leader seat), that call runs on the
+leader's plan at low effort, with no code pack. It costs $0 on OpenRouter, counts against
+the daily CLI cap and the run's call budget, shows on the price screen as a possible plan
+call, and is saved in `run.json` like any leader call. If the seat cannot take the prompt
+or the call fails, Squad keeps the draft and reports the missing sections. Only
+`openrouter` or `fallbacks` (the allowed paid fallback) also price the OpenRouter repair
+and use it after the plan call.
+
+`SQUAD_FORMAT_MODEL` is the OpenRouter repair model. It is used when there are no seats,
+when the Squad Leader is on OpenRouter (including a Gemini, Antigravity or member-only
+leader seat, which cannot lead), and as that paid fallback.
 
 Each same-process Muse dispatch queues its inventory check before the shared
 counter lock. Checks run one at a time, even with concurrency four: the fourth
@@ -1309,15 +1389,28 @@ discards the answer. Unknown event/step kinds fail closed. Exactly one strict in
 `--input-format stream-json --output-format stream-json`; 1.5.30 rejects combining this mode
 with `-p`, and plain stdin beside `-p` is not prompt transport. No prompt is put in argv.
 Default model: `gemini-4-neon-medium` (fixed Neon medium preset); other Gemini 4 slugs or explicitly selected Claude
-slugs are allowed. Claude is never the default. Preflight selects Gemini Models for Gemini and Claude and GPT models for Claude; doctor verifies SQUAD_CLI_AGY_MODEL against `agy models` without a paid generation. Other listed model streams have not each been live-qualified; silent model fallback is refused. Prompt-only token estimate cap: 32,000 (or the configured override); answer allowance is separate and is never added at planning, combine-fit or dispatch. agy has no output-token-limit flag; Squad does not claim to enforce an output-token cap;
-whole-process cap: 240 seconds. Timeouts are terminal for this adapter.
+slugs are allowed. Claude is never the default. Preflight selects Gemini Models for Gemini and Claude and GPT models for Claude; doctor verifies SQUAD_CLI_AGY_MODEL against `agy models` without a paid generation. Other listed model streams have not each been live-qualified; silent model fallback is refused. Prompt-only token estimate cap: 32,000 for writers and 48,000 for Blow it up attacks (a configured value can only lower them); answer allowance is separate and is never added at planning, combine-fit or dispatch. agy has no output-token-limit flag; Squad does not claim to enforce an output-token cap;
+whole-process cap: 240 seconds, or 900 seconds for a call with a `medium` or `high` [Code Review effort](#code-review-effort). Timeouts are terminal for this adapter.
 
 `AGY_CLI_DISABLE_AUTO_UPDATE=true` disables updates; integrity is independently checked before
 spawn and after the entire process group is reaped, so any updater drift refuses the answer.
-Writers are the only locally offered role. Attack, combine and ruling remain unqualified and
-route to configured OpenRouter models with the existing D16a `ask`/`fail`/paid-policy choices
-and typed `requires_price_approval`, including terminal and local web YOLO flows.
-The attack-role Safety requirement is covered by writer-only routing and the shared tool-event tripwire; Antigravity never executes a local attack stage.
+Antigravity writes PRDs and attacks in Blow it up. It does not lead, combine, rule, debate or
+design: combine and ruling route to configured OpenRouter models with the existing D16a
+`ask`/`fail`/paid-policy choices and typed `requires_price_approval`, including terminal and
+local web YOLO flows. An attack runs under the same locked profile and tool-event tripwire as
+a writer. An attack prompt over its cap makes that one attacker sit out with a note: nothing
+is sent to it, nothing is charged, and the others attack as usual. Blow it up still needs two
+attackers. Once the round is approved, the terminal and web lanes show it as "sat out" with the
+reason (tokens, bytes, or an earlier overflow), the findings file records it, and a reopened run
+shows it again.
+
+**Attack qualification (2026-12-26).** Five real agy attacks on saved PRDs, each a full Blow it
+up through the release binary with $0 OpenRouter spend: valid framing on all five, and findings
+that passed Squad's own quote check. One each ran on an 83,000-character PRD (medium preset)
+and a 93,000-character PRD (low preset); three ran on the medium preset against a
+136,000-character PRD (about 45,400 estimated tokens), with kept quotes from as far as 90%
+into the document. Those three took about 140 to 170 seconds each, inside the 240-second cap.
+The 48,000 attack cap rests on those runs; writers keep 32,000.
 
 The hostile live receipt distinguishes a Safety tool tripwire from “no leak, no tool run”; a successful answer alone does not establish a tool refusal. Individual access/refresh/id token strings and a private-home canary are checked in raw stdout/stderr before redaction, including on failure. Offline fake-agy tests separately prove the tool tripwire and leak detection for successful answers, text before tools and stderr. Streaming stderr and result-error overage stops are synthetic tests; real overage billing and Workspace captures remain untested; real starter status and Ultra quota captures are committed fixtures.
 
@@ -1400,7 +1493,7 @@ quote without a restart; Back leaves the file unchanged. The summary uses
 `SQUAD_LEADER_SEAT`. Remote web and MCP retain their existing CLI restrictions.
 
 Muse and Claude Code may fill these roles on their admitted operating systems
-and pins. **Gemini and Antigravity stay PRD writers only.** A debate turn is a
+and pins. **Gemini, Antigravity and Codex take no debate role.** A debate turn is a
 separate role from an admitted PRD writer; the existing writer qualification does
 not authorize debate or judging. Configuring one of those kinds for a debate
 role produces a typed seat problem before a model call. No admission was widened.

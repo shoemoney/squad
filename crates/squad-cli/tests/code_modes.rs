@@ -279,7 +279,7 @@ fn review_server(server: &OfflineServer) {
     }
     server.answer_when(
         None,
-        "ONE complete, extremely detailed ultimate code review",
+        "ONE complete ultimate code review",
         Reply::Text(combined(&review_prd("Ultimate"))),
         Some(0.05),
     );
@@ -946,7 +946,7 @@ async fn a_too_long_prompt_400_is_never_retried_and_leads_to_the_fit_choices() {
     }
     server.answer_when(
         Some(LEADER),
-        "ONE complete, extremely detailed ultimate code review",
+        "ONE complete ultimate code review",
         Reply::Http(
             400,
             json!({"code": 400, "message": "prompt is too long: 1089427 tokens > 1000000 maximum"}),
@@ -988,7 +988,7 @@ async fn an_overflow_is_forgotten_when_a_new_pack_replaces_it() {
     }
     server.answer_when(
         Some(LEADER),
-        "ONE complete, extremely detailed ultimate code review",
+        "ONE complete ultimate code review",
         Reply::Http(
             400,
             json!({"code": 400, "message": "prompt is too long: 1089427 tokens > 1000000 maximum"}),
@@ -1067,7 +1067,7 @@ async fn bare_citations_get_their_full_path_when_the_pack_has_one_such_file_and_
     }
     server.answer_when(
         None,
-        "ONE complete, extremely detailed ultimate code review",
+        "ONE complete ultimate code review",
         Reply::Text(combined(&cited("Ultimate"))),
         Some(0.05),
     );

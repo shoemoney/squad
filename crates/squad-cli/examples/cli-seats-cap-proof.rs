@@ -49,6 +49,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         bin: pin.bin.clone(),
         pin: pin.clone(),
         model: std::env::var("SQUAD_CLI_CLAUDE_MODEL").ok(),
+        effort: None,
         budget: Duration::from_secs(1800),
     };
     let started = chrono::Utc::now().to_rfc3339();

@@ -162,14 +162,41 @@ fn agy_stderr_failure(stream: &WriterStream, bytes: &[u8]) -> Option<CliOutcome>
         .lines()
         .find_map(super::antigravity::diagnostic)
 }
-// Bound Gemini admin-control freshness and Antigravity account use to 240s,
-// including startup and private-account probes.
-const CLI_ACCOUNT_WALL_LIMIT: Duration = Duration::from_secs(240);
-pub(crate) fn supervised_budget(kind: super::CliKind, budget: Duration) -> Duration {
+// 240s, including startup and private-account probes. For Gemini it ends the
+// process before the CLI's first five-minute admin-controls poll, so it must not
+// grow. agy took the same bound when its adapter shared this constant; it has no
+// such poll.
+pub(super) const CLI_ACCOUNT_WALL_LIMIT: Duration = Duration::from_secs(240);
+// A high-effort agy review was measured at 339s.
+const AGY_REVIEW_WALL_LIMIT: Duration = Duration::from_secs(900);
+pub(super) fn account_wall_limit(kind: super::CliKind, effort: Option<super::Effort>) -> Duration {
+    if kind == super::CliKind::Antigravity && super::Effort::raised(effort) {
+        AGY_REVIEW_WALL_LIMIT
+    } else {
+        CLI_ACCOUNT_WALL_LIMIT
+    }
+}
+pub(crate) fn supervised_budget(
+    kind: super::CliKind,
+    effort: Option<super::Effort>,
+    budget: Duration,
+) -> Duration {
     if matches!(kind, super::CliKind::Gemini | super::CliKind::Antigravity) {
-        budget.min(CLI_ACCOUNT_WALL_LIMIT)
+        budget.min(account_wall_limit(kind, effort))
     } else {
         budget
+    }
+}
+/// How long a streaming call may print nothing. Codex prints nothing until a
+/// whole message is done, and agy at a raised effort thinks silently for
+/// minutes, so only the call budget bounds those.
+fn idle_limit(kind: super::CliKind, effort: Option<super::Effort>, budget: Duration) -> Duration {
+    let silent = kind == super::CliKind::Codex
+        || (kind == super::CliKind::Antigravity && super::Effort::raised(effort));
+    if silent {
+        budget
+    } else {
+        crate::openrouter::IDLE_TIMEOUT
     }
 }
 struct ProbeWait(CancellationToken);
@@ -265,6 +292,8 @@ pub(super) async fn proof(
 }
 struct WriterStream {
     idle: Duration,
+    /// The call's Code Review effort override, which can widen agy's wall bound.
+    effort: Option<super::Effort>,
     shape: super::events::EventShape,
     tx: tokio::sync::mpsc::UnboundedSender<crate::openrouter::Delta>,
     key: crate::config::ApiKey,
@@ -301,6 +330,7 @@ pub(super) async fn cancel_proof(
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
     let stream = WriterStream {
         idle: Duration::from_secs(30),
+        effort: None,
         shape: match ws.kind {
             super::CliKind::Claude => super::events::EventShape::ClaudeStreamJson,
             super::CliKind::Antigravity => super::events::EventShape::AntigravityStreamJson,
@@ -775,7 +805,14 @@ pub(crate) async fn call_tracked(
         .unwrap_or_else(|| format!("{:016x}", rand::random::<u64>()));
     let tail = user_text_for(user, &nonce, attack);
     let input = format!("{}\n\n{system}\n\n{tail}", prefix.unwrap_or_default());
-    if prefix.map_or(0, str::len) + system.len() + tail.len() + 4 > settings.max_prompt_bytes {
+    let suffix = if call.kind == super::CliKind::Codex {
+        super::codex::SUFFIX_CHARS
+    } else {
+        0
+    };
+    if prefix.map_or(0, str::len) + system.len() + tail.len() + 4 + suffix
+        > settings.max_prompt_bytes
+    {
         let result = Err(failure(workspace::Error::new(
             CliOutcome::TooBig,
             "CLI prompt exceeds the configured byte cap. Nothing was sent.",
@@ -787,11 +824,7 @@ pub(crate) async fn call_tracked(
     }
     if call.kind == super::CliKind::Antigravity
         && crate::money::input_tokens(input.chars().count())
-            > settings
-                .token_limits
-                .get(&call.kind)
-                .copied()
-                .unwrap_or_else(|| call.kind.prompt_token_limit())
+            > settings.token_limit(call.kind, attack.is_some())
     {
         let result = Err(failure(workspace::Error::new(
             CliOutcome::TooBig,
@@ -810,7 +843,7 @@ pub(crate) async fn call_tracked(
             _ = stop.cancelled() => return Err(workspace::Error::new(CliOutcome::Cancelled,"Cancelled while waiting for the CLI")),
             p = semaphore.acquire_owned() => p,
         };
-        let deadline = tokio::time::Instant::now() + supervised_budget(call.kind, call.budget.min(settings.timeout).min(Duration::from_millis(crate::openrouter::entry_generation_timeout_ms(max_tokens))));
+        let deadline = tokio::time::Instant::now() + supervised_budget(call.kind, call.effort, call.budget.min(settings.timeout).min(Duration::from_millis(crate::openrouter::entry_generation_timeout_ms(max_tokens))));
         let integrity = detect::Integrity::check(call.kind, &call.pin)
             .await
             .ok_or_else(|| {
@@ -836,6 +869,10 @@ pub(crate) async fn call_tracked(
             }
             if call.kind == super::CliKind::Antigravity {
                 super::antigravity::check_account(&call.pin, &ws, &settings, &stop, deadline, call.model.as_deref()).await?;
+                // A review effort swaps the model's suffix: check the result is listed.
+                if call.effort.is_some() {
+                    super::antigravity::check_model(&call.pin, &ws, &settings, &stop, deadline, call.model.as_deref()).await?;
+                }
             }
             if call.kind == super::CliKind::Gemini {
                 // Admin-delivered controls that can inject MCP servers are refused here,
@@ -882,17 +919,12 @@ pub(crate) async fn call_tracked(
             };
             #[cfg(test)]
             let shape = settings.fake_shape.unwrap_or(shape);
-            // Codex prints nothing until a whole message is done, so only the
-            // call budget bounds its silence.
-            let idle = if call.kind == super::CliKind::Codex {
-                call.budget.min(settings.timeout)
-            } else {
-                crate::openrouter::IDLE_TIMEOUT
-            };
+            let idle = idle_limit(call.kind, call.effort, call.budget.min(settings.timeout));
             #[cfg(test)]
             let idle = settings.fake_idle.unwrap_or(idle);
             let stream = WriterStream {
                 idle,
+                effort: call.effort,
                 shape,
                 tx,
                 key: key.clone(),
@@ -1120,13 +1152,18 @@ fn writer_args(
 ) -> Result<Vec<String>, workspace::Error> {
     #[cfg(test)]
     if settings.fake && call.kind == super::CliKind::Antigravity {
-        return super::antigravity::model_args(call.model.as_deref(), call.budget)
-            .map_err(|e| workspace::Error::new(CliOutcome::BadFlags, e));
+        return super::antigravity::model_args_within(
+            call.model.as_deref(),
+            call.budget,
+            account_wall_limit(call.kind, call.effort),
+        )
+        .map_err(|e| workspace::Error::new(CliOutcome::BadFlags, e));
     }
     #[cfg(test)]
     if settings.fake
         && call.kind != super::CliKind::Muse
         && !(call.kind == super::CliKind::Codex && settings.codex_rules())
+        && !(call.kind == super::CliKind::Claude && settings.fake_real_claude)
     {
         let mut args: Vec<String> = [
             "exec",
@@ -1290,7 +1327,7 @@ async fn supervise(
     counter: Option<&super::calls::CallCounter>,
     stream: Option<&WriterStream>,
 ) -> Result<Output, workspace::Error> {
-    let budget = supervised_budget(ws.kind, budget);
+    let budget = supervised_budget(ws.kind, stream.and_then(|s| s.effort), budget);
     let started = std::time::Instant::now();
     if budget.is_zero() {
         return Err(workspace::Error::new(
@@ -1421,7 +1458,7 @@ async fn supervise(
         None => None,
     };
     let mut inventory_attempts = 0;
-    let _spawn_guard = loop {
+    let spawn_guard = loop {
         if counter.is_some() && ws.kind == super::CliKind::Muse {
             if inventory_attempts == 3 {
                 return Err(workspace::Error::new(
@@ -1462,7 +1499,7 @@ async fn supervise(
             "CLI cancelled before dispatch",
         ));
     }
-    if let Some(counter) = counter {
+    if let (Some(counter), Some(held)) = (counter, spawn_guard.as_ref()) {
         if settings
             .run_call_budget
             .as_ref()
@@ -1477,7 +1514,7 @@ async fn supervise(
             ));
         }
         counter
-            .count_locked(settings.daily_max_calls, cancel)
+            .count_locked(held, settings.daily_max_calls, cancel)
             .await
             .map_err(super::prove::spawn_error)?;
     }
@@ -1487,7 +1524,7 @@ async fn supervise(
             format!("Could not start CLI {}: {e}", pin.bin.display()),
         )
     })?;
-    drop(_spawn_guard);
+    drop(spawn_guard);
     drop(local_guard);
     if let Some(flag) = stream.and_then(|s| s.dispatched.as_ref()) {
         flag.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -1530,10 +1567,14 @@ async fn supervise(
                         if let Some(mut stdin) = stdin {
                             stdin
                                 .write_all(
-                                    if ws.kind == super::CliKind::Antigravity {
-                                        super::antigravity::input(input.unwrap_or_default())
-                                    } else {
-                                        input.unwrap_or_default().to_owned()
+                                    match ws.kind {
+                                        super::CliKind::Antigravity => {
+                                            super::antigravity::input(input.unwrap_or_default())
+                                        }
+                                        super::CliKind::Codex => {
+                                            super::codex::input(input.unwrap_or_default())
+                                        }
+                                        _ => input.unwrap_or_default().to_owned(),
                                     }
                                     .as_bytes(),
                                 )
@@ -2012,15 +2053,23 @@ mod tests {
     }
     #[test]
     fn gemini_process_budget_precedes_first_admin_poll() {
-        let limit = supervised_budget(super::super::CliKind::Gemini, Duration::from_secs(1800));
+        let limit = supervised_budget(
+            super::super::CliKind::Gemini,
+            None,
+            Duration::from_secs(1800),
+        );
         assert_eq!(limit, Duration::from_secs(240));
         assert!(limit + Duration::from_secs(5) < Duration::from_secs(300));
         assert_eq!(
-            supervised_budget(super::super::CliKind::Gemini, Duration::from_secs(30)),
+            supervised_budget(super::super::CliKind::Gemini, None, Duration::from_secs(30)),
             Duration::from_secs(30)
         );
         assert_eq!(
-            supervised_budget(super::super::CliKind::Claude, Duration::from_secs(1800)),
+            supervised_budget(
+                super::super::CliKind::Claude,
+                None,
+                Duration::from_secs(1800)
+            ),
             Duration::from_secs(1800)
         );
     }
@@ -3543,6 +3592,7 @@ pub(crate) mod writer_tests {
                 interp: Some(interp),
             },
             model: None,
+            effort: None,
             budget: Duration::from_secs(5),
         };
         let e = [
@@ -3885,6 +3935,7 @@ else:
                 bin,
                 pin,
                 model: None,
+                effort: None,
                 budget: Duration::from_secs(5),
             },
             CliSettings {
@@ -3988,6 +4039,59 @@ else:
             assert!(h.detail.contains("SQUAD_CLI_AGY_MODEL"));
             assert_eq!(spawns(t.path()), 0);
         }
+    }
+    #[tokio::test]
+    async fn agy_review_effort_refuses_an_unlisted_model_without_generation() {
+        let t = workspace::test_dir();
+        let (mut call, settings, env) = agy_fixture(t.path(), "agy-ok");
+        // Helium has no low variant.
+        call.model = Some("gemini-4-helium-low".into());
+        call.effort = Some(super::super::Effort::Low);
+        let error = invoke(&call, &settings, &env, None).await.unwrap_err();
+        assert_eq!(error.cli, Some(CliOutcome::BadFlags), "{}", error.message);
+        assert_eq!(spawns(t.path()), 0);
+    }
+    #[test]
+    fn agy_low_effort_keeps_both_limits_and_raised_effort_widens_both() {
+        use super::super::{CliKind, Effort};
+        let budget = Duration::from_secs(1800);
+        for (effort, wall, idle) in [
+            (None, 240, crate::openrouter::IDLE_TIMEOUT),
+            (Some(Effort::Low), 240, crate::openrouter::IDLE_TIMEOUT),
+            (Some(Effort::Medium), 900, budget),
+            (Some(Effort::High), 900, budget),
+        ] {
+            assert_eq!(
+                supervised_budget(CliKind::Antigravity, effort, budget),
+                Duration::from_secs(wall),
+                "{effort:?}"
+            );
+            assert_eq!(idle_limit(CliKind::Antigravity, effort, budget), idle);
+        }
+    }
+    #[tokio::test]
+    async fn agy_model_check_stops_at_the_call_deadline() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = agy_fixture(t.path(), "agy-slow-models");
+        let stop = CancellationToken::new();
+        let ws = std::sync::Arc::new(
+            Workspace::create(call.kind, "deadline", &env, &settings, true, &stop)
+                .await
+                .unwrap(),
+        );
+        let check = |deadline| {
+            super::super::antigravity::check_model(&call.pin, &ws, &settings, &stop, deadline, None)
+        };
+        let probes = t.path().join("fixture/probes");
+        let error = check(tokio::time::Instant::now()).await.unwrap_err();
+        assert_eq!(error.outcome, CliOutcome::Timeout, "{}", error.message);
+        assert!(!probes.exists(), "no process may start once time is up");
+        let start = std::time::Instant::now();
+        let error = check(tokio::time::Instant::now() + Duration::from_secs(2))
+            .await
+            .unwrap_err();
+        assert_eq!(error.outcome, CliOutcome::Timeout, "{}", error.message);
+        assert!(start.elapsed() < Duration::from_secs(15));
     }
     #[tokio::test]
     async fn agy_production_stream_and_terminal_failures() {
@@ -4222,6 +4326,7 @@ else:
             let (tx, _) = tokio::sync::mpsc::unbounded_channel();
             let stream = WriterStream {
                 idle: Duration::from_secs(30),
+                effort: None,
                 shape: super::super::events::EventShape::AntigravityStreamJson,
                 tx,
                 key: crate::config::ApiKey::new(String::new()),
@@ -6336,6 +6441,7 @@ mod writer_drop_tests {
             bin,
             pin,
             model: None,
+            effort: None,
             budget: Duration::from_secs(60),
         };
         let settings = CliSettings {

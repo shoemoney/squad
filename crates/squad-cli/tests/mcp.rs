@@ -226,10 +226,7 @@ fn code_server(server: &OfflineServer, delay_ms: u64, feature: bool) {
             feature_prd("Ultimate"),
         )
     } else {
-        (
-            "ONE complete, extremely detailed ultimate code review",
-            review_prd("Ultimate"),
-        )
+        ("ONE complete ultimate code review", review_prd("Ultimate"))
     };
     server.answer_when(None, marker, Reply::Text(combined(&prd)), Some(0.05));
     server.answer_when(

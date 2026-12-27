@@ -129,7 +129,7 @@ fn code_server(server: &OfflineServer) {
     }
     server.answer_when(
         None,
-        "ONE complete, extremely detailed ultimate code review",
+        "ONE complete ultimate code review",
         Reply::Text(combined(&review_prd("Ultimate"))),
         Some(0.05),
     );

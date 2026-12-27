@@ -198,6 +198,10 @@ pub enum Attack {
         reason: String,
         cost: Cost,
     },
+    /// Left out of this round before any call: not a failure.
+    SatOut {
+        reason: String,
+    },
 }
 
 /// Where Blow it up stands (step 2).
@@ -1216,7 +1220,11 @@ impl App {
     /// One line per attacker with its real state: waiting, streaming, hits, or down.
     fn draw_roster(&self, area: Rect, buf: &mut Buffer) {
         let theme = &self.look.theme;
-        for (row, (i, view)) in (0..area.height).zip(self.members.iter().enumerate()) {
+        let mut row = 0;
+        for (i, view) in self.members.iter().enumerate() {
+            if row >= area.height {
+                break;
+            }
             let nick = display_nick(&view.member.nick);
             let (mark, text, style) = match &view.attack {
                 Attack::Idle => ("·", "waiting".to_owned(), theme.quiet_chrome()),
@@ -1242,13 +1250,21 @@ impl App {
                     format!("down: {}", plain::ellipsize(reason, 40)),
                     theme.error(),
                 ),
+                Attack::SatOut { reason } => ("-", format!("sat out: {reason}"), theme.warning()),
             };
             let line = format!("{mark} {nick:<10} {text}");
-            Paragraph::new(Line::styled(
-                plain::ellipsize(&line, usize::from(area.width)),
-                style,
-            ))
-            .render(Rect::new(area.x, area.y + row, area.width, 1), buf);
+            let width = usize::from(area.width);
+            // A sat-out reason wraps: it must be readable. The other rows stay one line.
+            let rows = if matches!(view.attack, Attack::SatOut { .. }) {
+                wrap_words(&line, width.max(10))
+            } else {
+                vec![plain::ellipsize(&line, width)]
+            };
+            for text in rows.into_iter().take(usize::from(area.height - row)) {
+                Paragraph::new(Line::styled(text, style))
+                    .render(Rect::new(area.x, area.y + row, area.width, 1), buf);
+                row += 1;
+            }
         }
     }
 
@@ -1287,7 +1303,7 @@ impl App {
         let attackers = self
             .members
             .iter()
-            .filter(|m| !matches!(m.attack, Attack::Idle))
+            .filter(|m| !matches!(m.attack, Attack::Idle | Attack::SatOut { .. }))
             .count();
         let finished = self
             .members
@@ -1647,6 +1663,8 @@ impl App {
                         }
                         State::Failed { reason, cost }
                     }
+                    // Only attackers sit out.
+                    MemberEv::SatOut(_) => return,
                 };
                 self.yolo_advance();
             }
@@ -1925,6 +1943,7 @@ impl App {
                 }
                 Attack::Failed { reason, cost }
             }
+            MemberEv::SatOut(reason) => Attack::SatOut { reason },
         };
     }
 
@@ -2222,7 +2241,16 @@ impl App {
             text: f.text.clone(),
             path: Some(f.path.clone()),
         });
-        if self.findings.is_some() {
+        if let Some(findings) = &self.findings {
+            for member in &mut self.members {
+                if let Some(reason) = crate::files::sat_out(
+                    &findings.text,
+                    findings.path.as_deref(),
+                    &member.member.nick,
+                ) {
+                    member.attack = Attack::SatOut { reason };
+                }
+            }
             self.blow = BlowState::Done {
                 kept_v1: self
                     .v2
@@ -4865,14 +4893,15 @@ impl App {
         let any_agy_seat = self
             .quote_notes
             .iter()
-            .any(|n| n == crate::cli_seats::WRITER_ONLY_POLICY);
+            .any(|n| n == crate::cli_seats::ANTIGRAVITY_STAGE_POLICY);
         let writer_only_paid_stages = self.quote_notes.iter().any(|n| {
-            n == crate::cli_seats::GEMINI_ATTACK_POLICY || n == crate::cli_seats::WRITER_ONLY_POLICY
+            n == crate::cli_seats::GEMINI_ATTACK_POLICY
+                || n == crate::cli_seats::ANTIGRAVITY_STAGE_POLICY
         });
         if writer_only_paid_stages {
             for row in wrap_words(
                 if any_agy_seat {
-                    "Writers stay on the CLI; attacks, combine and ruling use priced OpenRouter, included in this price."
+                    "Combine, ruling and Gemini CLI attacks use priced OpenRouter, included in this price."
                 } else {
                     "Gemini stages use OpenRouter; included in this price."
                 },
@@ -4989,6 +5018,7 @@ impl App {
                 }
                 Attack::Done { .. } => ("✓", theme.quiet_chrome()),
                 Attack::Failed { .. } => ("×", theme.error()),
+                Attack::SatOut { .. } => ("-", theme.warning()),
             };
             let name = match &view.via {
                 Some(via) => format!(
@@ -5411,9 +5441,11 @@ impl App {
         } else {
             n + room
         };
+        // Three rows, more when a sat-out reason wraps.
+        let head_h = self.focus_header(usize::from(body.width)).len().max(3) as u16;
         let [nav, head, live, next, foot] = Layout::vertical([
             Constraint::Length(nav_h),
-            Constraint::Length(3),
+            Constraint::Length(head_h),
             Constraint::Min(0),
             Constraint::Length(next_h),
             Constraint::Length(foot_h),
@@ -5832,7 +5864,7 @@ impl App {
                 State::Repairing => (
                     Line::from(vec![
                         Span::styled(spinner.text, spinner.style),
-                        Span::raw(" repairing the format with a cheap model…"),
+                        Span::raw(" repairing the format…"),
                     ]),
                     "Still working. Press o to open the PRD when the repair lands.",
                 ),
@@ -5932,9 +5964,22 @@ impl App {
                     ]),
                     "The round went on without it.".to_owned(),
                 ),
+                Attack::SatOut { reason } => (
+                    Line::from(Span::styled("- sat out this attack", theme.warning())),
+                    reason.clone(),
+                ),
             };
             lines.push(who(status));
-            lines.push(Line::styled(hint, theme.chrome()));
+            if matches!(view.attack, Attack::SatOut { .. }) {
+                // The reason is the whole news here: wrapped, never clipped.
+                lines.extend(
+                    wrap_words(&hint, width.max(10))
+                        .into_iter()
+                        .map(|row| Line::styled(row, theme.chrome())),
+                );
+            } else {
+                lines.push(Line::styled(hint, theme.chrome()));
+            }
         }
         let pane = if self.tab == self.blow_tab() {
             &self.rule_pane
@@ -6208,7 +6253,7 @@ impl App {
                 lines.push(Line::styled(progress_text(progress), theme.quiet_chrome()));
             }
             State::Repairing => lines.push(Line::raw(
-                "Repairing the format: a cheap model is reorganising missing sections…",
+                "Repairing the format: missing sections are being reorganised…",
             )),
             State::Done {
                 text,
@@ -6270,6 +6315,13 @@ impl App {
                 }
             }
         }
+        // Also what a reopened folder shows, where no transcript is loaded.
+        if let Attack::SatOut { reason } = &view.attack {
+            // The spacing gives way so the whole reason fits a short terminal.
+            lines.retain(|line| line.width() > 0);
+            lines.push(Line::styled("- sat out this attack", theme.warning()));
+            lines.extend(wrap_words(reason, width.max(10)).into_iter().map(Line::raw));
+        }
         lines
     }
 
@@ -6308,7 +6360,10 @@ impl App {
                         Span::raw(format!(
                             " the members are attacking · {} · {done} of {} finished",
                             elapsed(*since),
-                            self.members.len()
+                            self.members
+                                .iter()
+                                .filter(|m| !matches!(m.attack, Attack::SatOut { .. }))
+                                .count()
                         )),
                     ]),
                     "Tab to any member to watch its attack live.".to_owned(),
@@ -7739,6 +7794,105 @@ mod cost_text_tests {
 #[cfg(test)]
 mod seat_tests {
     use super::*;
+    #[test]
+    fn a_sat_out_attacker_is_shown_after_approval_and_on_reopen() {
+        use crate::files::{OutputDir, SavedFile, SavedRun};
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let members = ["agy", "peer"]
+            .map(|nick| crate::config::Member {
+                nick: nick.into(),
+                model: "vendor/own".into(),
+            })
+            .to_vec();
+        let mut app = App::new(Look::plain(), members, tx);
+        app.start_blow_view();
+        app.screen = Screen::Results;
+        app.engine(Ev::Attack(0, MemberEv::SatOut("too large".into())));
+        app.engine(Ev::Attack(1, MemberEv::Running));
+        assert!(matches!(app.members[0].attack, Attack::SatOut { .. }));
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(120, 40)).unwrap();
+        terminal
+            .draw(|f| app.render(f.area(), f.buffer_mut()))
+            .unwrap();
+        let text: String = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        assert!(text.contains("sat out: too large"), "{text}");
+        assert!(text.contains("0 of 1 "), "{text}");
+
+        // A long reason wraps instead of being cut, in the scoreboard and on the member's tab.
+        app.engine(Ev::Attack(
+            0,
+            MemberEv::SatOut(format!("{} LASTWORD", "too large for its seat ".repeat(6))),
+        ));
+        for stream in [false, true] {
+            if stream {
+                app.members[0]
+                    .pane
+                    .transcript
+                    .answer("a draft the writer sent\n");
+            }
+            app.tab = 0;
+            let mut narrow =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+            narrow
+                .draw(|f| app.render(f.area(), f.buffer_mut()))
+                .unwrap();
+            let text: String = narrow
+                .backend()
+                .buffer()
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect();
+            assert!(text.contains("LASTWORD"), "{stream}: {text}");
+        }
+
+        app.load(&SavedRun {
+            dir: OutputDir {
+                path: "/tmp/sat-out".into(),
+                name: "sat-out".into(),
+            },
+            idea: "idea".into(),
+            plans: vec![None, None],
+            ultimate: None,
+            v2: None,
+            findings: Some(SavedFile {
+                text: format!(
+                    "\n## Dropped: quote not found in the PRD\n\n### agy: sat out\n\n{} LASTWORD\n",
+                    "too large for its seat ".repeat(6)
+                ),
+                path: "/tmp/sat-out/findings.md".into(),
+            }),
+            idea_guessed: false,
+            costs: None,
+        });
+        assert!(
+            matches!(&app.members[0].attack, Attack::SatOut { reason } if reason.ends_with("LASTWORD"))
+        );
+        assert!(matches!(app.members[1].attack, Attack::Idle));
+        app.tab = 0;
+        app.members[0].pane.transcript = Default::default();
+        let mut reopened =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+        reopened
+            .draw(|f| app.render(f.area(), f.buffer_mut()))
+            .unwrap();
+        let text: String = reopened
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        assert!(text.contains("sat out this attack"), "{text}");
+        assert!(text.contains("LASTWORD"), "{text}");
+    }
     fn problem(who: &str) -> crate::engine::SeatProblem {
         crate::engine::SeatProblem {
             leader_capacity_writers: None,
@@ -8400,8 +8554,8 @@ mod seat_tests {
                 "Gemini stages use OpenRouter; included in this price.",
             ),
             (
-                crate::cli_seats::WRITER_ONLY_POLICY,
-                "Writers stay on the CLI; attacks, combine and ruling use priced OpenRouter, included in this price.",
+                crate::cli_seats::ANTIGRAVITY_STAGE_POLICY,
+                "Combine, ruling and Gemini CLI attacks use priced OpenRouter, included in this price.",
             ),
         ] {
             let (tx, _) = tokio::sync::mpsc::unbounded_channel();

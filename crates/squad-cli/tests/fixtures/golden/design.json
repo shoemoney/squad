@@ -7,7 +7,7 @@
       "Total typical for the whole run (writers, combine and Blow it up): about $0.5279; the worst case is $23.88."
     ],
     "stages": {
-      "blowItUpWorstCaseUsd": 9.602007,
+      "blowItUpWorstCaseUsd": 9.602256,
       "combineWorstCaseUsd": 3.152487,
       "note": "The combine and Blow it up are bounded before any PRD exists (each PRD assumed at the 64,000-token ceiling a writer may produce, the combine output at its 128,000-token ceiling); each is priced again from the real text and a stage that would pass max_usd does not start.",
       "writers": {
@@ -84,7 +84,7 @@
       }
     },
     "typicalUsd": 0.527802,
-    "worstCaseUsd": 23.878917
+    "worstCaseUsd": 23.879166
   },
   "requests": [
     {

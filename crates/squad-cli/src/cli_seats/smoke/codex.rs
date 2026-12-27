@@ -110,6 +110,7 @@ pub(super) async fn run(
         bin: pin.bin.clone(),
         pin: pin.clone(),
         model: None,
+        effort: None,
         budget: Duration::from_secs(900),
         flags_ok: true,
         auth: h.auth,

@@ -180,7 +180,8 @@ pub struct PromptView {
 /// One writer, attacker, the combine, the ruling, a debate turn or the judge.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct StageView {
-    /// `idle`, `pricing`, `running`, `repairing`, `done` or `failed`.
+    /// `idle`, `pricing`, `running`, `repairing`, `done`, `failed` or `skipped` (an attacker
+    /// that sat the round out).
     pub status: String,
     pub text: String,
     pub think: String,
@@ -245,6 +246,12 @@ impl StageView {
         self.note = None;
         self.cost_micros = cost.micros;
         self.cost_unknown = cost.unknown;
+    }
+    fn sat_out(&mut self, reason: String) {
+        // Nothing of an earlier round's attack may show as this one's.
+        self.begin();
+        self.status = "skipped".into();
+        self.reason = Some(reason);
     }
     fn failed(&mut self, reason: String, cost: &Cost) {
         self.via = None;
@@ -1729,6 +1736,11 @@ impl Inner {
             self.state.blow.v2_path = Some(path_text(&v2.path));
         }
         if let Some(f) = &run.findings {
+            for m in &mut self.state.members {
+                if let Some(reason) = files::sat_out(&f.text, Some(&f.path), &m.nick) {
+                    m.attack.sat_out(reason);
+                }
+            }
             self.state.blow.findings = Some(f.text.clone());
             self.state.blow.findings_path = Some(path_text(&f.path));
         }
@@ -2389,6 +2401,10 @@ impl Inner {
                     stage.failed(reason, &cost);
                     Out::Emit(false)
                 }
+                StageEv::SatOut(reason) => {
+                    stage.sat_out(reason);
+                    Out::Emit(false)
+                }
             }
         };
         match out {
@@ -2798,6 +2814,7 @@ enum StageEv {
         reason: String,
         cost: Cost,
     },
+    SatOut(String),
 }
 
 impl StageEv {
@@ -2830,6 +2847,7 @@ impl StageEv {
                 cost,
             },
             MemberEv::Failed { reason, cost } => Self::Failed { reason, cost },
+            MemberEv::SatOut(reason) => Self::SatOut(reason),
         }
     }
     fn from_combine(ev: CombineEv) -> Self {
@@ -3584,6 +3602,7 @@ mod seat_review_tests {
                 kind: CliKind::Muse,
                 model: "default".into(),
                 version: "fixture".into(),
+                effort: "low".into(),
             }],
             savings: Savings {
                 baseline_typical: Some(37_300),
@@ -3877,6 +3896,68 @@ mod ask_tests {
                 .collect();
         }
         (hub, commands)
+    }
+
+    #[tokio::test]
+    async fn a_sat_out_attacker_stays_visible_and_is_not_a_failure() {
+        let (hub, _commands) = hub(false);
+        hub.apply(Ev::Attack(0, MemberEv::SatOut("too large".into())));
+        {
+            let inner = hub.lock();
+            let lane = &inner.state.members[0].attack;
+            assert_eq!(lane.status, "skipped");
+            assert_eq!(lane.reason.as_deref(), Some("too large"));
+        }
+        let cfg = HubConfig {
+            members: vec![crate::config::Member {
+                nick: "w0".into(),
+                model: "m".into(),
+            }],
+            base: PathBuf::from("/tmp"),
+            cap_usd: 3.,
+            yolo_file: None,
+            env_file: None,
+            allow: vec![],
+        };
+        let run = files::SavedRun {
+            dir: files::OutputDir {
+                path: "/tmp/sat-out".into(),
+                name: "sat-out".into(),
+            },
+            idea: "idea".into(),
+            plans: vec![None],
+            ultimate: None,
+            v2: None,
+            findings: Some(files::SavedFile {
+                text: "\n## Dropped: quote not found in the PRD\n\n### w0: sat out\n\ntoo large\n"
+                    .into(),
+                path: "/tmp/sat-out/findings.md".into(),
+            }),
+            idea_guessed: false,
+            costs: None,
+        };
+        hub.lock().open_saved(&cfg, run);
+        let inner = hub.lock();
+        assert_eq!(inner.state.members[0].attack.status, "skipped");
+        assert_eq!(
+            inner.state.members[0].attack.reason.as_deref(),
+            Some("too large")
+        );
+    }
+
+    #[test]
+    fn a_sat_out_round_keeps_nothing_of_the_round_before() {
+        let mut lane = StageView::idle();
+        lane.prompt("Attack".into(), "m".into(), None, "old prompt".into());
+        lane.text = "old findings".into();
+        lane.think = "old thought".into();
+        lane.cost_micros = 7;
+        lane.status = "done".into();
+        lane.sat_out("too large".into());
+        assert_eq!(lane.status, "skipped");
+        assert!(lane.text.is_empty() && lane.think.is_empty() && lane.prompts.is_empty());
+        // What the round before cost still counts.
+        assert_eq!((lane.cost_micros, lane.banked_micros), (0, 7));
     }
 
     fn act(hub: &WebHub, action: Value) -> Result<Value, HubError> {

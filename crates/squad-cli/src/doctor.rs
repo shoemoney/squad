@@ -421,11 +421,7 @@ fn seat_recovery(
                 *kind,
                 tokens,
                 crate::cli_seats::run::body_bytes(None, &system, &user),
-                cfg.cli
-                    .token_limits
-                    .get(kind)
-                    .copied()
-                    .unwrap_or_else(|| kind.prompt_token_limit()),
+                cfg.cli.token_limit(*kind, false),
                 cfg.cli.max_prompt_bytes,
             )
         }
@@ -442,6 +438,50 @@ fn seat_recovery(
     } else {
         "1. Keep OpenRouter (recommended; remove the seat line); 2. Repair the reported cause and run squad doctor --seats; 3. Exit doctor".into()
     }
+}
+
+/// Code Review swaps an agy model's effort suffix, so the model it will really
+/// use is checked too, for the member seats that run it.
+async fn review_model_checks(
+    cfg: &Config,
+    env: &BTreeMap<String, String>,
+    health_by_kind: &BTreeMap<crate::cli_seats::CliKind, crate::cli_seats::health::Health>,
+    cache: &crate::cli_seats::detect::HashCache,
+    cancel: &tokio_util::sync::CancellationToken,
+    line: &mut impl FnMut(&str, Option<bool>, String),
+) -> Option<String> {
+    use crate::cli_seats::{self, CliKind, health};
+    let kind = CliKind::Antigravity;
+    let seat = cfg
+        .seats
+        .iter()
+        .find(|(seat, k)| seat.starts_with("member:") && **k == kind)
+        .map(|(seat, _)| seat)?;
+    // An unhealthy configured seat is already reported.
+    if cfg.cli.off || health_by_kind.get(&kind)?.outcome.is_some() {
+        return None;
+    }
+    let (model, _) = cli_seats::seat_effort(&cfg.cli, crate::modes::Mode::Review, seat, kind);
+    if model.as_ref() == cfg.cli.models.get(&kind) {
+        return None;
+    }
+    let model = model?;
+    let mut swapped = cfg.cli.clone();
+    swapped.models.insert(kind, model.clone());
+    let pin = cfg.cli.pins.get(&kind)?;
+    let h = health::check_cached(kind, pin, env, &swapped, cancel, cache).await;
+    let outcome = h.outcome?;
+    let step = "Set SQUAD_CLI_REVIEW_EFFORT to an effort agy lists for this model (recommended), change SQUAD_CLI_AGY_MODEL, or remove the review effort line";
+    line(
+        "Code Review model",
+        Some(false),
+        format!(
+            "{model} is what Code Review would use, and it is not ready: {}: {}\n    Next: {step}",
+            outcome.label(),
+            h.detail
+        ),
+    );
+    Some(step.into())
 }
 
 async fn seat_checks(
@@ -633,13 +673,17 @@ async fn seat_checks(
                 && (seat.starts_with("member:") || seat == "leader")
             {
                 format!(
-                    "{} (configured); effective backend {}\n    Pin: {pin}; version: {version}\n    Checks: {checks}\n    Admission: admitted kind; {}\n    Seat next step: {}",
+                    "{} (configured); effective backend {}\n    Pin: {pin}; version: {version}\n    Checks: {checks}\n    Effort: {}{}\n    Admission: admitted kind; {}\n    Seat next step: {}",
                     kind.bin_name(),
                     if ready {
                         format!("{} plan quota", kind.bin_name())
                     } else {
                         "blocked; nothing sent".into()
                     },
+                    crate::cli_seats::effort_label(&cfg.cli, crate::modes::Mode::Plan, seat, *kind),
+                    crate::cli_seats::review_stages(&cfg.cli, seat, *kind)
+                        .map(|stages| format!("; Code Review: {stages}"))
+                        .unwrap_or_default(),
                     if ready {
                         "version proven"
                     } else {
@@ -663,6 +707,10 @@ async fn seat_checks(
                 )
             },
         );
+    }
+    if let Some(step) = review_model_checks(cfg, env, &health_by_kind, &cache, &cancel, line).await
+    {
+        next_step = Some(step);
     }
     match CallCounter::open(&cfg.data_dir)
         .today(&tokio_util::sync::CancellationToken::new())
@@ -1293,6 +1341,97 @@ mod seat_tests {
         // Positive control: the same fixture really can trip the assertion.
         assert!(std::process::Command::new(&bin).status().unwrap().success());
         assert_eq!(fs::read_to_string(&trace).unwrap(), "spawned");
+    }
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn doctor_reports_a_swapped_agy_model_that_is_not_offered() {
+        use crate::cli_seats::{CliKind, Effort, Pin, detect, fakecli};
+        let t = crate::cli_seats::workspace::test_dir();
+        let mut env = fakecli::env(t.path());
+        env.insert(
+            "SQUAD_DATA_DIR".into(),
+            t.path().join("data").display().to_string(),
+        );
+        env.insert("OPENROUTER_API_KEY".into(), "synthetic-key".into());
+        env.insert("SQUAD_MODEL_A".into(), "vendor/a".into());
+        let login = std::path::PathBuf::from(&env["HOME"]).join(".gemini/antigravity-cli");
+        std::fs::create_dir_all(&login).unwrap();
+        crate::config::write_private(
+            &login.join("antigravity-oauth-token-unified"),
+            r#"{"token":{"access_token":"synthetic-agy-private-token"}}"#,
+        )
+        .unwrap();
+        let bin = fakecli::write(&t.path().join("fixture"), "agy-ok");
+        // An agy that offers Neon at high but not at low.
+        let script = std::fs::read_to_string(&bin)
+            .unwrap()
+            .replace("gemini-4-neon-low", "gemini-4-neon-gone");
+        std::fs::write(&bin, script).unwrap();
+        let interp = fakecli::interpreter();
+        let mut cfg = crate::config::from_entries(&[], &env, None).unwrap();
+        cfg.seats.insert("member:a".into(), CliKind::Antigravity);
+        cfg.cli.fake = true;
+        cfg.cli.fake_env = env.clone();
+        cfg.cli.pins.insert(
+            CliKind::Antigravity,
+            Pin {
+                sha256: detect::hash(&bin).unwrap(),
+                runtime_sha256: detect::runtime_hash(CliKind::Muse, &bin),
+                bin,
+                version: "1.5.30".into(),
+                interp_sha256: detect::hash(&interp),
+                interp: Some(interp),
+            },
+        );
+        cfg.cli
+            .models
+            .insert(CliKind::Antigravity, "gemini-4-neon-high".into());
+        for (effort, reported) in [(Effort::High, false), (Effort::Low, true)] {
+            cfg.cli.review_effort = Some(effort);
+            let mut output = String::new();
+            seat_checks(&cfg, &env, &mut |name, _, detail| {
+                output.push_str(&format!("{name}: {detail}\n"));
+            })
+            .await;
+            assert_eq!(
+                output.contains("Code Review model: gemini-4-neon-low"),
+                reported,
+                "{output}"
+            );
+        }
+    }
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn doctor_shows_a_review_effort_only_for_stages_the_seat_can_run() {
+        let t = crate::cli_seats::workspace::test_dir();
+        let mut env: BTreeMap<String, String> = [
+            ("OPENROUTER_API_KEY", "synthetic-key"),
+            ("SQUAD_MODEL_A", "vendor/a"),
+            ("SQUAD_SEAT_A", "agy"),
+            ("SQUAD_LEADER_SEAT", "agy"),
+            ("SQUAD_CLI_REVIEW_EFFORT", "high"),
+            ("SQUAD_CLI_REVIEW_LEADER_EFFORT", "high"),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_owned(), v.to_owned()))
+        .collect();
+        for (key, dir) in [("HOME", "home"), ("SQUAD_DATA_DIR", "data")] {
+            env.insert(key.into(), t.path().join(dir).display().to_string());
+        }
+        let cfg = crate::config::from_entries(&[], &env, None).unwrap();
+        let mut output = String::new();
+        seat_checks(&cfg, &env, &mut |_, _, detail| {
+            output.push_str(&detail);
+            output.push('\n');
+        })
+        .await;
+        for want in [
+            "Code Review: high (writer and attacks)",
+            "agy is not offered as Squad Leader",
+        ] {
+            assert!(output.contains(want), "{output}");
+        }
+        assert_eq!(output.matches("Code Review: high").count(), 1, "{output}");
     }
     #[tokio::test]
     async fn doctor_without_a_pin_recommends_confirmation_and_has_no_back() {

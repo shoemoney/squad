@@ -612,7 +612,7 @@ impl Shared {
             .values()
             .any(|k| *k == CliKind::Antigravity)
         {
-            cli_seats::WRITER_ONLY_POLICY
+            cli_seats::ANTIGRAVITY_STAGE_POLICY
         } else {
             cli_seats::GEMINI_ATTACK_POLICY
         }
@@ -633,14 +633,32 @@ impl Shared {
         env
     }
     pub(crate) fn seat_kind(&self, seat: &str) -> Option<CliKind> {
-        if self.mode() == Mode::Design || self.seat_off.lock().unwrap().contains(seat) {
+        if self.mode() == Mode::Design
+            || self.seat_off.lock().unwrap().contains(seat)
+            || self.moved(seat)
+        {
             return None;
         }
         self.seats.read().unwrap().router.route(seat)
     }
+    /// Moved to OpenRouter for the stage being priced and run.
+    pub(super) fn moved(&self, seat: &str) -> bool {
+        self.stage_paid.lock().unwrap().contains_key(seat)
+    }
+    /// A plan seat that fails or cannot take a prompt has a paid cover to price.
+    pub(super) fn paid_cover(&self) -> bool {
+        matches!(
+            self.seats.read().unwrap().settings.on_failure,
+            cli_seats::FailurePolicy::OpenRouter | cli_seats::FailurePolicy::Fallbacks
+        )
+    }
+    /// A writer-only seat whose paid attack nobody allowed.
+    fn attack_sits_out(&self, seat: &str, model: &str) -> bool {
+        self.seats.read().unwrap().settings.skip_paid_attackers
+            && self.require_writer_only_openrouter(seat, model).is_err()
+    }
     pub(super) fn attack_seat_kind(&self, seat: &str) -> Option<CliKind> {
-        self.seat_kind(seat)
-            .filter(|k| !matches!(k, CliKind::Gemini | CliKind::Antigravity))
+        self.seat_kind(seat).filter(|k| !cli_seats::writer_only(*k))
     }
     pub(super) fn leader_seat_kind(&self) -> Option<CliKind> {
         self.seat_kind("leader").filter(|k| {
@@ -649,7 +667,7 @@ impl Shared {
     }
     /// Member seats write and attack, but never lead, debate or design.
     pub(crate) fn member_only(&self, kind: CliKind) -> bool {
-        kind == CliKind::Codex && self.seats.read().unwrap().settings.codex_rules()
+        self.seats.read().unwrap().settings.member_only(kind)
     }
     /// A configured CLI stage that cannot run locally still requires the seat's paid policy.
     pub(super) fn require_writer_only_openrouter(
@@ -658,8 +676,8 @@ impl Shared {
         model: &str,
     ) -> Result<(), QuoteErr> {
         let Some(kind) = self.seat_kind(seat).filter(|k| {
-            matches!(k, CliKind::Gemini | CliKind::Antigravity)
-                || (seat == "leader" && self.member_only(*k))
+            cli_seats::writer_only(*k)
+                || (seat == "leader" && (*k == CliKind::Antigravity || self.member_only(*k)))
         }) else {
             return Ok(());
         };
@@ -720,8 +738,16 @@ impl Shared {
             .unwrap()
             .contains(&cli_seats::member_seat(&member.nick))
     }
+    /// The Codex seat adds its length limit after the prompt is built.
+    pub(super) fn suffix_chars(kind: CliKind) -> usize {
+        if kind == CliKind::Codex {
+            cli_seats::codex::SUFFIX_CHARS
+        } else {
+            0
+        }
+    }
     pub(super) fn seat_size(&self, kind: CliKind, system: &str, user: &str, out: u64) -> SeatSize {
-        self.seat_size_for(kind, system, user, out, None)
+        self.seat_size_for(kind, system, user, out, None, true)
     }
     pub(super) fn seat_size_for(
         &self,
@@ -730,15 +756,18 @@ impl Shared {
         user: &str,
         out: u64,
         attack: Option<&crate::prompts::CliAttack>,
+        packed: bool,
     ) -> SeatSize {
         let state = self.seats.read().unwrap();
-        let ctx = self.ctx();
-        let bytes = cli_seats::run::body_bytes_for(
-            ctx.as_ref().map(|c| c.text.as_str()),
-            system,
-            user,
-            attack,
-        );
+        let ctx = self.ctx().filter(|_| packed);
+        let suffix = Self::suffix_chars(kind);
+        let bytes = suffix
+            + cli_seats::run::body_bytes_for(
+                ctx.as_ref().map(|c| c.text.as_str()),
+                system,
+                user,
+                attack,
+            );
         let pack = ctx.as_ref().map_or(0, |c| {
             money::pack_window_tokens(kind.bin_name(), c.tokens, c.est_tokens, c.chars)
         });
@@ -763,17 +792,14 @@ impl Shared {
             cap_bytes: state.settings.max_prompt_bytes,
             est_tokens: agy_prompt_tokens.unwrap_or_else(|| {
                 pack
-                + money::input_tokens(system.chars().count() + user.chars().count() + extra_chars)
+                + money::input_tokens(
+                    system.chars().count() + user.chars().count() + extra_chars + suffix,
+                )
                 // CLI argv has no OpenRouter max_tokens flag. Reserve the
                 // writer fit allowance, rather than the API's 64k hard ceiling.
                 + cli_seats::plan::fit_reserve(kind, out)
             }),
-            limit_tokens: state
-                .settings
-                .token_limits
-                .get(&kind)
-                .copied()
-                .unwrap_or_else(|| kind.prompt_token_limit()),
+            limit_tokens: state.settings.token_limit(kind, attack.is_some()),
         }
     }
     pub(crate) async fn plan_seat(
@@ -820,8 +846,11 @@ impl Shared {
         attack: Option<Arc<crate::prompts::CliAttack>>,
         cap: u64,
     ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
-        self.plan_seat_capped_with_cancel(seat, model, info, system, user, attack, cap, None)
-            .await
+        let mode = self.mode();
+        self.plan_seat_capped_with_cancel(
+            seat, model, info, system, user, attack, cap, None, mode, true,
+        )
+        .await
     }
     #[allow(clippy::too_many_arguments)]
     pub(crate) async fn plan_seat_capped_with_cancel(
@@ -834,6 +863,11 @@ impl Shared {
         attack: Option<Arc<crate::prompts::CliAttack>>,
         cap: u64,
         cancel: Option<&tokio_util::sync::CancellationToken>,
+        // Which mode's effort settings apply. A debate is never a review, even
+        // while an earlier review's code is still loaded.
+        mode: Mode,
+        // False for a call that carries no code pack (format repair).
+        packed: bool,
     ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
         let cancel = cancel
             .cloned()
@@ -935,7 +969,7 @@ impl Shared {
                 return Err(problem(outcome, h.detail));
             }
         }
-        let size = self.seat_size_for(kind, system, user, cap, attack.as_deref());
+        let size = self.seat_size_for(kind, system, user, cap, attack.as_deref(), packed);
         let overflow = self
             .cli_overflowed
             .lock()
@@ -963,6 +997,20 @@ impl Shared {
             );
             return Err(QuoteErr::Seat(vec![p]));
         }
+        let (cli_model, effort) = cli_seats::seat_effort(&settings, mode, seat, kind);
+        // The health check above saw the configured agy model, not the swapped one.
+        if check_health
+            && kind == CliKind::Antigravity
+            && cli_model != settings.models.get(&kind).cloned()
+        {
+            let mut swapped = settings.clone();
+            swapped.models.extend(cli_model.clone().map(|m| (kind, m)));
+            let h =
+                cli_seats::health::check_with(kind, pin, &self.seat_env(), &swapped, &cancel).await;
+            if let Some(outcome) = h.outcome {
+                return Err(problem(outcome, h.detail));
+            }
+        }
         let call = CliCall {
             flags_ok,
             auth,
@@ -972,7 +1020,8 @@ impl Shared {
             seat: seat.into(),
             bin: pin.bin.clone(),
             pin: pin.clone(),
-            model: settings.models.get(&kind).cloned(),
+            model: cli_model,
+            effort,
             budget: settings.timeout,
         };
         let line = CliLine {
@@ -980,8 +1029,10 @@ impl Shared {
             kind,
             model: call.model.clone().unwrap_or_else(|| "CLI default".into()),
             version: pin.version.clone(),
+            effort: cli_seats::effort_label(&settings, mode, seat, kind),
         };
-        let mut plan = cli_seats::plan::cli_plan(call, self.ctx().map(|c| c.text.clone()), cap);
+        let pack = self.ctx().filter(|_| packed).map(|c| c.text.clone());
+        let mut plan = cli_seats::plan::cli_plan(call, pack, cap);
         plan.cli_attack = attack;
         Ok((plan, Some(line)))
     }
@@ -1057,6 +1108,56 @@ impl Shared {
             crate::files::update_cli_record(folder, |r| r.approve_estimate(estimate));
         }
     }
+    /// A format repair may be paid for only when the Squad Leader is on OpenRouter, or the
+    /// user allowed the paid fallback.
+    pub(super) fn paid_repair_allowed(&self) -> bool {
+        self.leader_seat_kind().is_none()
+            || matches!(
+                self.seats.read().unwrap().settings.on_failure,
+                cli_seats::FailurePolicy::OpenRouter | cli_seats::FailurePolicy::Fallbacks
+            )
+    }
+    /// The format repair on the Squad Leader's plan seat, at low effort. None when the leader
+    /// is not on a plan seat, or that seat cannot take the prompt now.
+    pub(super) async fn plan_repair_step(&self, message: &str) -> Option<Step> {
+        self.leader_seat_kind()?;
+        let (mut plan, _) = self
+            .plan_seat_capped_with_cancel(
+                "leader",
+                &self.leader_model(),
+                None,
+                "",
+                message,
+                None,
+                openrouter::MAX_OUTPUT_TOKENS,
+                None,
+                self.mode(),
+                false,
+            )
+            .await
+            .ok()?;
+        // A higher review effort is for the combine and ruling, not for a reformat.
+        Arc::make_mut(plan.cli.as_mut()?).effort = Some(cli_seats::Effort::Low);
+        Some(Step {
+            model: plan.model.clone(),
+            plan,
+        })
+    }
+    /// The price screen's line for a repair that would run on the leader's plan.
+    pub(super) fn plan_repair_note(&self) {
+        let Some(kind) = self.leader_seat_kind() else {
+            return;
+        };
+        let paid = if self.paid_repair_allowed() {
+            "; if that fails, the priced repair on OpenRouter"
+        } else {
+            ""
+        };
+        self.send_notes(vec![format!(
+            "Possible plan call: a PRD missing sections is repaired on the Squad Leader's plan ({}, low effort) · $0 OpenRouter{paid}",
+            kind.bin_name()
+        )]);
+    }
     /// Price the paid policy before approval, using the same steps execution will walk.
     pub(super) fn seat_paid_steps(
         &self,
@@ -1124,8 +1225,23 @@ impl Shared {
         plan: &CallPlan,
         own: &str,
         chars: usize,
+        // `chars` only bounds the prompt this cover will be sent.
+        ceiling: bool,
     ) -> Result<(), QuoteErr> {
-        let steps = self.seat_paid_steps(catalog, plan, own, chars)?;
+        let mut steps = self.seat_paid_steps(catalog, plan, own, chars)?;
+        if ceiling {
+            for step in &mut steps {
+                // Both efforts are the same, so the cover needs no role of its own here.
+                step.plan.max_micros = self
+                    .dearest_plan(
+                        catalog.priced(&step.model)?,
+                        chars,
+                        plan.max_tokens,
+                        money::LEADER_EFFORT,
+                    )?
+                    .max_micros;
+            }
+        }
         if steps.is_empty() {
             return Ok(());
         }
@@ -1238,14 +1354,22 @@ impl Shared {
                 gross = gross.zip(typical).map(|(a, b)| a + b);
                 cli.push(CliLine {
                     // The question call is the leader's seat under its own name.
-                    who: if *seat == "ask" {
+                    // `seat` is a short name here, and a member may be called
+                    // "leader" or "ask": the call knows its own seat.
+                    who: if *seat == "ask" && call.seat == cli_seats::LEADER {
                         crate::ask::QUOTE_LABEL.to_owned()
                     } else {
-                        cli_seats::seat_display_name(seat).to_string()
+                        cli_seats::seat_display_name(&call.seat).to_string()
                     },
                     kind: call.kind,
                     model: call.model.clone().unwrap_or_else(|| "CLI default".into()),
                     version: call.pin.version.clone(),
+                    effort: cli_seats::effort_label(
+                        &self.seats.read().unwrap().settings,
+                        self.mode(),
+                        &call.seat,
+                        call.kind,
+                    ),
                 });
             } else {
                 actual += typical.unwrap_or(plan.max_micros);
@@ -1287,17 +1411,19 @@ impl Shared {
                     self.seat_kind(&cli_seats::member_seat(&m.nick)).is_some(),
                     self.attack_seat_kind(&cli_seats::member_seat(&m.nick))
                         .is_some(),
+                    self.attack_sits_out(&cli_seats::member_seat(&m.nick), &m.model),
                 )
             })
             .collect();
         let n = members.len() as u64;
+        let attacks = members.iter().filter(|(.., sits_out)| !sits_out).count() as u64;
         let mut usd = 0.;
         let prompt = money::TYPICAL_PROMPT_TOKENS;
         if leader_cli == counterfactual {
             let info = catalog.priced(&model).ok()?;
             let writer_hot = members
                 .iter()
-                .any(|(m, cli, _)| m == &model && (counterfactual || !cli));
+                .any(|(m, cli, ..)| m == &model && (counterfactual || !cli));
             usd += money::typical_call_usd(
                 info,
                 prompt + n * money::TYPICAL_PRD_TOKENS,
@@ -1307,8 +1433,8 @@ impl Shared {
             );
         }
         if blow {
-            for (model, _, cli) in &members {
-                if *cli == counterfactual {
+            for (model, _, cli, sits_out) in &members {
+                if *cli == counterfactual && !sits_out {
                     let info = catalog.priced(model).ok()?;
                     usd += money::typical_call_usd(
                         info,
@@ -1323,7 +1449,7 @@ impl Shared {
                 let info = catalog.priced(&model).ok()?;
                 usd += money::typical_call_usd(
                     info,
-                    prompt + money::TYPICAL_ULTIMATE_TOKENS + n * money::TYPICAL_ATTACK_OUT,
+                    prompt + money::TYPICAL_ULTIMATE_TOKENS + attacks * money::TYPICAL_ATTACK_OUT,
                     pack,
                     true,
                     money::TYPICAL_RULING_OUT,

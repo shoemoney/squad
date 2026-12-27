@@ -203,8 +203,41 @@ Without the server flag, call consent or ceiling, routed configuration uses
 OpenRouter. With all three, eligible stages use the admitted local seats. Every
 call resets the failure policy: `fail` by default, `openrouter` only with explicit
 fallback consent. A prior request cannot grant consent to a later request.
-Format repair and Design Review remain OpenRouter work. A ceiling above the
+Design Review remains OpenRouter work. Format repair runs on the Squad Leader's plan seat
+when it has one, and uses `SQUAD_FORMAT_MODEL` on OpenRouter only when the leader is on
+OpenRouter or you allowed the paid fallback ([Format repair](cli-seats.md#format-repair)). A ceiling above the
 routed remainder can start even below the all-OpenRouter baseline.
+
+### Running a job on plan seats at $0
+
+A run costs $0 on OpenRouter only when every writer and the Squad Leader are on a plan seat. Any role
+without one is still paid there.
+
+Pass `use_cli_seats: true` and `max_usd` (the quote's `startWith.max_usd`), and leave
+`allow_openrouter_fallback` out. A seat may print nothing until its answer is done, so with seats on a run
+is only treated as stuck after a silence longer than `SQUAD_CLI_TIMEOUT_SECS` plus two minutes (10 minutes
+without seats). Plan seat calls cost $0 on OpenRouter. Anything left in `worstCaseUsd`
+is OpenRouter work, such as writers without a seat. With the Squad Leader on a plan seat and
+no paid fallback, format repair adds nothing to it: a possible plan call is listed in the notes.
+
+A job that runs in the terminal app can be quoted here: a plan seat is gated on the same expected PRD size
+the terminal uses before the writers, not on the writers' 64,000-token maximum. The paid cover you allow
+with `allow_openrouter_fallback: true` is still priced on the maximum.
+
+The real prompt is checked again when the PRDs exist. If it is too big for the seat, the run ends
+`failed` with `CLI_PROMPT_TOO_BIG`, naming the run folder, what is saved there and what to do next, and
+nothing is sent to OpenRouter. With `allow_openrouter_fallback: true` that stage alone moves to OpenRouter,
+on the seat's own OpenRouter model only (no fallback models), still under `max_usd`. The next stage goes back
+to the plan seat.
+
+A price given before the PRDs exist is the highest the stage can cost: where a model's window or long-prompt
+price tier makes a shorter prompt dearer than the longest one, the quote carries the dearer figure.
+
+Gemini seats only write. Without fallback consent their Blow it up attack is left out
+(the quote's `notes` and the run's `warnings` say so) and the other writers go on. The round still needs two
+attackers. A Squad Leader seat that cannot lead (Gemini, Antigravity or Codex) still needs
+`allow_openrouter_fallback: true`. Antigravity and Codex seats write and attack on their plans; an
+Antigravity attack on a PRD too large for its seat is skipped at no cost.
 
 For example, call `squad_quote` with:
 
@@ -225,7 +258,8 @@ installation pins/integrity for the roster in use; unrelated installed pins do n
 | Code | MCP recovery |
 | --- | --- |
 | `CLI_NOT_ALLOWED` | Call `squad_quote` with `use_cli_seats: false`. |
-| `CLI_UNHEALTHY` | Call `squad_quote` with `use_cli_seats: false`; for a writer-only attack refusal, set `blow_it_up: false` instead. |
+| `CLI_UNHEALTHY` | Call `squad_quote` with `use_cli_seats: false`; for a writer-only refusal, set `blow_it_up: false` or `allow_openrouter_fallback: true` instead. If the job is too big for a seat before it starts, narrow it (`focus`). |
+| `CLI_PROMPT_TOO_BIG` | A run error, after the writers. Read what was saved with `squad_run_result`; quote again with `allow_openrouter_fallback: true`, or narrow the job. |
 | `CLI_QUOTA` | The message identifies Squad's daily call cap or vendor plan quota; call `squad_quote` with `use_cli_seats: false` to price an OpenRouter run. |
 | `CLI_CONSENT_REQUIRED` | Call `squad_quote` with `allow_openrouter_fallback: true` to price paid recovery (recommended). |
 | `PRICE_CHANGED` | Request a fresh quote, inspect and approve the new OpenRouter price, then start with its new receipt. |
@@ -247,12 +281,12 @@ local runs.
 
 The admitted Linux kinds are Claude Code 2.1.346, Muse Code 1.5.1 or 1.4.28 (default model
 `muse-wonder-1.0`), Gemini CLI 0.73.0 for Code Assist Standard/Enterprise Workspace,
-and Antigravity 1.5.30 (default `gemini-4-neon-medium`, PRD writers only).
-Gemini is also PRD-writer-only. Muse and Claude can use the supported leader and
-debate stages. Muse passes `--contributor-mode off`, but only flag acceptance is
+Antigravity 1.5.30 (default `gemini-4-neon-medium`, PRD writers and attacks) and Codex CLI 0.180.0
+(default `gpt-6.3-astra`, PRD writers and attacks). Gemini writes PRDs only. Muse and Claude can use the
+supported leader and debate stages. Muse passes `--contributor-mode off`, but only flag acceptance is
 verified: its Contributor effect is an owner-accepted known limitation (signed off by the owner 2026-12-15). Squad cannot independently verify server-side behavior. Qwen Code
 0.29.10 remains unadmitted pending live qualification; Kimi is excluded after
-failed stdin transport proof; Grok and Codex are deferred. None is enabled by
+failed stdin transport proof; Grok is deferred. None is enabled by
 MCP consent. See the [seat guide](cli-seats.md), [measured benchmark](benchmarks/cli-seats-p4/README.md)
 and [hardening checks](cli-seats-hardening.md). No release tag or packaging change
 is implied by this feature.
