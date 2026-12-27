@@ -4115,8 +4115,8 @@ impl Shared {
                 .unwrap_or(leader_chars),
             _ => leader_chars,
         };
-        // An estimate still counts a member that only sat out its oversized stand-in.
-        if attackers.len() + if estimate { sat_out.len() } else { 0 } < 2 {
+        // The estimate gates on the expected size, so it counts attackers as the real quote does.
+        if attackers.len() < 2 {
             if !writer_only.is_empty() {
                 return Err(QuoteErr::Seat(writer_only));
             }

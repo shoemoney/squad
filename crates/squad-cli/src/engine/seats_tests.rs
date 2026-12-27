@@ -7865,3 +7865,19 @@ async fn codex_size_counts_the_length_limit_it_adds_to_the_prompt() {
     assert_eq!(size.bytes, plain.bytes + added);
     assert!(size.est_tokens > plain.est_tokens);
 }
+
+#[tokio::test]
+async fn the_estimate_and_the_real_quote_count_attackers_the_same_way() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/peer"]).await;
+    let mut cfg = agy_attack_config(t.path(), &server.base_url, "agy-ok");
+    cfg.members.truncate(2);
+    // Too small for any PRD, so agy sits out and one attacker is left.
+    cfg.cli.token_limits.insert(CliKind::Antigravity, 100);
+    let (s, _rx) = shared_fixture(cfg, t.path());
+    let prd = "x".repeat(60_000);
+    for estimate in [false, true] {
+        let refused = s.quote_blow("idea", &prd, estimate).await;
+        assert!(refused.is_err(), "estimate: {estimate}");
+    }
+}
