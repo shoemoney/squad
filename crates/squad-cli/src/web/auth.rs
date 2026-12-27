@@ -72,13 +72,14 @@ fn recent(failures: &mut Failures, key: IpAddr, now: Instant) -> usize {
 
 fn record(failures: &mut Failures, key: IpAddr, now: Instant) {
     if failures.len() >= MAX_TRACKED_ADDRESSES && !failures.contains_key(&key) {
-        // Forget addresses whose failures all expired, then the quietest one if still full.
+        // Forget addresses whose failures all expired. If still full, forget the quietest one,
+        // and a blocked one last: it records no new failure, so it looks quiet.
         let cutoff = now.checked_sub(Duration::from_secs(60));
         failures.retain(|_, list| cutoff.is_none_or(|c| list.back().is_some_and(|t| *t >= c)));
         if failures.len() >= MAX_TRACKED_ADDRESSES
             && let Some(oldest) = failures
                 .iter()
-                .min_by_key(|(_, list)| list.back().copied())
+                .min_by_key(|(_, list)| (list.len() >= FAILURES_PER_MINUTE, list.back().copied()))
                 .map(|(k, _)| *k)
         {
             failures.remove(&oldest);
@@ -269,7 +270,7 @@ impl AuthState {
         if sessions.len() >= MAX_SESSIONS
             && let Some(oldest) = sessions
                 .iter()
-                .min_by_key(|(_, s)| s.created)
+                .min_by_key(|(_, s)| s.last_seen)
                 .map(|(k, _)| k.clone())
         {
             sessions.remove(&oldest);
@@ -748,6 +749,61 @@ mod tests {
         assert_eq!(auth.tracked(), MAX_TRACKED_ADDRESSES);
         assert_eq!(auth.attempt(counted, "wrong"), Attempt::Wrong);
         assert!(auth.blocked(counted), "its count was not reset");
+    }
+
+    #[test]
+    fn a_full_map_keeps_a_blocked_address_blocked() {
+        let (auth, advance, _) = clocked(WebBind::All, Limits::default());
+        let blocked = IpAddr::from([10, 255, 255, 255]);
+        for _ in 0..FAILURES_PER_MINUTE {
+            auth.attempt(blocked, "wrong");
+        }
+        advance(1);
+        for i in 1..=MAX_TRACKED_ADDRESSES as u32 {
+            auth.attempt(IpAddr::from(std::net::Ipv4Addr::from(i)), "wrong");
+        }
+        assert_eq!(auth.tracked(), MAX_TRACKED_ADDRESSES);
+        assert_eq!(auth.attempt(blocked, "wrong"), Attempt::Blocked);
+    }
+
+    #[test]
+    fn tries_on_many_threads_cannot_pass_the_limit() {
+        for _ in 0..50 {
+            let (auth, _, _) = clocked(WebBind::All, Limits::default());
+            let start = std::sync::Barrier::new(FAILURES_PER_MINUTE * 3);
+            let wrong = std::thread::scope(|s| {
+                let tries: Vec<_> = (0..FAILURES_PER_MINUTE * 3)
+                    .map(|_| {
+                        s.spawn(|| {
+                            start.wait();
+                            auth.attempt(IpAddr::from([10, 0, 0, 1]), "wrong") == Attempt::Wrong
+                        })
+                    })
+                    .collect();
+                tries
+                    .into_iter()
+                    .map(|t| t.join().unwrap())
+                    .filter(|w| *w)
+                    .count()
+            });
+            assert_eq!(wrong, FAILURES_PER_MINUTE);
+        }
+    }
+
+    #[test]
+    fn a_full_table_drops_the_session_unused_for_longest() {
+        let (auth, advance, _) = clocked(WebBind::All, Limits::default());
+        let first = auth.new_session();
+        advance(1);
+        let unused = auth.new_session();
+        advance(1);
+        for _ in 2..MAX_SESSIONS {
+            auth.new_session();
+        }
+        assert!(auth.live(&first));
+        auth.new_session();
+        assert!(auth.live(&first), "it is in use, though it is the oldest");
+        assert!(!auth.live(&unused));
     }
 
     #[test]

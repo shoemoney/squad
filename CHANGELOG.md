@@ -57,7 +57,9 @@ All notable changes to Squad will be documented in this file, following
 - In the browser, a free OpenRouter writer among plan seats is listed on the price screen.
 - While plan seats write, the screen names the plan ("sent to the Claude plan") instead of `cli:claude`, and says "free" instead of "$0.00 of up to $0.00".
 - The web page no longer reads through a `squad-prds` or `squad-debates` folder that is a link.
-- With `-w all`, sign-in tries sent all at once can no longer pass the limit.
+- With `-w all`, sign-in tries sent all at once can no longer pass the limit, a blocked address stays blocked while many others try, and a full session list drops the session unused for longest instead of the oldest.
+- In the browser, a repository that takes longer than 5 seconds to list is no longer listed again for every letter typed in the folders box.
+- A code review of Squad itself now reads all of its code files; made-up test values no longer get a file left out as a possible secret.
 - With `-w all`, a broken or mismatched certificate and key is reported at start with every other fault, and a key everyone on the computer can read gets a warning.
 - Refused folders no longer say what exists outside the allowed ones, and passwords and tokens stay out of messages and debug output.
 - A used sign-in link says what to do when Enter does nothing.

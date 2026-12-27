@@ -80,20 +80,21 @@ impl FileList {
     fn get(
         &self,
         root: &Path,
-        now: Instant,
+        clock: impl Fn() -> Instant,
         read: impl FnOnce() -> Vec<(String, u64)>,
     ) -> Vec<(String, u64)> {
         let mut kept = self.0.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(l) = kept.as_ref()
             && l.root == root
-            && now.duration_since(l.at) < Self::KEPT
+            && clock().duration_since(l.at) < Self::KEPT
         {
             return l.files.clone();
         }
         let files = read();
         *kept = Some(Listed {
             root: root.to_owned(),
-            at: now,
+            // A slow listing is kept from when it ended, or it would be out of date already.
+            at: clock(),
             files: files.clone(),
         });
         files
@@ -463,7 +464,7 @@ async fn repo_paths(State(app): State<Shared>, Query(q): Query<Typed>) -> Respon
     let rooms = app.hub.run_rooms();
     let typed = q.typed.unwrap_or_default();
     let found = tokio::task::spawn_blocking(move || {
-        let files = app.files.get(&root, Instant::now(), || {
+        let files = app.files.get(&root, Instant::now, || {
             crate::codepack::readable_files(&root)
         });
         crate::codeui::folders_box(&root, files, &rooms, &typed)
@@ -681,12 +682,29 @@ mod tests {
             Vec::new()
         };
         let start = Instant::now();
-        list.get(Path::new("a"), start, read);
-        list.get(Path::new("a"), start + Duration::from_secs(4), read);
+        let after = |secs| move || start + Duration::from_secs(secs);
+        list.get(Path::new("a"), after(0), read);
+        list.get(Path::new("a"), after(4), read);
         assert_eq!(reads.get(), 1);
-        list.get(Path::new("b"), start + Duration::from_secs(4), read);
-        list.get(Path::new("b"), start + Duration::from_secs(10), read);
+        list.get(Path::new("b"), after(4), read);
+        list.get(Path::new("b"), after(10), read);
         assert_eq!(reads.get(), 3);
+    }
+
+    #[test]
+    fn a_slow_listing_is_kept_from_when_it_ended() {
+        let list = FileList::default();
+        let now = std::cell::Cell::new(Instant::now());
+        let reads = std::cell::Cell::new(0);
+        let slow = || {
+            reads.set(reads.get() + 1);
+            now.set(now.get() + Duration::from_secs(6));
+            Vec::new()
+        };
+        list.get(Path::new("a"), || now.get(), slow);
+        now.set(now.get() + Duration::from_secs(1));
+        list.get(Path::new("a"), || now.get(), slow);
+        assert_eq!(reads.get(), 1);
     }
 
     #[test]
