@@ -1745,6 +1745,8 @@ impl Inner {
             "needed": 0, "pack_tokens": 0, "too_small": [], "swap_to": [],
         });
         self.state.fit = Some(view);
+        // Where the fit check is drawn.
+        self.state.screen = "run".into();
         self.emit_state_changed("seat_paths");
     }
 
