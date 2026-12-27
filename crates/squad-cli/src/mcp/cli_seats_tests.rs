@@ -1164,6 +1164,12 @@ async fn antigravity_attacks_over_mcp_unless_the_prd_is_too_large() {
         .unwrap();
         std::fs::write(dir.join("answer"), full_prd("Agy", 2600)).unwrap();
         std::fs::write(t.path().join("claude/answer"), full_prd("Synthetic", words)).unwrap();
+        // A finding that survives the quote check, so the round can finish.
+        std::fs::write(
+            t.path().join("claude/review-answer"),
+            "### D1. Thin\n- Type: EXPAND\n- Section: 1\n- Quote: \"Synthetic section 1 body.\"\n- Problem: thin\n- Fix: more\n",
+        )
+        .unwrap();
         let mut a = args();
         a["blow_it_up"] = json!(true);
         let (view, run) = b.start(Tool::PlanIdea, a).await.unwrap();
