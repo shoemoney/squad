@@ -1220,7 +1220,11 @@ impl App {
     /// One line per attacker with its real state: waiting, streaming, hits, or down.
     fn draw_roster(&self, area: Rect, buf: &mut Buffer) {
         let theme = &self.look.theme;
-        for (row, (i, view)) in (0..area.height).zip(self.members.iter().enumerate()) {
+        let mut row = 0;
+        for (i, view) in self.members.iter().enumerate() {
+            if row >= area.height {
+                break;
+            }
             let nick = display_nick(&view.member.nick);
             let (mark, text, style) = match &view.attack {
                 Attack::Idle => ("·", "waiting".to_owned(), theme.quiet_chrome()),
@@ -1249,11 +1253,18 @@ impl App {
                 Attack::SatOut { reason } => ("-", format!("sat out: {reason}"), theme.warning()),
             };
             let line = format!("{mark} {nick:<10} {text}");
-            Paragraph::new(Line::styled(
-                plain::ellipsize(&line, usize::from(area.width)),
-                style,
-            ))
-            .render(Rect::new(area.x, area.y + row, area.width, 1), buf);
+            let width = usize::from(area.width);
+            // A sat-out reason wraps: it must be readable. The other rows stay one line.
+            let rows = if matches!(view.attack, Attack::SatOut { .. }) {
+                wrap_words(&line, width.max(10))
+            } else {
+                vec![plain::ellipsize(&line, width)]
+            };
+            for text in rows.into_iter().take(usize::from(area.height - row)) {
+                Paragraph::new(Line::styled(text, style))
+                    .render(Rect::new(area.x, area.y + row, area.width, 1), buf);
+                row += 1;
+            }
         }
     }
 
@@ -5426,9 +5437,11 @@ impl App {
         } else {
             n + room
         };
+        // Three rows, more when a sat-out reason wraps.
+        let head_h = self.focus_header(usize::from(body.width)).len().max(3) as u16;
         let [nav, head, live, next, foot] = Layout::vertical([
             Constraint::Length(nav_h),
-            Constraint::Length(3),
+            Constraint::Length(head_h),
             Constraint::Min(0),
             Constraint::Length(next_h),
             Constraint::Length(foot_h),
@@ -5953,7 +5966,16 @@ impl App {
                 ),
             };
             lines.push(who(status));
-            lines.push(Line::styled(hint, theme.chrome()));
+            if matches!(view.attack, Attack::SatOut { .. }) {
+                // The reason is the whole news here: wrapped, never clipped.
+                lines.extend(
+                    wrap_words(&hint, width.max(10))
+                        .into_iter()
+                        .map(|row| Line::styled(row, theme.chrome())),
+                );
+            } else {
+                lines.push(Line::styled(hint, theme.chrome()));
+            }
         }
         let pane = if self.tab == self.blow_tab() {
             &self.rule_pane
@@ -7791,6 +7813,31 @@ mod seat_tests {
             .collect();
         assert!(text.contains("sat out: too large"), "{text}");
         assert!(text.contains("0 of 1 "), "{text}");
+
+        // A long reason wraps instead of being cut, in the scoreboard and on the member's tab.
+        app.engine(Ev::Attack(
+            0,
+            MemberEv::SatOut(format!("{} LASTWORD", "too large for its seat ".repeat(6))),
+        ));
+        for stream in [false, true] {
+            if stream {
+                app.members[0].pane.transcript.answer("a draft the writer sent\n");
+            }
+            app.tab = 0;
+            let mut narrow =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+            narrow
+                .draw(|f| app.render(f.area(), f.buffer_mut()))
+                .unwrap();
+            let text: String = narrow
+                .backend()
+                .buffer()
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect();
+            assert!(text.contains("LASTWORD"), "{stream}: {text}");
+        }
 
         app.load(&SavedRun {
             dir: OutputDir {
