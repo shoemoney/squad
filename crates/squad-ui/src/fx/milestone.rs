@@ -178,6 +178,8 @@ struct Running {
 /// The queue of live cues plus the shared particle pool.
 #[derive(Clone, Debug)]
 pub struct MilestoneFx {
+    /// A code or design review: the cues say "review" where they would say "PRD".
+    pub reviews: bool,
     pending: Vec<Milestone>,
     running: Vec<Running>,
     pool: ParticlePool,
@@ -186,6 +188,7 @@ pub struct MilestoneFx {
 impl Default for MilestoneFx {
     fn default() -> Self {
         Self {
+            reviews: false,
             pending: Vec::new(),
             running: Vec::new(),
             pool: ParticlePool::new(0x5eed_f00d, 0.0),
@@ -268,6 +271,7 @@ impl MilestoneFx {
                 banner: owner == Some(i),
                 tick: now.as_millis() as u64 / 120,
                 secs: run.milestone.duration().as_secs_f32(),
+                reviews: self.reviews,
             };
             ctx.draw(run.milestone, &free, buf);
         }
@@ -570,7 +574,19 @@ struct Frame<'a> {
     tick: u64,
     /// How long the whole cue lasts, so typing speeds do not stretch with it.
     secs: f32,
+    reviews: bool,
 }
+
+/// A review run's words for the cues that name the document.
+fn said(reviews: bool, text: &'static str) -> &'static str {
+    match text {
+        "ULTIMATE PRD READY" if reviews => "ULTIMATE REVIEW READY",
+        "Ultimate PRD ready" if reviews => "Ultimate review ready",
+        "PRD ready" if reviews => "Review ready",
+        _ => text,
+    }
+}
+
 impl Frame<'_> {
     fn paint(&self, color: Color, extra: Modifier) -> Style {
         let style = Style::default().add_modifier(extra);
@@ -675,6 +691,7 @@ impl Frame<'_> {
             return;
         };
         let a = free.area;
+        let text = said(self.reviews, text);
         let len = text.chars().count() as u16;
         // The stars reach 9 cells either side of the words; keep all of them inside the border.
         if a.width < len + 20 {
@@ -802,6 +819,7 @@ impl Frame<'_> {
         let room = usize::from(last + 1 - first);
         let text = [long, short]
             .into_iter()
+            .map(|t| said(self.reviews, t))
             .find(|t| t.chars().count() + 3 <= room);
         let Some(text) = text else { return };
         let width = text.chars().count() as u16 + 2;
@@ -1025,6 +1043,23 @@ mod tests {
                 buf.content.iter().all(|c| matches!(c.fg, Color::Reset)),
                 "{m:?} set a colour"
             );
+        }
+    }
+
+    #[test]
+    fn a_review_cue_says_review() {
+        for (reviews, word) in [(true, "review"), (false, "PRD")] {
+            let (mut buf, at) = screen();
+            let mut fx = MilestoneFx {
+                reviews,
+                ..Default::default()
+            };
+            fx.trigger(Milestone::UltimateDone);
+            fx.draw(ms(1000), &cues(Motion::Still), &at, &mut buf);
+            let text: String = buf.content.iter().map(|c| c.symbol()).collect();
+            assert!(text.contains(&format!("Ultimate {word} ready")), "{text}");
+            let title = format!("ULTIMATE {} READY", word.to_uppercase());
+            assert!(text.contains(&title), "{text}");
         }
     }
 

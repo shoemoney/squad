@@ -121,12 +121,13 @@ impl RunRow {
         }
         let yes = |b: bool| if b { "yes" } else { "no" };
         if self.mode.is_code() {
-            // A code run's PRDs are reviews or feature plans; the word replaces "writer".
+            // A code run's word replaces "writer".
             return format!(
-                "{}  {} {} PRDs  Ultimate {}  v2 {}",
+                "{}  {} {} {}  Ultimate {}  v2 {}",
                 self.date(),
                 self.mode.tag(),
                 self.writers,
+                crate::price_words::words(self.mode, "PRDs"),
                 yes(self.ultimate),
                 yes(self.v2)
             );
