@@ -691,7 +691,7 @@ impl Draft {
                 (
                     "1. Pick a seat",
                     format!(
-                        "{STEPS}\nDebate A, B and Judge support Muse and Claude Code. Writers-only CLIs remain unavailable for debate."
+                        "{STEPS}\nDebate A, B and Judge support Muse and Claude Code. Gemini, agy and Codex remain unavailable for debate."
                     ),
                     None,
                     vec![],
@@ -713,7 +713,7 @@ impl Draft {
                 }
                 (
                     "2. Pick a CLI",
-                    "gemini is a PRD writer only, agy and codex are member seats (PRDs and attacks); all three are hidden for leader and debate seats.\nqwen — not available: not admitted; Token Plan key does not qualify.\nA CLI seat is opt-in. Prompts go directly to that provider under its plan and data terms; OpenRouter remains required for paid stages. Muse Contributor mode may share data. Never pool accounts.".into(), None, vec![])
+                    "gemini is a PRD writer only, agy writes PRDs and attacks, codex is a member seat (PRDs and attacks); all three are hidden for leader and debate seats.\nqwen — not available: not admitted; Token Plan key does not qualify.\nA CLI seat is opt-in. Prompts go directly to that provider under its plan and data terms; OpenRouter remains required for paid stages. Muse Contributor mode may share data. Never pool accounts.".into(), None, vec![])
             }
             Step::Path => {
                 let Some(kind) = kind else {
