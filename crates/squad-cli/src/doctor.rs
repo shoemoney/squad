@@ -208,7 +208,13 @@ fn plans_ready_action(cfg: &Config) -> Option<String> {
         1 => "1 plan seat is".to_owned(),
         n => format!("{n} plan seats are"),
     };
-    let rest = if all_on_plans(cfg) {
+    let paid_takeover = matches!(
+        cfg.cli.on_failure,
+        crate::cli_seats::FailurePolicy::OpenRouter | crate::cli_seats::FailurePolicy::Fallbacks
+    );
+    let rest = if all_on_plans(cfg) && paid_takeover {
+        "$0 on OpenRouter unless a plan call fails and OpenRouter takes over; that price is shown before you approve"
+    } else if all_on_plans(cfg) {
         "$0 on OpenRouter"
     } else {
         "the rest uses OpenRouter, priced before anything is sent"
@@ -864,6 +870,8 @@ pub async fn run_with_proof(
 #[cfg(test)]
 mod seat_tests {
     use super::*;
+    // These seats run only on Linux, so their rosters are tested there.
+    #[cfg(target_os = "linux")]
     fn seated(seats: &[(&str, crate::cli_seats::CliKind)]) -> Config {
         let env = BTreeMap::from([
             ("HOME".into(), "/nonexistent".into()),
@@ -877,6 +885,7 @@ mod seat_tests {
         cfg.seats = seats.iter().map(|(s, k)| ((*s).into(), *k)).collect();
         cfg
     }
+    #[cfg(target_os = "linux")]
     #[test]
     fn next_line_points_to_the_plans_when_seats_are_ready() {
         use crate::cli_seats::CliKind;
@@ -898,6 +907,7 @@ mod seat_tests {
         cfg.seats.clear();
         assert_eq!(plans_ready_action(&cfg), None);
     }
+    #[cfg(target_os = "linux")]
     #[test]
     fn a_roster_wholly_on_plans_is_not_called_mixed() {
         use crate::cli_seats::CliKind;
@@ -917,6 +927,32 @@ mod seat_tests {
             "start Squad to price the mixed roster"
         );
     }
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn next_line_does_not_promise_zero_when_openrouter_may_take_over() {
+        use crate::cli_seats::{CliKind, FailurePolicy};
+        let mut cfg = seated(&[
+            ("member:opus", CliKind::Claude),
+            ("member:gemini", CliKind::Antigravity),
+            ("member:gpt", CliKind::Codex),
+            ("leader", CliKind::Claude),
+        ]);
+        for policy in [FailurePolicy::OpenRouter, FailurePolicy::Fallbacks] {
+            cfg.cli.on_failure = policy;
+            assert!(plans_ready_action(&cfg).unwrap().ends_with(
+                "$0 on OpenRouter unless a plan call fails and OpenRouter takes over; that price is shown before you approve"
+            ));
+        }
+        for policy in [FailurePolicy::Ask, FailurePolicy::Fail] {
+            cfg.cli.on_failure = policy;
+            assert!(
+                plans_ready_action(&cfg)
+                    .unwrap()
+                    .ends_with("ready; $0 on OpenRouter")
+            );
+        }
+    }
+    #[cfg(target_os = "linux")]
     #[test]
     fn a_gemini_seat_outside_the_roster_does_not_make_it_mixed() {
         use crate::cli_seats::CliKind;
@@ -997,6 +1033,7 @@ mod seat_tests {
             assert!(text.contains(next), "{text}");
         }
     }
+    #[cfg(target_os = "linux")]
     #[tokio::test]
     async fn stage_lines_follow_a_leader_on_a_plan() {
         let t = tempfile::tempdir().unwrap();
