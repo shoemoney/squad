@@ -140,14 +140,13 @@ impl Pack {
                 lines -= 1;
             }
         }
-        // Leaving tests out adds the list of their names: allow for all of it. The list has one
-        // line a test file, none under 10 bytes (`- e2e/a.c`), plus four of its own.
+        // Leaving tests out adds the list of their names: allow for all of it.
         let skipped = self
             .skipped
             .iter()
             .filter(|s| classify(&s.path) == Class::Test);
-        let entries = (tests + skipped.count()).min(TEST_INDEX_BYTES / 10);
-        Some((chars + TEST_INDEX_BYTES, lines + entries + 4))
+        let listed = test_index_lines(tests + skipped.count());
+        Some((chars + TEST_INDEX_BYTES, lines + listed))
     }
     /// Test files the size limit cut before they could be read. Tests come last, so a big
     /// repo can lose all of them; leaving tests out then changes nothing.
@@ -1088,25 +1087,76 @@ const TEST_INDEX_LINE_BYTES: usize = TEST_INDEX_BYTES / 3;
 /// Names stop here, so the rest of the list still has room for the paths of more files.
 const TEST_INDEX_NAMED_BYTES: usize = TEST_INDEX_BYTES * 3 / 4;
 
-/// Characters and lines one of [`readable_files`] takes in a pack: its header, its numbered lines
-/// and the empty line after them. None when it cannot be read.
-pub fn packed_size(root: &Path, path: &str) -> Option<(usize, usize)> {
+/// What some of the code takes in a pack.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PackedSize {
+    pub chars: usize,
+    pub lines: usize,
+    pub bytes: usize,
+}
+impl PackedSize {
+    pub fn text(self) -> (usize, usize) {
+        (self.chars, self.lines)
+    }
+}
+impl std::ops::Add for PackedSize {
+    type Output = Self;
+    fn add(self, more: Self) -> Self {
+        Self {
+            chars: self.chars + more.chars,
+            lines: self.lines + more.lines,
+            bytes: self.bytes + more.bytes,
+        }
+    }
+}
+
+/// What one of [`readable_files`] takes in a pack: its header, its numbered lines and the empty
+/// line after them. None when it cannot be read, or has come to lie outside `root`.
+pub fn packed_size(root: &Path, path: &str) -> Option<PackedSize> {
     let full = root.join(path);
+    if !full
+        .canonicalize()
+        .ok()?
+        .starts_with(root.canonicalize().ok()?)
+    {
+        return None;
+    }
     let meta = std::fs::symlink_metadata(&full).ok()?;
     let bytes = read_pinned(&full, &meta, MAX_SOURCE_BYTES)?;
     let text = String::from_utf8_lossy(&bytes);
     let lines = text.lines().count();
-    let header = path.chars().count() + 30;
-    Some((header + text.chars().count() + lines * 7 + 2, lines + 2))
+    let numbers = lines * 7 + 2;
+    Some(PackedSize {
+        chars: path.chars().count() + 30 + text.chars().count() + numbers,
+        lines: lines + 2,
+        bytes: path.len() + 30 + text.len() + numbers,
+    })
 }
 
-/// The most characters a pack of some of `files` holds besides their numbered lines: its opening
-/// and, when the repository has tests, the list of those left out.
-pub fn own_chars(files: &[(String, u64)]) -> usize {
+/// The most a pack of some of `files` holds besides their numbered lines: its opening and, when
+/// the repository has tests, the list of those left out. `files` is the whole repository.
+pub fn own_size(files: &[(String, u64)]) -> PackedSize {
     let tests = files
         .iter()
-        .any(|(path, _)| classify(path) == Class::Test && is_code(path));
-    1024 + if tests { TEST_INDEX_BYTES } else { 0 }
+        .filter(|(path, _)| classify(path) == Class::Test && is_code(path))
+        .count();
+    let mut own = PackedSize {
+        chars: 1024,
+        lines: 10,
+        bytes: 1024,
+    };
+    if tests > 0 {
+        own.chars += TEST_INDEX_BYTES;
+        own.bytes += TEST_INDEX_BYTES;
+        own.lines += test_index_lines(tests);
+    }
+    own
+}
+
+/// The most lines the list of left-out tests has: one a test file, none under 10 bytes
+/// (`- e2e/a.c`), and four of its own.
+fn test_index_lines(tests: usize) -> usize {
+    tests.min(TEST_INDEX_BYTES / 10) + 4
 }
 
 const CANCELLED: &str = "Reading the repo was cancelled.";
@@ -2671,6 +2721,20 @@ mod tests {
             read_pinned(&full, &fresh, 100).as_deref(),
             Some(&b"replaced"[..])
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_file_behind_a_folder_swapped_for_a_link_is_not_measured() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        write(dir.path(), "src/a.rs", "fn a() {}\n");
+        write(outside.path(), "a.rs", "fn other() {}\n");
+        assert!(packed_size(dir.path(), "src/a.rs").is_some());
+        std::fs::remove_dir_all(dir.path().join("src")).unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("src")).unwrap();
+        assert_eq!(packed_size(dir.path(), "src/a.rs"), None);
+        assert_eq!(packed_size(dir.path(), "../a.rs"), None);
     }
 
     #[cfg(unix)]

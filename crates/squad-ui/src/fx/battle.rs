@@ -239,7 +239,8 @@ pub fn tally_rulings(rulings: &str) -> Tally {
         // Leaders have written ACCEPT on a duplicate, saying so first. One that says it later
         // in the reason is the finding that was kept.
         let reason = rest.trim_start_matches(['*', '_', ' ']);
-        let folded = reason.starts_with("MERGED WITH") || reason.starts_with("MERGED INTO");
+        let into = reason.strip_prefix("MERGED INTO ");
+        let folded = into.is_some() || reason.starts_with("MERGED WITH");
         // "B-D3, C-D1" is two findings in one row.
         let mut row_ids: Vec<String> = cells[0]
             .split([',', '/', '&', ';', '+'])
@@ -250,12 +251,18 @@ pub fn tally_rulings(rulings: &str) -> Tally {
             // No readable ID: the row still counts once, as its own finding.
             row_ids.push(format!("#row{row_no}"));
         }
-        let alone = row_ids.len() == 1;
+        // Folded into a finding of another row, or into the first of this one.
+        let elsewhere = into.is_some_and(|rest| {
+            let target = rest.split_whitespace().next().unwrap_or_default();
+            let target = target.trim_matches(|c: char| !c.is_alphanumeric());
+            target.contains(|c: char| c.is_ascii_digit()) && !row_ids.iter().any(|id| id == target)
+        });
+        let gone = folded && (row_ids.len() == 1 || elsewhere);
         for (i, id) in row_ids.into_iter().enumerate() {
             let rank = if verdict.contains("ACCEPT") {
                 // "ACCEPT (merged)" on "B-D1 + C-D1": the first stands, the rest folded into it.
                 let merged = if i == 0 {
-                    folded && alone
+                    gone
                 } else {
                     folded || dup(&verdict)
                 };
@@ -1671,6 +1678,13 @@ mod tests {
         // Two findings in one row: the first is the one that was kept.
         let t = tally_rulings("| A-D2 + B-D2 | ACCEPT | Merged with B-D2: a real gap. |");
         assert_eq!((t.accepted, t.merged), (1, 1), "{t:?}");
+        // Unless both went into the finding of another row.
+        let t = tally_rulings(
+            "| A-D1 | ACCEPT | Real gap. |\n| B-D1 + C-D1 | ACCEPT | Merged into A-D1. |\n\
+             | B-D2 + C-D2 | ACCEPT | Merged into B-D2: a real gap. |\n\
+             | B-D3 + C-D3 | ACCEPT | Merged into one finding. |",
+        );
+        assert_eq!((t.accepted, t.merged), (3, 4), "{t:?}");
     }
 
     #[test]

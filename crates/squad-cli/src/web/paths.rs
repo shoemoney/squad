@@ -128,7 +128,10 @@ mod tests {
         let huge = format!("squad-prds/{}", "a/".repeat(256 * 1024));
         let start = std::time::Instant::now();
         let answer = confine_artifact(base.path(), &huge);
-        assert!(matches!(answer, Err(NoArtifact::Refused(_))), "{answer:?}");
+        assert!(
+            matches!(&answer, Err(NoArtifact::Refused(why)) if why.contains("too long")),
+            "{answer:?}"
+        );
         assert!(start.elapsed().as_secs() < 2, "{:?}", start.elapsed());
     }
 

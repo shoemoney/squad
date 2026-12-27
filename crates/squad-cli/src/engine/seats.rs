@@ -134,15 +134,15 @@ impl SeatSize {
     /// The most code, in the seat's tokens, that fits beside everything else this call carried:
     /// Squad's words, the request and the room for the answer. `code_tokens` and `code_bytes`
     /// are what the code in it came to.
-    pub(crate) fn room(&self, code_tokens: u64, code_bytes: usize) -> u64 {
+    pub(crate) fn room(&self, kind: CliKind, code_tokens: u64, code_bytes: usize) -> u64 {
         let by_tokens = self
             .limit_tokens
             .saturating_sub(self.est_tokens.saturating_sub(code_tokens));
         let spare = self
             .cap_bytes
             .saturating_sub(self.bytes.saturating_sub(code_bytes));
-        let by_bytes = u128::from(code_tokens) * spare as u128 / code_bytes.max(1) as u128;
-        u64::try_from(by_bytes).map_or(by_tokens, |bytes| by_tokens.min(bytes))
+        // Code of long lines has the fewest tokens for its bytes, so count the spare as one line.
+        by_tokens.min(cli_seats::plan::code_tokens(kind, (spare, 0)))
     }
     /// The limit that was hit, and only that one.
     pub(super) fn facts(&self, counted: &str) -> String {
@@ -874,7 +874,7 @@ impl Shared {
             for (kind, room) in &mut rooms {
                 let size = self.seat_size(*kind, system, user, openrouter::MAX_OUTPUT_TOKENS);
                 let code = cli_seats::plan::code_tokens(*kind, ctx.pack.text_size());
-                *room = size.room(code, ctx.text.len());
+                *room = size.room(*kind, code, ctx.text.len());
             }
             rooms.sort_by_key(|(_, room)| *room);
         }

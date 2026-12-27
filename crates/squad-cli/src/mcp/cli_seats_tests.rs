@@ -2099,6 +2099,61 @@ async fn a_suggested_folder_of_short_lines_is_measured_as_it_will_be_packed() {
 }
 
 #[tokio::test]
+async fn a_scope_without_tests_still_leaves_room_for_the_list_of_them() {
+    let (t, _server, mut b) = fixture("ok", true).await;
+    let long = format!("// {}\n", "a long line of source ".repeat(8));
+    source_file(t.path(), "src/big/one.rs", &long, 400);
+    for file in 0..400 {
+        source_file(t.path(), &format!("tests/{file}.rs"), &long, 1);
+    }
+    b.cfg.cli.token_limits.insert(CliKind::Muse, 60_000);
+    let mut args = code_args(Tool::CodeReview);
+    args["focus"] = json!(["src/"]);
+    let e = refused(&b, Tool::CodeReview, args.clone()).await;
+    let room = e.data.unwrap()["room"]["tokens"].as_u64().unwrap();
+    // A file that fits the room, but not together with the names of the tests left out.
+    let kb = (room as usize * 7 / 2 - 4_000) / 1024;
+    source_file(t.path(), "src/ok/fine.rs", &long, kb);
+    let e = refused(&b, Tool::CodeReview, args).await;
+    assert_eq!(e.data.unwrap()["suggestedFocus"], json!([]), "{kb} KB");
+}
+
+/// Only where `Src` and `src` are two folders.
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn folders_that_differ_only_in_case_stay_apart() {
+    let (t, _server, mut b) = fixture("ok", true).await;
+    let line = "fn one_more_line_of_source_code() {}\n";
+    source_file(t.path(), "Src/big.rs", line, 300);
+    source_file(t.path(), "Src/ok.rs", line, 8);
+    source_file(t.path(), "src/small.rs", line, 10);
+    b.cfg.cli.token_limits.insert(CliKind::Muse, 60_000);
+    let e = refused(&b, Tool::CodeReview, code_args(Tool::CodeReview)).await;
+    let data = e.data.unwrap();
+    assert_eq!(
+        paths(&data["suggestedFocus"]),
+        ["src/", "Src/ok.rs"],
+        "{data}"
+    );
+}
+
+#[tokio::test]
+async fn letters_of_more_than_one_byte_count_as_bytes_at_the_byte_limit() {
+    let (t, _server, mut b) = fixture("ok", true).await;
+    let wide = format!("// {}\n", "計画を作る".repeat(12));
+    source_file(t.path(), "big/one.rs", &wide, 300);
+    source_file(t.path(), "wide/two.rs", &wide, 120);
+    source_file(t.path(), "ok/fine.rs", &wide, 20);
+    b.cfg.cli.token_limits.insert(CliKind::Muse, 1_000_000);
+    b.cfg.cli.max_prompt_bytes = 100_000;
+    let e = refused(&b, Tool::CodeReview, code_args(Tool::CodeReview)).await;
+    let data = e.data.unwrap();
+    assert!(data["room"]["kb"].as_u64().unwrap() > 20, "{data}");
+    assert_eq!(data["suggestedFocus"], json!(["ok/"]), "{data}");
+    suggestion_fits(&b, &data).await;
+}
+
+#[tokio::test]
 async fn a_leader_that_cannot_run_is_named_whatever_the_size_of_the_code() {
     let (t, _server, mut b) = fixture("ok", true).await;
     big_repo(t.path());

@@ -3,7 +3,7 @@
 use super::backend::McpError;
 use crate::{
     cli_seats::{health::CliOutcome, plan},
-    codepack,
+    codepack::{self, PackedSize},
     engine::{PackInfo, SeatProblem, SeatSize},
     money,
 };
@@ -36,11 +36,12 @@ fn fit<'a>(problem: &'a SeatProblem, size: &SeatSize, job: &Job) -> Option<Fit<'
     if size.est_tokens <= size.limit_tokens && size.bytes <= size.cap_bytes {
         return None;
     }
-    // `sent` is the job's part of the prompt in bytes, numbered lines and all for code.
+    // `sent` is the job's part of the prompt in bytes. A pack tells its characters, so letters
+    // of more than one byte are counted from the source and its line numbers.
     let (bytes, sent, tokens) = match job {
         Job::Code { pack, .. } => (
             pack.bytes,
-            pack.size.0,
+            pack.size.0.max(pack.bytes as usize + pack.size.1 * 7),
             plan::code_tokens(problem.kind, pack.size),
         ),
         Job::Text { text, .. } => (
@@ -49,7 +50,7 @@ fn fit<'a>(problem: &'a SeatProblem, size: &SeatSize, job: &Job) -> Option<Fit<'
             money::input_tokens(text.chars().count()),
         ),
     };
-    let room_tokens = size.room(tokens, sent);
+    let room_tokens = size.room(problem.kind, tokens, sent);
     let room_bytes =
         (u128::from(bytes) * u128::from(room_tokens) / u128::from(tokens.max(1))) as u64;
     let spare_bytes = size
@@ -136,14 +137,17 @@ fn scope(repo: &Path, focus: &[String], f: &Fit) -> (Vec<Value>, Vec<String>) {
                 f == "." || path == f || path.strip_prefix(f).is_some_and(|r| r.starts_with('/'))
             })
     };
-    let files: Vec<_> = codepack::readable_files(repo)
-        .into_iter()
-        .filter(|(path, _)| inside(path))
-        .collect();
+    let mut files = codepack::readable_files(repo);
+    // Tests outside the scope are listed in the pack too.
+    let own = codepack::own_size(&files);
+    files.retain(|(path, _)| inside(path));
     let children = |folder: &str| -> Vec<(String, u64)> {
-        // The rest are matches from deeper down and elsewhere.
+        // The rest are matches from deeper down and elsewhere, or of a folder in another case.
         let found = codepack::suggest_paths(&files, folder);
-        found.paths.into_iter().take(found.continuing).collect()
+        let mut paths = found.paths;
+        paths.truncate(found.continuing);
+        paths.retain(|(path, _)| path.starts_with(folder));
+        paths
     };
     // Start where the scope first branches.
     let mut top = children("");
@@ -160,24 +164,28 @@ fn scope(repo: &Path, focus: &[String], f: &Fit) -> (Vec<Value>, Vec<String>) {
         .collect();
     // Measure the real files as they will be packed: short lines take far more than their size.
     let mut sizes = HashMap::new();
-    let mut with = |path: &str, mut total: (usize, usize)| {
+    let mut with = |path: &str, total: PackedSize| {
         let only = [path.to_owned()];
-        for (file, _) in files.iter().filter(|f| codepack::under_only(&f.0, &only)) {
-            let (chars, lines) = *sizes
-                .entry(file.clone())
-                .or_insert_with(|| codepack::packed_size(repo, file).unwrap_or_default());
-            total = (total.0 + chars, total.1 + lines);
-        }
-        total
+        files
+            .iter()
+            .filter(|f| codepack::under_only(&f.0, &only))
+            .fold(total, |total, (file, _)| {
+                let size = sizes
+                    .entry(file.clone())
+                    .or_insert_with(|| codepack::packed_size(repo, file).unwrap_or_default());
+                total + *size
+            })
     };
-    let mut total = (codepack::own_chars(&files), 0);
+    let mut total = own;
     let (mut queue, mut suggested) = (top, Vec::new());
     while !queue.is_empty() && suggested.len() < 5 {
         let (path, bytes) = queue.remove(0);
         // No seat counts fewer than a token for four bytes, so these need no reading.
         if bytes / 4 <= f.room_tokens {
             let more = with(&path, total);
-            if plan::code_tokens(f.problem.kind, more) <= f.room_tokens && more.0 <= f.spare_bytes {
+            if plan::code_tokens(f.problem.kind, more.text()) <= f.room_tokens
+                && more.bytes <= f.spare_bytes
+            {
                 total = more;
                 suggested.push(path);
                 continue;

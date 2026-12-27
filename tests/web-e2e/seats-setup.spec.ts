@@ -784,6 +784,9 @@ test('a review too big for the plan seat offers the terminal folders box, with s
     await shot('folders');
     await page.getByRole('option', { name: /src\/lib\.rs/ }).click();
     await expect(box).toHaveValue('src/lib.rs');
+    await expect(page.locator('#fit-line')).toContainText('fits your plans.');
+    // The list is closed, so the word that explains it is gone too.
+    await expect(page.getByText('fits = small enough by itself')).toBeHidden();
     await box.focus();
     await expect(page.locator('#fit-line')).toContainText('fits your plans.');
     await page.getByRole('button', { name: 'Use only these (recommended)' }).click();
@@ -869,7 +872,10 @@ test('a price on plans still lists a free OpenRouter writer', async ({ page }) =
       const panel = consentPanel({
         scope: 'run', kind: 'members', key: 'k', title: 'Before the reviews are spent', total: 'free', free: true,
         money: 'Free: $0 on OpenRouter. 2 seats on your plans; uses plan quota.',
-        lines: [{ label: 'kimi', model: 'vendor/kimi:free', micros: 0, usd: '$0.00' }],
+        lines: [
+          { label: 'kimi', model: 'vendor/kimi:free', micros: 0, usd: '$0.00' },
+          { label: 'Squad Leader', model: 'claude plan', micros: 0, usd: '$0.00' },
+        ],
         contingent: [{ label: 'kimi', model: 'vendor/kimi:free', micros: 0, usd: '$0.00' }],
         skipped: [], notes: [],
       });
@@ -877,5 +883,6 @@ test('a price on plans still lists a free OpenRouter writer', async ({ page }) =
     });
     await expect(page.locator('table.prices')).toContainText('vendor/kimi:free');
     await expect(page.locator('table.prices')).not.toContainText('repairs');
+    await expect(page.locator('table.prices')).not.toContainText('claude plan');
   } finally { await stack.stop(); }
 });
