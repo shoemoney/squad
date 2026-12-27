@@ -128,6 +128,21 @@ pub struct SeatSize {
     pub est_tokens: u64,
     pub limit_tokens: u64,
 }
+impl SeatSize {
+    /// The limit that was hit, and only that one.
+    pub(super) fn facts(&self, counted: &str) -> String {
+        if self.est_tokens > self.limit_tokens {
+            format!(
+                "about {} {counted} (limit {})",
+                self.est_tokens, self.limit_tokens
+            )
+        } else if self.bytes > self.cap_bytes {
+            format!("{} bytes (cap {})", self.bytes, self.cap_bytes)
+        } else {
+            "as large as a prompt that already overflowed this seat".to_owned()
+        }
+    }
+}
 #[derive(Clone, Debug)]
 pub struct SeatProblem {
     pub leader_capacity_writers: Option<usize>,
@@ -803,15 +818,18 @@ impl Shared {
         } else {
             "tokens including answer"
         };
+        if let Some(sizes) = &self.seats.read().unwrap().settings.refused_sizes {
+            sizes
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .insert(seat.into(), size.clone());
+        }
         self.seat_problem(
             seat,
             if paid_fits { model } else { "" },
             kind,
             CliOutcome::TooBig,
-            format!(
-                "CLI prompt: {} bytes (cap {}), about {} {counted} (limit {})",
-                size.bytes, size.cap_bytes, size.est_tokens, size.limit_tokens
-            ),
+            format!("CLI prompt: {}", size.facts(counted)),
         )
     }
     pub(super) fn send_plan_rooms(&self) {
@@ -872,6 +890,44 @@ impl Shared {
                 let model = self.swapped(&member.model);
                 let chars = system.chars().count() + user.chars().count();
                 problems.push(self.too_big(&seat, &model, kind, &size, chars, true).await);
+            }
+        }
+        problems
+    }
+    /// The seats not among `refused` that cannot run for a reason of their own.
+    pub(super) async fn other_seat_problems(
+        &self,
+        system: &str,
+        user: &str,
+        refused: &[SeatProblem],
+    ) -> Vec<SeatProblem> {
+        let mut seats: Vec<_> = self
+            .cfg
+            .members
+            .iter()
+            .filter(|m| !self.writer_skipped(m))
+            .map(|m| {
+                (
+                    cli_seats::member_seat(&m.nick),
+                    self.swapped(&m.model),
+                    user,
+                )
+            })
+            .filter(|(seat, ..)| self.seat_kind(seat).is_some())
+            .collect();
+        if self.leader_seat_kind().is_some() {
+            // Only its health: the leader's real prompts are sized when they exist.
+            seats.push(("leader".into(), self.leader_model(), ""));
+        }
+        let mut problems = Vec::new();
+        for (seat, model, user) in seats {
+            if refused.iter().any(|p| p.seat == seat) {
+                continue;
+            }
+            if let Err(QuoteErr::Seat(mut found)) =
+                self.plan_seat(&seat, &model, None, system, user).await
+            {
+                problems.append(&mut found);
             }
         }
         problems
@@ -1780,3 +1836,28 @@ pub(crate) mod support;
 #[cfg(all(test, unix))]
 #[path = "seats_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod size_fact_tests {
+    use super::SeatSize;
+
+    #[test]
+    fn a_refusal_shows_only_the_limit_that_was_hit() {
+        let size = SeatSize {
+            bytes: 7_378_102,
+            cap_bytes: 16_777_216,
+            est_tokens: 2_000_000,
+            limit_tokens: 160_000,
+        };
+        assert_eq!(
+            size.facts("tokens including answer"),
+            "about 2000000 tokens including answer (limit 160000)"
+        );
+        let size = SeatSize {
+            est_tokens: 10,
+            cap_bytes: 1_000,
+            ..size
+        };
+        assert_eq!(size.facts("tokens"), "7378102 bytes (cap 1000)");
+    }
+}

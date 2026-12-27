@@ -120,7 +120,11 @@ async fn missing_required_gate_routes_openrouter_and_all_three_run_fake_cli() {
         let q = quote(&b, a.clone()).await;
         assert_eq!(
             q["cliSeats"].as_array().map_or(0, Vec::len),
-            if missing == "none" { 3 } else { 0 }
+            if matches!(missing, "none" | "ceiling") {
+                3
+            } else {
+                0
+            }
         );
         assert!(
             !t.path().join("fixture/spawns").exists(),
@@ -385,10 +389,136 @@ async fn leader_integrity_passes_but_size_refusal_keeps_cli_code() {
     b.cfg.seats.retain(|s, _| s == "leader");
     b.cfg.cli.token_limits.insert(CliKind::Muse, 1);
     let e = b.start(Tool::PlanIdea, args()).await.err().unwrap();
-    assert_eq!(e.code, "CLI_UNHEALTHY");
+    assert_eq!(e.code, "CLI_PROMPT_TOO_BIG");
     assert!(e.message.contains("Next:"));
     assert_eq!(server.chat_requests("vendor/own"), 0);
     assert!(!t.path().join("fixture/spawns").exists());
+}
+
+/// A repository too big for a seat of 60,000 tokens, with a small part that fits.
+fn big_repo(root: &std::path::Path) {
+    let line = "fn one_more_line_of_source_code() {}\n";
+    for (path, kb) in [
+        ("big/one.rs", 160),
+        ("big/two.rs", 150),
+        ("small/ok.rs", 30),
+    ] {
+        let file = root.join("repo").join(path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, line.repeat(kb * 1024 / line.len())).unwrap();
+    }
+}
+async fn refused(b: &Backend, tool: Tool, args: Value) -> McpError {
+    let quote = b.quote(crate::mcp::types::QuoteArgs {
+        tool: tool.name().into(),
+        args,
+    });
+    tokio::time::timeout(Duration::from_secs(20), quote)
+        .await
+        .unwrap()
+        .expect_err("the job is too big")
+}
+fn code_args(tool: Tool) -> Value {
+    let mut a = json!({"repo_path":"repo","blow_it_up":false,"use_cli_seats":true,"max_usd":100});
+    if tool == Tool::PlanFeature {
+        a["feature"] = json!("Weekly email digests");
+    }
+    a
+}
+
+#[tokio::test]
+async fn code_too_big_for_the_plans_says_the_sizes_and_a_focus_that_fits() {
+    let (t, server, mut b) = fixture("ok", true).await;
+    big_repo(t.path());
+    b.cfg.cli.token_limits.insert(CliKind::Muse, 60_000);
+    for tool in [Tool::CodeReview, Tool::PlanFeature] {
+        let e = refused(&b, tool, code_args(tool)).await;
+        assert_eq!(e.code, "CLI_PROMPT_TOO_BIG", "{}", e.message);
+        let data = e.data.clone().unwrap();
+        assert_eq!(data["size"]["kb"], 340, "{data}");
+        let room = data["room"]["kb"].as_u64().unwrap();
+        assert!((100..200).contains(&room), "{data}");
+        assert!(data["room"]["tokens"].as_u64().unwrap() < 60_000);
+        assert_eq!(data["seat"]["kind"], CliKind::Muse.bin_name());
+        assert_eq!(data["largest"][0], json!({"path":"big/","kb":310}));
+        assert_eq!(data["suggestedFocus"], json!(["small/"]), "{data}");
+        for words in [
+            "The code is about 340 KB (",
+            &format!("takes about {room} KB ("),
+            "the smallest seat, a (muse),",
+            &format!("pass focus with files or folders up to about {room} KB in all"),
+        ] {
+            assert!(e.message.contains(words), "{words}: {}", e.message);
+        }
+        assert!(!e.message.contains("bytes"), "{}", e.message);
+        assert!(!e.message.contains("idea"), "{}", e.message);
+        assert!(e.message.len() + data.to_string().len() < 3000);
+
+        let mut focused = code_args(tool);
+        focused["focus"] = data["suggestedFocus"].clone();
+        let q = b
+            .quote(crate::mcp::types::QuoteArgs {
+                tool: tool.name().into(),
+                args: focused,
+            })
+            .await;
+        assert!(q.is_ok(), "{}", q.unwrap_err().message);
+    }
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+}
+
+#[tokio::test]
+async fn an_idea_or_question_too_big_for_the_plans_asks_for_a_shorter_one() {
+    let (_t, _server, mut b) = fixture("ok", true).await;
+    b.cfg.cli.token_limits.insert(CliKind::Muse, 8_000);
+    let long = "a scheduling app for a very busy clinic ".repeat(500);
+    for (tool, a, noun) in [
+        (
+            Tool::PlanIdea,
+            json!({"idea":long,"blow_it_up":false,"use_cli_seats":true,"max_usd":100}),
+            "idea",
+        ),
+        (
+            Tool::Debate,
+            json!({"question":long,"rounds":1,"use_cli_seats":true,"max_usd":100}),
+            "question",
+        ),
+    ] {
+        let e = refused(&b, tool, a).await;
+        assert_eq!(e.code, "CLI_PROMPT_TOO_BIG", "{}", e.message);
+        assert!(
+            e.message.contains(&format!("send a shorter {noun}")),
+            "{}",
+            e.message
+        );
+        assert!(
+            e.message.contains(&format!("The {noun} is about 20 KB (")),
+            "{}",
+            e.message
+        );
+        assert!(!e.message.contains("focus"), "{}", e.message);
+        assert!(e.data.unwrap()["room"]["tokens"].is_u64());
+    }
+}
+
+#[tokio::test]
+async fn one_seat_too_small_and_another_unusable_are_both_named() {
+    let (t, _server, mut b) = fixture("ok", true).await;
+    big_repo(t.path());
+    b.cfg.cli.token_limits.insert(CliKind::Muse, 60_000);
+    // No confirmed binary for this one.
+    b.cfg.seats.insert("member:b".into(), CliKind::Claude);
+    let e = refused(&b, Tool::CodeReview, code_args(Tool::CodeReview)).await;
+    assert_eq!(e.code, "CLI_UNHEALTHY", "{}", e.message);
+    assert!(e.message.contains("(claude): "), "{}", e.message);
+    assert!(
+        e.message.contains("prompt exceeds CLI limits"),
+        "{}",
+        e.message
+    );
+    assert!(e.message.contains("takes about"), "{}", e.message);
+    assert_eq!(e.message.matches("Next:").count(), 1, "{}", e.message);
+    assert_eq!(e.data.unwrap()["size"]["kb"], 340);
 }
 #[tokio::test]
 async fn muse_notices_in_quote_and_start_for_debate_summary_and_leader() {
@@ -702,36 +832,37 @@ head -c 400 /dev/zero >> "$f"
 }
 
 #[tokio::test]
-async fn missing_ceiling_explains_requote_and_uses_new_receipt() {
+async fn a_quote_without_max_usd_prices_the_plan_seats_and_a_start_still_needs_it() {
     let (t, server, b) = fixture("ok", true).await;
     let mut a = args();
     a.as_object_mut().unwrap().remove("max_usd");
     let q = quote(&b, a.clone()).await;
-    assert_eq!(q["cliSeats"], json!([]));
+    assert_eq!(q["cliSeats"].as_array().unwrap().len(), 3, "{q}");
+    assert_eq!(q["wouldStart"], false, "{q}");
+    assert_eq!(q["startWith"]["max_usd"], 0.0, "{q}");
+    assert_eq!(q["startWith"]["onlyMissingCeiling"], true, "{q}");
+    assert_eq!(q["blockers"][0]["code"], "MAX_USD_REQUIRED", "{q}");
     let notes = q["notes"].to_string();
-    for text in [
-        "not priced because max_usd is missing",
-        "enables configured CLI seats",
-        "fresh squad_quote",
-        "This receipt cannot authorize",
-    ] {
-        assert!(notes.contains(text), "{notes}");
-    }
-    a["max_usd"] = json!(100);
-    a["receipt_id"] = q["receiptId"].clone();
-    assert_eq!(
-        b.start(Tool::PlanIdea, a.clone()).await.err().unwrap().code,
-        "RECEIPT_INVALID"
+    assert!(!notes.contains("not priced"), "{notes}");
+
+    // Without a ceiling a start still leaves the seats out and only quotes.
+    let (view, run) = b.start(Tool::PlanIdea, a.clone()).await.unwrap();
+    assert!(run.is_none(), "{view}");
+    assert!(
+        view["notes"]
+            .to_string()
+            .contains("not priced because max_usd is missing"),
+        "{view}"
     );
-    a.as_object_mut().unwrap().remove("receipt_id");
-    let q = quote(&b, a.clone()).await;
-    assert_eq!(q["cliSeats"].as_array().unwrap().len(), 3);
+    assert!(!t.path().join("fixture/spawns").exists());
+
+    // The first quote's receipt covers the plan it priced.
+    a["max_usd"] = q["startWith"]["max_usd"].clone();
     a["receipt_id"] = q["receiptId"].clone();
     let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
     let run = run.unwrap();
     terminal(&run).await;
     assert_eq!(run.status().word(), "completed");
-    assert!(t.path().join("fixture/spawns").exists());
     assert_eq!(server.chat_requests("vendor/own"), 0);
 }
 
@@ -1149,7 +1280,14 @@ async fn a_held_job_that_only_lacks_max_usd_is_offered_whole_on_its_seats() {
     let mut a = args();
     a["blow_it_up"] = json!(true);
     a.as_object_mut().unwrap().remove("max_usd");
+    // The quote prices the seats, so at $0 nothing holds it.
     let q = quote(&b, a.clone()).await;
+    assert_eq!(q["startWith"]["max_usd"], 0.0, "{q}");
+    assert!(q.get("smallerThatStarts").is_none(), "{q}");
+    // A start without max_usd is priced on OpenRouter and held there.
+    let e = b.start(Tool::PlanIdea, a.clone()).await.err().unwrap();
+    assert_eq!(e.code, "NEEDS_SELF_CONFIRM", "{}", e.message);
+    let q = e.data.unwrap()["quote"].clone();
     assert_eq!(
         q["smallerThatStarts"]["args"],
         json!({"max_usd": 0.0}),

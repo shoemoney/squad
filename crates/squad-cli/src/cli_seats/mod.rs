@@ -181,6 +181,9 @@ pub fn effort_label(settings: &CliSettings, mode: Mode, seat: &str, kind: CliKin
         fixed.into()
     }
 }
+/// By seat, the sizes that were compared when it was refused as too small.
+pub(crate) type RefusedSizes =
+    std::sync::Arc<std::sync::Mutex<std::collections::HashMap<String, crate::engine::SeatSize>>>;
 #[derive(Clone, Debug)]
 pub struct CliSettings {
     /// Code Review effort for writers and attackers.
@@ -208,6 +211,10 @@ pub struct CliSettings {
     /// Set only by the MCP server for a call without paid fallback consent: a seat that cannot
     /// attack sits out of Blow it up instead of stopping it. Never configured from env.
     pub(crate) skip_paid_attackers: bool,
+    /// Set only by the MCP server, which has no screen to show refusals on one at a time: the
+    /// engine leaves the sizes of too-small seats here and also names the other seats that
+    /// cannot run.
+    pub(crate) refused_sizes: Option<RefusedSizes>,
     #[cfg(test)]
     pub fake: bool,
     #[cfg(test)]
@@ -268,6 +275,7 @@ impl Default for CliSettings {
             keep_workspace: false,
             off: false,
             skip_paid_attackers: false,
+            refused_sizes: None,
             #[cfg(test)]
             fake: false,
             #[cfg(test)]

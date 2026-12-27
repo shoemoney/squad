@@ -6,6 +6,7 @@
 pub mod backend;
 pub mod http;
 pub mod runs;
+mod too_big;
 pub mod types;
 
 use backend::{Backend, McpError, Tool};
@@ -31,7 +32,7 @@ use types::{
 const MAX_WAIT_SECONDS: u64 = 600;
 const MONEY: &str = "With max_usd omitted a paid run returns a quote only. A run starts only if its complete worst case, retries included, is at or below max_usd. Above SQUAD_CONFIRM_USD (default $2) the server must have been started with --allow-self-confirm; a receipt_id does not lift that. The daily cap (SQUAD_DAILY_MAX_USD) always applies. Pass a stable request_id when retrying so no second run starts. Returns a runId at once; call squad_run_status with wait_seconds until the run ends and then squad_run_result, or pass wait: true to hold the call open with progress notifications.";
 
-const PLAN_SEATS: &str = " To run on saved plan seats at $0 on OpenRouter, pass use_cli_seats: true and max_usd (take startWith.max_usd from squad_quote) and leave allow_openrouter_fallback out; squad_quote's cliSeats shows which seats will be used.";
+const PLAN_SEATS: &str = " To run on saved plan seats at $0 on OpenRouter, quote with use_cli_seats: true (no max_usd needed), then start with use_cli_seats: true and max_usd (take startWith.max_usd from squad_quote, 0 when all is on plans) and leave allow_openrouter_fallback out; squad_quote's cliSeats shows which seats will be used.";
 
 /// The description of each parameter that every start tool shares, defined once.
 pub const SHARED_PARAMS: &[(&str, &str)] = &[
@@ -324,7 +325,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Price a tool call without spending anything or writing anything. Pass tool (squad_plan_idea, squad_plan_feature, squad_code_review, squad_design_review or squad_debate) and its args. Returns the complete worst case (an upper bound, not a price) (writers, combine, Blow it up, retries), the 'with caching, likely' figure, pack stats, the fit check with any proposed swap, the money gates, wouldStart, and a one-use receiptId (15 minutes) you may pass as receipt_id to the start call. When the worst case is above SQUAD_CONFIRM_USD and the server does not allow that, there is no receipt and smallerThatStarts names a smaller version that would start.",
+        description = "Price a tool call without spending anything or writing anything. Pass tool (squad_plan_idea, squad_plan_feature, squad_code_review, squad_design_review or squad_debate) and its args. Returns the complete worst case (an upper bound, not a price) (writers, combine, Blow it up, retries), the 'with caching, likely' figure, pack stats, the fit check with any proposed swap, the money gates, wouldStart, and a one-use receiptId (15 minutes) you may pass as receipt_id to the start call. With use_cli_seats: true it prices the plan seats even without max_usd. A job too big for a seat fails with CLI_PROMPT_TOO_BIG, giving the sizes and, for code, a focus that fits. When the worst case is above SQUAD_CONFIRM_USD and the server does not allow that, there is no receipt and smallerThatStarts names a smaller version that would start.",
         annotations(read_only_hint = false, idempotent_hint = true, open_world_hint = true)
     )]
     async fn squad_quote(&self, Parameters(args): Parameters<QuoteArgs>) -> CallToolResult {

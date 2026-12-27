@@ -89,7 +89,7 @@ Prices a call without sending anything or writing anything. It returns:
   `SQUAD_CONFIRM_USD` and the server does not allow that, because no receipt can start it.
 - `smallerThatStarts`: present only in that case. `args` holds the arguments to add to or replace in yours,
   `max_usd` included, with the worst case they lead to, or it is `null` when nothing smaller is enough.
-  When you asked for plan seats and left `max_usd` out, the seats were not priced: if the whole job starts
+  A start that asked for plan seats and left `max_usd` out was not priced on them: if the whole job starts
   once it is passed, `args` is only `max_usd`. Otherwise it changes `rounds` and `summarize` (a debate) or
   `blow_it_up` (the others), and sets `use_cli_seats: false` when the operator has switched seats off.
 
@@ -162,7 +162,7 @@ These are the rules the old server proved, applied to the new engine.
 8. **Local CLI seats need three gates:** stdio `--allow-cli`, `use_cli_seats: true`, and `max_usd`. Each call requires its own fallback consent. See [local CLI seat consent](#local-cli-seat-consent).
 
 Error codes: `INVALID_ARGUMENT`, `MISSING_ARGUMENT` (a required field was left out), `NOT_FOUND`, `PATH_NOT_ALLOWED`, `PRICING_FAILED`, `FIT_PROBLEM`,
-`CLI_NOT_ALLOWED`, `CLI_UNHEALTHY`, `CLI_QUOTA`, `CLI_CONSENT_REQUIRED`, `PRICE_CHANGED`, `OVER_MAX_USD`, `NEEDS_SELF_CONFIRM`, `DAILY_CAP`, `RECEIPT_INVALID`, `REQUEST_ID_REUSED`,
+`CLI_NOT_ALLOWED`, `CLI_UNHEALTHY`, `CLI_PROMPT_TOO_BIG`, `CLI_QUOTA`, `CLI_CONSENT_REQUIRED`, `PRICE_CHANGED`, `OVER_MAX_USD`, `NEEDS_SELF_CONFIRM`, `DAILY_CAP`, `RECEIPT_INVALID`, `REQUEST_ID_REUSED`,
 `REQUEST_IN_PROGRESS`, `TOO_MANY_RUNS` (8 at once), `NOT_READY`. A refusal is a tool result with
 `isError: true`, `code`, `message` and, where useful, the quote. Every `message` ends with `Next: ...`, the step that
 fixes it. `NEEDS_SELF_CONFIRM` names the smaller version that would start when there is one; otherwise it asks for a smaller scope or `--allow-self-confirm`. In `squad_quote`, the notes label the writers' typical cost ("Writers: typical about $X") and give the whole run's ("Total typical ...", the same as `typicalUsd`). After `squad_run_cancel`, `squad_run_status` shows `cancelling` until the drain ends, then `cancelled` (for a missing or bad `repo_path`, the allowed folders; for an unknown run id, `squad_runs_list`).
@@ -232,7 +232,8 @@ routed remainder can start even below the all-OpenRouter baseline.
 A run costs $0 on OpenRouter only when every writer and the Squad Leader are on a plan seat. Any role
 without one is still paid there.
 
-Pass `use_cli_seats: true` and `max_usd` (the quote's `startWith.max_usd`), and leave
+Quote with `use_cli_seats: true`; no `max_usd` is needed for a quote. Start with `use_cli_seats: true` and
+`max_usd` (the quote's `startWith.max_usd`, which is 0 when everything is on plans), and leave
 `allow_openrouter_fallback` out. A seat may print nothing until its answer is done, so with seats on a run
 is only treated as stuck after a silence longer than `SQUAD_CLI_TIMEOUT_SECS` plus two minutes (10 minutes
 without seats). Plan seat calls cost $0 on OpenRouter. Anything left in `worstCaseUsd`
@@ -277,18 +278,18 @@ installation pins/integrity for the roster in use; unrelated installed pins do n
 | Code | MCP recovery |
 | --- | --- |
 | `CLI_NOT_ALLOWED` | Call `squad_quote` with `use_cli_seats: false`. |
-| `CLI_UNHEALTHY` | Call `squad_quote` with `use_cli_seats: false`; for a writer-only refusal, set `blow_it_up: false` or `allow_openrouter_fallback: true` instead. If the job is too big for a seat before it starts, narrow it (`focus`). |
-| `CLI_PROMPT_TOO_BIG` | A run error, after the writers. Read what was saved with `squad_run_result`; quote again with `allow_openrouter_fallback: true`, or narrow the job. |
+| `CLI_UNHEALTHY` | Call `squad_quote` with `use_cli_seats: false`; for a writer-only refusal, set `blow_it_up: false` or `allow_openrouter_fallback: true` instead. When a seat is also too small for the job, the message and fields below say by how much. |
+| `CLI_PROMPT_TOO_BIG` | On a quote or start: the job is too big for a seat. The message and fields say the size (`size`), what the smallest seat takes (`room`, KB and tokens) and which seat (`seat`); for code also `largest` and a `suggestedFocus` that fits. Narrow with `focus` (or shorten the idea or question), or price with `use_cli_seats: false`. As a run error, after the writers: read what was saved with `squad_run_result`, then quote again with `allow_openrouter_fallback: true`, or narrow the job. |
 | `CLI_QUOTA` | The message identifies Squad's daily call cap or vendor plan quota; call `squad_quote` with `use_cli_seats: false` to price an OpenRouter run. |
 | `CLI_CONSENT_REQUIRED` | Call `squad_quote` with `allow_openrouter_fallback: true` to price paid recovery (recommended). |
 | `PRICE_CHANGED` | Request a fresh quote, inspect and approve the new OpenRouter price, then start with its new receipt. |
 | `OVER_MAX_USD` | Raise the ceiling to the remainder; narrow scope; or stop. |
 | `RECEIPT_INVALID` | Request a new quote; start with fresh explicit arguments; or stop. |
 
-When `max_usd` is missing and configured seats could run, CLI seats are not priced and the quote uses OpenRouter.
-Adding the ceiling with `use_cli_seats: true` enables configured seats: request a
-fresh quote, inspect its seat plan and notices, and start with its new receipt, if it has one.
-An earlier receipt cannot authorize the changed arguments. Design Review always
+`squad_quote` with `use_cli_seats: true` prices the configured seats with or without `max_usd`. Without it,
+`wouldStart` is false, the blocker is `MAX_USD_REQUIRED`, and the receipt covers the plan shown when you
+start with `max_usd`. A start without `max_usd` leaves the seats out and only quotes on OpenRouter (or runs
+at $0 when nothing there costs money), with a note saying so. Design Review always
 uses OpenRouter, regardless of saved seats or per-call CLI consent; an explicit CLI request includes a note explaining this. Routed debate logs retain each turn’s successful backend and results identify the actual judge backend.
 
 Every CLI error includes one client-actionable `Next:` step. Unconfirmed/changed binaries cannot be pinned

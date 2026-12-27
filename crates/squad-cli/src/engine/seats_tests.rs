@@ -1078,10 +1078,17 @@ async fn byte_and_token_limits_refuse_before_spawning() {
                 assert!(
                     detail.starts_with("CLI prompt: ") && !detail.starts_with("CLI prompt: 0 ")
                 );
-                assert!(
-                    detail.contains(" tokens including answer (limit ")
-                        && !detail.contains("about 0 tokens")
-                );
+                // Only the limit that was hit is shown.
+                if bytes {
+                    assert!(detail.ends_with(" bytes (cap 1)"), "{detail}");
+                } else {
+                    assert!(
+                        detail.contains(" tokens including answer (limit ")
+                            && !detail.contains("about 0 tokens")
+                            && !detail.contains("bytes"),
+                        "{detail}"
+                    );
+                }
                 break;
             }
         }
