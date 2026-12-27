@@ -780,12 +780,23 @@ impl Shared {
         kind: CliKind,
         size: &SeatSize,
         chars: usize,
+        // False for a call that carries no code pack, whatever an earlier run left loaded.
+        packed: bool,
     ) -> SeatProblem {
+        let stage_min = if seat == "leader" {
+            FIT_OUTPUT_TOKENS
+        } else {
+            MEMBER_FIT_OUTPUT_TOKENS
+        };
         let paid_fits = self.catalog().await.ok().is_none_or(|catalog| {
-            catalog
-                .priced(model)
-                .ok()
-                .is_none_or(|info| self.fits(info, chars, MEMBER_FIT_OUTPUT_TOKENS))
+            catalog.priced(model).ok().is_none_or(|info| {
+                if packed && self.ctx().is_some() {
+                    self.fits(info, chars, stage_min)
+                } else {
+                    // Without a pack, the paid price step is the whole check.
+                    money::plan_call(info, chars).is_ok()
+                }
+            })
         });
         let counted = if kind == CliKind::Antigravity {
             "prompt tokens; answer not counted"
@@ -845,7 +856,7 @@ impl Shared {
             if self.over_limit(&seat, &size) {
                 let model = self.swapped(&member.model);
                 let chars = system.chars().count() + user.chars().count();
-                problems.push(self.too_big(&seat, &model, kind, &size, chars).await);
+                problems.push(self.too_big(&seat, &model, kind, &size, chars, true).await);
             }
         }
         problems
@@ -1068,7 +1079,7 @@ impl Shared {
         // Size needs no seat, so it is refused before any wait for one.
         let size = self.seat_size_for(kind, system, user, cap, attack.as_deref(), packed);
         if self.over_limit(seat, &size) {
-            let p = self.too_big(seat, model, kind, &size, chars).await;
+            let p = self.too_big(seat, model, kind, &size, chars, packed).await;
             return Err(QuoteErr::Seat(vec![p]));
         }
         #[cfg(not(test))]

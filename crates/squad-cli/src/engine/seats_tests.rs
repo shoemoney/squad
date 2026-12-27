@@ -8166,6 +8166,55 @@ async fn a_recommended_read_is_never_refused_for_its_size() {
 }
 
 #[tokio::test]
+async fn the_paid_model_is_judged_by_what_the_refused_call_really_needs() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let cfg = config(t.path(), &server.base_url, "success");
+    let (s, _events) = shared_fixture(cfg, t.path());
+    let mut catalog = s.catalog().await.unwrap();
+    for info in catalog.0.values_mut() {
+        info.context_length = 40_000;
+    }
+    *s.catalog.lock().unwrap() = Some(catalog);
+    let size = seats::SeatSize {
+        bytes: 1,
+        cap_bytes: 0,
+        est_tokens: 1,
+        limit_tokens: 0,
+    };
+    let offered = async |seat: &str, tokens: usize, packed: bool| {
+        let chars = tokens * 3;
+        let p = s
+            .too_big(seat, "vendor/own", CliKind::Codex, &size, chars, packed)
+            .await;
+        !p.openrouter_model.is_empty()
+    };
+    // No pack was ever read: the window still counts.
+    assert!(offered("debate_a", 1_000, false).await);
+    assert!(!offered("debate_a", 50_000, false).await);
+    let install = |lines: usize| {
+        let job = CodeJob {
+            mode: Mode::Review,
+            repo: t.path().into(),
+            opts: PackOptions::default(),
+            feature: String::new(),
+            context: None,
+        };
+        let text = "a line of code from an earlier run\n".repeat(lines);
+        let pack = crate::codepack::Pack::from_saved("demo", t.path(), text);
+        s.install(job, pack, "idea".into(), None);
+    };
+    // An earlier run's big pack is not part of a call without one.
+    install(10_000);
+    assert!(offered("debate_a", 1_000, false).await);
+    assert!(!offered("member:fake", 1_000, true).await);
+    // The leader needs more room for its answer than a writer does.
+    install(1);
+    assert!(offered("member:fake", 15_000, true).await);
+    assert!(!offered("leader", 15_000, true).await);
+}
+
+#[tokio::test]
 async fn codex_size_counts_the_length_limit_it_adds_to_the_prompt() {
     let t = workspace::test_dir();
     let cfg = config(t.path(), "http://localhost/", "success");
