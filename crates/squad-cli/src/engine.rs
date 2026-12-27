@@ -4957,7 +4957,8 @@ fn findings_text(
     }
     if let Some(rulings) = rulings {
         text.push_str(&format!(
-            "\n## The leader's rulings\n\n{}\n",
+            "{}\n{}\n",
+            crate::files::LEADER_RULINGS,
             rulings.trim()
         ));
         if !patched.is_empty() {
@@ -4965,7 +4966,8 @@ fn findings_text(
         }
     } else if let Some(raw) = raw {
         text.push_str(&format!(
-            "\n## The leader's answer (could not be read as rulings plus changed sections)\n\n{}\n",
+            "{}\n{}\n",
+            crate::files::LEADER_UNREAD,
             raw.trim()
         ));
     }
