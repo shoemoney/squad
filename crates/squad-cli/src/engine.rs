@@ -554,6 +554,8 @@ const ESTIMATE_PRD_TOKENS: usize = openrouter::MAX_OUTPUT_TOKENS as usize;
 /// token) counts it as ~1.33x that many tokens. The estimate stand-ins use the same size, so the
 /// counting of a real stage for any PRD within the allowance cannot exceed the estimate.
 const PRD_CHARS_PER_TOKEN: usize = 4;
+/// Starts the line a failed ruling adds when its paid cover was dearer than the approved one.
+pub(crate) const RULING_COVER_NOT_SENT: &str = "The paid cover for the ruling was not sent:";
 /// Output ceiling for the combine: the leader writes analysis, master PRD and audit in one answer.
 const COMBINE_MAX_OUTPUT_TOKENS: u64 = 128_000;
 struct PendingBlow {
@@ -1811,13 +1813,27 @@ impl Shared {
         cap: u64,
         effort: &'static str,
     ) -> Result<CallPlan, String> {
-        let mut worst = self.plan_with(info, rest_chars, cap, effort)?;
         let window = self.pack_window(&info.id);
         let billed = if money::is_anthropic(&info.id) {
             window
         } else {
             self.ctx().map_or(0, |c| c.tokens)
         };
+        self.dearest_of(info, rest_chars, cap, (window, billed), |turn| {
+            self.plan_with(info, turn, cap, effort)
+        })
+    }
+    /// The rule behind [`Self::dearest_plan`]: `price` at `rest_chars` and at every shorter length
+    /// where the cost can turn, keeping the dearest. `window` and `billed` are the pack's tokens.
+    fn dearest_of(
+        &self,
+        info: &ModelInfo,
+        rest_chars: usize,
+        cap: u64,
+        (window, billed): (u64, u64),
+        price: impl Fn(usize) -> Result<CallPlan, String>,
+    ) -> Result<CallPlan, String> {
+        let mut worst = price(rest_chars)?;
         let answer = cap.min(info.max_completion.unwrap_or(openrouter::MAX_OUTPUT_TOKENS));
         // The inverse of `money::input_tokens`: the shortest prompt of that many tokens.
         let chars = |tokens: u64| tokens.saturating_sub(64) as usize * 3;
@@ -1833,7 +1849,7 @@ impl Shared {
         }
         for turn in turns {
             if turn < rest_chars {
-                let plan = self.plan_with(info, turn, cap, effort)?;
+                let plan = price(turn)?;
                 if plan.max_micros > worst.max_micros {
                     worst = plan;
                 }
@@ -2391,11 +2407,10 @@ impl Shared {
                         continue;
                     }
                     seen.push(model.clone());
-                    if let Ok(plan) = catalog
-                        .priced(model)
-                        .and_then(|info| money::plan_call(info, repair_chars))
+                    if let Ok(info) = catalog.priced(model)
+                        && let Some(each) = self.repair_micros(info, repair_chars)
                     {
-                        micros += plan.max_micros * ATTEMPTS as u64 * plans.len() as u64;
+                        micros += each * ATTEMPTS as u64 * plans.len() as u64;
                     }
                 }
             }
@@ -2452,6 +2467,26 @@ impl Shared {
             model: String::new(),
             micros,
         })
+    }
+
+    /// The dearest a format repair on a fallback `info` can cost for any prompt up to `chars`.
+    /// It is planned on the real PRD when it is sent, and a shorter one leaves more room for
+    /// the answer. A repair carries no code pack.
+    fn repair_micros(&self, info: &ModelInfo, chars: usize) -> Option<Micros> {
+        // The longest prompt the window can hold at all, with the least answer room.
+        let room = info
+            .context_length
+            .saturating_sub(1024.max(info.context_length / 20) + 1024 + 64);
+        let chars = chars.min(room as usize * 3);
+        self.dearest_of(
+            info,
+            chars,
+            openrouter::MAX_OUTPUT_TOKENS,
+            (0, 0),
+            |turn| money::plan_call(info, turn),
+        )
+        .ok()
+        .map(|plan| plan.max_micros)
     }
 
     /// Worst case for a repair: a PRD that fills the whole output allowance, read back in.
@@ -3338,7 +3373,7 @@ impl Shared {
                                 label: info.label,
                                 model: info.model,
                                 system: None,
-                                user: message.clone(),
+                                user: info.cli_user.unwrap_or_else(|| message.clone()),
                             });
                         },
                         |note| send(MemberEv::Retrying(note)),
@@ -4244,10 +4279,11 @@ impl Shared {
             }
         }
         // The leader reads every reviewer's list, each cut to a fixed size, so this is a bound.
+        // The mode's real ruling prompt with no findings in it, then room for each list.
         let leader_chars = system.chars().count()
-            + idea.chars().count()
-            + ultimate.chars().count()
-            + 1500
+            + prompts::ruling_user_message_for(self.mode(), idea, ultimate, &[])
+                .chars()
+                .count()
             + (attackers.len() + unfit.len()) * (prompts::DEFECT_CAP_CHARS + 80);
         let leader_model = self.leader_model();
         let routed_leader = self.leader_seat_kind().is_some();
@@ -4616,6 +4652,13 @@ impl Shared {
                 );
                 let path = folder.blow_file();
                 let saved = folder.save(&path, &text).is_ok();
+                let record: BTreeMap<&str, &str> = sat_out
+                    .iter()
+                    .map(|(_, nick, reason)| (nick.as_str(), reason.as_str()))
+                    .collect();
+                if let Ok(json) = serde_json::to_string(&record) {
+                    let _ = folder.save(&files::sat_out_record(&path), &json);
+                }
                 Findings {
                     text,
                     path: saved.then_some(path),
@@ -4657,6 +4700,8 @@ impl Shared {
             model: leader.model.clone(),
             plan: leader.clone(),
         }];
+        // Said only if the ruling then fails: why no paid cover followed.
+        let mut unsent = None;
         if let Ok(catalog) = self.catalog().await {
             match self.seat_paid_steps(
                 &catalog,
@@ -4673,6 +4718,12 @@ impl Shared {
                         .sum();
                     if cost <= ruling_cover {
                         steps.extend(paid);
+                    } else {
+                        unsent = Some(format!(
+                            "{RULING_COVER_NOT_SENT} it now prices at up to {}, more than the {} approved.",
+                            money::fmt_usd(cost),
+                            money::fmt_usd(ruling_cover)
+                        ));
                     }
                 }
                 Err(reason) => {
@@ -4721,6 +4772,10 @@ impl Shared {
                     (chain.cli, chain.out_of_credits),
                     &reason,
                 );
+                let reason = match unsent {
+                    Some(note) => format!("{reason}\n{note}"),
+                    None => reason,
+                };
                 let findings = save_findings(
                     &format!("The leader's call failed ({reason}). Ultimate v1 stays."),
                     None,

@@ -4702,7 +4702,7 @@ async fn agy_round(
     ultimate: &str,
     mode: &str,
     timeout: Option<Duration>,
-) -> (tempfile::TempDir, Vec<Ev>, String) {
+) -> (tempfile::TempDir, Vec<Ev>, String, PathBuf) {
     let t = workspace::test_dir();
     let server =
         support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
@@ -4724,7 +4724,7 @@ async fn agy_round(
     s.run_blow(pending, folder.clone()).await;
     let events = std::iter::from_fn(|| rx.try_recv().ok()).collect();
     let findings = std::fs::read_to_string(folder.blow_file()).unwrap();
-    (t, events, findings)
+    (t, events, findings, folder.blow_file())
 }
 
 fn agy_spawns(t: &std::path::Path) -> usize {
@@ -4737,7 +4737,7 @@ fn ultimate_of(chars: usize) -> String {
 
 #[tokio::test]
 async fn agy_attack_between_the_writer_and_attack_caps_really_runs() {
-    let (t, events, findings) = agy_round(&ultimate_of(120_000), "agy-ok", None).await;
+    let (t, events, findings, _) = agy_round(&ultimate_of(120_000), "agy-ok", None).await;
     assert!(events.iter().any(|e| matches!(
         e,
         Ev::Attack(0, MemberEv::Done { text, .. }) if text.contains("D1. Gap")
@@ -4755,7 +4755,7 @@ async fn agy_attack_between_the_writer_and_attack_caps_really_runs() {
 
 #[tokio::test]
 async fn agy_over_the_attack_cap_sits_out_once_while_the_others_attack() {
-    let (t, events, findings) = agy_round(&ultimate_of(150_000), "agy-ok", None).await;
+    let (t, events, findings, blow) = agy_round(&ultimate_of(150_000), "agy-ok", None).await;
     let lane: Vec<_> = events
         .iter()
         .filter_map(|e| match e {
@@ -4771,9 +4771,16 @@ async fn agy_over_the_attack_cap_sits_out_once_while_the_others_attack() {
         )));
     }
     assert_eq!(agy_spawns(t.path()), 0);
-    let why = crate::files::sat_out(&findings, "fake").expect(&findings);
+    // Text the leader or a reviewer could write after it does not hide the record of who sat out.
+    let saved = crate::files::SavedFile {
+        text: format!(
+            "{findings}\n## The leader's answer (could not be read)\n\n\n## Dropped: imitated\n"
+        ),
+        path: blow,
+    };
+    let why = crate::files::sat_out(&saved, "fake").expect(&saved.text);
     assert!(why.contains("limit 48000"), "{why}");
-    assert!(crate::files::sat_out(&findings, "peer").is_none());
+    assert!(crate::files::sat_out(&saved, "peer").is_none());
     assert!(!findings.contains("fake: did not answer"), "{findings}");
 }
 
@@ -5637,8 +5644,8 @@ mod debate_phase7 {
             .iter()
             .map(|b| b["model"].clone())
             .collect();
-        // Only the paid format repair of the review's own answers; no seat fell back.
-        assert!(paid.iter().all(|m| m == "vendor/repair"), "{paid:?}");
+        // Nothing was paid: no seat fell back, and format repair ran on the leader's plan.
+        assert!(paid.is_empty(), "{paid:?}");
     }
     async fn server() -> support::OfflineServer {
         let server = support::OfflineServer::start(&[
@@ -7901,6 +7908,7 @@ async fn review_effort_reaches_review_seats_only() {
     }
 }
 
+#[cfg(target_os = "linux")]
 #[tokio::test]
 async fn a_high_review_effort_reaches_the_agy_attack_with_the_longer_limit() {
     use crate::cli_seats::Effort;
@@ -8221,7 +8229,7 @@ async fn a_paid_ruling_cover_dearer_than_the_approved_one_is_not_sent() {
         "word ".repeat(6000)
     );
     std::fs::write(t.path().join("fixture/attack-answer"), attack).unwrap();
-    let (s, _rx) = shared_fixture(cfg, t.path());
+    let (s, mut rx) = shared_fixture(cfg, t.path());
     let Ok((_, _, mut pending)) = s.quote_blow("idea", &ultimate, false).await else {
         panic!("Blow it up price")
     };
@@ -8229,6 +8237,13 @@ async fn a_paid_ruling_cover_dearer_than_the_approved_one_is_not_sent() {
     let folder = OutputDir::create(t.path(), "ruling-cover").unwrap();
     s.run_blow(pending, folder).await;
     assert!(server.chat_bodies().is_empty());
+    let failed = std::iter::from_fn(|| rx.try_recv().ok())
+        .find_map(|ev| match ev {
+            Ev::Rule(RuleEv::Failed { reason, .. }) => Some(reason),
+            _ => None,
+        })
+        .expect("the ruling fails");
+    assert!(failed.contains(RULING_COVER_NOT_SENT), "{failed}");
 }
 
 #[tokio::test]
@@ -8282,5 +8297,83 @@ async fn an_antigravity_attack_never_costs_more_than_its_up_front_price() {
             up_front.total(),
             real.total()
         );
+    }
+}
+
+#[tokio::test]
+async fn a_repair_fallback_is_priced_for_the_shortest_prd_too() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    // A window the longest repair prompt nearly fills: a short PRD leaves far more answer room.
+    let mut small = support::price_entry("vendor/small", "0.000001", "0.00001");
+    small["context_length"] = 200_000.into();
+    small["top_provider"]["context_length"] = 200_000.into();
+    server.set_listing(serde_json::json!({"data":[
+        support::price_entry("vendor/own", "0.000001", "0.000004"),
+        support::price_entry("vendor/repair", "0.000001", "0.000004"),
+        small
+    ]}));
+    let mut cfg = config(t.path(), &server.base_url, "success");
+    cfg.fallback_models = vec!["vendor/small".into()];
+    cfg.format_model = "vendor/repair".into();
+    let (s, _rx) = shared_fixture(cfg, t.path());
+    let catalog = s.catalog().await.unwrap();
+    let info = catalog.priced("vendor/small").unwrap();
+    let short = money::plan_call(info, 4_000).unwrap().max_micros;
+    let priced = s
+        .repair_micros(
+            info,
+            openrouter::MAX_OUTPUT_TOKENS as usize * PRD_CHARS_PER_TOKEN + 4000,
+        )
+        .unwrap();
+    assert!(priced >= short, "{priced} < {short}");
+    let plan = money::plan_call(info, 4_000).unwrap();
+    let line = |repairs| {
+        s.extra_line(&catalog, std::slice::from_ref(&plan), 100, true, repairs, 0)
+            .unwrap()
+            .micros
+    };
+    let repair = s.repair_plan(&catalog).unwrap().max_micros;
+    let added = line(true) - line(false) - repair * (ATTEMPTS as u64 - 1);
+    assert!(added >= short * ATTEMPTS as u64, "{added} < {short} each");
+}
+
+#[tokio::test]
+async fn a_code_ruling_is_priced_with_its_whole_frame() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "success");
+    cfg.seats.clear();
+    for mode in [Mode::Feature, Mode::Review] {
+        let (s, _rx) = shared_fixture(cfg.clone(), t.path());
+        let job = CodeJob {
+            mode,
+            repo: t.path().into(),
+            opts: PackOptions {
+                include_tests: true,
+                only: vec![],
+            },
+            feature: "Add a flag".into(),
+            context: None,
+        };
+        let pack = crate::codepack::Pack::from_saved("demo", t.path(), String::new());
+        s.install(job, pack, "idea".into(), None);
+        let (quote, _, pending) = s.quote_blow("idea", "Ultimate", false).await.unwrap();
+        let ruled = quote
+            .lines
+            .iter()
+            .find(|line| line.label == "Squad Leader ruling + v2")
+            .unwrap();
+        // The longest ruling prompt the attacks can make: every list at its cap.
+        let chars = s.system_for().chars().count()
+            + prompts::ruling_user_message_for(mode, "idea", "Ultimate", &[])
+                .chars()
+                .count()
+            + pending.attackers.len() * (prompts::DEFECT_CAP_CHARS + 80);
+        let catalog = s.catalog().await.unwrap();
+        let info = catalog.priced(&s.leader_model()).unwrap();
+        let real = s.plan_leader(info, chars).unwrap().max_micros;
+        assert!(ruled.micros >= real, "{mode:?}: {} < {real}", ruled.micros);
     }
 }
