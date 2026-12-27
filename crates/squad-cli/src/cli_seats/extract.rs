@@ -24,6 +24,9 @@ pub enum Closing {
     EndOrRepeatedStart,
 }
 pub fn answer(raw: &str, nonce: &str, closing: Closing) -> Result<String, CliOutcome> {
+    if nonce.is_empty() || !nonce.bytes().all(|b| b.is_ascii_alphanumeric()) {
+        return Err(CliOutcome::Protocol);
+    }
     let raw = strip_ansi(raw);
     let (start, end) = markers(nonce);
     if closing == Closing::EndOrRepeatedStart
@@ -128,6 +131,17 @@ mod tests {
             "\x1b_hidden\x1b\\",
         ] {
             assert_eq!(strip_ansi(&format!("P{code}RD")), "PRD", "{code:?}");
+        }
+    }
+    #[test]
+    fn an_empty_or_odd_answer_code_is_refused() {
+        for n in ["", " ", "a>b"] {
+            let (a, b) = markers(n);
+            assert_eq!(
+                answer(&format!("{a}\nPRD\n{b}"), n, Closing::EndMarker),
+                Err(CliOutcome::Protocol),
+                "{n:?}"
+            );
         }
     }
     #[test]
