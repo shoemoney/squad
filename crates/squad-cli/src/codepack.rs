@@ -140,8 +140,14 @@ impl Pack {
                 lines -= 1;
             }
         }
-        // Leaving tests out adds the list of their names: allow for all of it.
-        Some((chars + TEST_INDEX_BYTES, lines + TEST_INDEX_BYTES / 40))
+        // Leaving tests out adds the list of their names: allow for all of it. The list has one
+        // line a test file, none under 10 bytes (`- e2e/a.c`), plus four of its own.
+        let skipped = self
+            .skipped
+            .iter()
+            .filter(|s| classify(&s.path) == Class::Test);
+        let entries = (tests + skipped.count()).min(TEST_INDEX_BYTES / 10);
+        Some((chars + TEST_INDEX_BYTES, lines + entries + 4))
     }
     /// Test files the size limit cut before they could be read. Tests come last, so a big
     /// repo can lose all of them; leaving tests out then changes nothing.
@@ -1983,6 +1989,24 @@ mod tests {
         // Never under the real size, and over it by no more than the list of left-out tests.
         assert!(cut.0 >= built.0 && cut.1 >= built.1, "{cut:?} {built:?}");
         assert!(cut.0 - built.0 <= TEST_INDEX_BYTES + 4, "{cut:?} {built:?}");
+    }
+
+    #[test]
+    fn the_size_without_tests_covers_a_list_of_many_short_paths() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "src/a.rs", "fn a() {}\n");
+        for i in 0..900 {
+            write(r, &format!("e2e/{i}.c"), "int x;\n");
+        }
+        let full = build(r, &PackOptions::default()).unwrap();
+        let off = PackOptions {
+            include_tests: false,
+            only: vec![],
+        };
+        let built = build(r, &off).unwrap().text_size();
+        let cut = full.size_without_tests().unwrap();
+        assert!(cut.0 >= built.0 && cut.1 >= built.1, "{cut:?} {built:?}");
     }
 
     #[test]
