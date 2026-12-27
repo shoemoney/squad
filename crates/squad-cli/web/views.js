@@ -26,10 +26,16 @@ export function seatRecovery(problem) {
   });
   const needsPath = problem.options.some((o) => ['enter_path', 'confirm_binary'].includes(o.action));
   return h('section', { class: 'notice', 'aria-label': 'CLI seat recovery' },
-    h('h2', null, problem.who), h('p', null, problem.detail), needsPath ? path : null,
+    h('h2', null, problem.title || problem.who), h('p', null, problem.detail), needsPath ? path : null,
     choices, h('p', { class: 'help' }, 'Choose a numbered button; use Tab or arrow keys and Enter. Back returns without a call.'));
 }
 
+
+/** Every seat's ways out, under one plain title when size is the only problem. */
+export function seatRecoveries(problems) {
+  const size = problems.length && problems.every((p) => p.size_only);
+  return [...(size ? [h('h2', null, 'The code is too big for your plans')] : []), ...problems.map(seatRecovery)];
+}
 
 function noticeBox() {
   const box = h('p', { class: 'notice', role: 'status', hidden: true });
@@ -38,7 +44,7 @@ function noticeBox() {
     const problems = s?.seat_recovery || [];
     if (problems.length) {
       if (!wrapper) { wrapper = h('div'); box.replaceWith(wrapper); wrapper.append(box); }
-      wrapper.replaceChildren(box, ...problems.map(seatRecovery));
+      wrapper.replaceChildren(box, ...seatRecoveries(problems));
     } else if (wrapper) {
       wrapper.replaceWith(box); wrapper = null;
     }
@@ -609,7 +615,7 @@ export function fitPanel(fit) {
     const last = (q || '').split(',').pop().trim().toLowerCase();
     return files.filter((p) => !last || p.toLowerCase().includes(last)).slice(0, 12).map((p) => (q.includes(',') ? q.slice(0, q.lastIndexOf(',') + 1) + ' ' + p : p));
   };
-  const paths = combobox({ id: 'fit-paths', label: 'Folders or files to keep', source: filesSource, openOnFocus: true, help: 'Separate with commas. Pick from the list as you type.' });
+  const paths = combobox({ id: 'fit-paths', label: 'Folders or files to keep', value: fit.typed || '', source: filesSource, openOnFocus: true, help: 'Separate with commas. Pick from the list as you type.' });
   const go1 = button({ label: 'Use only these', kind: 'primary', icon: 'check', onclick: () => {
     const picked = paths.input.value.split(',').map((p) => p.trim()).filter(Boolean);
     if (!picked.length) { toast('Type at least one folder or file.', 'error'); return; }
@@ -660,15 +666,29 @@ function planFolders(fit) {
     const head = typed.slice(0, typed.lastIndexOf(',') + 1);
     return rows.map((r) => ({ value: head ? `${head} ${r.path}` : r.path, label: `${r.path}  ${r.size}${r.fits ? '  fits' : ''}` }));
   };
-  const paths = combobox({ id: 'fit-paths', label: 'Folders or files to read (comma separated)', source: (typed) => source(typed), openOnFocus: true, help: 'Pick from the list as you type.',
+  const paths = combobox({ id: 'fit-paths', label: 'Folders or files to read (comma separated)', value: fit.typed || '', source: (typed) => source(typed), openOnFocus: true, help: 'Pick from the list as you type.',
     // A folder opens on what is inside it, as in the terminal; a file only updates the line.
     onPick: (picked) => {
       if (picked.endsWith('/')) paths.input.dispatchEvent(new Event('input'));
       else source(picked, false).catch(() => {});
     } });
-  const use = button({ label: 'Use only these (recommended)', kind: 'primary', icon: 'check', onclick: () => {
-    const picked = paths.input.value.split(',').map((p) => p.trim()).filter(Boolean);
+  // The choice already called too big: asking again takes it anyway.
+  let warned = null;
+  const use = button({ label: 'Use only these (recommended)', kind: 'primary', icon: 'check', onclick: async () => {
+    const typed = paths.input.value;
+    const picked = typed.split(',').map((p) => p.trim()).filter(Boolean);
     if (!picked.length) { toast('Type at least one folder or file.', 'error'); return; }
+    if (warned !== typed) {
+      const root = (store.state.pack && store.state.pack.repo) || ui.form.repo;
+      // A check that fails leaves it to the run, which checks again before the price.
+      const res = await api(`/api/repo/paths?path=${encodeURIComponent(root)}&typed=${encodeURIComponent(typed)}`).catch(() => null);
+      if (res && res.line && !res.line.fits) {
+        warned = typed;
+        line.textContent = `${res.line.text} Choose less (recommended), or press the button again for the other ways (a paid model, priced first).`;
+        line.className = 'warn';
+        return;
+      }
+    }
     act({ type: 'fit_paths', paths: picked }).catch(() => {});
   } });
   const cancel = button({ label: 'Cancel. Nothing is sent.', icon: 'x', onclick: async () => { try { await act({ type: 'reset' }); go('menu'); } catch { /* shown */ } } });

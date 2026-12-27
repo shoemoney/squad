@@ -112,6 +112,8 @@ pub struct RepoView {
     /// The folders and files to read; empty reads everything.
     only: Vec<String>,
     picking: Option<PathPick>,
+    /// What was typed in the folders box and left with Esc.
+    draft: Option<String>,
 }
 
 #[derive(Debug)]
@@ -156,6 +158,7 @@ impl RepoView {
             rooms: Vec::new(),
             only: Vec::new(),
             picking: None,
+            draft: None,
         };
         view.rescan();
         view
@@ -384,7 +387,8 @@ impl RepoView {
                 RepoAct::None
             }
             Some(RepoChoice::Limit) => {
-                self.picking = Some(PathPick::new(self.root(), &self.rooms));
+                let typed = self.draft.clone().unwrap_or_else(|| self.only.join(", "));
+                self.picking = Some(PathPick::new(self.root(), &self.rooms).with_typed(typed));
                 self.focus = Focus::Only;
                 RepoAct::None
             }
@@ -466,9 +470,13 @@ impl RepoView {
                     return RepoAct::None;
                 };
                 match key.code {
-                    KeyCode::Esc => self.focus = Focus::Options,
+                    KeyCode::Esc => {
+                        self.draft = Some(pick.typed.clone());
+                        self.focus = Focus::Options;
+                    }
                     KeyCode::Enter => {
                         if let Some(chosen) = pick.enter() {
+                            self.draft = None;
                             self.only = chosen;
                             self.focus = Focus::Options;
                             self.rescan();
@@ -498,6 +506,7 @@ impl RepoView {
                                 self.path = root.display().to_string();
                             }
                             self.only.clear();
+                            self.draft = None;
                             self.rescan();
                             self.focus = Focus::Options;
                             self.selected = 0;
@@ -590,7 +599,12 @@ impl RepoView {
         // The folder box.
         let editing = self.focus == Focus::Path;
         let label = Span::styled("Folder  ", theme.quiet_chrome());
-        let mut spans = vec![label, Span::styled(self.path.clone(), theme.chrome())];
+        let path = if editing {
+            keep_end(&self.path, usize::from(body.width.saturating_sub(11)))
+        } else {
+            self.path.clone()
+        };
+        let mut spans = vec![label, Span::styled(path, theme.chrome())];
         if editing {
             spans.push(Span::styled(
                 " ",
@@ -901,6 +915,8 @@ struct PathPick {
     /// Every suggestion for the last path typed; the screen shows six around the mark.
     found: codepack::Suggestions,
     mark: Option<usize>,
+    /// Enter has said this choice is too big; the next one takes it anyway.
+    warned: bool,
     /// What each writer's plan seat takes per run, smallest first.
     rooms: Vec<(CliKind, u64)>,
     /// What Squad's own words add to a pack of some of `files`.
@@ -930,6 +946,7 @@ impl PathPick {
             files,
             found: codepack::Suggestions::default(),
             mark: None,
+            warned: false,
             rooms: rooms.to_vec(),
             own,
             root: root.map(Path::to_path_buf),
@@ -937,6 +954,12 @@ impl PathPick {
         };
         pick.refresh();
         pick
+    }
+
+    fn with_typed(mut self, typed: String) -> Self {
+        self.typed = typed;
+        self.refresh();
+        self
     }
 
     /// Characters and lines of what `wanted` names, once packed. The real files are measured,
@@ -983,6 +1006,7 @@ impl PathPick {
     fn refresh(&mut self) {
         self.found = codepack::suggest_paths(&self.files, self.last());
         self.mark = None;
+        self.warned = false;
     }
 
     fn chosen(&self) -> Vec<String> {
@@ -999,7 +1023,16 @@ impl PathPick {
             self.take(mark);
             return None;
         }
-        Some(self.chosen()).filter(|c| !c.is_empty())
+        let chosen = self.chosen();
+        if !self.warned && self.too_big() {
+            self.warned = true;
+            return None;
+        }
+        Some(chosen).filter(|c| !c.is_empty())
+    }
+
+    fn too_big(&self) -> bool {
+        self.fit_line().is_some_and(|(_, fits)| !fits)
     }
 
     /// Put a suggestion in place of the last path typed.
@@ -1071,27 +1104,39 @@ impl PathPick {
 
     fn hints(&self) -> &'static [(&'static str, &'static str)] {
         if self.found.paths.is_empty() && self.chosen().is_empty() {
-            &[("Esc", "Back")]
-        } else if self.mark.is_none() && self.found.paths.is_empty() {
-            &[("Enter", "Use typed"), ("Esc", "Back")]
-        } else if self.mark.is_none() && self.chosen().is_empty() {
-            &[("↑/↓", "Mark"), ("Tab", "Complete"), ("Esc", "Back")]
-        } else if self.mark.is_some() {
-            &[("↑/↓", "Move"), ("Enter", "Take it"), ("Esc", "Back")]
-        } else if self.found.continuing == 0 && !self.found.paths.is_empty() {
-            &[
-                ("↑/↓", "Mark"),
-                ("Tab", "Take the first"),
-                ("Enter", "Use typed"),
-                ("Esc", "Back"),
-            ]
-        } else {
-            &[
-                ("↑/↓", "Mark"),
-                ("Tab", "Complete"),
-                ("Enter", "Use typed"),
-                ("Esc", "Back"),
-            ]
+            return &[("Esc", "Back")];
+        }
+        if self.mark.is_some() {
+            return &[("↑/↓", "Move"), ("Enter", "Take it"), ("Esc", "Back")];
+        }
+        if self.chosen().is_empty() {
+            return &[("↑/↓", "Mark"), ("Tab", "Complete"), ("Esc", "Back")];
+        }
+        macro_rules! keys {
+            ($enter:literal) => {
+                if self.found.paths.is_empty() {
+                    &[("Enter", $enter), ("Esc", "Back")]
+                } else if self.found.continuing == 0 {
+                    &[
+                        ("↑/↓", "Mark"),
+                        ("Tab", "Take the first"),
+                        ("Enter", $enter),
+                        ("Esc", "Back"),
+                    ]
+                } else {
+                    &[
+                        ("↑/↓", "Mark"),
+                        ("Tab", "Complete"),
+                        ("Enter", $enter),
+                        ("Esc", "Back"),
+                    ]
+                }
+            };
+        }
+        match (self.too_big(), self.warned) {
+            (false, _) => keys!("Use typed"),
+            (true, false) => keys!("What now"),
+            (true, true) => keys!("Other ways"),
         }
     }
 
@@ -1143,8 +1188,10 @@ impl PathPick {
             theme.chrome(),
         );
         y += 1;
+        // The end of a long text, where the typing is; one column is the cursor's.
+        let shown = keep_end(&self.typed, usize::from(body.width.saturating_sub(3)));
         let line = Line::from(vec![
-            Span::styled(self.typed.clone(), theme.chrome()),
+            Span::styled(shown, theme.chrome()),
             Span::styled(" ", theme.chrome().add_modifier(Modifier::REVERSED)),
         ]);
         if y < body.bottom() {
@@ -1154,15 +1201,25 @@ impl PathPick {
             );
         }
         y += 1;
-        if let Some((text, fits)) = self.fit_line() {
+        if let Some((mut text, fits)) = self.fit_line() {
             let style = if fits {
                 theme.accent()
             } else {
                 theme.warning()
             };
-            put(buf, body, y, &text, style);
+            if self.warned {
+                text.push_str(
+                    " Choose less (recommended), or press Enter again for the other ways \
+                     (a paid model, priced first).",
+                );
+            }
+            for row in wrap(&text, usize::from(body.width.saturating_sub(2))) {
+                put(buf, body, y, &row, style);
+                y += 1;
+            }
+        } else {
+            y += 1;
         }
-        y += 1;
         let last = self.last().trim_end();
         let nothing = self.found.paths.is_empty()
             && !last.is_empty()
@@ -1215,14 +1272,18 @@ impl PathPick {
     }
 }
 
-/// A path cut at the front, so its own name stays on screen.
-fn keep_end(path: &str, width: usize) -> String {
-    let n = path.chars().count();
-    if n <= width {
-        return path.to_owned();
+/// Text cut at the front to fit `width` columns, so its end stays on screen.
+fn keep_end(text: &str, width: usize) -> String {
+    use squad_ui::text::{boundaries, display_width};
+    if display_width(text) <= width {
+        return text.to_owned();
     }
-    let skip = n - width.saturating_sub(1);
-    format!("…{}", path.chars().skip(skip).collect::<String>())
+    let room = width.saturating_sub(1);
+    let start = boundaries(text)
+        .into_iter()
+        .find(|&at| display_width(&text[at..]) <= room)
+        .unwrap_or(text.len());
+    format!("…{}", &text[start..])
 }
 
 /// The fit check's screen: which models cannot hold the pack, and the ways out.
@@ -1235,6 +1296,8 @@ pub struct FitView {
     /// Typing the paths to keep, when the choice was made.
     paths: Option<PathPick>,
     plans: Option<PlanSize>,
+    /// What the folders box opens with: the paths already tried, or left with Esc.
+    typed: String,
 }
 
 /// How big the code is against what the plan seats take.
@@ -1303,6 +1366,7 @@ impl FitView {
             selected: 0,
             paths: None,
             plans: None,
+            typed: String::new(),
         }
     }
 
@@ -1319,13 +1383,20 @@ impl FitView {
         self
     }
 
+    /// The paths the refused run was narrowed to, so they can be cut down, not typed again.
+    pub fn with_typed(mut self, typed: String) -> Self {
+        self.typed = typed;
+        self
+    }
+
     fn pick(&mut self, index: usize) -> FitAct {
         match self.items.get(index).map(|i| i.0) {
             Some(Choice::Swap) => FitAct::Swap,
             Some(Choice::NoTests) => FitAct::NoTests,
             Some(Choice::Paths) => {
                 let rooms = self.plans.as_ref().map_or(&[][..], |p| &p.rooms);
-                self.paths = Some(PathPick::new(self.root.as_deref(), rooms));
+                let pick = PathPick::new(self.root.as_deref(), rooms);
+                self.paths = Some(pick.with_typed(self.typed.clone()));
                 FitAct::None
             }
             Some(Choice::Cancel) => FitAct::Cancel,
@@ -1336,7 +1407,10 @@ impl FitView {
     pub fn key(&mut self, key: KeyEvent) -> FitAct {
         if let Some(pick) = &mut self.paths {
             match key.code {
-                KeyCode::Esc => self.paths = None,
+                KeyCode::Esc => {
+                    self.typed = std::mem::take(&mut pick.typed);
+                    self.paths = None;
+                }
                 KeyCode::Enter => {
                     if let Some(list) = pick.enter() {
                         return FitAct::Paths(list);
@@ -1670,5 +1744,103 @@ mod tests {
         pick.refresh();
         let text = seen(&pick);
         assert!(!text.contains("tokens") && !text.contains("fits"), "{text}");
+    }
+    const WEB: [(CliKind, u64); 2] = [(CliKind::Antigravity, 29_000), (CliKind::Claude, 101_000)];
+
+    fn words(pick: &PathPick) -> String {
+        let text = seen(pick);
+        text.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
+    #[test]
+    fn the_first_enter_on_a_too_big_choice_stays_in_the_box() {
+        let mut pick = picker(&WEB);
+        pick.paste("crates/cli/src/web/");
+        assert!(pick.hints().contains(&("Enter", "What now")));
+        assert_eq!(pick.enter(), None);
+        assert!(
+            words(&pick).contains(
+                "too big for Gemini (29.0k). Choose less (recommended), or press Enter \
+                 again for the other ways (a paid model, priced first)."
+            ),
+            "{}",
+            seen(&pick)
+        );
+        assert!(pick.hints().contains(&("Enter", "Other ways")));
+        assert_eq!(pick.enter(), Some(vec!["crates/cli/src/web/".to_owned()]));
+        // Changing the text arms it again.
+        press(&mut pick, KeyCode::Backspace);
+        press(&mut pick, KeyCode::Char('/'));
+        assert_eq!(pick.enter(), None);
+        // A choice that fits goes at once.
+        let mut pick = picker(&WEB);
+        pick.paste("crates/cli/src/app.rs");
+        assert!(pick.enter().is_some());
+    }
+
+    #[test]
+    fn a_long_choice_shows_its_end() {
+        let mut pick = picker(&WEB);
+        let typed = format!(
+            "{}crates/cli/src/app.rs",
+            "crates/cli/src/web/page.rs, ".repeat(4)
+        );
+        pick.paste(&typed);
+        let row = seen(&pick).lines().nth(1).unwrap().to_owned();
+        assert!(row.starts_with(" …"), "{row}");
+        assert!(row.ends_with("crates/cli/src/app.rs"), "{row}");
+        // Wide characters take two columns each.
+        let cut = keep_end("日本語日本語abc", 8);
+        assert_eq!(cut, "…本語abc");
+    }
+
+    #[test]
+    fn the_box_comes_back_with_what_was_typed() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join("web")).unwrap();
+        std::fs::write(dir.path().join("web/a.rs"), "fn a() {}\n".repeat(50)).unwrap();
+        std::fs::write(dir.path().join("web/b.rs"), "fn b() {}\n").unwrap();
+        let key = |code| KeyEvent::new(code, KeyModifiers::NONE);
+        let report = FitReport {
+            kind: crate::engine::Kind::Members,
+            too_small: vec![],
+            needed: 0,
+            pack_tokens: 0,
+            swap_to: vec![],
+            can_trim: true,
+            has_tests: false,
+            tests_cut: 0,
+        };
+        let mut view = FitView::new(report, Some(dir.path())).with_typed("web/b.rs, web/".into());
+        view.key(key(KeyCode::Enter));
+        let pick = view.paths.as_ref().unwrap();
+        assert_eq!(pick.typed, "web/b.rs, web/");
+        assert_eq!(pick.found.paths[0].0, "web/a.rs");
+        // Esc keeps the edit.
+        view.key(key(KeyCode::Char('a')));
+        view.key(key(KeyCode::Esc));
+        view.key(key(KeyCode::Enter));
+        assert_eq!(view.paths.as_ref().unwrap().typed, "web/b.rs, web/a");
+
+        let mut repo =
+            RepoView::open(Mode::Review, dir.path()).with_rooms(vec![(CliKind::Claude, 1)]);
+        let settle = |repo: &mut RepoView| {
+            while repo.is_scanning() {
+                repo.poll();
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        };
+        settle(&mut repo);
+        repo.key(key(KeyCode::Enter));
+        repo.paste("web/b");
+        repo.key(key(KeyCode::Esc));
+        repo.key(key(KeyCode::Enter));
+        assert_eq!(repo.picking.as_ref().unwrap().typed, "web/b");
+        repo.paste(".rs");
+        repo.key(key(KeyCode::Enter));
+        repo.key(key(KeyCode::Enter));
+        settle(&mut repo);
+        repo.key(key(KeyCode::Enter));
+        assert_eq!(repo.picking.as_ref().unwrap().typed, "web/b.rs");
     }
 }
