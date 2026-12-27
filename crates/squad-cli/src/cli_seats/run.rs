@@ -1156,6 +1156,7 @@ fn writer_args(
     if settings.fake
         && call.kind != super::CliKind::Muse
         && !(call.kind == super::CliKind::Codex && settings.codex_rules())
+        && !(call.kind == super::CliKind::Claude && settings.fake_real_claude)
     {
         let mut args: Vec<String> = [
             "exec",

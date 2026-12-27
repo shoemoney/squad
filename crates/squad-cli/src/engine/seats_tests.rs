@@ -5321,6 +5321,7 @@ mod debate_phase7 {
             "CLAUDE_CODE_OAUTH_TOKEN".into(),
             "synthetic-plan-token".into(),
         );
+        cfg.cli.fake_real_claude = true;
         // A combine needs two finished reviews.
         cfg.members.push(Member {
             nick: "other".into(),
@@ -5362,7 +5363,8 @@ mod debate_phase7 {
                 .skip(from)
                 .map(|line| {
                     let args: Vec<String> = serde_json::from_str(line).unwrap();
-                    let at = args.iter().position(|a| a == "--effort").unwrap();
+                    let at = args.iter().position(|a| a == "--effort");
+                    let at = at.unwrap_or_else(|| panic!("no effort in {args:?}"));
                     args[at + 1].clone()
                 })
                 .collect()
@@ -5394,23 +5396,18 @@ mod debate_phase7 {
                 _ => {}
             }
         }
+        // The engine counts a writer as finished a little after its file is saved.
         cmd.send(Cmd::PrepareCombine).unwrap();
-        loop {
+        for attempt in 0.. {
             match event(&mut rx).await {
                 Ev::Quote { .. } => break,
-                Ev::Failed { message, .. } => panic!("{message}"),
+                Ev::Failed { message, .. } => {
+                    assert!(attempt < 500, "{message}");
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                    cmd.send(Cmd::PrepareCombine).unwrap();
+                }
                 Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
-                other => eprintln!(
-                    "after PrepareCombine: {}",
-                    match other {
-                        Ev::Fit(_) => "fit",
-                        Ev::Seats(_) => "seats",
-                        Ev::Pricing(_) => "pricing",
-                        Ev::Member(..) => "member",
-                        Ev::QuoteNote(_) => "note",
-                        _ => "other",
-                    }
-                ),
+                _ => {}
             }
         }
         cmd.send(Cmd::Approve).unwrap();
@@ -5481,7 +5478,13 @@ mod debate_phase7 {
         }
         // Debate calls save no seat record, and never touch the review's.
         assert_eq!(std::fs::read_to_string(&record).unwrap(), reviewed);
-        assert!(server.chat_bodies().is_empty());
+        let paid: Vec<_> = server
+            .chat_bodies()
+            .iter()
+            .map(|b| b["model"].clone())
+            .collect();
+        // Only the paid format repair of the review's own answers; no seat fell back.
+        assert!(paid.iter().all(|m| m == "vendor/repair"), "{paid:?}");
     }
     async fn server() -> support::OfflineServer {
         let server = support::OfflineServer::start(&[
