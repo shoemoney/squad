@@ -57,7 +57,7 @@ Write the analysis first, as the part headed `# Analysis`. It contains:
 ## Step 3: Write the master PRD
 Then write the part headed `# Master PRD`. It must be very verbose and complete: preserve every detail from the sources, and add the specifics needed to fill gaps. Never drop a requirement just to save space. Use exactly this structure, as numbered `##` headings:
 
-1. Executive summary: goal, target users, value, and success metrics.
+1. Executive summary: goal, target users, value, and success metrics. Say how much work the whole plan is, and name the smallest version worth building first.
 2. Source map: which source file contributed to which part of the PRD.
 3. Decisions and assumptions: every conflict resolution and gap-filling choice, tagged DECISION or ASSUMPTION, each with a reason. Mark anything dependent on an outside fact as VERIFY.
 4. Scope: must-have (MVP), later phases, and explicit non-goals.

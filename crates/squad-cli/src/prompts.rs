@@ -1277,6 +1277,14 @@ mod blow_tests {
     }
 
     #[test]
+    fn an_idea_plan_says_its_size_and_first_version_up_front() {
+        let message = leader_user_message("a tiny web page", &["plan"]);
+        assert!(message.contains(
+            "Say how much work the whole plan is, and name the smallest version worth building first."
+        ));
+    }
+
+    #[test]
     fn the_quote_check_normalises_and_allows_ellipses() {
         let prd = "## 8. Design\n\nThe  server **MUST** reject\nrequests over `1 MB` and log the `client_id` for audit.\n";
         let finding = |quote: &str| {

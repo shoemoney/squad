@@ -749,10 +749,12 @@ async fn leaving_out_tests_or_limiting_paths_shrinks_the_pack_and_prices_again()
         assert_eq!(quote.lines.len(), 6, "{choice}");
         let folder = rig.writers(6).await;
         let pack = std::fs::read_to_string(folder.join("code-pack.md")).unwrap();
-        assert!(!pack.contains("tests/big.rs"), "{choice}");
+        // Left-out tests are only listed by name, never sent.
+        assert!(!pack.contains("=== tests/big.rs"), "{choice}");
+        assert!(pack.contains("tests/it.rs: works"), "{choice}");
         assert!(pack.contains("src/lib.rs"));
         assert!(
-            !pack.contains("tests/it.rs"),
+            !pack.contains("=== tests/it.rs"),
             "{choice}: tests are out in both"
         );
     }

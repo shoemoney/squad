@@ -59,7 +59,7 @@
     "skippedWriters": [],
     "stages": {
       "blowItUpWorstCaseUsd": 0.0,
-      "combineWorstCaseUsd": 3.078384,
+      "combineWorstCaseUsd": 3.078471,
       "note": "The combine and Blow it up are bounded before any PRD exists (each PRD assumed at the 64,000-token ceiling a writer may produce, the combine output at its 128,000-token ceiling); each is priced again from the real text and a stage that would pass max_usd does not start.",
       "writers": {
         "calls": [
@@ -135,7 +135,7 @@
       }
     },
     "startWith": {
-      "max_usd": 13.878348,
+      "max_usd": 13.878435,
       "needsSelfConfirm": false,
       "onlyMissingCeiling": true
     },
@@ -143,8 +143,8 @@
     "typicalUsd": 0.2507,
     "usedPriorReview": null,
     "withCachingLikelyUsd": 0.2507,
-    "worstCaseMicros": 13878348,
-    "worstCaseUsd": 13.878348,
+    "worstCaseMicros": 13878435,
+    "worstCaseUsd": 13.878435,
     "wouldStart": false
   },
   "quoteOnlyStart": {
@@ -207,7 +207,7 @@
     "skippedWriters": [],
     "stages": {
       "blowItUpWorstCaseUsd": 0.0,
-      "combineWorstCaseUsd": 3.078384,
+      "combineWorstCaseUsd": 3.078471,
       "note": "The combine and Blow it up are bounded before any PRD exists (each PRD assumed at the 64,000-token ceiling a writer may produce, the combine output at its 128,000-token ceiling); each is priced again from the real text and a stage that would pass max_usd does not start.",
       "writers": {
         "calls": [
@@ -287,8 +287,8 @@
     "typicalUsd": 0.2507,
     "usedPriorReview": null,
     "withCachingLikelyUsd": 0.2507,
-    "worstCaseMicros": 13878348,
-    "worstCaseUsd": 13.878348,
+    "worstCaseMicros": 13878435,
+    "worstCaseUsd": 13.878435,
     "wouldStart": false
   },
   "roster": {
@@ -479,7 +479,7 @@
     "skippedWriters": [],
     "stages": {
       "blowItUpWorstCaseUsd": 0.0,
-      "combineWorstCaseUsd": 3.078384,
+      "combineWorstCaseUsd": 3.078471,
       "note": "The combine and Blow it up are bounded before any PRD exists (each PRD assumed at the 64,000-token ceiling a writer may produce, the combine output at its 128,000-token ceiling); each is priced again from the real text and a stage that would pass max_usd does not start.",
       "writers": {
         "calls": [
@@ -560,7 +560,7 @@
     "typicalUsd": 0.2507,
     "usedPriorReview": null,
     "withCachingLikelyUsd": 0.2507,
-    "worstCaseMicros": 13878348,
-    "worstCaseUsd": 13.878348
+    "worstCaseMicros": 13878435,
+    "worstCaseUsd": 13.878435
   }
 }

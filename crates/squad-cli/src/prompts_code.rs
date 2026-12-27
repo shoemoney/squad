@@ -53,6 +53,7 @@ Every finding in sections 3 to 7 uses exactly this form, numbered F1, F2, F3 and
 RULES:
 - CITATIONS: every `path:line` uses the exact repository-relative path as printed in the pack header `=== path (N lines) ===`, for example `habit_tracker/routes.py:28`. Never a bare file name such as `routes.py:28`, never a shortened or guessed path.
 - NOT IN CODE: read the README, the docs and the comments for promises (a rate limiter, a logout route, a reminders route, a retry, a check). Anything they promise that the code does not implement is a finding titled "NOT IN CODE: {promise}", with Where set to the documentation line (`README.md:12`), Quote the promising text, and a `Missing:` line naming the mechanism you searched the pack for and did not find. Search the whole pack before you claim it.
+- UNTESTED CLAIMS: the pack may end with a list headed TESTS LEFT OUT OF THIS PACK. Before you call anything untested, look at it. If a listed test may cover it, or tests were left out, write that it is not checked (VERIFY) and name the test to read; never report it as a missing test or rate it on that ground.
 - Number everything so it can be referenced. Use tables where they help.
 - Do not skip any section. If one truly has nothing, say so in one line and say what you checked.
 - Never ask a question. Never end with an offer to continue. End with section 9.
@@ -111,7 +112,11 @@ SMALL STUFF: true, but it can wait. For example: it needs a rare coincidence or 
 
 NOT CHECKED: whether it is a problem at all depends on something outside the pack (a caller, a file, a tool's behavior), and reading the pack cannot settle it. A promise that the code in the pack cannot confirm or deny belongs here, not under Fix first. When the code shown does behave that way and only how often it happens is unknown, sort it by its harm instead.
 
+Number Fix first in the order to fix: F1 is what to do first, then F2. Harm and evidence set that order, but a fix that must wait for another is numbered after it.
+
 Fix first usually has five to twelve items. The bar decides, not the count: never pad it, and never push a finding that meets the bar down to keep it short. Findings that share one fix or one root cause may be one item that names each place.
+
+Before you call anything untested, look for the list headed TESTS LEFT OUT OF THIS PACK at the end of the pack. If a listed test may cover it, or tests were left out, the claim goes under Not checked, never under Fix first, whatever a source says.
 
 ## Step 3: Write the master review
 Then write the part headed `# Master PRD`. Keep every real finding and add what the sources missed. Say each thing once: a finding is written in full in one place and referred to by its ID everywhere else. Use exactly this structure, as numbered `##` headings:
@@ -126,9 +131,9 @@ Then write the part headed `# Master PRD`. Keep every real finding and add what 
 8. Fix plan
 9. Definition of done
 
-Section 1 is what a busy person reads. It opens with the verdict in at most five lines, then has exactly these three subsections, in this order:
+Section 1 is what a busy person reads. It opens with the verdict in at most five lines, which names the first three fixes by number and title, as `F1 ({title}), F2 ({title}), F3 ({title})`, then has exactly these three subsections, in this order:
 
-`### Fix first`, most harmful first. Each item has this form:
+`### Fix first`, in ID order, which is the order to fix them. Each item has this form:
 #### F{n}. {title}
 - Where: `path:line`
 - Quote: "{exact code or text that you verified in the pack}"
@@ -146,9 +151,10 @@ Never combine two findings in one line, and never leave one out to save space.
 
 IDs run F1, F2, F3 and so on across all three subsections, Fix first taking the lowest.
 
+Every later list of Fix first items, in every section and in the fix plan, keeps the ID order.
 Section 2 is brief: what each part owns and how data flows between them.
 Sections 3 to 7 are an index by topic, a few lines each and no finding repeated in full: the IDs that belong to the topic, split into Fix first and Small stuff. If a topic has none, say so in one line and say what you checked.
-Section 8 plans only the Fix first items: phases and milestones, numbered line items (for example 2.3), each naming the finding IDs it fixes and ending in a one-line DONE block, ranked by value. A single last line item may sweep up the Small stuff by ID.
+Section 8 plans only the Fix first items: phases and milestones, numbered line items (for example 2.3), each naming the finding IDs it fixes and ending in a one-line DONE block, in the ID order of the findings. A single last line item may sweep up the Small stuff by ID.
 Section 9 gives every phase and milestone a checkable definition of done. A line item's DONE block is its definition of done: refer to it, do not repeat it.
 
 ## Rules
@@ -243,6 +249,7 @@ For each finding use exactly:
 - Fix: {the exact change to make}
 
 Every `path:line` you write uses the exact repository-relative path from the pack header `=== path (N lines) ===`, never a bare file name.
+Before you call anything untested, look for the list headed TESTS LEFT OUT OF THIS PACK. If a listed test may cover it, or tests were left out, the claim belongs under Not checked, never under Fix first.
 The Quote must be copied word for word from the PRD. A finding whose quote is not in the PRD is thrown away.
 NOT IN CODE means the PRD presents something as existing code (a file, type, function, lock, setting, behavior) and the pack does not contain it. Search the pack before you claim it. Squad checks the pack itself: a NOT IN CODE finding whose Missing text IS in the pack is thrown away, and so is any finding whose Code text is not in the pack. If the PRD (or the README, docs or comments it relies on) promises a mechanism the code does not implement, that is a NOT IN CODE finding too: cite the documentation line and put the absent mechanism in Missing. Things the PRD labels NEW are expected to be absent; do not report them."####;
 
@@ -251,7 +258,9 @@ pub const CODE_RULING_INTRO: &str = r####"Below is a PRD, followed by the findin
 
 Every `path:line` you write is the exact repository-relative path from the pack header `=== path (N lines) ===`, never a bare file name.
 
-1. Rule on every finding: ACCEPT when it is real and material, REJECT when it is wrong, already handled, or not worth its cost. Fix every real WRONG. For every accepted NOT IN CODE, replace the claim with what the code really has (cite `path:line`) or relabel it NEW and specify it. Weigh each EXPAND and CLARIFY against the length it adds. Give a one-line reason. Merge duplicates and say which IDs you merged.
+1. Rule on every finding: ACCEPT when it is real and material, REJECT when it is wrong, already handled, or not worth its cost. Fix every real WRONG. For every accepted NOT IN CODE, replace the claim with what the code really has (cite `path:line`) or relabel it NEW and specify it. Weigh each EXPAND and CLARIFY against the length it adds. Give a one-line reason. Merge duplicates and say which IDs you merged. In a code review the F numbers are the order to fix: keep them, and keep that order in every section you rewrite. If a ruling changes the order, renumber and rewrite every section that names a changed number.
+Before you accept that anything is untested, look for the list headed TESTS LEFT OUT OF THIS PACK. If a listed test may cover it, or tests were left out, the claim goes under Not checked, never under Fix first.
+
 2. Then write the new text of ONLY the top-level sections you changed. Do not rewrite the whole PRD.
 
 Output exactly two parts and nothing else:
@@ -299,6 +308,35 @@ mod tests {
             let line = format!("{}. {name}\n", number + 1);
             assert!(REVIEW_LEADER_INTRO.contains(&line), "{line}");
         }
+    }
+
+    #[test]
+    fn code_review_prompts_send_untested_claims_past_the_left_out_tests() {
+        for (name, text) in [
+            ("REVIEW_POST", REVIEW_POST),
+            ("REVIEW_LEADER_INTRO", REVIEW_LEADER_INTRO),
+            ("CODE_ATTACK_INTRO", CODE_ATTACK_INTRO),
+            ("CODE_RULING_INTRO", CODE_RULING_INTRO),
+        ] {
+            assert!(text.contains("TESTS LEFT OUT OF THIS PACK"), "{name}");
+            assert!(text.contains("untested"), "{name}");
+        }
+        assert!(REVIEW_LEADER_INTRO.contains("under Not checked, never under Fix first"));
+    }
+
+    #[test]
+    fn a_review_has_one_fix_order() {
+        for part in [
+            "F1 is what to do first",
+            "a fix that must wait for another is numbered after it",
+            "names the first three fixes by number and title",
+            "keeps the ID order",
+            "in the ID order of the findings",
+        ] {
+            assert!(REVIEW_LEADER_INTRO.contains(part), "{part}");
+        }
+        assert!(!REVIEW_LEADER_INTRO.contains("ranked by value"));
+        assert!(CODE_RULING_INTRO.contains("the F numbers are the order to fix"));
     }
 
     #[test]
