@@ -1122,6 +1122,103 @@ async fn a_free_quote_says_zero_and_a_start_with_zero_runs() {
     assert_eq!(server.chat_requests("vendor/own"), 0);
 }
 
+/// What a caller does with an offer: its own arguments with the offered ones on top.
+async fn take_offer(b: &Backend, mut args: Value, offer: &Value) {
+    for (k, v) in offer.as_object().unwrap() {
+        args[k] = v.clone();
+    }
+    let q = quote(b, args.clone()).await;
+    assert_eq!(q["wouldStart"], true, "{q}");
+    let (_, run) = b.start(Tool::PlanIdea, args).await.unwrap();
+    terminal(&run.unwrap()).await;
+}
+
+#[tokio::test]
+async fn a_held_job_that_only_lacks_max_usd_is_offered_whole_on_its_seats() {
+    let (_t, server, mut b) = claude_fixture().await;
+    b.opts.allow_self_confirm = false;
+    b.opts.confirm_usd = 0.01;
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    a.as_object_mut().unwrap().remove("max_usd");
+    let q = quote(&b, a.clone()).await;
+    assert_eq!(
+        q["smallerThatStarts"]["args"],
+        json!({"max_usd": 0.0}),
+        "{q}"
+    );
+    let blockers = q["blockers"].to_string();
+    assert!(blockers.contains("the whole job would start"), "{q}");
+    assert!(!blockers.contains("alone will not start"), "{q}");
+    // No receipt was issued, so no note may speak of one.
+    assert!(q.get("receiptId").is_none(), "{q}");
+    let notes = q["notes"].to_string();
+    assert!(
+        notes.contains("not priced because max_usd is missing"),
+        "{notes}"
+    );
+    assert!(!notes.contains("receipt"), "{notes}");
+    a["blow_it_up"] = json!(false);
+    take_offer(&b, a, &q["smallerThatStarts"]["args"]).await;
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+}
+
+#[tokio::test]
+async fn with_seats_switched_off_the_smaller_offer_is_on_openrouter() {
+    let (_t, server, mut b) = fixture("ok", true).await;
+    b.cfg.cli.off = true;
+    server.behave("vendor/own", Reply::Text(full_prd("Paid", 2600)), 0, None);
+    let mut a = args();
+    a.as_object_mut().unwrap().remove("max_usd");
+    b.opts.confirm_usd = quote(&b, a.clone()).await["worstCaseUsd"].as_f64().unwrap();
+    b.opts.allow_self_confirm = false;
+    a["blow_it_up"] = json!(true);
+    let q = quote(&b, a.clone()).await;
+    let offer = &q["smallerThatStarts"]["args"];
+    assert_eq!(offer["blow_it_up"], false, "{q}");
+    assert_eq!(offer["use_cli_seats"], false, "{q}");
+    assert!(offer["max_usd"].as_f64().unwrap() > 0.0, "{q}");
+    take_offer(&b, a, offer).await;
+}
+
+#[tokio::test]
+async fn paid_cover_for_a_debate_is_not_counted_as_money_spent() {
+    let (_t, _server, b) = fixture("ok", true).await;
+    let a = json!({"question":"Tabs or spaces?","model_a":"vendor/own","model_b":"vendor/repair","judge":"vendor/own","rounds":2,"use_cli_seats":true,"allow_openrouter_fallback":true,"max_usd":100});
+    let view = b
+        .quote(crate::mcp::types::QuoteArgs {
+            tool: Tool::Debate.name().into(),
+            args: a,
+        })
+        .await
+        .unwrap();
+    assert!(view["worstCaseUsd"].as_f64().unwrap() > 0.0, "{view}");
+    let all = crate::money::fmt_usd(crate::money::usd_up(
+        view["counterfactualUsd"].as_f64().unwrap(),
+    ));
+    assert_eq!(
+        money_notes(&view),
+        [format!("at most {all}"), format!("up to {all} (100%)")],
+        "{view}"
+    );
+}
+
+/// 4.03 dollars read back from the JSON number rounds up to 4.04.
+#[test]
+fn money_notes_use_the_micros_not_the_json_number() {
+    let all = 4_030_000;
+    let mut view = json!({
+        "tool": "squad_plan_idea", "cliSeats": [{}], "notes": [],
+        "counterfactualUsd": crate::mcp::runs::usd(all), "typicalUsd": 0.0,
+    });
+    Backend::money_notes(&mut view, Some(all), 0);
+    assert_eq!(
+        money_notes(&view),
+        ["about $4.03 typical", "$4.03 (100%)"],
+        "{view}"
+    );
+}
+
 /// The writers answer with PRDs far past the expected size, and the seat cap admits the
 /// expected combine but not the real one.
 async fn oversize() -> (tempfile::TempDir, OfflineServer, Backend) {
