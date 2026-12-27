@@ -15,7 +15,7 @@ use crate::{
     handoff,
     modes::Mode,
     money::{Cost, Micros, Quote, fmt_usd},
-    plain, start,
+    plain, price_words, start,
     stream::{self, Progress, Transcript, ViewState, ViewStyles},
 };
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
@@ -534,6 +534,8 @@ pub struct App {
     code_info: Option<crate::files::CodeInfo>,
     /// Lines about the pack and caching that arrived just before a quote.
     pending_notes: Vec<String>,
+    pending_seats: Option<crate::cli_seats::plan::SeatQuote>,
+    quote_seats: Option<crate::cli_seats::plan::SeatQuote>,
     /// The notes shown under the price on screen.
     quote_notes: Vec<String>,
     /// Plan a New Feature: an earlier code review of this repo exists, and whether to include it.
@@ -643,6 +645,8 @@ impl App {
             seat_path: None,
             code_info: None,
             pending_notes: Vec::new(),
+            pending_seats: None,
+            quote_seats: None,
             quote_notes: Vec::new(),
             review_prd: None,
             use_review: false,
@@ -1449,6 +1453,7 @@ impl App {
             Ev::Pricing(kind) => {
                 self.seat_busy = None;
                 self.pending_notes.clear();
+                self.pending_seats = None;
                 match kind {
                     Kind::Combine => self.combine = CombineState::Pricing,
                     Kind::Blow => self.blow = BlowState::Pricing,
@@ -1475,12 +1480,13 @@ impl App {
                     tokens: info.tokens,
                 });
             }
-            Ev::Seats(seats) => self.pending_notes.extend(seats.notes()),
+            Ev::Seats(seats) => self.pending_seats = Some(seats),
             Ev::PricingCancelled(kind) => {
                 self.seat_busy = None;
                 self.clear_yolo_run();
                 self.seat_proving = false;
                 self.pending_notes.clear();
+                self.pending_seats = None;
                 self.quote = None;
                 match kind {
                     Kind::Combine => {
@@ -1548,6 +1554,7 @@ impl App {
                 self.inconclusive_retries.retain(|_, phase| *phase != kind);
                 self.seat_problems.retain(|(phase, _)| *phase != kind);
                 self.quote_notes = std::mem::take(&mut self.pending_notes);
+                self.quote_seats = self.pending_seats.take();
                 if kind == Kind::Members {
                     self.prices = quote
                         .lines
@@ -2372,7 +2379,9 @@ impl App {
         self.code_info = None;
         self.seat_problems.clear();
         self.pending_notes.clear();
+        self.pending_seats = None;
         self.quote_notes.clear();
+        self.quote_seats = None;
         self.from_disk = false;
         self.stage_secs.clear();
         self.earlier_secs = None;
@@ -4903,19 +4912,27 @@ impl App {
                 &[("Enter", "Approve and start"), ("Esc", "Cancel")]
             },
         );
-        let title = quote.title.clone();
         let total = quote.total();
-        let free_on_plans = total == 0
-            && self
-                .quote_notes
-                .iter()
-                .any(|n| n.contains("on your plans · $0 OpenRouter"));
+        let mode = self.mode;
+        let seats = self.quote_seats.as_ref();
+        let free_line = price_words::free_line(seats, total);
+        let free_on_plans = free_line.is_some();
+        let notes = price_words::notes(
+            seats,
+            &self.quote_notes,
+            free_on_plans,
+            mode,
+            codeui::plan_tokens(&self.plan_rooms, self.code_size),
+        );
         let mut lines: Vec<Line> = vec![
-            Line::styled(title, theme.chrome()),
-            Line::styled(
-                worst_case_text(&self.quote_notes, free_on_plans, body.height < 26),
-                theme.quiet_chrome(),
-            ),
+            Line::styled(price_words::words(mode, &quote.title), theme.chrome()),
+            match free_line {
+                Some(free) => Line::styled(free, theme.success()),
+                None => Line::styled(
+                    worst_case_text(&self.quote_notes, body.height < 26),
+                    theme.quiet_chrome(),
+                ),
+            },
             Line::raw(""),
         ];
         let name_width = quote
@@ -4932,22 +4949,25 @@ impl App {
                 Span::styled(line.model.clone(), theme.quiet_chrome()),
             ]));
         }
-        if !quote.contingent.is_empty() {
+        if !quote.contingent.is_empty() && !free_on_plans {
             let repair: Micros = quote.contingent.iter().map(|l| l.micros).sum();
             lines.push(Line::from(vec![
                 Span::styled(format!("{:<name_width$}  ", "repairs"), theme.accent()),
                 Span::raw(format!("{:>9}  ", money_or_free(repair))),
                 Span::styled(
-                    if body.height < 26 {
-                        "only if a PRD needs repair"
-                    } else {
-                        "only if a PRD is missing sections; one cheap-model repair each"
-                    },
+                    price_words::words(
+                        mode,
+                        if body.height < 26 {
+                            "only if a PRD needs repair"
+                        } else {
+                            "only if a PRD is missing sections; one cheap-model repair each"
+                        },
+                    ),
                     theme.quiet_chrome(),
                 ),
             ]));
         }
-        if let Some(extra) = &quote.extra {
+        if let Some(extra) = quote.extra.as_ref().filter(|_| !free_on_plans) {
             lines.push(Line::from(vec![
                 Span::styled(extra.label.clone(), theme.accent()),
                 Span::raw(format!(
@@ -4968,20 +4988,19 @@ impl App {
                 Span::raw(format!("skipped: {reason}")),
             ]));
         }
-        for note in &self.quote_notes {
-            if free_on_plans && note.starts_with("Typical cost:") {
-                continue;
-            }
-            // The total is pinned under the notes on this screen.
-            let note = note.replace("the worst case above", "the worst-case total below");
+        for note in notes {
             lines.push(Line::styled(note, theme.quiet_chrome()));
         }
         // The total and the choices are fixed at the bottom; the detail above them gives way.
         let width = usize::from(body.width.max(1));
-        let mut footer: Vec<Line> = vec![Line::from(vec![
-            Span::styled("Worst-case total, retries included  ", theme.chrome()),
-            Span::styled(money_or_free(total), theme.chrome()),
-        ])];
+        // The money line already says $0 when nothing here can cost anything.
+        let mut footer: Vec<Line> = Vec::new();
+        if !free_on_plans {
+            footer.push(Line::from(vec![
+                Span::styled("Worst-case total, retries included  ", theme.chrome()),
+                Span::styled(money_or_free(total), theme.chrome()),
+            ]));
+        }
         let any_agy_seat = self
             .quote_notes
             .iter()
@@ -5002,22 +5021,8 @@ impl App {
                 footer.push(Line::styled(row, theme.chrome()));
             }
         }
-        let after = match kind {
-            Kind::Members => {
-                "After you approve: writers usually finish in 1-4 min; then you can combine them."
-            }
-            Kind::Combine if asks => {
-                "After you approve: the leader takes about 30 seconds to find where the writers disagreed, then asks up to 5 questions. Then it combines (usually 3-10 min)."
-            }
-            Kind::Combine => {
-                "After you approve: the combine usually takes 3-10 min; then you choose Blow it up, build it, read it or exit."
-            }
-            Kind::Blow => {
-                "After you approve: Blow it up usually takes 5-10 min; then your plan is ready to build."
-            }
-            Kind::Retry(_) => "After you approve: the retry usually takes 1-4 min.",
-        };
-        for row in wrap_words(after, width) {
+        let after = price_words::after(kind, asks, mode, seats);
+        for row in wrap_words(&after, width) {
             footer.push(Line::styled(row, theme.quiet_chrome()));
         }
         // The preselected choice is the same inverse-video bar every other menu uses.
@@ -7765,11 +7770,9 @@ fn wrap_words(text: &str, width: usize) -> Vec<String> {
 }
 
 /// The sentence under the price screen's title: what the worst case below it counts.
-fn worst_case_text(notes: &[String], free_on_plans: bool, short: bool) -> &'static str {
+fn worst_case_text(notes: &[String], short: bool) -> &'static str {
     let pack = |prefix: &str| notes.iter().any(|n| n.starts_with(prefix));
-    if free_on_plans {
-        "Runs on your plans: $0 on OpenRouter. It uses plan quota."
-    } else if short {
+    if short {
         "Worst case at the listed prices; you are usually charged far less."
     } else if pack("Code pack:") {
         "Worst case: the whole code pack and the prompt for every call, plus every allowed output token, at the listed prices (no caching assumed). You are usually charged far less."
@@ -8709,9 +8712,7 @@ mod seat_tests {
             assert!(text.contains("[Esc]   Back; nothing sent."));
         }
     }
-    fn price_screen(notes: &[&str], micros: u64) -> String {
-        let (tx, _) = tokio::sync::mpsc::unbounded_channel();
-        let mut app = App::new(Look::plain(), vec![], tx);
+    fn price_screen(app: &mut App, notes: &[&str], micros: u64) -> String {
         app.engine(Ev::QuoteNote(
             notes.iter().map(|n| (*n).to_owned()).collect(),
         ));
@@ -8719,12 +8720,15 @@ mod seat_tests {
             requires_price_approval: false,
             kind: Kind::Members,
             quote: crate::money::Quote {
-                title: "Three PRDs".into(),
-                lines: vec![crate::money::QuoteLine {
-                    label: "gpt".into(),
-                    model: "m".into(),
-                    micros,
-                }],
+                title: "Three PRDs written at the same time".into(),
+                lines: (micros > 0)
+                    .then(|| crate::money::QuoteLine {
+                        label: "gpt".into(),
+                        model: "m".into(),
+                        micros,
+                    })
+                    .into_iter()
+                    .collect(),
                 ..Default::default()
             },
             skipped: vec![],
@@ -8747,32 +8751,69 @@ mod seat_tests {
             .join(" ")
     }
 
+    fn new_app() -> App {
+        let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+        App::new(Look::plain(), vec![], tx)
+    }
+
     const TYPICAL: &str = "Typical cost: about $0.00 (most runs land near this; the worst case above is the most it can cost).";
 
     #[test]
-    fn a_free_plan_price_screen_is_one_short_line() {
+    fn a_free_review_price_screen_says_each_thing_once() {
+        let mut app = new_app();
+        app.mode = Mode::Review;
+        app.plan_rooms = vec![(crate::cli_seats::CliKind::Claude, 1_000_000)];
+        app.code_size = (60_000, 1040);
+        app.engine(Ev::Seats(crate::price_words::tests::seats("high")));
         let text = price_screen(
+            &mut app,
             &[
-                "3 seats on your plans · $0 OpenRouter · spends plan quota",
+                "Code pack: 3 files, 1040 lines, about 25.7k tokens at most (x); read by 3 calls in this step, sent first so it can be cached.",
                 TYPICAL,
             ],
             0,
         );
-        assert!(
-            text.contains("Runs on your plans: $0 on OpenRouter. It uses plan quota."),
-            "{text}"
+        let shown = crate::codeui::plan_tokens(&app.plan_rooms, app.code_size).unwrap();
+        let code = format!(
+            "Code read: 3 files, 1040 lines, about {} tokens.",
+            codepack::fmt_tokens(shown)
         );
-        assert!(!text.contains("Worst case:"), "{text}");
-        assert!(!text.contains("Typical cost"), "{text}");
+        for want in [
+            "Three reviews written at the same time",
+            "Free: $0 on OpenRouter. 3 seats on your plans; uses plan quota.",
+            "On OpenRouter these seats would be about $1.07.",
+            "Opus: Claude plan, claude-opus-5-6, high effort",
+            "A whole review takes about 20 to 25 minutes.",
+            "[Enter] Start (free) (recommended)",
+            code.as_str(),
+        ] {
+            assert!(text.contains(want), "{want}\n{text}");
+        }
+        for gone in [
+            "PRD",
+            "Worst",
+            "worst",
+            "Typical cost",
+            "spends plan quota",
+            "saving",
+            "2.1.346",
+            "cached",
+        ] {
+            assert!(!text.contains(gone), "{gone}\n{text}");
+        }
     }
 
     #[test]
     fn a_paid_price_screen_names_only_a_pack_it_has_and_points_below() {
-        let text = price_screen(&[TYPICAL], 500_000);
+        let text = price_screen(&mut new_app(), &[TYPICAL], 500_000);
         assert!(!text.contains("code pack"), "{text}");
         assert!(text.contains("the worst-case total below"), "{text}");
         assert!(!text.contains("the worst case above"), "{text}");
-        let text = price_screen(&["Code pack: 1 files"], 500_000);
+        assert!(
+            text.contains("Worst-case total, retries included"),
+            "{text}"
+        );
+        let text = price_screen(&mut new_app(), &["Code pack: 1 files"], 500_000);
         assert!(text.contains("the whole code pack"), "{text}");
     }
 

@@ -17,6 +17,7 @@ use crate::{
     files::{self, CodeInfo, RunCosts, StageCost},
     modes::Mode,
     money::{Cost, Micros, Quote, SharedLedger, fmt_usd},
+    price_words,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -337,6 +338,12 @@ pub struct QuoteView {
     pub total_micros: Micros,
     pub total: String,
     pub free: bool,
+    /// The one money line of a quote that is $0 because it runs on plans.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub money: Option<String>,
+    /// What happens after approval, for the plan flows.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub after: Option<String>,
     pub skipped: Vec<(String, String)>,
     pub notes: Vec<String>,
 }
@@ -508,6 +515,8 @@ fn quote_view(
         total_micros: quote.total(),
         total: fmt_usd(quote.total()),
         free: quote.is_free(),
+        money: None,
+        after: None,
         skipped,
         notes,
     }
@@ -566,6 +575,7 @@ struct Inner {
     cmd: UnboundedSender<Cmd>,
     requests: VecDeque<(String, Value)>,
     notes_pending: Vec<String>,
+    seats_pending: Option<crate::cli_seats::plan::SeatQuote>,
     seat_problems: Vec<(Kind, crate::engine::SeatProblem)>,
     answered_seats: std::collections::BTreeSet<String>,
     // YOLO bookkeeping, as in the terminal app.
@@ -694,6 +704,7 @@ impl WebHub {
                 cmd,
                 requests: VecDeque::new(),
                 notes_pending: Vec::new(),
+                seats_pending: None,
                 seat_problems: Vec::new(),
                 answered_seats: Default::default(),
                 yolo_combine_sent: false,
@@ -1681,6 +1692,7 @@ impl Inner {
         self.answered_seats.clear();
         self.state.seat_recovery.clear();
         self.notes_pending.clear();
+        self.seats_pending = None;
         self.progress = Progress {
             writers: vec![false; cfg.members.len()],
             ..Progress::default()
@@ -1979,6 +1991,7 @@ impl Inner {
         match ev {
             Ev::Pricing(kind) => {
                 self.notes_pending.clear();
+                self.seats_pending = None;
                 if kind == Kind::Members {
                     // Retain pending recovery until Quote resolves it. New runs
                     // and cancellation clear it explicitly.
@@ -2104,7 +2117,7 @@ impl Inner {
                         })
                     })
                     .collect();
-                self.notes_pending.extend(seats.notes());
+                self.seats_pending = Some(seats);
             }
             Ev::SeatIssue { kind, problems } => {
                 for problem in problems {
@@ -2238,14 +2251,27 @@ impl Inner {
     ) {
         let key = self.next_key();
         let (name, retry) = kind_name(kind);
-        let notes = std::mem::take(&mut self.notes_pending);
-        let mut view = quote_view(key, "run", name, retry, false, &quote, skipped, notes);
-        view.asking = kind == Kind::Combine
+        let asking = kind == Kind::Combine
             && self.asking_requested
             && quote
                 .lines
                 .iter()
                 .any(|l| l.label == crate::ask::QUOTE_LABEL);
+        let mode = Mode::from_key(&self.state.mode);
+        let seats = self.seats_pending.take();
+        let money = price_words::free_line(seats.as_ref(), quote.total());
+        let tokens = self.code_info.as_ref().map(|c| c.tokens);
+        let notes = price_words::notes(
+            seats.as_ref(),
+            &std::mem::take(&mut self.notes_pending),
+            money.is_some(),
+            mode,
+            tokens,
+        );
+        let mut view = quote_view(key, "run", name, retry, false, &quote, skipped, notes);
+        view.asking = asking;
+        view.money = money;
+        view.after = Some(price_words::after(kind, asking, mode, seats.as_ref()));
         self.state.pricing = None;
         let auto = self.auto_approves(kind) && !requires_price_approval;
         self.push("quote", json!({"quote": view, "auto": auto}));
@@ -3575,6 +3601,30 @@ mod seat_review_tests {
     }
 
     #[tokio::test]
+    async fn web_words_a_free_quote_like_the_terminal() {
+        let (hub, _commands) = yolo_quote_hub();
+        hub.lock().state.yolo.on = false;
+        hub.lock().state.mode = "review".into();
+        hub.apply(Ev::Seats(crate::price_words::tests::seats("high")));
+        hub.apply(Ev::Quote {
+            requires_price_approval: false,
+            kind: Kind::Members,
+            quote: Default::default(),
+            skipped: vec![],
+        });
+        let quote = hub.snapshot()["quote"].clone();
+        assert_eq!(
+            quote["money"],
+            "Free: $0 on OpenRouter. 3 seats on your plans; uses plan quota."
+        );
+        let after = quote["after"].as_str().unwrap();
+        assert!(after.contains("about 20 to 25 minutes"), "{after}");
+        let notes = quote["notes"].to_string();
+        assert!(notes.contains("Opus: Claude plan"), "{notes}");
+        assert!(!notes.contains("2.1.346"), "{notes}");
+    }
+
+    #[tokio::test]
     async fn web_keeps_note_batches_and_reports_every_seat_in_plain_words() {
         let t = tempfile::tempdir().unwrap();
         let cfg = HubConfig {
@@ -3623,7 +3673,7 @@ mod seat_review_tests {
             "pack note",
             "2 calls left",
             "1 seat on your plans",
-            "about $0.0136 typical",
+            "would be about $0.0136",
         ] {
             assert!(snapshot.contains(expected), "{snapshot}");
         }
