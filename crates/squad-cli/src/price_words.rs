@@ -2,7 +2,7 @@
 //! the engine's notes as they are.
 use crate::{
     cli_seats::{CliKind, plan::SeatQuote},
-    engine::Kind,
+    engine::{AskEv, CombineEv, Ev, Kind, MemberEv, RuleEv},
     modes::Mode,
 };
 
@@ -27,6 +27,44 @@ pub fn words(mode: Mode, text: &str) -> String {
     }
 }
 
+/// The engine's own words are shared with the MCP server, so the screens reword them on the
+/// way in. What a model wrote is left alone.
+pub fn event(mode: Mode, ev: &mut Ev) {
+    let say = |text: &mut String| *text = words(mode, text);
+    match ev {
+        Ev::Failed { message, .. } => say(message),
+        Ev::Member(_, ev) | Ev::Attack(_, ev) => match ev {
+            MemberEv::Prompt { label, .. } => say(label),
+            MemberEv::Retrying(note) | MemberEv::SatOut(note) => say(note),
+            MemberEv::Done { warning, .. } => warning.iter_mut().for_each(say),
+            MemberEv::Failed { reason, .. } => say(reason),
+            _ => {}
+        },
+        Ev::Combine(ev) => match ev {
+            CombineEv::Prompt { label, .. } => say(label),
+            CombineEv::Retrying(note) => say(note),
+            CombineEv::Done { warning, .. } => warning.iter_mut().for_each(say),
+            CombineEv::Failed { reason, .. } => say(reason),
+            _ => {}
+        },
+        Ev::Rule(ev) => match ev {
+            RuleEv::Prompt { label, .. } => say(label),
+            RuleEv::Retrying(note) => say(note),
+            RuleEv::Done {
+                kept_v1, warning, ..
+            } => kept_v1.iter_mut().chain(warning).for_each(say),
+            RuleEv::Failed { reason, .. } => say(reason),
+            _ => {}
+        },
+        Ev::Ask(ev) => match ev {
+            AskEv::Retrying(note) => say(note),
+            AskEv::Skipped { reason, .. } => say(reason),
+            _ => {}
+        },
+        _ => {}
+    }
+}
+
 /// The lines under the money line. `free` is whether [`free_line`] is shown; `code_tokens` is
 /// the size the start screen shows.
 pub fn notes(
@@ -39,7 +77,12 @@ pub fn notes(
     let mut out = seats.map_or_else(Vec::new, |s| seat_notes(s, free));
     // What is read sits right under who reads it.
     let code_at = out.len();
+    let mut calls = None;
     for note in notes {
+        if note.starts_with("CLI ") {
+            calls = Some(words(mode, note));
+            continue;
+        }
         if free && note.starts_with("Typical cost:") {
             continue;
         }
@@ -52,8 +95,37 @@ pub fn notes(
             out.push(words(mode, &line));
         } else {
             // The total is pinned under the notes.
-            out.push(note.replace("the worst case above", "the worst-case total below"));
+            out.push(words(
+                mode,
+                &note.replace("the worst case above", "the worst-case total below"),
+            ));
         }
+    }
+    // What is left of the day's calls must not fall off a short screen.
+    if let Some(calls) = calls {
+        let read = usize::from(out.len() > code_at && out[code_at].starts_with("Code read:"));
+        out.insert(code_at + read, calls);
+    }
+    out.iter().map(|line| whole_cents(line)).collect()
+}
+
+/// An estimate is not good to a hundredth of a cent. Every "about $X" becomes whole cents;
+/// caps, worst cases and real costs are not estimates and keep their figures.
+fn whole_cents(line: &str) -> String {
+    let mut parts = line.split("about $");
+    let mut out = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        let end = part
+            .find(|c: char| !c.is_ascii_digit() && c != '.')
+            .unwrap_or(part.len());
+        // A full stop that ends the sentence is not part of the figure.
+        let figure = part[..end].trim_end_matches('.');
+        match figure.parse::<f64>() {
+            Ok(usd) if usd > 0.0 && usd < 0.01 => out.push_str("less than $0.01"),
+            Ok(usd) => out.push_str(&format!("about ${usd:.2}")),
+            Err(_) => out.push_str(&format!("about ${figure}")),
+        }
+        out.push_str(&part[figure.len()..]);
     }
     out
 }
@@ -139,6 +211,26 @@ pub fn after(kind: Kind, asking: bool, mode: Mode, seats: Option<&SeatQuote>) ->
 
 #[cfg(test)]
 pub(crate) mod tests {
+    #[test]
+    fn estimates_are_whole_cents_and_caps_are_not_touched() {
+        let notes = [
+            "Typical cost: about $0.1404 (most runs land near this).",
+            "If these seats were OpenRouter: about $0.0031 typical",
+            "On OpenRouter these seats would be about $0.5144.",
+            "Worst case up to $0.2734; spent $0.0831.",
+        ]
+        .map(str::to_owned);
+        assert_eq!(
+            super::notes(None, &notes, false, super::Mode::Plan, None),
+            [
+                "Typical cost: about $0.14 (most runs land near this).",
+                "If these seats were OpenRouter: less than $0.01 typical",
+                "On OpenRouter these seats would be about $0.51.",
+                "Worst case up to $0.2734; spent $0.0831.",
+            ]
+        );
+    }
+
     use super::*;
     use crate::cli_seats::plan::{CliLine, Savings};
 

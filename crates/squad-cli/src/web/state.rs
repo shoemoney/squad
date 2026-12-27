@@ -3677,7 +3677,7 @@ mod seat_review_tests {
             "pack note",
             "2 calls left",
             "1 seat on your plans",
-            "would be about $0.0136",
+            "would be about $0.01",
         ] {
             assert!(snapshot.contains(expected), "{snapshot}");
         }

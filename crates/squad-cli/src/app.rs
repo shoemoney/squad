@@ -834,6 +834,11 @@ impl App {
         self.repo.as_ref().is_some_and(|r| r.result_waiting())
     }
 
+    /// What the screens call the documents in this mode.
+    fn say(&self, text: &str) -> String {
+        price_words::words(self.mode, text)
+    }
+
     pub fn update(&mut self, msg: Msg) {
         // A key while the repo screen still says it is reading must be handled
         // against that state. Polling first applies a result the user has not
@@ -953,6 +958,8 @@ impl App {
 
     /// Run an engine event or a key, then start the effect for every milestone it crossed.
     fn with_fx(&mut self, step: impl FnOnce(&mut Self)) {
+        let reviews = matches!(self.mode, Mode::Review | Mode::Design);
+        (self.battle.reviews, self.fx.reviews) = (reviews, reviews);
         step(self);
         let now = self.reached();
         for milestone in self.seen.crossed(&now) {
@@ -1428,7 +1435,8 @@ impl App {
 
     // ---- engine events ----
 
-    fn engine(&mut self, ev: Ev) {
+    fn engine(&mut self, mut ev: Ev) {
+        price_words::event(self.mode, &mut ev);
         match ev {
             Ev::SeatsConfig(view) => {
                 self.seats_cursor.reset();
@@ -2137,8 +2145,13 @@ impl App {
                     pane.transcript.note(false, w);
                 }
                 if let Some(why) = &kept_v1 {
-                    pane.transcript
-                        .note(false, &format!("v1 stays the Ultimate PRD. {why}"));
+                    pane.transcript.note(
+                        false,
+                        &price_words::words(
+                            self.mode,
+                            &format!("v1 stays the Ultimate PRD. {why}"),
+                        ),
+                    );
                 }
                 self.v2 = v2.map(|(text, path)| Saved {
                     text,
@@ -2228,6 +2241,12 @@ impl App {
     /// Show a result folder loaded from disk (`squad --open`): no model is called.
     pub fn load(&mut self, run: &SavedRun) {
         self.reset_members();
+        // The mode first: it decides the words.
+        self.code_info = run.costs.as_ref().and_then(|c| c.code.clone());
+        self.mode = self
+            .code_info
+            .as_ref()
+            .map_or(Mode::Plan, |c| Mode::from_key(&c.mode));
         self.submitted = run.idea.clone();
         self.folder = Some(run.dir.path.clone());
         // Costs a run.json recorded; folders without one say "not recorded".
@@ -2249,7 +2268,10 @@ impl App {
                     path: Some(file.path.clone()),
                 },
                 None => State::Failed {
-                    reason: "No saved PRD for this member in the folder.".into(),
+                    reason: price_words::words(
+                        self.mode,
+                        "No saved PRD for this member in the folder.",
+                    ),
                     cost: run
                         .costs
                         .as_ref()
@@ -2305,11 +2327,6 @@ impl App {
             };
         }
         self.from_disk = true;
-        self.code_info = run.costs.as_ref().and_then(|c| c.code.clone());
-        self.mode = self
-            .code_info
-            .as_ref()
-            .map_or(Mode::Plan, |c| Mode::from_key(&c.mode));
         // Keep every stored duration so the next save does not blank them.
         self.stage_secs = run
             .costs
@@ -3657,7 +3674,7 @@ impl App {
                 opt("Cancel the combine", NextAct::CancelCombine),
             ];
             if any_done {
-                v.push(opt("Read a PRD", NextAct::ReadPrd));
+                v.push(opt(&self.say("Read a PRD"), NextAct::ReadPrd));
             }
             v.push(opt("Quit", NextAct::Quit));
             return v;
@@ -3818,14 +3835,16 @@ impl App {
                 NextAct::RetryCombine,
             )];
             if any_done {
-                v.push(opt("Read a PRD", NextAct::ReadPrd));
+                v.push(opt(&self.say("Read a PRD"), NextAct::ReadPrd));
             }
             v.push(opt("Quit", NextAct::Quit));
             return v;
         }
         if self.combine_unlocked() {
             let mut v = vec![opt(
-                &format!("{combine_glyph} Combine into the Ultimate PRD (price shown first)"),
+                &self.say(&format!(
+                    "{combine_glyph} Combine into the Ultimate PRD (price shown first)"
+                )),
                 NextAct::Combine,
             )];
             for (i, m) in self.members.iter().enumerate() {
@@ -3836,13 +3855,13 @@ impl App {
                     ));
                 }
             }
-            v.push(opt("Read a PRD", NextAct::ReadPrd));
+            v.push(opt(&self.say("Read a PRD"), NextAct::ReadPrd));
             v.push(opt("Quit", NextAct::Quit));
             return v;
         }
         let mut v = vec![opt("Look at another writer", NextAct::WatchOther)];
         if any_done {
-            v.push(opt("Open a finished PRD", NextAct::ReadPrd));
+            v.push(opt(&self.say("Open a finished PRD"), NextAct::ReadPrd));
         }
         v.push(opt("Quit", NextAct::Quit));
         v
@@ -3896,7 +3915,7 @@ impl App {
             }
             NextAct::ReadPrd => match self.first_done() {
                 Some(i) => self.open_reader(Doc::Member(i)),
-                None => self.notice = Some("No PRD has finished yet.".into()),
+                None => self.notice = Some(self.say("No PRD has finished yet.")),
             },
             NextAct::Combine | NextAct::RetryCombine => self.combine_by_hand(),
             NextAct::Answer => self.screen = Screen::Ask,
@@ -4165,7 +4184,7 @@ impl App {
         self.chrome().logo(buf, logo_area, self.clock, &[]);
         let y = logo_area.bottom() + 1;
         let tagline = Line::styled(
-            "Every model on your squad writes a PRD. The Squad Leader combines them.",
+            self.say("Every model on your squad writes a PRD. The Squad Leader combines them."),
             theme.quiet_chrome(),
         )
         .centered();
@@ -5108,7 +5127,7 @@ impl App {
         }
         if index == self.combine_tab() {
             if self.ask.view().is_some() {
-                return ("? Combine → Ultimate PRD".to_owned(), theme.warning());
+                return (self.say("? Combine → Ultimate PRD"), theme.warning());
             }
             let (glyph, style) = match &self.combine {
                 CombineState::Done { .. } if self.battle_live() => ("✓", theme.quiet_chrome()),
@@ -5123,7 +5142,7 @@ impl App {
             } else {
                 glyph
             };
-            return (format!("{glyph} Combine → Ultimate PRD"), style);
+            return (self.say(&format!("{glyph} Combine → Ultimate PRD")), style);
         }
         let view = &self.members[index];
         if self.battle_live() {
@@ -5356,7 +5375,7 @@ impl App {
             CombineState::Done { .. } => "Ultimate ready".to_owned(),
             CombineState::Failed { .. } => "The combine failed".to_owned(),
             CombineState::Idle if self.combine_unlocked() => {
-                format!("Drafts ready · {done} PRDs written{failed_note}")
+                self.say(&format!("Drafts ready · {done} PRDs written{failed_note}"))
             }
             CombineState::Idle => {
                 let settled = self
@@ -5364,9 +5383,16 @@ impl App {
                     .iter()
                     .all(|m| matches!(m.state, State::Done { .. } | State::Failed { .. }));
                 if settled {
-                    format!("Writing stopped · only {done} of {total} PRDs ready{failed_note}")
+                    self.say(&format!(
+                        "Writing stopped · only {done} of {total} PRDs ready{failed_note}"
+                    ))
                 } else {
-                    format!("Writing… {done} of {total} ready{failed_note} · usually 1-4 min")
+                    let usually = if self.mode == Mode::Review {
+                        "3-7"
+                    } else {
+                        "1-4"
+                    };
+                    format!("Writing… {done} of {total} ready{failed_note} · usually {usually} min")
                 }
             }
         }
@@ -5863,7 +5889,7 @@ impl App {
         if self.tab == self.blow_tab() {
             let (status, hint) = self.blow_status(&mut last);
             lines.push(status);
-            lines.push(Line::styled(hint, theme.chrome()));
+            lines.push(Line::styled(self.say(&hint), theme.chrome()));
         } else if self.tab == self.combine_tab() {
             let (status, hint) = match &self.combine {
                 CombineState::Idle | CombineState::Pricing => (
@@ -5898,7 +5924,7 @@ impl App {
                     }
                     (
                         Line::from(vec![
-                            Span::styled("✓ Ultimate PRD written", theme.success()),
+                            Span::styled(self.say("✓ Ultimate PRD written"), theme.success()),
                             Span::raw(format!(
                                 " · cost {} · saved {}",
                                 cost_text(cost),
@@ -5936,7 +5962,7 @@ impl App {
                 ),
             };
             lines.push(status);
-            lines.push(Line::styled(hint, theme.chrome()));
+            lines.push(Line::styled(self.say(hint), theme.chrome()));
         } else {
             let view = &self.members[self.tab];
             // Narrow: name, state, elapsed and cost come first; the model name goes before them.
@@ -5967,7 +5993,8 @@ impl App {
                     Line::from(vec![
                         Span::styled(spinner.text, spinner.style),
                         Span::raw(format!(
-                            " writing its PRD · {} · {}",
+                            " writing its {} · {} · {}",
+                            self.say("PRD"),
                             elapsed(*since),
                             if narrow {
                                 compact_progress(progress)
@@ -6008,7 +6035,7 @@ impl App {
                         .unwrap_or_default();
                     (
                         Line::from(vec![
-                            Span::styled("✓ PRD ready", theme.success()),
+                            Span::styled(self.say("✓ PRD ready"), theme.success()),
                             Span::raw(format!(
                                 " · {} words · cost {}{saved}",
                                 crate::prompts::word_count(text),
@@ -6051,7 +6078,8 @@ impl App {
                     Line::from(vec![
                         Span::styled(attack_spinner.text, attack_spinner.style),
                         Span::raw(format!(
-                            " attacking the Ultimate PRD · {} · {}",
+                            " attacking the Ultimate {} · {} · {}",
+                            self.say("PRD"),
                             elapsed(*since),
                             short_progress(progress)
                         )),
@@ -6086,6 +6114,7 @@ impl App {
                     reason.clone(),
                 ),
             };
+            let hint = self.say(&hint);
             lines.push(who(status));
             if matches!(view.attack, Attack::SatOut { .. }) {
                 // The reason is the whole news here: wrapped, never clipped.
@@ -6230,7 +6259,10 @@ impl App {
             if self.on_assembled_summary() {
                 return self.assembled_lines(width);
             }
-            lines.push(Line::styled("★ Combine → Ultimate PRD", theme.chrome()));
+            lines.push(Line::styled(
+                self.say("★ Combine → Ultimate PRD"),
+                theme.chrome(),
+            ));
             lines.push(Line::raw(""));
             match &self.ask.phase {
                 askui::Phase::Finding { since, note } => {
@@ -6290,9 +6322,9 @@ impl App {
                         .count();
                     lines.push(Line::styled("Locked.", theme.warning()));
                     lines.push(Line::raw(if waiting > 0 {
-                            format!("It unlocks when every member has finished or failed and at least 2 PRDs exist. Still waiting on {waiting}; {done} PRD(s) so far.")
+                            self.say(&format!("It unlocks when every member has finished or failed and at least 2 PRDs exist. Still waiting on {waiting}; {done} PRD(s) so far."))
                         } else {
-                            format!("Only {done} PRD(s) finished; it needs at least 2.")
+                            self.say(&format!("Only {done} PRD(s) finished; it needs at least 2."))
                         }));
                 }
                 CombineState::Pricing => lines.push(Line::raw("Pricing the combine…")),
@@ -6316,7 +6348,10 @@ impl App {
                     path,
                     ..
                 } => {
-                    lines.push(Line::styled("✓ Ultimate PRD written", theme.success()));
+                    lines.push(Line::styled(
+                        self.say("✓ Ultimate PRD written"),
+                        theme.success(),
+                    ));
                     lines.push(Line::raw(format!("Cost: {}", cost_text(cost))));
                     lines.extend(path_lines("Saved: ", &display_path(path), width));
                     if let Some(w) = warning {
@@ -6365,7 +6400,7 @@ impl App {
                     .thinking(self.clock);
                 lines.push(Line::from(vec![
                     Span::styled(spinner.text, spinner.style),
-                    Span::raw(format!(" writing its PRD · {}", elapsed(*since))),
+                    Span::raw(self.say(&format!(" writing its PRD · {}", elapsed(*since)))),
                 ]));
                 lines.push(Line::styled(progress_text(progress), theme.quiet_chrome()));
             }
@@ -6378,7 +6413,7 @@ impl App {
                 cost,
                 path,
             } => {
-                lines.push(Line::styled("✓ PRD ready", theme.success()));
+                lines.push(Line::styled(self.say("✓ PRD ready"), theme.success()));
                 lines.push(Line::raw(format!(
                     "{} words · cost {}",
                     crate::prompts::word_count(text),
@@ -6452,12 +6487,12 @@ impl App {
             .thinking(self.clock);
         match &self.blow {
             BlowState::Idle if !self.blow_unlocked() => (
-                Line::raw("Locked until the Ultimate PRD exists."),
+                Line::raw(self.say("Locked until the Ultimate PRD exists.")),
                 "Pick the Combine tab first.".to_owned(),
             ),
             BlowState::Idle => (
                 Line::raw(
-                    "Ready: every member attacks the Ultimate PRD, then the leader rules and writes v2.",
+                    self.say("Ready: every member attacks the Ultimate PRD, then the leader rules and writes v2."),
                 ),
                 "Enter prices it and blows it up (nothing is sent until you approve).".to_owned(),
             ),
@@ -6511,7 +6546,7 @@ impl App {
                         Span::raw(format!(" · cost {}", cost_text(cost))),
                     ]),
                     Some(why) => Line::from(vec![
-                        Span::styled("v1 stays the Ultimate PRD", theme.warning()),
+                        Span::styled(self.say("v1 stays the Ultimate PRD"), theme.warning()),
                         Span::raw(format!(" · {why}")),
                     ]),
                 };
@@ -6545,7 +6580,7 @@ impl App {
         match &self.blow {
             BlowState::Idle if self.blow_unlocked() => {
                 lines.push(Line::raw(""));
-                lines.push(Line::raw("Every member reads the Ultimate PRD at the same time and lists its most serious defects. The Squad Leader then gets all of them (reviewer letters in random order, no model names), rules ACCEPT or REJECT on each, and writes Ultimate v2. v1 is never overwritten."));
+                lines.push(Line::raw(self.say("Every member reads the Ultimate PRD at the same time and lists its most serious defects. The Squad Leader then gets all of them (reviewer letters in random order, no model names), rules ACCEPT or REJECT on each, and writes Ultimate v2. v1 is never overwritten.")));
                 lines.push(Line::raw(""));
                 lines.push(Line::styled(
                     "Pick it from the Next list below; the price is shown first.",
@@ -6763,10 +6798,10 @@ impl App {
                 glyph("🏆")
             )
         } else {
-            format!(
+            self.say(&format!(
                 "{}The Squad Leader has spoken: your Ultimate PRD is ready.",
                 glyph("★")
-            )
+            ))
         };
         let mut lines: Vec<Line<'static>> = Vec::new();
         let blank = |lines: &mut Vec<Line<'static>>, on: bool| {
@@ -6792,8 +6827,16 @@ impl App {
             };
             let cost = fmt_spent(self.spent());
             let mut facts = vec![
-                format!("{} writers drafted plans.", count(writers)),
-                "The Squad Leader combined them into one Ultimate PRD.".to_owned(),
+                format!(
+                    "{} writers {}.",
+                    count(writers),
+                    if matches!(self.mode, Mode::Review | Mode::Design) {
+                        "wrote reviews"
+                    } else {
+                        "drafted plans"
+                    }
+                ),
+                self.say("The Squad Leader combined them into one Ultimate PRD."),
             ];
             match (self.rule_stats, doc) {
                 (Some(st), Doc::V2) => {
@@ -7084,6 +7127,7 @@ impl App {
         let plain_look = self.look.no_color;
         let v2 = doc == Doc::V2;
         let what = if v2 { "v2" } else { "The Ultimate PRD" };
+        let what = &self.say(what);
         let path = display_path(&self.decide_path(doc));
         let range = if items.len() == 4 { "1-4" } else { "1-3" };
         let footer: &[(&str, &str)] = &[
@@ -7112,10 +7156,10 @@ impl App {
                 if plain_look { "" } else { "★ " }
             )
         } else {
-            format!(
+            self.say(&format!(
                 "{}The Squad Leader has spoken: your Ultimate PRD is ready and already saved.",
                 if plain_look { "" } else { "★ " }
-            )
+            ))
         };
         let _ = what;
         put(
@@ -7199,7 +7243,7 @@ impl App {
             if body.height >= 12 {
                 put(
                     Line::styled(
-                        plain::ellipsize(&format!("      {hint}"), width),
+                        plain::ellipsize(&self.say(&format!("      {hint}")), width),
                         theme.quiet_chrome(),
                     ),
                     &mut y,
@@ -7292,6 +7336,7 @@ impl App {
         } else {
             "the Ultimate PRD"
         };
+        let version = &price_words::words(self.mode, version);
         let body = frame(
             &theme,
             area,
@@ -7427,6 +7472,7 @@ impl App {
             Doc::Findings => "Blow it up: defects and rulings".to_owned(),
             Doc::Member(tab) => format!("{} PRD", self.members[tab].member.nick),
         };
+        let name = self.say(&name);
         let source = self.reader_text(doc);
         let back = self.back_screen();
         let tab_hint =
@@ -7900,6 +7946,154 @@ mod review_tests {
             },
         );
         assert_eq!(chars(&app), 0);
+    }
+}
+
+#[cfg(test)]
+mod words_tests {
+    use super::*;
+
+    fn app(mode: Mode) -> App {
+        let members = ["opus", "gpt"]
+            .map(|n| Member {
+                nick: n.into(),
+                model: format!("v/{n}"),
+            })
+            .to_vec();
+        let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), members, tx);
+        app.mode = mode;
+        app.screen = Screen::Results;
+        app
+    }
+
+    fn screen(app: &mut App, w: u16, h: u16) -> String {
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(w, h)).unwrap();
+        terminal
+            .draw(|f| app.render(f.area(), f.buffer_mut()))
+            .unwrap();
+        terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect()
+    }
+
+    /// Every screen after the price, from the first writer to the finished result.
+    fn walk(mode: Mode) -> String {
+        let mut app = app(mode);
+        let cost = Cost::default();
+        let done = || MemberEv::Done {
+            text: "# A\n\nbody".into(),
+            warning: Some("The model hit its output limit, so this PRD may be cut off.".into()),
+            cost: Cost::default(),
+        };
+        let mut seen = String::new();
+        let mut look = |app: &mut App| {
+            for tab in 0..=app.blow_tab() {
+                app.tab = tab;
+                for details in [false, true] {
+                    app.show_details = details;
+                    seen.push_str(&screen(app, 100, 40));
+                }
+            }
+            app.show_details = false;
+        };
+        look(&mut app);
+        app.engine(Ev::Member(0, MemberEv::Running));
+        look(&mut app);
+        app.engine(Ev::Member(0, done()));
+        look(&mut app);
+        app.engine(Ev::Member(1, done()));
+        look(&mut app);
+        app.engine(Ev::Failed {
+            kind: Kind::Combine,
+            message: "Combine needs at least two finished PRDs.".into(),
+        });
+        look(&mut app);
+        app.engine(Ev::Combine(CombineEv::Done {
+            text: "# U\n\nbody".into(),
+            warning: None,
+            cost,
+            path: "/tmp/x/x-ultimate.prd.md".into(),
+        }));
+        look(&mut app);
+        for doc in [Doc::Member(0), Doc::Ultimate] {
+            app.open_reader(doc);
+            seen.push_str(&screen(&mut app, 100, 40));
+            app.screen = Screen::Results;
+            app.reader = None;
+        }
+        app.open_finale(Doc::Ultimate);
+        app.clock += Duration::from_secs(10);
+        seen.push_str(&screen(&mut app, 100, 40));
+        app.open_handoff(Doc::Ultimate);
+        seen.push_str(&screen(&mut app, 100, 40));
+        // The narration of the fight and the cues drawn over the screen.
+        app.handoff = None;
+        app.with_fx(|_| {});
+        app.battle.begin(Duration::ZERO);
+        app.battle
+            .deflected(Duration::ZERO, "quote not found in the PRD: x");
+        app.battle.kept_v1(Duration::ZERO, "no v2 was written");
+        seen.extend(app.battle.lines().iter().map(|l| l.text.as_str()));
+        app.fx = MilestoneFx::default();
+        app.with_fx(|_| {});
+        app.fx.trigger(Milestone::UltimateDone);
+        for at in [0, 1500] {
+            app.clock = Duration::from_millis(at);
+            seen.push_str(&screen(&mut app, 100, 40));
+        }
+        seen
+    }
+
+    #[test]
+    fn review_screens_after_the_price_never_say_prd() {
+        for mode in [Mode::Review, Mode::Design] {
+            let text = walk(mode).replace(".prd.md", "").replace("squad-prds", "");
+            let at = text.find("PRD").map(|i| {
+                let from = text[..i].char_indices().rev().nth(90).map_or(0, |c| c.0);
+                text[from..].chars().take(160).collect::<String>()
+            });
+            assert_eq!(at, None, "{mode:?}");
+            assert!(!text.contains("drafted plans"), "{mode:?}");
+            for want in [
+                "reviews written",
+                "Ultimate review written",
+                "review ready",
+                "writers wrote reviews",
+            ] {
+                assert!(text.contains(want), "{mode:?}: {want}");
+            }
+        }
+        // Reviewers read the whole code at high effort: three runs took 3 to 7 minutes.
+        assert!(walk(Mode::Review).contains("usually 3-7 min"));
+        for mode in [Mode::Plan, Mode::Feature] {
+            let text = walk(mode);
+            assert!(text.contains("usually 1-4 min"), "{mode:?}");
+            assert!(text.contains("PRDs written"), "{mode:?}");
+            assert!(text.contains("Ultimate PRD written"), "{mode:?}");
+        }
+    }
+
+    #[test]
+    fn the_review_hand_off_and_saved_list_say_review() {
+        use std::path::Path;
+        let plan = Path::new("/r/squad-prds/x/x-ultimate.prd.md");
+        for (mode, repo) in [
+            (Mode::Review, "/r"),
+            (Mode::Design, "/r"),
+            (Mode::Design, "https://example.com"),
+        ] {
+            let text = handoff::code_prompt(mode, Path::new(repo), plan).replace(".prd.md", "");
+            let text = text.replace("squad-prds", "");
+            assert!(text.contains("The final review is"), "{text}");
+            assert!(!text.contains("PRD"), "{text}");
+        }
+        assert!(handoff::code_prompt(Mode::Feature, Path::new("/r"), plan).contains("final PRD"));
     }
 }
 
@@ -8733,6 +8927,10 @@ mod seat_tests {
         }
     }
     fn price_screen(app: &mut App, notes: &[&str], micros: u64) -> String {
+        price_screen_at(app, notes, micros, (100, 40))
+    }
+
+    fn price_screen_at(app: &mut App, notes: &[&str], micros: u64, size: (u16, u16)) -> String {
         app.engine(Ev::QuoteNote(
             notes.iter().map(|n| (*n).to_owned()).collect(),
         ));
@@ -8754,7 +8952,7 @@ mod seat_tests {
             skipped: vec![],
         });
         let mut terminal =
-            ratatui::Terminal::new(ratatui::backend::TestBackend::new(100, 40)).unwrap();
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
         terminal
             .draw(|f| app.render(f.area(), f.buffer_mut()))
             .unwrap();
@@ -8777,6 +8975,21 @@ mod seat_tests {
     }
 
     const TYPICAL: &str = "Typical cost: about $0.00 (most runs land near this; the worst case above is the most it can cost).";
+
+    #[test]
+    fn calls_left_stays_on_a_short_price_screen() {
+        const CALLS: &str = "CLI calls: about 3 for this step · 0 of 200 used today · 200 left (SQUAD_CLI_DAILY_MAX_CALLS)";
+        let pack = "Code pack: 3 files, 1040 lines, about 25.7k tokens at most (the repo screen shows the likely size, which is smaller; the price uses this upper bound); read by 3 calls in this step, sent first so it can be cached.";
+        let repair = "Possible plan call: a PRD missing sections is repaired on the Squad Leader's plan (claude, low effort) · $0 OpenRouter; if that fails, the priced repair on OpenRouter";
+        for micros in [0, 500_000] {
+            let mut app = new_app();
+            app.mode = Mode::Review;
+            app.code_size = (60_000, 1040);
+            app.engine(Ev::Seats(crate::price_words::tests::seats("high")));
+            let text = price_screen_at(&mut app, &[pack, TYPICAL, CALLS, repair], micros, (80, 24));
+            assert_eq!(text.matches("200 left").count(), 1, "{micros}\n{text}");
+        }
+    }
 
     #[test]
     fn a_free_review_price_screen_says_each_thing_once() {

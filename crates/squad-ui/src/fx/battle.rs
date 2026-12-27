@@ -358,6 +358,8 @@ impl Default for Camera {
 /// Everything the battle remembers.
 #[derive(Clone, Debug, Default)]
 pub struct Battle {
+    /// A code or design review: the narration says "review" where it would say "PRD".
+    pub reviews: bool,
     log: Vec<LogLine>,
     pub camera: Camera,
     flashes: Vec<Flash>,
@@ -392,7 +394,15 @@ const LOG_CAP: usize = 200;
 impl Battle {
     /// Forget the last fight and start a new one.
     pub fn reset(&mut self) {
-        *self = Self::default();
+        *self = Self {
+            reviews: self.reviews,
+            ..Self::default()
+        };
+    }
+
+    /// What this run calls the document.
+    fn doc(&self) -> &'static str {
+        if self.reviews { "review" } else { "PRD" }
     }
 
     /// True once any attacker has acted: fire and flashes wait for a real event.
@@ -511,7 +521,10 @@ impl Battle {
         self.push(
             "💥",
             "*",
-            "Blow it up! Every member attacks the Ultimate PRD".into(),
+            format!(
+                "Blow it up! Every member attacks the Ultimate {}",
+                self.doc()
+            ),
             Tone::Hit,
             now,
         );
@@ -603,7 +616,8 @@ impl Battle {
         let why = reason
             .split_once(':')
             .map_or(reason, |(head, _)| head)
-            .trim();
+            .trim()
+            .replace("PRD", self.doc());
         self.push("🔰", "#", format!("deflected: {why}"), Tone::Quiet, now);
     }
     /// A fallback model stepped in for a member whose own model failed.
@@ -763,7 +777,7 @@ impl Battle {
         self.push(
             "📌",
             "=",
-            format!("v1 stays the Ultimate PRD: {}", short(why, 60)),
+            format!("v1 stays the Ultimate {}: {}", self.doc(), short(why, 60)),
             Tone::Miss,
             now,
         );
