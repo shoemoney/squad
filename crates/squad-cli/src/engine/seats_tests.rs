@@ -8116,13 +8116,16 @@ async fn a_review_effort_checks_the_model_it_sends_once() {
 async fn a_recommended_read_is_never_refused_for_its_size() {
     let t = workspace::test_dir();
     // Pack text just under and over each seat's room, and well past it.
-    for (kind, edge) in [(CliKind::Antigravity, 86_800), (CliKind::Codex, 41_700)] {
+    for (kind, edge) in [(CliKind::Antigravity, 89_100), (CliKind::Codex, 44_200)] {
         let mut cfg = config(t.path(), "http://localhost/", "success");
         cfg.seats.insert("member:fake".into(), kind);
         let pin = cfg.cli.pins[&CliKind::Codex].clone();
         cfg.cli.pins.insert(kind, pin);
         cfg.cli.token_limits.insert(kind, 32_000);
-        let rooms = cli_seats::plan::writer_rooms(&cfg.seats, &cfg.cli, ["fake"].into_iter());
+        let rooms = [Mode::Review, Mode::Feature].map(|mode| {
+            let nicks = ["fake"].into_iter();
+            cli_seats::plan::mode_rooms(&cfg.seats, &cfg.cli, nicks, mode)
+        });
         let (s, _events) = shared_fixture(cfg, t.path());
         let mut recommended = Vec::new();
         for target in [edge * 9 / 10, edge - 600, edge + 600, edge * 108 / 100] {
@@ -8145,15 +8148,17 @@ async fn a_recommended_read_is_never_refused_for_its_size() {
                 "{} {target}",
                 pack.chars()
             );
-            let mut view =
-                crate::codeui::RepoView::open(Mode::Review, repo.path()).with_rooms(rooms.clone());
-            while view.is_scanning() {
-                view.poll();
-                tokio::time::sleep(Duration::from_millis(5)).await;
-            }
-            let reads = view.recommended_label().starts_with("Read ");
-            recommended.push(reads);
-            for mode in [Mode::Review, Mode::Feature] {
+            for (mode, rooms) in [Mode::Review, Mode::Feature].into_iter().zip(&rooms) {
+                let mut view =
+                    crate::codeui::RepoView::open(mode, repo.path()).with_rooms(rooms.clone());
+                while view.is_scanning() {
+                    view.poll();
+                    tokio::time::sleep(Duration::from_millis(5)).await;
+                }
+                let reads = view.recommended_label().starts_with("Read ");
+                if mode == Mode::Review {
+                    recommended.push(reads);
+                }
                 let job = CodeJob {
                     mode,
                     repo: repo.path().into(),
@@ -8162,8 +8167,14 @@ async fn a_recommended_read_is_never_refused_for_its_size() {
                     context: None,
                 };
                 let pack = crate::codepack::build(repo.path(), &PackOptions::default()).unwrap();
+                let name = pack.name.clone();
                 s.install(job, pack, "idea".into(), None);
-                let user = s.member_user(&"a feature request ".repeat(50));
+                let idea = match mode {
+                    // A review's request is Squad's own, a feature's is the person's.
+                    Mode::Review => format!("Code review of the repository `{name}`"),
+                    _ => "a feature request ".repeat(50),
+                };
+                let user = s.member_user(&idea);
                 let refused = !s.oversized_writers(&s.system_for(), &user).await.is_empty();
                 assert!(!(reads && refused), "{kind:?} {mode:?} {target}");
             }
@@ -8190,9 +8201,16 @@ async fn the_paid_model_is_judged_by_what_the_refused_call_really_needs() {
         limit_tokens: 0,
     };
     let offered = async |seat: &str, tokens: usize, packed: bool| {
-        let chars = tokens * 3;
+        let request = "x".repeat(tokens * 3);
         let p = s
-            .too_big(seat, "vendor/own", CliKind::Codex, &size, chars, packed)
+            .too_big(
+                seat,
+                "vendor/own",
+                CliKind::Codex,
+                &size,
+                ("", &request),
+                packed,
+            )
             .await;
         !p.openrouter_model.is_empty()
     };
@@ -8766,7 +8784,8 @@ async fn a_refusal_sends_rooms_that_take_off_this_request() {
             cfg.cli.token_limits.insert(CliKind::Codex, 1_000_000);
             cfg.cli.max_prompt_bytes = 40_000;
         }
-        let typical = cli_seats::plan::writer_rooms(&cfg.seats, &cfg.cli, ["fake"].into_iter());
+        let typical =
+            cli_seats::plan::mode_rooms(&cfg.seats, &cfg.cli, ["fake"].into_iter(), Mode::Feature);
         let (s, mut events) = shared_fixture(cfg, t.path());
         let job = CodeJob {
             mode: Mode::Feature,
@@ -8783,7 +8802,9 @@ async fn a_refusal_sends_rooms_that_take_off_this_request() {
         );
         s.install(job, pack, "idea".into(), None);
         let request = "x".repeat(if bytes { 10 } else { 60_000 });
-        assert!(s.quote_members(&request).await.is_err());
+        let Err(QuoteErr::Seat(problems)) = s.quote_members(&request).await else {
+            panic!("expected a too-big seat")
+        };
         let rooms = std::iter::from_fn(|| events.try_recv().ok())
             .find_map(|ev| match ev {
                 Ev::RunRooms(rooms) => Some(rooms),
@@ -8795,6 +8816,66 @@ async fn a_refusal_sends_rooms_that_take_off_this_request() {
             "code refused is code over the room: {rooms:?}"
         );
         assert!(rooms[0].1 > 0, "{rooms:?}");
+        let said = &problems[0].detail;
+        assert_eq!(problems[0].headline(), "Fake: ChatGPT plan");
+        assert_eq!(problems[0].code_too_big(), !bytes, "{said}");
+        if bytes {
+            // The byte limit keeps its exact facts.
+            assert!(
+                said.starts_with("CLI prompt: ") && said.ends_with(" bytes (cap 40000)"),
+                "{said}"
+            );
+        } else {
+            let takes = format!(
+                "This plan takes about {} per run.",
+                crate::codepack::fmt_tokens(rooms[0].1)
+            );
+            let code = format!(
+                "The code is about {} tokens.",
+                crate::codepack::fmt_tokens(code)
+            );
+            assert_eq!(said, &format!("{code} {takes}"));
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn the_start_screen_has_the_room_the_run_will_have() {
+    let t = workspace::test_dir();
+    let repo = tempfile::tempdir_in(t.path()).unwrap();
+    std::fs::write(repo.path().join("a.rs"), "let value = 1;\n".repeat(100)).unwrap();
+    for kind in [CliKind::Antigravity, CliKind::Codex] {
+        let mut cfg = config(t.path(), "http://localhost/", "success");
+        cfg.seats.insert("member:fake".into(), kind);
+        let pin = cfg.cli.pins[&CliKind::Codex].clone();
+        cfg.cli.pins.insert(kind, pin);
+        cfg.cli.token_limits.insert(kind, 32_000);
+        let (s, mut events) = shared_fixture(cfg, t.path());
+        s.send_plan_rooms();
+        let job = CodeJob {
+            mode: Mode::Review,
+            repo: repo.path().into(),
+            opts: PackOptions::default(),
+            feature: String::new(),
+            context: None,
+        };
+        let pack = crate::codepack::build(repo.path(), &PackOptions::default()).unwrap();
+        let idea = format!("Code review of the repository `{}`", pack.name);
+        s.install(job, pack, idea.clone(), None);
+        s.send_run_rooms(&s.system_for(), &s.member_user(&idea));
+        let (mut start, mut run) = (0, 0);
+        for ev in std::iter::from_fn(|| events.try_recv().ok()) {
+            match ev {
+                Ev::PlanRooms(rooms) => start = rooms[0].1,
+                Ev::RunRooms(rooms) => run = rooms[0].1,
+                _ => {}
+            }
+        }
+        assert!(
+            start <= run && run - start < 30,
+            "{kind:?}: {start} against {run}"
+        );
     }
 }
 

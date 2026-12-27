@@ -607,6 +607,8 @@ struct Inner {
     /// left out of this run.
     plan_rooms: Vec<(CliKind, u64)>,
     run_rooms: Option<Vec<(CliKind, u64)>>,
+    /// The paths the run was narrowed to, so the folders box opens with them.
+    code_only: Vec<String>,
     /// Characters and lines of the code just read, and its path when it is one file.
     code_size: (usize, usize),
     code_only_file: Option<String>,
@@ -736,6 +738,7 @@ impl WebHub {
                 repo: None,
                 plan_rooms: Vec::new(),
                 run_rooms: None,
+                code_only: Vec::new(),
                 code_size: (0, 0),
                 code_only_file: None,
                 progress,
@@ -1227,6 +1230,7 @@ impl WebHub {
             }
             WebAction::FitPaths { paths } => {
                 s.take_fit()?;
+                s.code_only = paths.clone();
                 s.send(Cmd::FitPaths(paths));
                 ok()
             }
@@ -1749,7 +1753,7 @@ impl Inner {
         self.state.pricing = None;
         self.state.notice = None;
         let view = json!({
-            "plans": lines, "can_trim": true, "has_tests": false, "tests_cut": 0,
+            "plans": lines, "typed": self.code_only.join(", "), "can_trim": true, "has_tests": false, "tests_cut": 0,
             "needed": 0, "pack_tokens": 0, "too_small": [], "swap_to": [],
         });
         self.state.fit = Some(view);
@@ -1790,6 +1794,7 @@ impl Inner {
         };
         self.state.pack = None;
         self.state.fit = None;
+        self.code_only.clear();
         self.state.quote = None;
         self.state.finished = false;
         self.state.from_disk = false;
@@ -2242,6 +2247,9 @@ impl Inner {
                     self.seat_problems.retain(|(_, p)| p.seat != problem.seat);
                     self.seat_problems.push((kind, problem));
                 }
+                let rooms = self.rooms().to_vec();
+                self.seat_problems
+                    .sort_by_key(|(_, p)| crate::engine::smallest_first(p, &rooms));
                 self.state.seat_recovery = self
                     .seat_problems
                     .iter()
@@ -2249,6 +2257,7 @@ impl Inner {
                     .map(|(phase, p)| {
                         json!({
                             "seat": p.seat, "who": p.who, "detail": if matches!(p.outcome, crate::cli_seats::health::CliOutcome::LoggedOut | crate::cli_seats::health::CliOutcome::AuthUnknown) { format!("{} {}", p.detail, p.kind.login_guidance()) } else { p.detail.clone() },
+                            "title": p.headline(), "size_only": p.code_too_big(),
                             "options": self.choices(*phase, p),
                         })
                     })
@@ -2258,19 +2267,8 @@ impl Inner {
                     .iter()
                     .filter(|(_, p)| !self.answered_seats.contains(&p.seat))
                     .map(|(_, p)| {
-                        format!(
-                            "{} on {}: {}. {} Choose a recovery option below.",
-                            p.who,
-                            p.kind.bin_name(),
-                            if p.proof
-                                && p.outcome != crate::cli_seats::health::CliOutcome::Cancelled
-                            {
-                                "proof did not pass"
-                            } else {
-                                p.outcome.label()
-                            },
-                            p.detail
-                        )
+                        let head = p.headline();
+                        format!("{head}. {} Choose a recovery option below.", p.detail)
                     })
                     .collect::<Vec<_>>()
                     .join("; ");
@@ -2280,7 +2278,7 @@ impl Inner {
             Ev::Fit(report) => self.fit(report),
             Ev::PlanRooms(rooms) => self.plan_rooms = rooms,
             Ev::RunRooms(rooms) => self.run_rooms = Some(rooms),
-            Ev::Estimate { .. } | Ev::SeatBusy(_) | Ev::LeaveTestsOut(_) => {}
+            Ev::Estimate { .. } | Ev::FeatureRooms(_) | Ev::SeatBusy(_) | Ev::LeaveTestsOut(_) => {}
         }
         self.save_costs();
         self.milestones();
@@ -2342,7 +2340,8 @@ impl Inner {
             self.state.screen = "run".into();
             self.emit_state_changed("fit");
         }
-        let view = fit_json(&report);
+        let mut view = fit_json(&report);
+        view["typed"] = json!(self.code_only.join(", "));
         self.state.fit = Some(view.clone());
         self.state.pricing = None;
         self.push("fit", json!({"fit": view}));
@@ -4025,7 +4024,7 @@ mod seats_overlay_tests {
                 who: "writer".into(),
                 kind: CliKind::Claude,
                 outcome: CliOutcome::TooBig,
-                detail: "too big".into(),
+                detail: "The code is about 2.0k tokens. This plan takes about 1.0k per run.".into(),
                 candidate: None,
                 openrouter_model: "v/m".into(),
             };
@@ -4042,6 +4041,24 @@ mod seats_overlay_tests {
             if !offered {
                 continue;
             }
+            let recovery = &hub.snapshot()["seat_recovery"][0];
+            assert_eq!(recovery["title"], "Writer: Claude plan");
+            assert_eq!(recovery["size_only"], true);
+            // A refused folders choice comes back in the box.
+            let problem = hub.lock().seat_problems[0].1.clone();
+            hub.lock().state.fit = Some(json!({}));
+            hub.dispatch(ActionRequest {
+                request_id: None,
+                expected_revision: None,
+                action: WebAction::FitPaths {
+                    paths: vec!["src/web/".into()],
+                },
+            })
+            .unwrap();
+            hub.apply(Ev::SeatIssue {
+                kind: Kind::Members,
+                problems: vec![problem],
+            });
             hub.dispatch(ActionRequest {
                 request_id: None,
                 expected_revision: None,
@@ -4056,6 +4073,7 @@ mod seats_overlay_tests {
             assert!(now["seat_recovery"].as_array().is_none_or(Vec::is_empty));
             let said = now["fit"]["plans"].to_string();
             assert!(said.contains("takes up to about 1.0k per run"), "{said}");
+            assert_eq!(now["fit"]["typed"], "src/web/");
         }
     }
     #[tokio::test]

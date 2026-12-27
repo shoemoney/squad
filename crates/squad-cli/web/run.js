@@ -4,7 +4,7 @@
 import { store, ui, api, act, go, on, emit, openReader, openHandoff, closeOverlay, isLocal, stageOf, modeWords } from './core.js';
 import { h, button, optionList, fieldError, toast, money, display, spinner, setServerHtml, relPath, copyText, chars, announce, demoteHeadings } from './ui.js';
 import { icon } from './icons.js';
-import { pricingPanel, consentPanel, fitPanel, seatRecovery } from './views.js';
+import { pricingPanel, consentPanel, fitPanel, seatRecoveries } from './views.js';
 import { createBattle, createRail, setBattle, signature, sigMark, clockText, setFxZone, burstTab } from './fx.js';
 import { gpuBusy, gpuPulse } from './gpu.js';
 
@@ -564,7 +564,7 @@ function runView() {
         s.yolo.run ? h('span', { class: 'chip running' }, icon('bolt'), 'YOLO is approving prices for this run') : null,
         s.yolo.paused ? h('span', { class: 'chip failed' }, 'YOLO paused') : null),
       s.notice && !(s.seat_recovery || []).some((p) => p.detail && s.notice.includes(p.detail)) ? h('p', { class: 'notice', role: 'status', 'data-kind': /stopped|cannot|fail/i.test(s.notice) ? 'warn' : 'info' }, s.notice) : null,
-      ...(s.seat_recovery || []).map(seatRecovery),
+      ...seatRecoveries(s.seat_recovery || []),
       s.pack ? packLine(s.pack) : null];
   }
   function packLine(p) {

@@ -118,10 +118,50 @@ pub fn code_tokens(kind: CliKind, (chars, lines): (usize, usize)) -> u64 {
 }
 
 /// The most code each writer's plan seat takes in one call, smallest first.
+/// The writers' rooms for a mode before anything else is known. A review carries only Squad's
+/// own words, so its room is the one the run will have. A feature also carries a request nobody
+/// has typed yet, so it keeps room for a typical one.
+pub fn mode_rooms<'a>(
+    seats: &super::SeatMap,
+    settings: &super::CliSettings,
+    nicks: impl Iterator<Item = &'a str>,
+    mode: crate::modes::Mode,
+) -> Vec<(CliKind, u64)> {
+    use crate::{modes::Mode, prompts};
+    let system = prompts::system_message_for(mode);
+    // The repository's name is not known yet: allow for a long one.
+    let idea = format!("Code review of the repository `{}`", "n".repeat(40));
+    let user = prompts::member_user_message_for(mode, &idea, None);
+    writer_rooms(seats, settings, nicks, |kind| match mode {
+        Mode::Review => besides(kind, &system, &user),
+        _ => fit_reserve(kind, u64::MAX) + crate::money::TYPICAL_PROMPT_TOKENS,
+    })
+}
+
+/// What a writer's call on this seat carries beside the code: the words and the answer.
+pub fn besides(kind: CliKind, system: &str, user: &str) -> u64 {
+    if kind == CliKind::Antigravity {
+        let tail = super::run::user_text_for(user, "0000000000000000", None);
+        let chars = system.chars().count() + tail.chars().count() + 4;
+        // The count's fixed part is already in the code's own count. One short of it, so
+        // rounding can never make the room look larger than it is.
+        return crate::money::input_tokens(chars) - (crate::money::input_tokens(0) - 1);
+    }
+    let suffix = if kind == CliKind::Codex {
+        super::codex::SUFFIX_CHARS
+    } else {
+        0
+    };
+    let chars = system.chars().count() + user.chars().count() + suffix;
+    crate::money::input_tokens(chars) + fit_reserve(kind, crate::openrouter::MAX_OUTPUT_TOKENS)
+}
+
 pub fn writer_rooms<'a>(
     seats: &super::SeatMap,
     settings: &super::CliSettings,
     nicks: impl Iterator<Item = &'a str>,
+    // What a call on this seat carries beside the code: Squad's words and the answer.
+    besides: impl Fn(CliKind) -> u64,
 ) -> Vec<(CliKind, u64)> {
     let mut rooms: Vec<_> = nicks
         .filter(|_| !settings.off)
@@ -130,11 +170,8 @@ pub fn writer_rooms<'a>(
         .filter(|kind| settings.token_limit(*kind, false) > 0)
         .map(|kind| {
             // The prompt and the answer share the limit with the code.
-            let other = fit_reserve(kind, u64::MAX) + crate::money::TYPICAL_PROMPT_TOKENS;
-            (
-                kind,
-                settings.token_limit(kind, false).saturating_sub(other),
-            )
+            let limit = settings.token_limit(kind, false);
+            (kind, limit.saturating_sub(besides(kind)))
         })
         // A limit below the reserve leaves no room, which is not the same as no seat.
         .collect();
@@ -176,7 +213,7 @@ mod tests {
         let seats = [("member:a".to_owned(), kind)].into_iter().collect();
         let mut settings = super::super::CliSettings::default();
         settings.token_limits.insert(kind, 1_000);
-        let rooms = writer_rooms(&seats, &settings, ["a"].into_iter());
+        let rooms = writer_rooms(&seats, &settings, ["a"].into_iter(), |_| 3_000);
         assert_eq!(rooms, [(kind, 0)]);
     }
     #[test]

@@ -780,6 +780,18 @@ test('a review too big for the plan seat offers the terminal folders box, with s
     await expect(page.getByRole('option', { name: /src\/big\.rs/ })).not.toContainText('fits');
     await box.fill('src/big.rs');
     await expect(page.locator('#fit-line')).toContainText('too big for');
+    // The first press on a choice called too big only says so; the second takes it anyway.
+    const use = page.getByRole('button', { name: 'Use only these (recommended)' });
+    await use.click();
+    await expect(page.locator('#fit-line')).toContainText('press the button again');
+    await use.click();
+    // Refused again: the box comes back with what was typed.
+    await expect(region).toContainText('This plan takes about');
+    await expect(page.getByRole('heading', { name: 'The code is too big for your plans' })).toBeVisible();
+    await shot('refused-again');
+    // One file alone, so the choice is named for that.
+    await region.getByRole('button', { name: /Choose other files \(type-ahead\)/ }).click();
+    await expect(box).toHaveValue('src/big.rs');
     await box.fill('src/l');
     await shot('folders');
     await page.getByRole('option', { name: /src\/lib\.rs/ }).click();
