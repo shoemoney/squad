@@ -6,6 +6,7 @@ use super::opts::WebBind;
 use crate::auth_token::{constant_time_eq, valid_token};
 use axum::{
     Json,
+    body::{Body, Bytes},
     extract::{Request, State},
     http::{HeaderMap, HeaderValue, Method, StatusCode, header},
     middleware::Next,
@@ -30,6 +31,30 @@ const SESSION_IDLE: Duration = Duration::from_secs(12 * 3600);
 const SESSION_ABSOLUTE: Duration = Duration::from_secs(7 * 24 * 3600);
 /// A local bootstrap token stops working after this long unused.
 const BOOTSTRAP_TTL: Duration = Duration::from_secs(10 * 60);
+
+/// A request body must arrive within this long, or its connection slot is given back.
+const BODY_DEADLINE: Duration = Duration::from_secs(15);
+
+/// The request body, up to `limit` bytes and only for so long.
+#[allow(clippy::result_large_err)] // the error is the response to send, built once
+pub(super) async fn read_body(body: Body, limit: usize) -> Result<Bytes, Response> {
+    match tokio::time::timeout(BODY_DEADLINE, axum::body::to_bytes(body, limit)).await {
+        Ok(Ok(bytes)) => Ok(bytes),
+        Ok(Err(_)) => Err(error(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "The body is too large.",
+        )),
+        Err(_) => {
+            let mut response = error(
+                StatusCode::REQUEST_TIMEOUT,
+                "The request took too long to arrive. Send it again.",
+            );
+            let close = HeaderValue::from_static("close");
+            response.headers_mut().insert(header::CONNECTION, close);
+            Err(response)
+        }
+    }
+}
 
 /// The address of the peer, put on every request by the connection loop.
 #[derive(Clone, Copy, Debug)]
@@ -168,6 +193,11 @@ impl AuthState {
     }
 
     fn fail(&self, ip: IpAddr) {
+        // The local link token is long and random: counting tries protects nothing there, and
+        // another program on this computer could use them up.
+        if self.mode == WebBind::Local {
+            return;
+        }
         let mut failures = self.failures.lock().unwrap_or_else(|e| e.into_inner());
         let now = (self.clock)();
         if failures.len() >= MAX_TRACKED_ADDRESSES {
@@ -280,19 +310,7 @@ impl AuthState {
     }
 
     fn bearer_ok(&self, headers: &HeaderMap) -> bool {
-        if self.mode != WebBind::All {
-            return false;
-        }
-        let Some(value) = headers
-            .get(header::AUTHORIZATION)
-            .and_then(|v| v.to_str().ok())
-        else {
-            return false;
-        };
-        let Some((scheme, token)) = value.split_once(' ') else {
-            return false;
-        };
-        scheme.eq_ignore_ascii_case("bearer") && self.exchange(token.trim())
+        self.mode == WebBind::All && bearer(headers).is_some_and(|token| self.exchange(token))
     }
 }
 
@@ -304,6 +322,14 @@ pub fn error(status: StatusCode, message: &str) -> Response {
 fn session_of(auth: &AuthState, headers: &HeaderMap) -> Option<String> {
     let id = headers.get(SESSION_HEADER)?.to_str().ok()?;
     auth.live(id).then(|| id.to_owned())
+}
+
+/// The token of an `Authorization: Bearer` header. Other schemes belong to someone else, such as
+/// a reverse proxy's own password.
+fn bearer(headers: &HeaderMap) -> Option<&str> {
+    let value = headers.get(header::AUTHORIZATION)?.to_str().ok()?;
+    let (scheme, token) = value.split_once(' ')?;
+    scheme.eq_ignore_ascii_case("bearer").then(|| token.trim())
 }
 
 fn is_public(path: &str) -> bool {
@@ -349,9 +375,9 @@ pub async fn guard(
     // the owner's address cannot lock the owner out.
     let headers = request.headers();
     let session = session_of(&auth, headers);
-    // Local mode never accepts a login header, so it must not count one: another program's
-    // headers would use up the tries the owner needs to sign in.
-    let login_header = auth.mode == WebBind::All && headers.contains_key(header::AUTHORIZATION);
+    // Only a Bearer header is a try at Squad's token. Anything else would use up the tries the
+    // owner needs to sign in.
+    let login_header = bearer(headers).is_some();
     let authed = if session.is_some() {
         Authed { session }
     } else if login_header && auth.blocked(ip) {
@@ -385,6 +411,10 @@ pub async fn session(State(auth): State<Arc<AuthState>>, request: Request) -> Re
     if request.method() == Method::GET {
         let mut response = if session_of(&auth, request.headers()).is_some() {
             Json(json!({"ok": true, "mode": auth.mode_name()})).into_response()
+        } else if auth.mode == WebBind::Local {
+            // Tells the page not to ask for a token: only the one-use link works here.
+            let body = json!({"error": "Sign in first.", "mode": auth.mode_name()});
+            (StatusCode::UNAUTHORIZED, Json(body)).into_response()
         } else {
             error(StatusCode::UNAUTHORIZED, "Sign in first.")
         };
@@ -402,8 +432,9 @@ pub async fn session(State(auth): State<Arc<AuthState>>, request: Request) -> Re
             "Too many failed attempts. Wait a minute.",
         );
     }
-    let Ok(bytes) = axum::body::to_bytes(request.into_body(), 64 * 1024).await else {
-        return error(StatusCode::BAD_REQUEST, "The body is too large.");
+    let bytes = match read_body(request.into_body(), 64 * 1024).await {
+        Ok(bytes) => bytes,
+        Err(response) => return response,
     };
     let token = serde_json::from_slice::<Value>(&bytes)
         .ok()
@@ -411,10 +442,13 @@ pub async fn session(State(auth): State<Arc<AuthState>>, request: Request) -> Re
         .unwrap_or_default();
     if !auth.exchange(&token) {
         auth.fail(ip);
-        return error(
-            StatusCode::UNAUTHORIZED,
-            "That token is not valid (a local token works once).",
-        );
+        let why = match auth.mode {
+            WebBind::Local => {
+                "This link has expired or was already used. Start Squad again for a new one."
+            }
+            WebBind::All => "That token is not valid.",
+        };
+        return error(StatusCode::UNAUTHORIZED, why);
     }
     let mut response = Json(json!({
         "ok": true,
@@ -446,12 +480,12 @@ mod tests {
 
     #[test]
     fn the_failure_map_is_capped_and_ipv6_is_keyed_by_slash_64() {
-        let auth = state(WebBind::Local, Limits::default());
+        let auth = state(WebBind::All, Limits::default());
         for i in 0..(MAX_TRACKED_ADDRESSES as u32 + 500) {
             auth.fail(IpAddr::from(std::net::Ipv4Addr::from(i + 1)));
         }
         assert!(auth.tracked() <= MAX_TRACKED_ADDRESSES);
-        let fresh = state(WebBind::Local, Limits::default());
+        let fresh = state(WebBind::All, Limits::default());
         for i in 0..FAILURES_PER_MINUTE as u16 {
             let ip: IpAddr = format!("2001:db8:1:2:{i:x}::{i:x}").parse().unwrap();
             fresh.fail(ip);

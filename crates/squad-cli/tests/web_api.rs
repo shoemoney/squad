@@ -160,6 +160,13 @@ struct Web {
 }
 
 async fn boot_with(extra: &[(&str, &str)], yolo: bool, allow: Vec<PathBuf>) -> Web {
+    let mut web = start_web(extra, yolo, allow).await;
+    web.sign_in().await;
+    web
+}
+
+/// A running server whose one-use link nobody has opened yet.
+async fn start_web(extra: &[(&str, &str)], yolo: bool, allow: Vec<PathBuf>) -> Web {
     let server = OfflineServer::start(&ids()).await;
     priced_listing(&server);
     plan_server(&server);
@@ -185,7 +192,7 @@ async fn boot_with(extra: &[(&str, &str)], yolo: bool, allow: Vec<PathBuf>) -> W
     .unwrap();
     let port = running.addrs[0].port();
     let token = running.bootstrap_token.clone().unwrap();
-    let mut web = Web {
+    Web {
         running: Some(running),
         server,
         cwd,
@@ -198,9 +205,7 @@ async fn boot_with(extra: &[(&str, &str)], yolo: bool, allow: Vec<PathBuf>) -> W
             .build()
             .unwrap(),
         session: String::new(),
-    };
-    web.sign_in().await;
-    web
+    }
 }
 
 async fn boot() -> Web {
@@ -473,6 +478,11 @@ async fn the_local_bootstrap_token_works_once_and_logout_ends_the_session() {
         .await
         .unwrap();
     assert_eq!(again.status(), 401, "the token was already used");
+    let why = again.json::<Value>().await.unwrap();
+    assert_eq!(
+        why["error"],
+        "This link has expired or was already used. Start Squad again for a new one."
+    );
     // A second browser with no session is still locked out.
     let other = reqwest::Client::new()
         .get(format!("{}/api/state", web.base))
@@ -494,22 +504,27 @@ async fn the_local_bootstrap_token_works_once_and_logout_ends_the_session() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn twenty_failed_logins_a_minute_lock_the_address_out() {
-    let web = boot().await;
-    let attempt = || async {
-        web.http
+async fn wrong_tokens_never_lock_the_owner_out_in_local_mode() {
+    let mut web = start_web(&[], false, Vec::new()).await;
+    for _ in 0..30 {
+        let wrong = web
+            .http
             .post(format!("{}/api/session", web.base))
-            .json(&json!({ "token": "z".repeat(40) }))
-            .send()
-            .await
-            .unwrap()
-            .status()
-            .as_u16()
-    };
-    for _ in 0..20 {
-        assert_eq!(attempt().await, 401);
+            .json(&json!({ "token": "z".repeat(40) }));
+        assert_eq!(raw_status(&web, wrong).await, 401);
     }
-    assert_eq!(attempt().await, 429);
+    web.sign_in().await;
+    web.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_local_page_learns_it_has_no_token_to_type() {
+    let web = boot().await;
+    let response = reqwest::get(format!("{}/api/session", web.base))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 401);
+    assert_eq!(response.json::<Value>().await.unwrap()["mode"], "local");
     web.stop().await;
 }
 
@@ -1531,6 +1546,25 @@ async fn all_mode_serves_tls_and_refuses_plain_http_and_foreign_hosts() {
             .status(),
         200
     );
+    // A stranger is told nothing about the server beyond "sign in".
+    let stranger = https
+        .get(format!("{origin}/api/session"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(stranger.status(), 401);
+    let body: Value = stranger.json().await.unwrap();
+    assert_eq!(body, json!({"error": "Sign in first."}));
+    // A proxy's own password is not a try at Squad's token.
+    for _ in 0..25 {
+        let r = https
+            .get(format!("{origin}/api/state"))
+            .header("authorization", "Basic cHJveHk6c2VjcmV0")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 401);
+    }
     // Bad token: 401; right token twice: both fine (remote tokens are not single-use).
     for expected in [401u16, 200, 200] {
         let token = if expected == 401 {
@@ -1578,6 +1612,13 @@ async fn all_mode_serves_tls_and_refuses_plain_http_and_foreign_hosts() {
         .await
         .unwrap();
     assert_eq!(owner.status(), 200);
+    let locked = https
+        .post(format!("{origin}/api/session"))
+        .json(&json!({"token": secret}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(locked.status(), 429, "sign-in is locked too");
     running.shutdown().await;
 }
 
@@ -1613,6 +1654,51 @@ async fn a_connection_that_sends_nothing_is_closed_after_the_header_timeout() {
         closed_within(&mut idle, Duration::from_secs(25)).await,
         "a silent connection must be closed by the header timeout"
     );
+    web.stop().await;
+}
+
+/// Every slot one address may hold is taken by a request whose body never comes.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_body_that_never_arrives_is_answered_408_and_frees_its_slot() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let web = boot().await;
+    let mut stalled = Vec::new();
+    for i in 0..TEST_CAP {
+        let path = ["/api/session", "/api/cmd", "/api/open-folder"][i % 3];
+        let mut stream = tokio::net::TcpStream::connect(("127.0.0.1", web.port))
+            .await
+            .unwrap();
+        let head = format!(
+            "POST {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-Squad-Session: {}\r\nContent-Length: 10\r\n\r\n",
+            web.port, web.session
+        );
+        // Some slots are still held by the rig's own client; those connections are dropped.
+        if stream.write_all(head.as_bytes()).await.is_ok() {
+            stalled.push((path, stream));
+        }
+    }
+    let answers = stalled.into_iter().map(|(path, mut stream)| async move {
+        let mut answer = String::new();
+        let closed =
+            tokio::time::timeout(Duration::from_secs(25), stream.read_to_string(&mut answer));
+        assert!(closed.await.is_ok(), "{path} is still open");
+        (path, answer)
+    });
+    let answers = futures_util::future::join_all(answers).await;
+    for path in ["/api/session", "/api/cmd", "/api/open-folder"] {
+        assert!(
+            answers
+                .iter()
+                .any(|(p, a)| *p == path && a.starts_with("HTTP/1.1 408")),
+            "{path}: {answers:?}"
+        );
+    }
+    let health = reqwest::Client::new()
+        .get(format!("{}/healthz", web.base))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(health.status(), 200);
     web.stop().await;
 }
 

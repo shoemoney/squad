@@ -432,7 +432,7 @@ pub async fn run(config: Config, web: ValidatedWeb, open: Option<PathBuf>) -> Re
     eprintln!("Squad web: {url}");
     if local {
         eprintln!(
-            "Open that link in your browser. It works once; Squad keeps you signed in after that."
+            "Open that link in your browser within 10 minutes. It works once; Squad keeps you signed in after that."
         );
     } else {
         eprintln!(

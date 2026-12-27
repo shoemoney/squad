@@ -472,6 +472,7 @@ async fn check_local(args: &[&str], yolo: bool) {
         }),
         "{said}"
     );
+    assert!(said.contains("within 10 minutes"), "{said}");
     let http = client(None);
     let health = http.get(format!("{base}/healthz")).send().await.unwrap();
     assert_eq!(health.status(), 200);
