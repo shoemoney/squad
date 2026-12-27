@@ -252,7 +252,7 @@ async fn command(State(app): State<Shared>, body: axum::body::Body) -> Response 
     }
 }
 
-async fn saved(State(app): State<Shared>) -> Json<Value> {
+async fn saved(State(app): State<Shared>) -> Response {
     let base = app.base.clone();
     let rows = tokio::task::spawn_blocking(move || {
         crate::start::scan(&base)
@@ -268,8 +268,20 @@ async fn saved(State(app): State<Shared>) -> Json<Value> {
             .filter(|(rel, _)| paths::confine_artifact(&base, rel).is_ok())
             .collect::<Vec<_>>()
     })
-    .await
-    .unwrap_or_default();
+    .await;
+    saved_answer(rows)
+}
+
+/// A scan that crashed is not an empty history, and must not look like one.
+fn saved_answer(
+    scanned: Result<Vec<(String, crate::start::RunRow)>, tokio::task::JoinError>,
+) -> Response {
+    let Ok(rows) = scanned else {
+        return auth::error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "The saved runs could not be read. Your files were not changed. Try again (recommended), or restart Squad.",
+        );
+    };
     let rows: Vec<Value> = rows
         .iter()
         .map(|(rel, r)| {
@@ -286,7 +298,7 @@ async fn saved(State(app): State<Shared>) -> Json<Value> {
             })
         })
         .collect();
-    Json(json!({"runs": rows}))
+    Json(json!({"runs": rows})).into_response()
 }
 
 #[derive(Deserialize)]
@@ -530,4 +542,20 @@ async fn info(State(app): State<Shared>) -> Json<Value> {
 
 async fn themes() -> Json<Value> {
     Json(super::themes::themes())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_scan_that_crashed_is_an_error_and_not_an_empty_history() {
+        let crashed = tokio::task::spawn_blocking(|| panic!("scan")).await;
+        let answer = saved_answer(crashed);
+        assert_eq!(answer.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        let body = axum::body::to_bytes(answer.into_body(), 1024).await;
+        let body: Value = serde_json::from_slice(&body.unwrap()).unwrap();
+        assert!(body.get("runs").is_none());
+        assert!(body["error"].as_str().unwrap().contains("not changed"));
+    }
 }
