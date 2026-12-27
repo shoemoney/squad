@@ -738,6 +738,14 @@ impl Shared {
             .unwrap()
             .contains(&cli_seats::member_seat(&member.nick))
     }
+    /// The Codex seat adds its length limit after the prompt is built.
+    pub(super) fn suffix_chars(kind: CliKind) -> usize {
+        if kind == CliKind::Codex {
+            cli_seats::codex::SUFFIX_CHARS
+        } else {
+            0
+        }
+    }
     pub(super) fn seat_size(&self, kind: CliKind, system: &str, user: &str, out: u64) -> SeatSize {
         self.seat_size_for(kind, system, user, out, None, true)
     }
@@ -752,12 +760,7 @@ impl Shared {
     ) -> SeatSize {
         let state = self.seats.read().unwrap();
         let ctx = self.ctx().filter(|_| packed);
-        // The Codex seat adds its length limit after the prompt is built.
-        let suffix = if kind == CliKind::Codex {
-            cli_seats::codex::SUFFIX_CHARS
-        } else {
-            0
-        };
+        let suffix = Self::suffix_chars(kind);
         let bytes = suffix
             + cli_seats::run::body_bytes_for(
                 ctx.as_ref().map(|c| c.text.as_str()),

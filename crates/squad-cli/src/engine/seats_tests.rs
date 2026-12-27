@@ -3593,7 +3593,16 @@ async fn case_22b_writer_overflow_refuses_next_stage_attack_without_spawn() {
         )
         .await;
     assert_eq!(chain.cli, Some(CliOutcome::Overflow));
-    assert!(s.cli_overflowed.lock().unwrap().contains_key("member:fake"));
+    // What is remembered is measured the way the next check measures, Codex's own ending included.
+    let size = s.seat_size_for(
+        CliKind::Codex,
+        &s.system_for(),
+        &s.member_user("idea"),
+        plan.max_tokens,
+        None,
+        false,
+    );
+    assert_eq!(s.cli_overflowed.lock().unwrap()["member:fake"], size.bytes);
     let before = std::fs::read_to_string(t.path().join("fixture/spawns")).unwrap();
     let error = s
         .quote_blow("idea", &support::full_prd("Ultimate", 2600), false)

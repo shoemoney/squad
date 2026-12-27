@@ -292,8 +292,14 @@ pub fn sat_out(findings: &str, path: Option<&Path>, nick: &str) -> Option<String
     // A folder saved before the record existed: read the findings file.
     let tail = &findings[findings.rfind("\n## Dropped: ")?..];
     let tail = &tail[..tail.find("\n## The leader").unwrap_or(tail.len())];
-    let after = &tail[tail.find(&format!("\n### {nick}: sat out\n\n"))?..];
-    after.lines().nth(3).map(str::to_owned)
+    let heading = format!("\n### {nick}: sat out\n\n");
+    let after = &tail[tail.find(&heading)? + heading.len()..];
+    let end = ["\n## ", "\n### "]
+        .iter()
+        .filter_map(|next| after.find(next))
+        .min()
+        .unwrap_or(after.len());
+    Some(after[..end].trim().to_owned()).filter(|reason| !reason.is_empty())
 }
 
 /// `<name>-<nick>.prd.md`, or the PRD a fallback model wrote for that member.
@@ -402,5 +408,18 @@ mod fix_tests {
         let got = read_member(&out, "grok").unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(got.text, "new attempt");
+    }
+}
+
+#[cfg(test)]
+mod sat_out_tests {
+    #[test]
+    fn an_older_findings_file_gives_the_whole_reason() {
+        let findings = "# Blow it up\n\n## Dropped: quote not found in the PRD\n\n### a: sat out\n\nfirst line\nsecond line\n\n### b: sat out\n\nother\n\n## The leader's rulings\n";
+        assert_eq!(
+            super::sat_out(findings, None, "a").as_deref(),
+            Some("first line\nsecond line")
+        );
+        assert_eq!(super::sat_out(findings, None, "b").as_deref(), Some("other"));
     }
 }

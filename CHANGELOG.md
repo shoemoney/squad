@@ -40,6 +40,7 @@ All notable changes to Squad will be documented in this file, following
 - A paid cover for the ruling that turns out dearer than you approved is no longer dropped without a word: the failed ruling says so and how to price it again.
 - The quote's note lists only stages whose first call is on OpenRouter, and a Squad Leader seat that cannot lead now names the ways on instead of telling you to turn seats off.
 - A reopened run can no longer lose who sat Blow it up out to headings quoted by a reviewer or the leader, a second round in the browser starts that attacker clean, and a format repair shows the prompt its seat really received.
+- A reopened older run shows the whole sat-out reason, not only its first line, and after Codex reports a prompt too big, only a prompt of that size or larger is refused.
 - A doubled escape inside a hidden terminal code no longer swallows the rest of an answer.
 
 - Tests now cover raising the concurrent-seat limit while a call waits, and giving up a wait.

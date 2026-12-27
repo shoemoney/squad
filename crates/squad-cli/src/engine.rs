@@ -3051,12 +3051,14 @@ impl Shared {
                 {
                     self.cli_overflowed.lock().unwrap().insert(
                         call.seat.clone(),
-                        cli_seats::run::body_bytes_for(
-                            step.plan.prefix.as_deref().map(String::as_str),
-                            system.as_deref().unwrap_or_default(),
-                            &user,
-                            step.plan.cli_attack.as_deref(),
-                        ),
+                        // The same size the check before a call compares against.
+                        Self::suffix_chars(call.kind)
+                            + cli_seats::run::body_bytes_for(
+                                step.plan.prefix.as_deref().map(String::as_str),
+                                system.as_deref().unwrap_or_default(),
+                                &user,
+                                step.plan.cli_attack.as_deref(),
+                            ),
                     );
                 }
                 let mut message = self.cfg.api_key.redact(&error.message);
