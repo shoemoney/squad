@@ -527,6 +527,9 @@ pub struct App {
     code_tokens: u64,
     /// The pack's characters and lines without its tests, when leaving them out changes it.
     code_without_tests: Option<(usize, usize)>,
+    /// The pack's characters and lines, and its path when it is one file.
+    code_size: (usize, usize),
+    code_only_file: Option<String>,
     /// The seat the price check is waiting for, and since when.
     seat_busy: Option<(crate::cli_seats::CliKind, Duration)>,
     /// What `run.json` keeps about a code run's pack; set when the pack is read or a run is opened.
@@ -629,6 +632,8 @@ impl App {
             seats_view: None,
             plan_rooms: Vec::new(),
             code_without_tests: None,
+            code_size: (0, 0),
+            code_only_file: None,
             code_tokens: 0,
             seat_busy: None,
             seats_cursor: Default::default(),
@@ -1462,6 +1467,8 @@ impl App {
                         crate::cli_seats::plan::code_tokens(kind, info.size)
                     });
                 self.code_without_tests = info.without_tests;
+                self.code_size = info.size;
+                self.code_only_file = info.only_file.clone();
                 self.code_info = Some(crate::files::CodeInfo {
                     mode: info.mode.key().to_owned(),
                     repo: info.repo.display().to_string(),
@@ -4223,11 +4230,24 @@ impl App {
                     && self.folder.is_none()
                     && matches!(self.mode, Mode::Review | Mode::Feature)
                 {
-                    trim_first(&mut options, self.leaving_tests_out_fits());
+                    let limit = if self.lone_file_too_big().is_some() {
+                        "Choose other files (type-ahead)"
+                    } else {
+                        "Limit to some folders or files (type-ahead)"
+                    };
+                    trim_first(&mut options, limit, self.leaving_tests_out_fits());
                 }
                 options
             })
             .unwrap_or_default()
+    }
+    /// The one file in the pack, when it is over a plan seat's room by itself.
+    fn lone_file_too_big(&self) -> Option<&str> {
+        let over = self
+            .plan_rooms
+            .iter()
+            .any(|(kind, room)| crate::cli_seats::plan::code_tokens(*kind, self.code_size) > *room);
+        self.code_only_file.as_deref().filter(|_| over)
     }
     /// The pack holds tests, and without them every writer's plan seat takes the code.
     fn leaving_tests_out_fits(&self) -> bool {
@@ -4447,6 +4467,18 @@ impl App {
                     p.detail.clone()
                 };
                 lines.push(Line::raw(detail));
+            }
+            if p.outcome == crate::cli_seats::health::CliOutcome::TooBig
+                && let Some(file) = self.lone_file_too_big()
+            {
+                let paid = if p.openrouter_model.is_empty() {
+                    ""
+                } else {
+                    ", or use the paid model"
+                };
+                lines.push(Line::raw(format!(
+                    "{file} is one file, too big for your plans by itself. Choose other files{paid}."
+                )));
             }
             if p.outcome == crate::cli_seats::health::CliOutcome::Unproven
                 && p.kind == crate::cli_seats::CliKind::Muse
@@ -8862,6 +8894,95 @@ mod phase2_seat_choices {
         assert!(!text.contains("about 0 tokens"), "{text}");
     }
 
+    #[test]
+    fn one_file_that_is_too_big_offers_other_files() {
+        use crate::cli_seats::CliKind;
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.mode = Mode::Review;
+        app.set_plan_rooms(vec![(CliKind::Antigravity, 29_000)]);
+        app.engine(Ev::Pack(crate::engine::PackInfo {
+            mode: Mode::Review,
+            name: "demo".into(),
+            repo: "demo".into(),
+            files: 1,
+            skipped: 0,
+            lines: 3_000,
+            tokens: 70_000,
+            est_tokens: 50_000,
+            size: (159_000, 3_000),
+            without_tests: None,
+            only_file: Some("web/state.rs".into()),
+            bytes: 140_000,
+            hash: "abc".into(),
+        }));
+        app.engine(Ev::SeatIssue {
+            kind: Kind::Members,
+            problems: vec![crate::engine::SeatProblem {
+                leader_capacity_writers: None,
+                during_run: false,
+                out_of_credits: false,
+                proof: false,
+                seat: "member:gemini".into(),
+                who: "gemini".into(),
+                kind: CliKind::Antigravity,
+                outcome: crate::cli_seats::health::CliOutcome::TooBig,
+                detail: "too big".into(),
+                candidate: None,
+                openrouter_model: "vendor/own".into(),
+            }],
+        });
+        let screen = |app: &mut App| {
+            let area = Rect::new(0, 0, 130, 30);
+            let mut buf = Buffer::empty(area);
+            app.render(area, &mut buf);
+            buf.content().iter().map(|c| c.symbol()).collect::<String>()
+        };
+        assert_eq!(
+            app.seat_options()[0],
+            "Choose other files (type-ahead) (recommended)"
+        );
+        let text = screen(&mut app);
+        let said = "web/state.rs is one file, too big for your plans by itself. Choose other files";
+        assert!(
+            text.contains(&format!("{said}, or use the paid model.")),
+            "{text}"
+        );
+        // No paid model can take it, so none is mentioned.
+        app.seat_issue.as_mut().unwrap().1.openrouter_model.clear();
+        let text = screen(&mut app);
+        assert!(text.contains(&format!("{said}.")), "{text}");
+    }
+
+    #[tokio::test]
+    async fn the_folder_screen_says_when_one_chosen_file_is_too_big() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("big.rs"), "let value = 1;\n".repeat(200)).unwrap();
+        let mut view = crate::codeui::RepoView::open(Mode::Review, dir.path())
+            .with_rooms(vec![(crate::cli_seats::CliKind::Antigravity, 500)]);
+        while view.is_scanning() {
+            view.poll();
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        assert_eq!(view.recommended_label(), "Choose other files (recommended)");
+        let mut app = App::new(
+            Look::plain(),
+            vec![],
+            tokio::sync::mpsc::unbounded_channel().0,
+        );
+        app.repo = Some(view);
+        app.screen = Screen::Repo;
+        let area = Rect::new(0, 0, 200, 40);
+        let mut buf = Buffer::empty(area);
+        app.render(area, &mut buf);
+        let text: String = buf.content().iter().map(|c| c.symbol()).collect();
+        assert!(text.contains("big.rs alone is about"), "{text}");
+        assert!(
+            text.contains("a paid model is offered if it fits"),
+            "{text}"
+        );
+    }
+
     fn repo_screen(app: &mut App) -> String {
         for _ in 0..500 {
             app.update(Msg::Tick);
@@ -8976,7 +9097,7 @@ mod phase2_seat_choices {
 }
 
 /// Cutting the code is free, so those choices lead and Back closes the list.
-fn trim_first(options: &mut Vec<crate::engine::RecoveryOption>, no_tests: bool) {
+fn trim_first(options: &mut Vec<crate::engine::RecoveryOption>, limit: &str, no_tests: bool) {
     use crate::engine::{RecoveryAction, RecoveryOption};
     options.retain(|o| o.action != RecoveryAction::Back);
     for option in options.iter_mut() {
@@ -8984,10 +9105,7 @@ fn trim_first(options: &mut Vec<crate::engine::RecoveryOption>, no_tests: bool) 
     }
     options.insert(
         0,
-        RecoveryOption::suggested(
-            "Limit to some folders or files (type-ahead)",
-            RecoveryAction::LimitPaths,
-        ),
+        RecoveryOption::suggested(limit, RecoveryAction::LimitPaths),
     );
     if no_tests {
         options.insert(

@@ -179,6 +179,8 @@ pub struct PackInfo {
     /// Characters and lines of the pack's text, and the same without its tests.
     pub size: (usize, usize),
     pub without_tests: Option<(usize, usize)>,
+    /// The file's path, when the pack is one file.
+    pub only_file: Option<String>,
     pub bytes: u64,
     pub hash: String,
 }
@@ -1468,6 +1470,7 @@ impl Shared {
             est_tokens: pack.est_tokens,
             size: pack.text_size(),
             without_tests: pack.size_without_tests(),
+            only_file: pack.only_file().map(str::to_owned),
             bytes: pack.bytes,
             hash: pack.hash.clone(),
         };

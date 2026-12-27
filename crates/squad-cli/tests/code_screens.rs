@@ -832,6 +832,7 @@ fn a_free_code_run_writes_its_code_info_to_run_json_when_the_folder_is_made() {
         tokens: 500,
         size: (1_200, 40),
         without_tests: None,
+        only_file: None,
         est_tokens: 400,
         bytes: 100,
         hash: "abc".into(),

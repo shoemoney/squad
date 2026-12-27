@@ -108,6 +108,13 @@ impl Pack {
     pub fn count(&self, class: Class) -> usize {
         self.files.iter().filter(|f| f.class == class).count()
     }
+    /// The file's path, when the pack is one file.
+    pub fn only_file(&self) -> Option<&str> {
+        match self.files.as_slice() {
+            [one] => Some(&one.path),
+            _ => None,
+        }
+    }
     /// Characters and lines of the pack's text, which every seat's size is counted from.
     pub fn text_size(&self) -> (usize, usize) {
         (self.chars(), self.text.lines().count())

@@ -287,15 +287,26 @@ impl RepoView {
         let back = (RepoChoice::Back, "← Back".to_owned());
         match &self.scan {
             // "Change folder" stays on 2, the number it has while reading.
-            Ok(_) if self.too_big_for().is_some() => vec![
-                (
-                    RepoChoice::Limit,
-                    "Choose folders or files (recommended)".to_owned(),
-                ),
-                (RepoChoice::Change, "Change folder".to_owned()),
-                (RepoChoice::Read, "Read all of it anyway".to_owned()),
-                back,
-            ],
+            Ok(pack) if self.too_big_for().is_some() => {
+                // One file cannot be cut further, so only other files help.
+                let (limit, read) = if pack.only_file().is_some() {
+                    (
+                        "Choose other files (recommended)",
+                        "Read it anyway (a paid model is offered if it fits)",
+                    )
+                } else {
+                    (
+                        "Choose folders or files (recommended)",
+                        "Read all of it anyway",
+                    )
+                };
+                vec![
+                    (RepoChoice::Limit, limit.to_owned()),
+                    (RepoChoice::Change, "Change folder".to_owned()),
+                    (RepoChoice::Read, read.to_owned()),
+                    back,
+                ]
+            }
             Ok(_) if self.is_git => vec![
                 (RepoChoice::Read, "Read this repo (recommended)".to_owned()),
                 (RepoChoice::Change, "Change folder".to_owned()),
@@ -673,12 +684,17 @@ impl RepoView {
                     y += 1;
                 }
                 if let Some((kind, room, counted)) = self.too_big_for() {
-                    let text = format!(
-                        "Too big for your plans: about {} tokens, and they take up to about {} per run ({} is the smallest).",
-                        codepack::fmt_tokens(counted),
-                        codepack::fmt_tokens(room),
-                        kind.seat_name()
-                    );
+                    let (counted, room) =
+                        (codepack::fmt_tokens(counted), codepack::fmt_tokens(room));
+                    let seat = kind.seat_name();
+                    let text = match pack.only_file() {
+                        Some(file) => format!(
+                            "{file} alone is about {counted} tokens, and your plans take up to about {room} per run ({seat} is the smallest). Choose other files."
+                        ),
+                        None => format!(
+                            "Too big for your plans: about {counted} tokens, and they take up to about {room} per run ({seat} is the smallest)."
+                        ),
+                    };
                     for row in wrap(&text, width) {
                         put(buf, body, y, &row, theme.warning());
                         y += 1;
