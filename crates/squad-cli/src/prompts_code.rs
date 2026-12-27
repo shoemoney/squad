@@ -102,14 +102,14 @@ Write the analysis first, as the part headed `# Analysis`. It contains:
 A busy person reads the top of the review and acts on it. Sort every real finding by the harm it can cause and the evidence for that harm. Judge both yourself from the pack. A source's severity, its wording, and how many sources raised a finding do not decide the list.
 
 FIX FIRST: the pack shows the problem, and leaving it costs something that matters. At least one of these is true:
-- In normal use, or with input that can realistically arrive, someone gets a wrong or misleading result, loses or corrupts data, meets a crash or hang, or is left with no working next step.
-- A control over money, limits, access, secrets or data integrity can fail or be bypassed, or nothing would catch it breaking: it has no test, or its test cannot fail.
-- A promise of the documentation that people rely on is not kept by the code.
-- A design weakness has already caused a defect in this list, or lets an ordinary future change silently break such a control.
+- In normal use, or with input that can realistically arrive, someone gets a wrong, contradictory or silently altered result, loses or corrupts data, meets a crash or hang, or is left with no working next step. A one-line cause or a LOW severity does not make this small.
+- A control over money, limits, access, secrets or data integrity can fail or be bypassed, or nothing would catch it breaking: it has no test, or its test cannot fail. Each way such a control refuses or stops, and what a person is told and offered after a failure, are part of it, so an untested one counts.
+- A promise made by the documentation or the code's own comments is not kept by the code shown, for example a public entry accepts input that defeats a safeguard it says it provides.
+- A design weakness has already caused a defect in this list, or lets an ordinary future change silently break such a control. When one weakness is behind several findings, write it as one item here that names them.
 
 SMALL STUFF: true, but it can wait. For example: it needs a rare coincidence or deliberately odd input; it fails safely and the only cost is an inconvenience; it is cosmetic; the speed or size gain is too small for anyone to notice; it is tidying that has caused no defect here; it is a test that is slow, redundant or nice to have but guards no control.
 
-NOT CHECKED: whether it is a problem at all depends on something outside the pack (a caller, a file, a tool's behavior), and reading the pack cannot settle it. A promise that the code in the pack cannot confirm or deny belongs here, not under Fix first.
+NOT CHECKED: whether it is a problem at all depends on something outside the pack (a caller, a file, a tool's behavior), and reading the pack cannot settle it. A promise that the code in the pack cannot confirm or deny belongs here, not under Fix first. When the code shown does behave that way and only how often it happens is unknown, sort it by its harm instead.
 
 Fix first usually has five to twelve items. The bar decides, not the count: never pad it, and never push a finding that meets the bar down to keep it short. Findings that share one fix or one root cause may be one item that names each place.
 
