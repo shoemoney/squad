@@ -603,7 +603,7 @@ pub(crate) struct Shared {
     ask_combine: std::sync::atomic::AtomicBool,
     seat_off: Mutex<std::collections::HashSet<String>>,
     /// Seats moved to OpenRouter for one stage; see [`SeatCommand::PayStage`].
-    stage_paid: Mutex<HashMap<String, Kind>>,
+    stage_paid: Mutex<std::collections::HashMap<String, Kind>>,
     seat_skip: Mutex<std::collections::HashSet<String>>,
     cli_overflowed: Mutex<std::collections::HashMap<String, usize>>,
     cli_permits: Mutex<
