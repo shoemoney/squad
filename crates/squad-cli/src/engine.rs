@@ -536,6 +536,8 @@ struct PendingCombine {
     decisions: Option<String>,
 }
 
+/// Why a Gemini writer does not attack when paid fallback is not allowed.
+pub(crate) const WRITER_ONLY_ATTACK_SKIPPED: &str = "Writer-only CLI seat: its attack is a paid OpenRouter call and fallback is not allowed, so it is left out.";
 /// How long a PRD is assumed to be when the later stages are bounded before it exists: the most
 /// a writer is allowed to produce, so the estimate is a true upper bound.
 const ESTIMATE_PRD_TOKENS: usize = openrouter::MAX_OUTPUT_TOKENS as usize;
@@ -3404,6 +3406,11 @@ impl Shared {
         money::usd_up(usd).min(worst)
     }
 
+    /// A PRD of the calibrated expected size, for gating a plan seat before the PRD exists.
+    fn expected_prd(&self) -> String {
+        "x".repeat(cli_seats::plan::expected_writer_chars(self.mode()))
+    }
+
     fn stand_ins(&self) -> Vec<(String, String)> {
         let text = "x".repeat(ESTIMATE_PRD_TOKENS * PRD_CHARS_PER_TOKEN);
         self.cfg
@@ -3527,6 +3534,9 @@ impl Shared {
         } else {
             Some(catalog.priced(&leader_model)?)
         };
+        // An up-front estimate has no PRDs yet, only ceiling-sized stand-ins.
+        let up_front = bound || self.estimating.load(std::sync::atomic::Ordering::Relaxed);
+        let writers = finished.len();
         let mut order: Vec<usize> = (0..finished.len()).collect();
         order.shuffle(&mut rand::rng());
         let plans: Vec<&str> = order.iter().map(|i| finished[*i].1.as_str()).collect();
@@ -3554,10 +3564,23 @@ impl Shared {
         }
         if self.leader_seat_kind().is_some() {
             // The seat's size cap must also hold the answers that do not exist yet.
-            let sized = match ask {
-                Some(_) => asking::with_decision_room(&user),
-                None => user.clone(),
+            let sized = if up_front {
+                // Gate on the size the terminal gates on before the writers; the real
+                // prompt is checked again when the PRDs exist. A paid fallback stays
+                // priced on the ceiling.
+                let sample = self.expected_prd();
+                self.leader_user(idea, &vec![sample.as_str(); writers])
+            } else {
+                match ask {
+                    Some(_) => asking::with_decision_room(&user),
+                    None => user.clone(),
+                }
             };
+            if up_front && let Some(info) = info {
+                rest = self
+                    .bound_rest(info, rest, FIT_OUTPUT_TOKENS)
+                    .unwrap_or(rest);
+            }
             let (mut plan, _) = self
                 .plan_seat("leader", &leader_model, info, &system, &sized)
                 .await?;
@@ -3860,6 +3883,20 @@ impl Shared {
         let system = self.system_for();
         let user = prompts::attack_user_message_for(self.mode(), idea, ultimate);
         // Antigravity attacks on its plan, so only its leader seat needs the note.
+        // Up-front estimates use stand-in texts: they must not report anyone as sitting out.
+        let estimate = bound || self.estimating.load(std::sync::atomic::Ordering::Relaxed);
+        // Plan seats are gated on this: the real Ultimate PRD when it exists, else the
+        // expected size. Paid calls and fallbacks are priced on `ultimate`.
+        let seat_ultimate = if estimate {
+            self.expected_prd()
+        } else {
+            ultimate.to_owned()
+        };
+        let seat_user = prompts::attack_user_message_for(self.mode(), idea, &seat_ultimate);
+        let fail_policy =
+            self.seats.read().unwrap().settings.on_failure == cli_seats::FailurePolicy::Fail;
+        let mut writer_only = Vec::new();
+        let mut attacker_chars = Vec::new();
         if matches!(
             self.seat_kind("leader"),
             Some(cli_seats::CliKind::Gemini | cli_seats::CliKind::Antigravity)
@@ -3882,8 +3919,6 @@ impl Shared {
         };
         let (mut attackers, mut skipped) = (Vec::new(), Vec::new());
         let mut unfit: Vec<FitRow> = Vec::new();
-        // Up-front estimates use stand-in texts: they must not report anyone as sitting out.
-        let estimate = bound || self.estimating.load(std::sync::atomic::Ordering::Relaxed);
         let mut sat_out = Vec::new();
         for (index, member) in self.cfg.members.iter().enumerate() {
             if self.writer_skipped(member) {
@@ -3897,26 +3932,46 @@ impl Shared {
                 member.model = self.swapped(&model);
             }
             let seat = cli_seats::member_seat(&member.nick);
-            self.require_writer_only_openrouter(&seat, &member.model)?;
+            if let Err(refusal) = self.require_writer_only_openrouter(&seat, &member.model) {
+                let QuoteErr::Seat(problems) = refusal else {
+                    return Err(refusal);
+                };
+                if !fail_policy {
+                    return Err(QuoteErr::Seat(problems));
+                }
+                // Its attack would be a paid call nobody allowed: the others go on.
+                writer_only.extend(problems);
+                skipped.push((member.nick.clone(), WRITER_ONLY_ATTACK_SKIPPED.to_owned()));
+                continue;
+            }
             if let Some(kind) = self.attack_seat_kind(&seat) {
+                let info = catalog.priced(&member.model).ok();
                 let system = self.reviewer_system_for();
-                let attack = prompts::cli_attack(self.mode(), idea, ultimate);
+                let attack = prompts::cli_attack(self.mode(), idea, &seat_ultimate);
                 let planned = self
                     .plan_seat_for(
                         &seat,
                         &member.model,
-                        catalog.priced(&member.model).ok(),
+                        info,
                         &system,
-                        &user,
+                        &seat_user,
                         Some(Arc::new(attack.clone())),
                     )
                     .await;
                 match planned {
-                    Ok((plan, _)) => attackers.push(AttackRun {
-                        index,
-                        member,
-                        plan,
-                    }),
+                    Ok((plan, _)) => {
+                        attacker_chars.push(match info {
+                            Some(info) if estimate => self
+                                .bound_rest(info, chars, FIT_OUTPUT_TOKENS)
+                                .unwrap_or(chars),
+                            _ => chars,
+                        });
+                        attackers.push(AttackRun {
+                            index,
+                            member,
+                            plan,
+                        });
+                    }
                     // Too large for the agy seat: it sits out rather than asking for money.
                     Err(QuoteErr::Seat(problems))
                         if kind == cli_seats::CliKind::Antigravity
@@ -3927,7 +3982,7 @@ impl Shared {
                         let size = self.seat_size_for(
                             kind,
                             &system,
-                            &user,
+                            &seat_user,
                             openrouter::MAX_OUTPUT_TOKENS,
                             Some(&attack),
                         );
@@ -3979,6 +4034,7 @@ impl Shared {
                         model: member.model.clone(),
                         micros: plan.max_micros,
                     });
+                    attacker_chars.push(chars);
                     attackers.push(AttackRun {
                         index,
                         member: member.clone(),
@@ -4008,7 +4064,7 @@ impl Shared {
         let routed_plan = if routed_leader {
             // Findings do not exist yet: check known input now, then the whole
             // actual ruling prompt immediately before dispatch.
-            let user = prompts::ruling_user_message_for(self.mode(), idea, ultimate, &[]);
+            let user = prompts::ruling_user_message_for(self.mode(), idea, &seat_ultimate, &[]);
             Some(
                 self.plan_seat("leader", &leader_model, None, &system, &user)
                     .await?
@@ -4051,8 +4107,18 @@ impl Shared {
                 chars.max(leader_chars),
             ))));
         }
+        // The paid cover for a routed ruling is sized like a paid ruling.
+        let leader_chars = match leader_info {
+            Some(info) if routed_leader && estimate => self
+                .bound_rest(info, leader_chars, FIT_OUTPUT_TOKENS)
+                .unwrap_or(leader_chars),
+            _ => leader_chars,
+        };
         // An estimate still counts a member that only sat out its oversized stand-in.
         if attackers.len() + if estimate { sat_out.len() } else { 0 } < 2 {
+            if !writer_only.is_empty() {
+                return Err(QuoteErr::Seat(writer_only));
+            }
             return Err(std::iter::once(
                 "Blow it up needs at least two members that can be priced, so nothing was sent.",
             )
@@ -4119,7 +4185,7 @@ impl Shared {
                 },
             });
         }
-        for a in &attackers {
+        for (a, chars) in attackers.iter().zip(attacker_chars) {
             self.add_seat_fallback(&mut quote, &catalog, &a.plan, &a.member.model, chars)?;
         }
         self.add_seat_fallback(&mut quote, &catalog, &leader, &leader_model, leader_chars)?;

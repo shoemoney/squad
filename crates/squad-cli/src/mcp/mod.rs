@@ -28,6 +28,8 @@ use types::{
 
 const MONEY: &str = "With max_usd omitted a paid run returns a quote only. A run starts only if its complete worst case, retries included, is at or below max_usd. Above SQUAD_CONFIRM_USD (default $2) the server must have been started with --allow-self-confirm. The daily cap (SQUAD_DAILY_MAX_USD) always applies. Pass a stable request_id when retrying so no second run starts. Returns a runId at once; poll squad_run_status and read squad_run_result, or pass wait: true to hold the call open with progress notifications.";
 
+const PLAN_SEATS: &str = " To run on saved plan seats at $0 on OpenRouter, pass use_cli_seats: true and max_usd (take startWith.max_usd from squad_quote) and leave allow_openrouter_fallback out; squad_quote's cliSeats shows which seats will be used.";
+
 /// The description of each parameter that every start tool shares, defined once.
 pub const SHARED_PARAMS: &[(&str, &str)] = &[
     (
@@ -70,6 +72,19 @@ impl SquadMcp {
     pub fn new(backend: Arc<Backend>) -> Self {
         let mut tool_router = Self::tool_router();
         for route in tool_router.map.values_mut() {
+            if backend.cli_allowed()
+                && matches!(
+                    route.attr.name.as_ref(),
+                    "squad_plan_idea"
+                        | "squad_plan_feature"
+                        | "squad_code_review"
+                        | "squad_debate"
+                        | "squad_quote"
+                )
+                && let Some(text) = &mut route.attr.description
+            {
+                text.to_mut().push_str(PLAN_SEATS);
+            }
             if matches!(route.attr.name.as_ref(), "squad_roster" | "squad_runs_list") {
                 Arc::make_mut(&mut route.attr.input_schema)
                     .insert("additionalProperties".into(), json!(false));

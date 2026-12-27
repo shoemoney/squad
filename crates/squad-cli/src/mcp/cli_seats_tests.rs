@@ -975,3 +975,145 @@ async fn whole_prd_quote_merges_stage_counterfactual_and_saving_notes() {
         1
     );
 }
+
+/// Three writers and the Squad Leader on Claude plan seats, at the real Claude prompt cap.
+async fn claude_fixture() -> (tempfile::TempDir, OfflineServer, Backend) {
+    let (t, server, mut b) = fixture("ok", true).await;
+    // A free format model, so nothing paid is left in an all-seat quote.
+    server.set_listing(json!({"data":[
+        price_entry("vendor/own","0.000001","0.000004"),
+        price_entry("vendor/repair","0","0")
+    ]}));
+    let bin = fakecli::write(&t.path().join("claude"), "claude-success");
+    let mut pin = b.cfg.cli.pins[&CliKind::Muse].clone();
+    pin.bin = bin.clone();
+    pin.sha256 = cli_seats::detect::hash(&bin).unwrap();
+    pin.runtime_sha256 = cli_seats::detect::runtime_hash(CliKind::Claude, &bin);
+    b.cfg.cli.pins.insert(CliKind::Claude, pin);
+    std::fs::write(t.path().join("claude/answer"), full_prd("Synthetic", 2600)).unwrap();
+    b.cfg
+        .cli
+        .token_limits
+        .insert(CliKind::Claude, CliKind::Claude.prompt_token_limit());
+    b.cfg.cli.fake_env.insert(
+        "CLAUDE_CODE_OAUTH_TOKEN".into(),
+        "synthetic-plan-token".into(),
+    );
+    b.cfg.members = ["a", "b", "c"]
+        .into_iter()
+        .map(|nick| config::Member {
+            nick: nick.into(),
+            model: "vendor/own".into(),
+        })
+        .collect();
+    b.cfg.seats.clear();
+    for seat in ["member:a", "member:b", "member:c", "leader"] {
+        b.cfg.seats.insert(seat.into(), CliKind::Claude);
+    }
+    (t, server, b)
+}
+
+#[tokio::test]
+async fn three_writer_claude_leader_quote_is_free_instead_of_unhealthy() {
+    let (t, server, b) = claude_fixture().await;
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    let view = quote(&b, a).await;
+    assert_eq!(view["worstCaseUsd"], json!(0.0), "{view}");
+    assert_eq!(view["typicalUsd"], json!(0.0), "{view}");
+    assert_eq!(view["cliSeats"].as_array().unwrap().len(), 4, "{view}");
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+    assert!(!t.path().join("fixture/spawns").exists());
+}
+
+#[tokio::test]
+async fn paid_cover_for_a_seat_leader_is_still_priced_on_the_ceiling() {
+    let (_t, _server, b) = claude_fixture().await;
+    let mut a = args();
+    a["allow_openrouter_fallback"] = json!(true);
+    let view = quote(&b, a).await;
+    // Three 64,000-token PRDs read by the paid leader cost far more than the expected size.
+    assert!(
+        view["stages"]["combineWorstCaseUsd"].as_f64().unwrap() > 0.5,
+        "{view}"
+    );
+}
+
+/// The writers answer with PRDs far past the expected size, and the seat cap admits the
+/// expected combine but not the real one.
+async fn oversize() -> (tempfile::TempDir, OfflineServer, Backend) {
+    let (t, server, mut b) = claude_fixture().await;
+    b.cfg.cli.token_limits.insert(CliKind::Claude, 90_000);
+    std::fs::write(
+        t.path().join("claude/answer"),
+        full_prd("Synthetic", 60_000),
+    )
+    .unwrap();
+    (t, server, b)
+}
+
+#[tokio::test]
+async fn oversize_real_combine_stops_typed_and_never_pays() {
+    let (_t, server, b) = oversize().await;
+    let (_, run) = b.start(Tool::PlanIdea, args()).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    let result = b.run_result(&run.id).unwrap();
+    let status = b.run_status(&run.id).unwrap();
+    let error = status["error"].as_str().unwrap();
+    assert!(error.starts_with("CLI_PROMPT_TOO_BIG"), "{error}");
+    assert!(error.contains("Saved in"), "{error}");
+    assert!(error.contains("allow_openrouter_fallback: true"), "{error}");
+    assert!(result["members"].as_array().unwrap().len() == 3, "{result}");
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+}
+
+#[tokio::test]
+async fn oversize_real_combine_moves_to_openrouter_only_with_consent() {
+    let (_t, server, b) = oversize().await;
+    server.behave(
+        "vendor/own",
+        Reply::Text(format!(
+            "# Analysis\nAgreed.\n# Master PRD\n{}\n# Audit\nComplete.",
+            full_prd("Ultimate", 200)
+        )),
+        0,
+        None,
+    );
+    let mut a = args();
+    a["allow_openrouter_fallback"] = json!(true);
+    let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    let status = b.run_status(&run.id).unwrap();
+    assert_eq!(status["status"], "completed", "{status}");
+    assert_eq!(server.chat_requests("vendor/own"), 1);
+}
+
+#[tokio::test]
+async fn writer_only_attacker_is_left_out_without_consent() {
+    for kind in [CliKind::Gemini, CliKind::Antigravity] {
+        let (t, _server, mut b) = claude_fixture().await;
+        let bin = fakecli::write(
+            &t.path().join("writer"),
+            if kind == CliKind::Gemini {
+                "gemini-ok"
+            } else {
+                "agy-ok"
+            },
+        );
+        let mut pin = b.cfg.cli.pins[&CliKind::Muse].clone();
+        pin.bin = bin.clone();
+        pin.sha256 = cli_seats::detect::hash(&bin).unwrap();
+        pin.runtime_sha256 = cli_seats::detect::runtime_hash(kind, &bin);
+        b.cfg.cli.pins.insert(kind, pin);
+        b.cfg.cli.token_limits.insert(kind, 1_000_000);
+        b.cfg.seats.insert("member:c".into(), kind);
+        let mut a = args();
+        a["blow_it_up"] = json!(true);
+        let view = quote(&b, a).await;
+        assert_eq!(view["worstCaseUsd"], json!(0.0), "{view}");
+        let notes = view["notes"].to_string();
+        assert!(notes.contains("c: Writer-only CLI seat"), "{notes}");
+    }
+}

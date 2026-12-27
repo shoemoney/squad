@@ -206,6 +206,27 @@ fallback consent. A prior request cannot grant consent to a later request.
 Format repair and Design Review remain OpenRouter work. A ceiling above the
 routed remainder can start even below the all-OpenRouter baseline.
 
+### Running a job on plan seats at $0
+
+Pass `use_cli_seats: true` and `max_usd` (the quote's `startWith.max_usd`), and leave
+`allow_openrouter_fallback` out. A seat may print nothing until its answer is done, so with seats on a run
+is only treated as stuck after a silence longer than `SQUAD_CLI_TIMEOUT_SECS` plus two minutes (10 minutes
+without seats). Plan seat calls cost $0 on OpenRouter. Anything left in `worstCaseUsd`
+is OpenRouter work: writers without a seat, and format repair if a PRD misses a section.
+
+A job that runs in the terminal app can be quoted here: a plan seat is gated on the same expected PRD size
+the terminal uses before the writers, not on the writers' 64,000-token maximum. The paid cover you allow
+with `allow_openrouter_fallback: true` is still priced on the maximum.
+
+The real prompt is checked again when the PRDs exist. If it is too big for the seat, the run ends
+`failed` with `CLI_PROMPT_TOO_BIG`, naming the run folder, what is saved there and what to do next, and
+nothing is sent to OpenRouter. With `allow_openrouter_fallback: true` that stage alone moves to OpenRouter,
+still under `max_usd`.
+
+Gemini and Antigravity seats only write. Without fallback consent their Blow it up attack is left out
+(the quote's `notes` and the run's `warnings` say so) and the other writers go on. The round still needs two
+attackers, and a writer-only Squad Leader still needs `allow_openrouter_fallback: true`.
+
 For example, call `squad_quote` with:
 
 ```json
@@ -225,7 +246,8 @@ installation pins/integrity for the roster in use; unrelated installed pins do n
 | Code | MCP recovery |
 | --- | --- |
 | `CLI_NOT_ALLOWED` | Call `squad_quote` with `use_cli_seats: false`. |
-| `CLI_UNHEALTHY` | Call `squad_quote` with `use_cli_seats: false`; for a writer-only attack refusal, set `blow_it_up: false` instead. |
+| `CLI_UNHEALTHY` | Call `squad_quote` with `use_cli_seats: false`; for a writer-only refusal, set `blow_it_up: false` or `allow_openrouter_fallback: true` instead. If the job is too big for a seat before it starts, narrow it (`focus`). |
+| `CLI_PROMPT_TOO_BIG` | A run error, after the writers. Read what was saved with `squad_run_result`; quote again with `allow_openrouter_fallback: true`, or narrow the job. |
 | `CLI_QUOTA` | The message identifies Squad's daily call cap or vendor plan quota; call `squad_quote` with `use_cli_seats: false` to price an OpenRouter run. |
 | `CLI_CONSENT_REQUIRED` | Call `squad_quote` with `allow_openrouter_fallback: true` to price paid recovery (recommended). |
 | `PRICE_CHANGED` | Request a fresh quote, inspect and approve the new OpenRouter price, then start with its new receipt. |

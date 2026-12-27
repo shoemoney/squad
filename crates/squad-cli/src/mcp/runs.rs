@@ -2,12 +2,13 @@
 //! phases (writers, combine, Blow it up; or the debate turns, ruling and summary).
 use super::types::FitChoice;
 use crate::{
+    cli_seats::{FailurePolicy, health::CliOutcome},
     config::Config,
     debate::{
         rules::{self, Side, Turn},
         runner::{DebateCmd, DebateEv, Decision, SummaryJob, TurnEv},
     },
-    engine::{self, Cmd, CombineEv, Ev, Kind, MemberEv, PackInfo, RuleEv},
+    engine::{self, Cmd, CombineEv, Ev, Kind, MemberEv, PackInfo, RuleEv, SeatCommand},
     files,
     modes::Mode,
     money::{self, Cost, Micros, SharedLedger},
@@ -262,6 +263,8 @@ impl RunHandle {
 pub struct Session {
     pub cmd: UnboundedSender<Cmd>,
     pub ev: UnboundedReceiver<Ev>,
+    /// The longest silence before the engine counts as stopped; see [`idle_limit`].
+    idle: Duration,
 }
 pub enum Wait {
     Got(Ev),
@@ -271,6 +274,18 @@ pub enum Wait {
 /// The longest an engine may go without a single event (a streaming call sends many; the
 /// engine's own idle limit is five minutes) before the run is failed.
 const RECV_IDLE: Duration = Duration::from_secs(600);
+/// Added to a plan seat's time limit for its start, checks and clean-up.
+const SEAT_MARGIN: Duration = Duration::from_secs(120);
+
+/// A plan seat can print nothing until its whole answer is done, so with seats on the engine may
+/// be silent for as long as one seat is allowed to run.
+fn idle_limit(cfg: &Config) -> Duration {
+    if cfg.cli.off || cfg.seats.is_empty() {
+        RECV_IDLE
+    } else {
+        RECV_IDLE.max(cfg.cli.timeout + SEAT_MARGIN)
+    }
+}
 
 impl Session {
     pub fn spawn(
@@ -279,8 +294,9 @@ impl Session {
         ledger: SharedLedger,
         tuning: engine::Tuning,
     ) -> Result<Self, String> {
+        let idle = idle_limit(&cfg);
         let (cmd, ev) = engine::spawn_tuned(cfg, cwd, ledger, tuning)?;
-        Ok(Self { cmd, ev })
+        Ok(Self { cmd, ev, idle })
     }
     pub fn send(&self, cmd: Cmd) {
         let _ = self.cmd.send(cmd);
@@ -294,10 +310,11 @@ impl Session {
             return Wait::Cancelled;
         }
         tokio::select! {
-            ev = tokio::time::timeout(RECV_IDLE, self.ev.recv()) => match ev {
+            ev = tokio::time::timeout(self.idle, self.ev.recv()) => match ev {
                 Ok(Some(Ev::Debate(DebateEv::For(_, inner)))) => Wait::Got(Ev::Debate(*inner)),
                 Ok(Some(ev)) => Wait::Got(ev),
-                // No event at all for ten minutes: the engine is stuck, so free the slot.
+                // No event for longer than anything running may stay silent: the engine is
+                // stuck, so free the slot.
                 Ok(None) | Err(_) => Wait::Closed,
             },
             _ = cancel.wait_for(|c| *c) => Wait::Cancelled,
@@ -493,21 +510,71 @@ fn seat_failure(problems: &[crate::engine::SeatProblem]) -> Stop {
     Stop::Failed(format!("{}: {}", e.code, e.message))
 }
 
-/// Wait for the quote of `kind` (answering a fit problem as the client chose).
+fn too_big(problems: &[engine::SeatProblem]) -> bool {
+    !problems.is_empty() && problems.iter().all(|p| p.outcome == CliOutcome::TooBig)
+}
+
+/// The real prompt of a later stage does not fit a plan seat: say what was kept and what to do.
+fn prompt_too_big(run: &RunHandle, kind: Kind, who: &str, detail: &str) -> Stop {
+    let (stage, saved) = if kind == Kind::Combine {
+        (
+            "combine",
+            "every finished writer PRD (and code-pack.md for a repository run)",
+        )
+    } else {
+        (
+            "Blow it up",
+            "the writer PRDs and the Ultimate PRD (v1 stays the final version)",
+        )
+    };
+    let folder = run
+        .with(|i| i.folder.clone())
+        .map(|p| p.display().to_string())
+        .unwrap_or_else(|| "the run folder".into());
+    let detail = detail.split(" Next:").next().unwrap_or(detail);
+    Stop::Failed(format!(
+        "CLI_PROMPT_TOO_BIG: {who}: the real {stage} prompt is too big for its plan seat ({detail}). It was not sent and OpenRouter was not used. Saved in {folder}: {saved}. Next: read them with squad_run_result; then either call squad_quote again with the same arguments plus allow_openrouter_fallback: true and max_usd, which buys only the stages a seat cannot take, or narrow the job (focus) and keep use_cli_seats: true."
+    ))
+}
+
+/// Wait for the quote of `kind` (answering a fit problem as the client chose, and moving a seat
+/// whose real prompt is too big to OpenRouter when the call allowed that). Returns the price and
+/// the writers left out of the stage.
 async fn priced(
     run: &RunHandle,
     s: &mut Session,
     cancel: &mut watch::Receiver<bool>,
     kind: Kind,
     fit: FitChoice,
-) -> Result<Micros, Stop> {
+    fallback: bool,
+) -> Result<(Micros, Vec<(String, String)>), Stop> {
     let mut swapped = false;
+    let mut moved = std::collections::HashSet::new();
     loop {
         match s.recv(cancel).await {
             Wait::Cancelled => return Err(Stop::Cancelled),
             Wait::Closed => return Err(Stop::Failed("The engine stopped unexpectedly.".into())),
+            Wait::Got(Ev::SeatIssue { problems, .. }) if too_big(&problems) => {
+                let problem = &problems[0];
+                if !fallback || !moved.insert(problem.seat.clone()) {
+                    return Err(prompt_too_big(run, kind, &problem.who, &problem.detail));
+                }
+                run.warn(format!(
+                    "{}: the real prompt is too big for its plan seat, so it runs on OpenRouter (you allowed the fallback).",
+                    problem.who
+                ));
+                s.send(Cmd::Seat(SeatCommand::UseOpenRouter {
+                    kind,
+                    seat: problem.seat.clone(),
+                }));
+            }
             Wait::Got(Ev::SeatIssue { problems, .. }) => return Err(seat_failure(&problems)),
-            Wait::Got(Ev::Quote { kind: k, quote, .. }) if k == kind => return Ok(quote.total()),
+            Wait::Got(Ev::Quote {
+                kind: k,
+                quote,
+                skipped,
+                ..
+            }) if k == kind => return Ok((quote.total(), skipped)),
             Wait::Got(Ev::Failed { kind: k, message }) if k == kind => {
                 return Err(Stop::Failed(message));
             }
@@ -624,7 +691,8 @@ async fn prd_phases(
     // Combine.
     run.note("combine", "All writers are in; pricing the combine.");
     s.send(Cmd::PrepareCombine);
-    let need = priced(run, s, &mut cancel, Kind::Combine, plan.fit).await?;
+    let fallback = plan.cfg.cli.on_failure == FailurePolicy::OpenRouter;
+    let (need, _) = priced(run, s, &mut cancel, Kind::Combine, plan.fit, fallback).await?;
     over_budget(run, "the combine", need)?;
     s.send(Cmd::Approve);
     run.note("combine", "The Squad Leader is combining the PRDs.");
@@ -675,7 +743,7 @@ async fn prd_phases(
     // Blow it up.
     run.note("blow-it-up", "Pricing Blow it up.");
     s.send(Cmd::PrepareBlow);
-    let need = priced(run, s, &mut cancel, Kind::Blow, plan.fit).await?;
+    let (need, left_out) = priced(run, s, &mut cancel, Kind::Blow, plan.fit, fallback).await?;
     over_budget(run, "Blow it up", need)?;
     run.with(|i| {
         i.attackers = plan
@@ -685,16 +753,28 @@ async fn prd_phases(
             .map(|m| Lane {
                 nick: m.nick.clone(),
                 model: m.model.clone(),
-                state: "waiting".into(),
+                state: if left_out.iter().any(|(nick, _)| *nick == m.nick) {
+                    "skipped".into()
+                } else {
+                    "waiting".into()
+                },
             })
             .collect();
     });
+    for (nick, reason) in &left_out {
+        run.warn(format!("{nick} does not attack: {reason}"));
+    }
     s.send(Cmd::Approve);
     run.note("blow-it-up", "Every writer is attacking the Ultimate PRD.");
+    // A ruling prompt is only known once the attacks are in.
+    let mut oversize = None;
     loop {
         match s.recv(&mut cancel).await {
             Wait::Cancelled => return Err(Stop::Cancelled),
             Wait::Closed => return Err(Stop::Failed("The engine stopped unexpectedly.".into())),
+            Wait::Got(Ev::SeatIssue { problems, .. }) if too_big(&problems) => {
+                oversize = Some((problems[0].who.clone(), problems[0].detail.clone()));
+            }
             Wait::Got(Ev::Attack(i, ev)) if i < n => {
                 let nick = plan.cfg.members[i].nick.clone();
                 match ev {
@@ -754,6 +834,9 @@ async fn prd_phases(
                     found.blow_cost = Some(cost);
                     save_costs(run, plan, found);
                     found.findings = findings.and_then(|f| f.path);
+                    if let Some((who, detail)) = &oversize {
+                        return Err(prompt_too_big(run, Kind::Blow, who, detail));
+                    }
                     return Err(Stop::Failed(format!(
                         "The ruling failed: {}",
                         first_line(&reason)
@@ -1279,7 +1362,11 @@ mod consent_regression {
             let root = tempfile::tempdir().unwrap();
             let (cmd, _commands) = tokio::sync::mpsc::unbounded_channel();
             let (events, ev) = tokio::sync::mpsc::unbounded_channel();
-            let session = Session { cmd, ev };
+            let session = Session {
+                cmd,
+                ev,
+                idle: RECV_IDLE,
+            };
             let run = RunHandle::new("test-consent".into(), "squad_debate", Some(100), 0, vec![]);
             events
                 .send(Ev::Debate(DebateEv::SeatConsent {
@@ -1314,6 +1401,65 @@ mod consent_regression {
             assert!(error.contains("Next:"));
             assert!(error.contains("approve the new price"));
             assert!(!error.contains("allow_openrouter_fallback"));
+        }
+    }
+}
+
+#[cfg(test)]
+mod idle_tests {
+    use super::*;
+    use crate::cli_seats::CliKind;
+    use tokio::time::{Instant, sleep};
+
+    fn config(seats: bool) -> Config {
+        let env = [
+            ("HOME".to_owned(), "/nonexistent".to_owned()),
+            ("OPENROUTER_API_KEY".to_owned(), "synthetic-key".to_owned()),
+        ]
+        .into();
+        let mut cfg = crate::config::from_entries(&[], &env, None).unwrap();
+        cfg.cli.off = false;
+        if seats {
+            cfg.seats.insert("member:a".into(), CliKind::Codex);
+        }
+        cfg
+    }
+
+    #[allow(clippy::type_complexity)]
+    fn session(cfg: &Config) -> (Session, UnboundedSender<Ev>, watch::Receiver<bool>) {
+        let (cmd, _) = tokio::sync::mpsc::unbounded_channel();
+        let (events, ev) = tokio::sync::mpsc::unbounded_channel();
+        let (_keep, cancel) = watch::channel(false);
+        // The sender must live, or a closed channel reads as a cancel.
+        std::mem::forget(_keep);
+        let idle = idle_limit(cfg);
+        (Session { cmd, ev, idle }, events, cancel)
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_silent_running_seat_does_not_trip_the_limit() {
+        let cfg = config(true);
+        let (mut s, events, mut cancel) = session(&cfg);
+        let silence = cfg.cli.timeout;
+        assert!(silence > RECV_IDLE);
+        tokio::spawn(async move {
+            sleep(silence).await;
+            events.send(Ev::PricingCancelled(Kind::Members)).unwrap();
+            sleep(Duration::from_secs(1)).await;
+        });
+        assert!(matches!(s.recv(&mut cancel).await, Wait::Got(_)));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_stopped_engine_is_still_noticed() {
+        for (seats, limit) in [
+            (true, config(true).cli.timeout + SEAT_MARGIN),
+            (false, RECV_IDLE),
+        ] {
+            let (mut s, _events, mut cancel) = session(&config(seats));
+            let start = Instant::now();
+            assert!(matches!(s.recv(&mut cancel).await, Wait::Closed));
+            assert_eq!(start.elapsed().as_secs(), limit.as_secs());
         }
     }
 }

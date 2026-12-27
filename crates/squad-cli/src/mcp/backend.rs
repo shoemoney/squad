@@ -5,6 +5,7 @@ use super::{
     types::*,
 };
 use crate::{
+    cli_seats::{self, CliKind},
     codepack::{self, PackOptions},
     config::{self, Config},
     debate::{
@@ -328,6 +329,7 @@ struct Receipt {
     made: Instant,
     used: bool,
 }
+const PLAN_SEAT_NOTE: &str = "Plan seats cost $0 on OpenRouter. Run this job on them with use_cli_seats: true, max_usd of at least startWith.max_usd and no allow_openrouter_fallback. Anything left in worstCaseUsd is OpenRouter work: writers without a seat, and format repair only if a plan writer's PRD misses a section.";
 const RECEIPT_TTL: Duration = Duration::from_secs(15 * 60);
 const MAX_ACTIVE_RUNS: usize = 8;
 
@@ -541,7 +543,9 @@ impl Backend {
             ""
         };
         let next = if writer_only {
-            "Next: call squad_quote with blow_it_up: false to omit the unsupported attack stage."
+            "Next: call squad_quote with blow_it_up: false to omit the unsupported attack stage (stays on plan seats at $0), or with allow_openrouter_fallback: true to price it on OpenRouter."
+        } else if problems.iter().all(|p| p.outcome == CliOutcome::TooBig) {
+            "Next: narrow the job (focus, or a shorter idea) and keep use_cli_seats: true with max_usd to stay on plan seats, or call squad_quote with use_cli_seats: false to price an OpenRouter run."
         } else {
             "Next: call squad_quote with use_cli_seats: false to price an OpenRouter run."
         };
@@ -1013,6 +1017,27 @@ impl Backend {
             _ => self.price_prd(req).await?,
         };
         if let Ok(p) = &mut priced {
+            if self.opts.allow_cli
+                && !p.cfg.cli.off
+                && p.view["cliSeats"].as_array().is_some_and(|l| !l.is_empty())
+            {
+                p.view["notes"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push(json!(PLAN_SEAT_NOTE));
+            }
+            if req.blow() && !p.cfg.cli.off && !req.allow_openrouter_fallback {
+                for member in &p.cfg.members {
+                    let seat = p.cfg.seats.get(&cli_seats::member_seat(&member.nick));
+                    if matches!(seat, Some(CliKind::Gemini | CliKind::Antigravity)) {
+                        p.view["notes"].as_array_mut().unwrap().push(json!(format!(
+                            "{}: {} Pass allow_openrouter_fallback: true to include it.",
+                            member.nick,
+                            engine::WRITER_ONLY_ATTACK_SKIPPED
+                        )));
+                    }
+                }
+            }
             if !self.opts.allow_cli {
                 p.view.as_object_mut().unwrap().remove("cliSeats");
                 p.view.as_object_mut().unwrap().remove("counterfactualUsd");
