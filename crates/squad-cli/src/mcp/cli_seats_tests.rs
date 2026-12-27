@@ -1122,3 +1122,46 @@ async fn writer_only_attacker_is_left_out_without_consent() {
         );
     }
 }
+
+/// Over MCP an Antigravity member attacks on its plan, and sits out only when the
+/// PRD is too large for its seat.
+#[tokio::test]
+async fn antigravity_attacks_over_mcp_unless_the_prd_is_too_large() {
+    for (words, attacks) in [(2600, true), (30_000, false)] {
+        let (t, _server, mut b) = claude_fixture().await;
+        let kind = CliKind::Antigravity;
+        let dir = t.path().join("agy");
+        let bin = fakecli::write(&dir, "agy-ok");
+        let mut pin = b.cfg.cli.pins[&CliKind::Muse].clone();
+        pin.bin = bin.clone();
+        pin.sha256 = cli_seats::detect::hash(&bin).unwrap();
+        pin.version = "1.5.30".into();
+        pin.runtime_sha256 = cli_seats::detect::runtime_hash(kind, &bin);
+        b.cfg.cli.pins.insert(kind, pin);
+        b.cfg.cli.token_limits.insert(CliKind::Claude, 1_000_000);
+        b.cfg.seats.insert("member:c".into(), kind);
+        let login =
+            std::path::PathBuf::from(&b.cfg.cli.fake_env["HOME"]).join(".gemini/antigravity-cli");
+        std::fs::create_dir_all(&login).unwrap();
+        config::write_private(
+            &login.join("antigravity-oauth-token-unified"),
+            r#"{"token":{"access_token":"synthetic-agy-mcp-token"}}"#,
+        )
+        .unwrap();
+        std::fs::write(dir.join("answer"), full_prd("Agy", 2600)).unwrap();
+        std::fs::write(t.path().join("claude/answer"), full_prd("Synthetic", words)).unwrap();
+        let mut a = args();
+        a["blow_it_up"] = json!(true);
+        let (view, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+        let run = run.unwrap_or_else(|| panic!("{view}"));
+        terminal(&run).await;
+        let status = b.run_status(&run.id).unwrap();
+        let lane = &status["attackers"][2];
+        assert_eq!(lane["state"] == "skipped", !attacks, "{status}");
+        let spawns = std::fs::read_to_string(dir.join("spawns")).unwrap();
+        assert_eq!(spawns.lines().count(), if attacks { 2 } else { 1 }, "{status}");
+        let text = status.to_string();
+        assert_eq!(text.contains("sits out"), !attacks, "{status}");
+        assert!(!text.contains("Writer-only CLI seat"), "{status}");
+    }
+}

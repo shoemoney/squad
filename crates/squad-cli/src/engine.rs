@@ -3901,7 +3901,8 @@ impl Shared {
             self.seat_kind("leader"),
             Some(cli_seats::CliKind::Gemini | cli_seats::CliKind::Antigravity)
         ) || self.cfg.members.iter().any(|m| {
-            self.seat_kind(&cli_seats::member_seat(&m.nick)) == Some(cli_seats::CliKind::Gemini)
+            self.seat_kind(&cli_seats::member_seat(&m.nick))
+                .is_some_and(cli_seats::writer_only)
         }) {
             self.send_notes(vec![self.writer_only_policy().into()]);
         }

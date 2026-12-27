@@ -639,7 +639,7 @@ impl Shared {
         self.seats.read().unwrap().router.route(seat)
     }
     pub(super) fn attack_seat_kind(&self, seat: &str) -> Option<CliKind> {
-        self.seat_kind(seat).filter(|k| *k != CliKind::Gemini)
+        self.seat_kind(seat).filter(|k| !cli_seats::writer_only(*k))
     }
     pub(super) fn leader_seat_kind(&self) -> Option<CliKind> {
         self.seat_kind("leader").filter(|k| {
@@ -657,7 +657,7 @@ impl Shared {
         model: &str,
     ) -> Result<(), QuoteErr> {
         let Some(kind) = self.seat_kind(seat).filter(|k| {
-            *k == CliKind::Gemini
+            cli_seats::writer_only(*k)
                 || (seat == "leader" && (*k == CliKind::Antigravity || self.member_only(*k)))
         }) else {
             return Ok(());

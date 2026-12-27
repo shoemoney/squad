@@ -527,7 +527,7 @@ impl Backend {
         };
         let writer_only = problems.iter().any(|p| {
             p.outcome == CliOutcome::NotAdmitted
-                && p.kind == crate::cli_seats::CliKind::Gemini
+                && crate::cli_seats::writer_only(p.kind)
                 && p.seat.starts_with("member:")
                 && p.detail.contains("is not offered for this stage")
         });
@@ -1029,7 +1029,7 @@ impl Backend {
             if req.blow() && !p.cfg.cli.off && !req.allow_openrouter_fallback {
                 for member in &p.cfg.members {
                     let seat = p.cfg.seats.get(&cli_seats::member_seat(&member.nick));
-                    if seat == Some(&CliKind::Gemini) {
+                    if seat.copied().is_some_and(cli_seats::writer_only) {
                         p.view["notes"].as_array_mut().unwrap().push(json!(format!(
                             "{}: {} Pass allow_openrouter_fallback: true to include it.",
                             member.nick,

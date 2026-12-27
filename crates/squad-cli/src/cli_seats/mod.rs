@@ -137,7 +137,9 @@ pub fn sent_effort(kind: CliKind, model: Option<&str>, effort: Option<Effort>) -
         _ => None,
     }
 }
+/// The one rule for whether a member seat may attack: every kind but these can.
 /// Gemini seats write only; their attacks, combine and ruling go to OpenRouter.
+/// The quote, dispatch, the MCP skip note and doctor all ask here.
 pub fn writer_only(kind: CliKind) -> bool {
     kind == CliKind::Gemini
 }

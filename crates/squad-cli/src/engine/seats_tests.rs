@@ -7747,6 +7747,53 @@ async fn review_effort_reaches_review_seats_only() {
 }
 
 #[tokio::test]
+async fn a_high_review_effort_reaches_the_agy_attack_with_the_longer_limit() {
+    use crate::cli_seats::Effort;
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = agy_attack_config(t.path(), &server.base_url, "agy-ok");
+    cfg.cli.review_effort = Some(Effort::High);
+    let (s, _rx) = shared_fixture(cfg, t.path());
+    let job = CodeJob {
+        mode: Mode::Review,
+        repo: t.path().into(),
+        opts: PackOptions {
+            include_tests: true,
+            only: vec![],
+        },
+        feature: String::new(),
+        context: None,
+    };
+    let pack = crate::codepack::Pack::from_saved("demo", t.path(), String::new());
+    s.install(job, pack, "idea".into(), None);
+
+    let (_, skipped, blow) = s.quote_blow("idea", "Ultimate", false).await.unwrap();
+    assert!(skipped.is_empty(), "{skipped:?}");
+    let agy = blow.attackers.iter().find(|a| a.index == 0).unwrap();
+    assert!(agy.plan.cli_attack.is_some());
+    let call = agy.plan.cli.as_ref().unwrap();
+    let argv: Vec<String> = call
+        .kind
+        .argv(call, t.path())
+        .unwrap()
+        .0
+        .into_iter()
+        .map(|a| a.into_string().unwrap())
+        .collect();
+    let flag = |name: &str| {
+        let at = argv.iter().position(|a| a == name).unwrap();
+        argv[at + 1].as_str()
+    };
+    assert_eq!(flag("--model"), "gemini-4-neon-high");
+    assert_eq!(flag("--print-timeout"), "900s");
+    assert_eq!(
+        cli_seats::run::supervised_budget(call.kind, call.effort, Duration::from_secs(1800)),
+        Duration::from_secs(900)
+    );
+}
+
+#[tokio::test]
 async fn a_member_named_like_the_leader_shows_its_own_effort() {
     use crate::cli_seats::Effort;
     let t = workspace::test_dir();
