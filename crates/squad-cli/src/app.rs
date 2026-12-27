@@ -1455,7 +1455,7 @@ impl App {
                     }
                     Kind::Members => {
                         self.seat_problems.clear();
-                        self.screen = Screen::Pricing(kind);
+                        self.show_pricing(kind);
                     }
                 }
             }
@@ -1481,6 +1481,7 @@ impl App {
             }
             Ev::Seats(seats) => self.pending_notes.extend(seats.notes()),
             Ev::PricingCancelled(kind) => {
+                self.seat_busy = None;
                 self.clear_yolo_run();
                 self.seat_proving = false;
                 self.pending_notes.clear();
@@ -1500,6 +1501,7 @@ impl App {
                 };
             }
             Ev::SeatIssue { kind, problems } => {
+                self.seat_busy = None;
                 self.seat_proving = false;
                 self.yolo_run = false;
                 self.yolo_paused = true;
@@ -1542,6 +1544,7 @@ impl App {
                 skipped,
                 requires_price_approval,
             } => {
+                self.seat_busy = None;
                 self.seat_proving = false;
                 self.inconclusive_retries.retain(|_, phase| *phase != kind);
                 self.seat_problems.retain(|(phase, _)| *phase != kind);
@@ -1563,6 +1566,7 @@ impl App {
                 self.screen = Screen::Consent(kind);
             }
             Ev::Failed { kind, message } => {
+                self.seat_busy = None;
                 let was_yolo = std::mem::take(&mut self.yolo_run);
                 let message = if was_yolo {
                     format!("YOLO stopped. {message}")
@@ -2463,7 +2467,7 @@ impl App {
                 KeyCode::Char('s') if self.price_asks(kind) => {
                     self.quote = None;
                     self.combine = CombineState::Pricing;
-                    self.screen = Screen::Pricing(Kind::Combine);
+                    self.show_pricing(Kind::Combine);
                     self.prepare_combine(false);
                 }
                 KeyCode::Esc | KeyCode::Char('n' | 'q') => {
@@ -2594,7 +2598,7 @@ impl App {
                         self.send(Cmd::Submit(idea));
                     }
                 }
-                self.screen = Screen::Pricing(Kind::Members);
+                self.show_pricing(Kind::Members);
             }
             KeyCode::Char('u') if ctrl => {
                 self.idea.clear();
@@ -2683,7 +2687,7 @@ impl App {
             feature: url,
             context: None,
         }));
-        self.screen = Screen::Pricing(Kind::Members);
+        self.show_pricing(Kind::Members);
     }
 
     /// Open the repository screen for a code mode, on the git root of where Squad runs.
@@ -2733,7 +2737,7 @@ impl App {
                         feature: String::new(),
                         context: None,
                     }));
-                    self.screen = Screen::Pricing(Kind::Members);
+                    self.show_pricing(Kind::Members);
                 } else {
                     self.review_prd = codepack::find_review_prd(&self.base, &root);
                     self.use_review = false;
@@ -2791,17 +2795,17 @@ impl App {
             FitAct::Swap => {
                 self.fit = None;
                 self.send(Cmd::FitSwap);
-                self.screen = Screen::Pricing(kind);
+                self.show_pricing(kind);
             }
             FitAct::NoTests => {
                 self.fit = None;
                 self.send(Cmd::FitNoTests);
-                self.screen = Screen::Pricing(kind);
+                self.show_pricing(kind);
             }
             FitAct::Paths(paths) => {
                 self.fit = None;
                 self.send(Cmd::FitPaths(paths));
-                self.screen = Screen::Pricing(kind);
+                self.show_pricing(kind);
             }
             FitAct::Cancel => {
                 self.fit = None;
@@ -4265,6 +4269,11 @@ impl App {
                 .all(|(kind, room)| crate::cli_seats::plan::code_tokens(*kind, size) <= *room)
         })
     }
+    /// A new pricing screen starts with no wait of an earlier one on it.
+    fn show_pricing(&mut self, kind: Kind) {
+        self.seat_busy = None;
+        self.screen = Screen::Pricing(kind);
+    }
     fn key_seat(&mut self, key: KeyEvent) {
         if let Some(path) = &mut self.seat_path {
             match key.code {
@@ -4292,7 +4301,7 @@ impl App {
                             path,
                         }));
                         self.seat_path = None;
-                        self.screen = Screen::Pricing(kind);
+                        self.show_pricing(kind);
                     }
                 }
                 _ => {}
@@ -9134,6 +9143,46 @@ mod phase2_seat_choices {
         assert!(
             matches!(rx.try_recv().unwrap(), Cmd::SubmitCode(job) if job.opts.only == ["small/"])
         );
+    }
+
+    #[test]
+    fn a_finished_or_new_pricing_forgets_the_seat_it_waited_for() {
+        use crate::cli_seats::CliKind;
+        let mut app = App::new(
+            Look::plain(),
+            vec![],
+            tokio::sync::mpsc::unbounded_channel().0,
+        );
+        let ends = [
+            Ev::PricingCancelled(Kind::Members),
+            Ev::SeatIssue {
+                kind: Kind::Members,
+                problems: vec![],
+            },
+            Ev::Quote {
+                kind: Kind::Members,
+                quote: crate::money::Quote {
+                    title: String::new(),
+                    lines: vec![],
+                    contingent: vec![],
+                    extra: None,
+                },
+                skipped: vec![],
+                requires_price_approval: true,
+            },
+            Ev::Failed {
+                kind: Kind::Members,
+                message: "no".into(),
+            },
+        ];
+        for end in ends {
+            app.engine(Ev::SeatBusy(Some(CliKind::Codex)));
+            app.engine(end);
+            assert!(app.seat_busy.is_none());
+        }
+        app.seat_busy = Some((CliKind::Codex, app.clock));
+        app.show_pricing(Kind::Members);
+        assert!(app.seat_busy.is_none());
     }
 
     #[test]
