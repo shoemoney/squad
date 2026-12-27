@@ -82,6 +82,22 @@ pub(super) fn strip_ansi(raw: &str) -> String {
                     }
                 }
             }
+            // Longer codes such as ESC ( B: skip through the final character.
+            Some(' '..='/') => {
+                for c in chars.by_ref() {
+                    if ('0'..='~').contains(&c) {
+                        break;
+                    }
+                }
+            }
+            // Hidden text blocks: skip everything up to ESC \.
+            Some('P' | 'X' | '^' | '_') => {
+                while let Some(c) = chars.next() {
+                    if c == '\x1b' && chars.next() == Some('\\') {
+                        break;
+                    }
+                }
+            }
             _ => {}
         }
     }
@@ -100,6 +116,18 @@ mod tests {
                 Err(CliOutcome::NoText),
                 "{raw:?}"
             );
+        }
+    }
+    #[test]
+    fn longer_terminal_codes_leave_nothing_behind() {
+        assert_eq!(strip_ansi("PRD\x1b(B\x1b[m"), "PRD");
+        for code in [
+            "\x1bPhidden\x1b\\",
+            "\x1bXhidden\x1b\\",
+            "\x1b^hidden\x1b\\",
+            "\x1b_hidden\x1b\\",
+        ] {
+            assert_eq!(strip_ansi(&format!("P{code}RD")), "PRD", "{code:?}");
         }
     }
     #[test]

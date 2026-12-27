@@ -33,6 +33,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Longer terminal codes are removed whole from answers, so they no longer leave a stray letter such as the B in "PRDB".
 - The test for the daily call limit now starts 20 counts at once on four threads, so it fails if the lock is removed.
 - Tests now cover all nine Claude recovery problems: one recommended choice, listed first, the expected actions, and doctor text without app-only words.
 - The sign-in choice marks its recommendation the same way as every other, so moving the mark can no longer leave it saying "recommended" twice.
