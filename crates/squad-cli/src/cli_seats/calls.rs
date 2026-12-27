@@ -291,6 +291,24 @@ mod tests {
         assert!(budget.claim(CliKind::Codex));
         assert!(!budget.claim(CliKind::Codex));
     }
+    #[tokio::test]
+    async fn raising_the_limit_wakes_a_waiter_and_a_dropped_wait_uses_no_slot() {
+        use std::time::Duration;
+        let limit = std::sync::Arc::new(Limiter::new(0));
+        let gave_up =
+            tokio::time::timeout(Duration::from_millis(30), limit.clone().acquire_owned());
+        assert!(gave_up.await.is_err());
+
+        let waiter = tokio::spawn(limit.clone().acquire_owned());
+        tokio::task::yield_now().await;
+        limit.resize(1);
+        let permit = tokio::time::timeout(Duration::from_secs(5), waiter)
+            .await
+            .unwrap()
+            .unwrap();
+        drop(permit);
+        assert_eq!(limit.available_permits(), 1);
+    }
     #[test]
     fn cap_messages_distinguish_disabled_and_reached() {
         let off = CallRefusal::Cap { used: 0, cap: 0 }.to_string();
