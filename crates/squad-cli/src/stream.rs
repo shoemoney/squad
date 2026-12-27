@@ -152,7 +152,7 @@ pub struct Segment {
     pub model: String,
     pub system: Option<StreamText>,
     pub user: StreamText,
-    /// "Sent to <model> at 16:05 for this idea only…" and the idea's first line.
+    /// "Sent to <model> at 16:05. Only this prompt…" and the idea's first line.
     pub header: StreamText,
     /// First line of the idea this call was for ("" when the message has none).
     pub idea_line: String,
@@ -191,10 +191,10 @@ impl Transcript {
         let to = if model.is_empty() {
             "the model".to_owned()
         } else {
-            model.to_owned()
+            receiver(model)
         };
         let mut header = format!(
-            "Sent to {to} at {} for this idea only. No earlier conversation is included.",
+            "Sent to {to} at {}. Only this prompt: no earlier conversation is included.",
             chrono::Local::now().format("%H:%M")
         );
         if !idea_line.is_empty() {
@@ -379,13 +379,24 @@ impl Walk {
     }
 }
 
+/// `cli:claude` is a seat on a plan, which people know by the plan's name.
+fn receiver(model: &str) -> String {
+    model
+        .strip_prefix("cli:")
+        .and_then(crate::cli_seats::CliKind::parse)
+        .map_or_else(
+            || model.to_owned(),
+            |kind| format!("the {} plan", kind.seat_name()),
+        )
+}
+
 fn walk(transcript: &mut Transcript, styles: &ViewStyles, w: &mut Walk, live: bool) {
     let count = transcript.segments.len();
     for (n, seg) in transcript.segments.iter_mut().enumerate() {
         let head = if seg.model.is_empty() {
             format!("━━ {} ━━", seg.label)
         } else {
-            format!("━━ {} · sent to {} ━━", seg.label, seg.model)
+            format!("━━ {} · sent to {} ━━", seg.label, receiver(&seg.model))
         };
         w.label(&head, styles.label);
         w.notice(&mut seg.header, styles.thinking);
@@ -624,6 +635,23 @@ mod tests {
     }
 
     #[test]
+    fn a_plan_seat_is_named_by_its_plan() {
+        let mut t = Transcript::default();
+        t.begin("Writing the review", "cli:codex", None, "BODY");
+        let lines = view(&mut t, &mut ViewState::default(), 80, 20, false, &styles());
+        let text = lines
+            .iter()
+            .flat_map(|l| l.spans.iter().map(|s| s.content.as_ref()))
+            .collect::<String>();
+        assert!(
+            text.contains("Writing the review · sent to the ChatGPT plan"),
+            "{text}"
+        );
+        assert!(text.contains("Sent to the ChatGPT plan at "), "{text}");
+        assert!(!text.contains("cli:"), "{text}");
+    }
+
+    #[test]
     fn the_prompt_is_faded_and_marked_and_the_answer_is_not() {
         let mut t = Transcript::default();
         t.begin(
@@ -650,7 +678,7 @@ mod tests {
         let at = |needle: &str| flat.iter().position(|(t, _)| t.contains(needle)).unwrap();
         let (open, close, answer) = (at("<prompt>"), at("</prompt>"), at("THE ANSWER"));
         assert!(
-            at("for this idea only") < open,
+            at("Only this prompt: no earlier") < open,
             "header sits above <prompt>"
         );
         assert!(open < at("SYSTEMTEXT") && at("BODY") < close && close < answer);

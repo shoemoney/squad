@@ -76,7 +76,7 @@ Released binaries cover macOS on Apple silicon (arm64) and Linux x86_64 with gli
 | ? | Show every key (the footer shows the main ones and "? More keys" on narrow terminals) |
 | q, Ctrl-C | Quit |
 
-While a phase runs, the footer shows `⏱ 1m 12s · spent $0.0310 of up to $0.42`: elapsed time and what is counted against the price you approved.
+While a phase runs, the footer shows `⏱ 1m 12s · spent $0.0310 of up to $0.42`: elapsed time and what is counted against the price you approved. On plan seats it says `free: $0 on OpenRouter`.
 
 The results screen has one tab per model plus **★ Combine → Ultimate PRD**. A model's tab shows live progress, then the PRD, or why it failed. Combine unlocks when every model has finished or failed and at least two PRDs exist. In the reader: arrows or j/k scroll, PgUp/PgDn page, Home/End jump, Esc returns.
 

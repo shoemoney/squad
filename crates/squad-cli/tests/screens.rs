@@ -835,7 +835,7 @@ fn the_sent_prompt_is_folded_with_a_header_and_p_opens_and_closes_it() {
     let folded = screen(&mut app, 120, 40);
     assert!(folded.contains("Sent to ~v/gemini-latest at "), "{folded}");
     assert!(
-        folded.contains("for this idea only. No earlier conversation is included."),
+        folded.contains("Only this prompt: no earlier conversation is included."),
         "{folded}"
     );
     assert!(folded.contains("Idea: a game about bees"), "{folded}");
@@ -3164,6 +3164,29 @@ fn a_retry_while_writers_run_extends_the_live_ceiling() {
         text.contains("spent $0.00"),
         "old failed cost left the line: {text}"
     );
+}
+
+#[test]
+fn a_run_on_plans_says_free_and_not_up_to_nothing() {
+    let (mut app, _rx) = app();
+    type_text(&mut app, "a game about bees");
+    app.update(key(KeyCode::Enter));
+    let mut free = quote();
+    free.lines[0].micros = 0;
+    app.update(Msg::Engine(Ev::Quote {
+        requires_price_approval: false,
+        kind: Kind::Members,
+        quote: free,
+        skipped: vec![],
+    }));
+    app.update(key(KeyCode::Enter));
+    app.update(Msg::Engine(Ev::Started {
+        folder: "/tmp/x/squad-prds/a-game".into(),
+    }));
+    app.update(Msg::Engine(Ev::Member(0, MemberEv::Running)));
+    let text = screen(&mut app, 130, 40);
+    assert!(text.contains("· free: $0 on OpenRouter"), "{text}");
+    assert!(!text.contains("of up to"), "{text}");
 }
 
 #[test]

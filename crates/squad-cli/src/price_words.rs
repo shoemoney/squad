@@ -138,6 +138,10 @@ fn whole_cents(line: &str) -> String {
 fn code_line(note: &str, tokens: Option<u64>) -> Option<String> {
     let rest = note.strip_prefix("Code pack: ")?;
     let (files, _) = rest.split_once(", about ")?;
+    let files = match files.strip_prefix("1 files") {
+        Some(lines) => format!("1 file{lines}"),
+        None => files.to_owned(),
+    };
     let tokens = crate::codepack::fmt_tokens(tokens?);
     Some(format!("Code read: {files}, about {tokens} tokens."))
 }
@@ -308,6 +312,15 @@ pub(crate) mod tests {
                 "Code read: 3 files, 1040 lines, about 20.0k tokens.",
                 "An incomplete review is repaired once on the Squad Leader's plan, $0.",
             ]
+        );
+    }
+
+    #[test]
+    fn one_file_is_not_files() {
+        let note = "Code pack: 1 files, 2 lines, about 9 tokens at most (x)";
+        assert_eq!(
+            super::code_line(note, Some(9)).unwrap(),
+            "Code read: 1 file, 2 lines, about 9 tokens."
         );
     }
 

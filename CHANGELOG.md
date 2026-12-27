@@ -54,6 +54,7 @@ All notable changes to Squad will be documented in this file, following
 - A too-big refusal no longer shows byte figures for a limit that was not hit, and a Squad Leader that is signed out is no longer called too big.
 - `squad doctor` no longer says the Squad Leader runs on OpenRouter when its plan seat cannot run here, or promises a format repair that cannot run.
 - In the browser, a free OpenRouter writer among plan seats is listed on the price screen.
+- While plan seats write, the screen names the plan ("sent to the Claude plan") instead of `cli:claude`, and says "free" instead of "$0.00 of up to $0.00".
 - The web page no longer reads through a `squad-prds` or `squad-debates` folder that is a link.
 - With `-w all`, sign-in tries sent all at once can no longer pass the limit.
 - With `-w all`, a broken or mismatched certificate and key is reported at start with every other fault, and a key everyone on the computer can read gets a warning.

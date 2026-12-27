@@ -705,7 +705,7 @@ impl App {
         )
     }
 
-    /// "⏱ 1m 12s · spent $0.031 of up to $0.42" while an approved phase is running; the same
+    /// "⏱ 1m 12s · spent $0.031 of up to $0.42" ("free" on plans) while a phase runs; the same
     /// line on writers, combine and Blow it up.
     fn live_status(&self) -> Option<String> {
         let run = self.phase_run?;
@@ -727,13 +727,17 @@ impl App {
             return None;
         }
         let secs = self.clock.saturating_sub(run.since).as_secs();
-        Some(format!(
-            "⏱ {}m {:02}s · spent {} of up to {}",
-            secs / 60,
-            secs % 60,
-            fmt_spent(self.spent().saturating_sub(run.base)),
-            fmt_usd(run.ceiling)
-        ))
+        let spent = self.spent().saturating_sub(run.base);
+        let money = if run.ceiling == 0 && spent == 0 {
+            "free: $0 on OpenRouter".to_owned()
+        } else {
+            format!(
+                "spent {} of up to {}",
+                fmt_spent(spent),
+                fmt_usd(run.ceiling)
+            )
+        };
+        Some(format!("⏱ {}m {:02}s · {money}", secs / 60, secs % 60))
     }
 
     /// The cost line of the footer: one run's total, or a reopened plan's earlier and new money.
