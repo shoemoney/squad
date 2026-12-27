@@ -188,7 +188,11 @@ impl SeatProblem {
                         cli_seats::prove::muse_refusal(None)
                     }
                 } else {
-                    cli_seats::antigravity::reinstall_guidance()
+                    if self.kind == CliKind::Codex {
+                        cli_seats::codex::reinstall_guidance()
+                    } else {
+                        cli_seats::antigravity::reinstall_guidance()
+                    }
                 });
             }
             RemoveMarker => {
@@ -474,6 +478,11 @@ impl SeatProblem {
                 RecoveryOption::new("Reinstall the exact agy 1.5.30 Linux pin from docs/cli-seats.md; no local prove path exists", RecoveryAction::Reinstall),
                 RecoveryOption::new("Confirm another binary", RecoveryAction::EnterPath),
             ],
+            CliOutcome::Unproven if self.kind == CliKind::Codex => vec![
+                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
+                RecoveryOption::new("Reinstall the exact Codex CLI 0.180.0 Linux pin from docs/cli-seats.md; no local prove path exists", RecoveryAction::Reinstall),
+                RecoveryOption::new("Confirm another binary", RecoveryAction::EnterPath),
+            ],
             CliOutcome::Unproven | CliOutcome::BadFlags => vec![
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
                 RecoveryOption::new("Confirm another binary", RecoveryAction::EnterPath),
@@ -634,8 +643,13 @@ impl Shared {
             .filter(|k| !matches!(k, CliKind::Gemini | CliKind::Antigravity))
     }
     pub(super) fn leader_seat_kind(&self) -> Option<CliKind> {
-        self.seat_kind("leader")
-            .filter(|k| !matches!(k, CliKind::Gemini | CliKind::Antigravity))
+        self.seat_kind("leader").filter(|k| {
+            !matches!(k, CliKind::Gemini | CliKind::Antigravity) && !self.member_only(*k)
+        })
+    }
+    /// Member seats write and attack, but never lead, debate or design.
+    pub(crate) fn member_only(&self, kind: CliKind) -> bool {
+        kind == CliKind::Codex && self.seats.read().unwrap().settings.codex_rules()
     }
     /// A configured CLI stage that cannot run locally still requires the seat's paid policy.
     pub(super) fn require_writer_only_openrouter(
@@ -643,7 +657,10 @@ impl Shared {
         seat: &str,
         model: &str,
     ) -> Result<(), QuoteErr> {
-        let Some(kind @ (CliKind::Gemini | CliKind::Antigravity)) = self.seat_kind(seat) else {
+        let Some(kind) = self.seat_kind(seat).filter(|k| {
+            matches!(k, CliKind::Gemini | CliKind::Antigravity)
+                || (seat == "leader" && self.member_only(*k))
+        }) else {
             return Ok(());
         };
         match self.seats.read().unwrap().settings.on_failure {

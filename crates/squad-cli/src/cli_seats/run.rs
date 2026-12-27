@@ -821,6 +821,21 @@ pub(crate) async fn call_tracked(
                 // before the CLI (and so any model call) starts.
                 super::gemini_account::check(&ws.home, &call.pin, &settings, &stop, deadline).await?;
             }
+            let prepare = call.kind == super::CliKind::Codex;
+            #[cfg(test)]
+            let prepare = prepare && (!settings.fake || settings.codex_rules());
+            if prepare {
+                super::codex::prepare(
+                    &call.pin,
+                    &ws,
+                    &settings,
+                    &stop,
+                    deadline.saturating_duration_since(tokio::time::Instant::now()),
+                    integrity.clone(),
+                    call.model.as_deref(),
+                )
+                .await?;
+            }
             let args = writer_args(&call, &ws, &settings)?;
             ws.write_prompt(&input)?;
             let refs: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -846,7 +861,13 @@ pub(crate) async fn call_tracked(
             };
             #[cfg(test)]
             let shape = settings.fake_shape.unwrap_or(shape);
-            let idle = crate::openrouter::IDLE_TIMEOUT;
+            // Codex prints nothing until a whole message is done, so only the
+            // call budget bounds its silence.
+            let idle = if call.kind == super::CliKind::Codex {
+                call.budget.min(settings.timeout)
+            } else {
+                crate::openrouter::IDLE_TIMEOUT
+            };
             #[cfg(test)]
             let idle = settings.fake_idle.unwrap_or(idle);
             let stream = WriterStream {
@@ -891,7 +912,7 @@ pub(crate) async fn call_tracked(
             if !output.status.success() {
                 let diagnostic = match call.kind {
                     super::CliKind::Claude => claude_diagnostic(&stderr, &raw),
-                    super::CliKind::Gemini | super::CliKind::Antigravity | super::CliKind::Qwen => stream_diagnostic(stream.shape, &stderr, &raw),
+                    super::CliKind::Codex | super::CliKind::Gemini | super::CliKind::Antigravity | super::CliKind::Qwen => stream_diagnostic(stream.shape, &stderr, &raw),
                     _ => stderr.clone(),
                 };
                 let outcome = super::health::classify(call.kind, output.status.code(), &diagnostic);
@@ -904,7 +925,13 @@ pub(crate) async fn call_tracked(
             };
             let mut usage = None;
             let mut served_model = call.model.clone();
+            if call.kind == super::CliKind::Codex {
+                served_model.get_or_insert_with(|| super::codex::DEFAULT_MODEL.into());
+            }
             let mut terminal = false;
+            let mut notice: Option<String> = None;
+            let mut reconnected = false;
+            let mut answer_parts = 0;
             let mut agy_session = super::events::AgySession::default();
             let mut muse_session = super::events::MuseSession::default();
             for raw in raw.lines().filter(|_| stream.shape.streams()) {
@@ -922,20 +949,38 @@ pub(crate) async fn call_tracked(
                         ));
                     }
                     if let Some(error) = p.error {
+                        if p.transient {
+                            notice = Some(error);
+                            reconnected = true;
+                            continue;
+                        }
                         return Err(workspace::Error::new(
                             if p.protocol { CliOutcome::Protocol } else { super::health::classify(call.kind, None, &error) },
                             error,
                         ));
                     }
+                    if p.text.contains(&nonce) {
+                        answer_parts += 1;
+                    }
                     text.push_str(&p.text);
+                    if p.terminal {
+                        notice = None;
+                    }
                     terminal |= p.terminal;
                     if p.usage.is_some() { usage = p.usage; }
                     if p.served_model.is_some() { served_model = p.served_model; }
                 }
             }
             reported_usage = usage.clone();
+            if let Some(error) = notice {
+                return Err(workspace::Error::new(super::health::classify(call.kind, None, &error), error));
+            }
+            // After a reconnect only an answer that arrived whole, once, is trusted.
+            if reconnected && answer_parts > 1 {
+                return Err(workspace::Error::new(CliOutcome::Protocol, "The CLI reconnected and repeated or split the answer"));
+            }
             // A zero exit without the terminal success event may be a truncated stream.
-            if matches!(stream.shape, super::events::EventShape::MuseJson | super::events::EventShape::GeminiStreamJson | super::events::EventShape::AntigravityStreamJson | super::events::EventShape::QwenStreamJson) && !terminal {
+            if stream.shape.streams() && stream.shape != super::events::EventShape::ClaudeStreamJson && !terminal {
                 return Err(workspace::Error::new(CliOutcome::Protocol, "The CLI stream ended without a final result"));
             }
             // A Muse stream reaching this point has its successful terminal event.
@@ -1048,7 +1093,10 @@ fn writer_args(
             .map_err(|e| workspace::Error::new(CliOutcome::BadFlags, e));
     }
     #[cfg(test)]
-    if settings.fake && call.kind != super::CliKind::Muse {
+    if settings.fake
+        && call.kind != super::CliKind::Muse
+        && !(call.kind == super::CliKind::Codex && settings.codex_rules())
+    {
         let mut args: Vec<String> = [
             "exec",
             "--disable",
@@ -3522,6 +3570,111 @@ pub(crate) mod writer_tests {
             std::fs::read_to_string(t.path().join("fixture/refresh-generation")).unwrap(),
             "2"
         );
+    }
+    #[tokio::test]
+    async fn a_codex_reconnect_is_forgiven_only_for_a_whole_completed_answer() {
+        const START: &str = "<<<SQUAD_ANSWER:0123456789abcdef>>>";
+        const END: &str = "<<<END_SQUAD_ANSWER:0123456789abcdef>>>";
+        let message = |text: String| {
+            serde_json::json!({"type": "item.completed", "item": {"type": "agent_message", "text": text}})
+                .to_string()
+        };
+        let whole = message(format!("{START}\nPlan.\n{END}"));
+        let first = message(format!("{START}\nPl"));
+        let rest = message(format!("an.\n{END}"));
+        let notice = r#"{"type":"error","message":"Reconnecting... 1/5"}"#.to_owned();
+        let done =
+            r#"{"type":"turn.completed","usage":{"input_tokens":1,"output_tokens":1}}"#.to_owned();
+        let failed = r#"{"type":"turn.failed","error":{"message":"stream lost"}}"#.to_owned();
+        let item_error =
+            r#"{"type":"item.completed","item":{"type":"error","message":"bad"}}"#.to_owned();
+        let run = async |lines: Vec<&String>| {
+            let t = workspace::test_dir();
+            let (c, s, e) = fixture(t.path(), "success");
+            let text: String = lines.iter().map(|l| format!("{l}\n")).collect();
+            std::fs::write(t.path().join("fixture/replay"), text).unwrap();
+            invoke(&c, &s, &e, None).await
+        };
+        for lines in [
+            vec![&notice, &whole, &done],
+            vec![&message("Working.".into()), &notice, &whole, &done],
+        ] {
+            assert_eq!(run(lines).await.unwrap().text, "Plan.");
+        }
+        for lines in [
+            vec![&whole, &notice, &whole, &done],
+            vec![&first, &notice, &whole, &done],
+            vec![&first, &notice, &rest, &done],
+            vec![&whole, &notice],
+            vec![&whole, &done, &notice],
+            vec![&notice, &whole, &failed],
+            vec![&item_error, &whole, &done],
+        ] {
+            assert!(run(lines.clone()).await.is_err(), "{lines:?}");
+        }
+    }
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn a_codex_dispatch_under_real_rules_uses_a_tool_less_catalog_and_a_stripped_login() {
+        let t = workspace::test_dir();
+        let (mut c, mut s, e) = fixture(t.path(), "success");
+        let mut entry = serde_json::Map::new();
+        for field in super::super::codex::CATALOG_FIELDS {
+            entry.insert((*field).into(), serde_json::Value::Null);
+        }
+        entry.insert("slug".into(), super::super::codex::DEFAULT_MODEL.into());
+        entry.insert("shell_type".into(), "unified_exec".into());
+        let catalog = serde_json::json!({"models": [entry]}).to_string();
+        std::fs::write(t.path().join("catalog.json"), catalog).unwrap();
+        std::fs::write(
+            &c.bin,
+            format!(
+                r#"import json, os, re, shutil, sys
+T = {trace:?}
+args = sys.argv[1:]
+if args == ['debug', 'models', '--bundled']:
+    print(open(T + '/catalog.json').read())
+    sys.exit(0)
+home = os.environ['CODEX_HOME']
+json.dump(args, open(T + '/argv.json', 'w'))
+for name in ['config.toml', 'squad-models.json', 'auth.json']:
+    shutil.copy(home + '/' + name, T + '/seen-' + name)
+open(T + '/seen-home', 'w').write(home)
+nonce = re.findall(r'<<<SQUAD_ANSWER:([0-9a-f]{{16}})>>>', sys.stdin.read())[-1]
+answer = '<<<SQUAD_ANSWER:' + nonce + '>>>\nPlan.\n<<<END_SQUAD_ANSWER:' + nonce + '>>>'
+print(json.dumps({{'type': 'item.completed', 'item': {{'type': 'agent_message', 'text': answer}}}}))
+print(json.dumps({{'type': 'turn.completed', 'usage': {{'input_tokens': 1, 'output_tokens': 1}}}}))
+"#,
+                trace = t.path().display().to_string()
+            ),
+        )
+        .unwrap();
+        c.pin.sha256 = super::super::detect::hash(&c.bin).unwrap();
+        c.pin.runtime_sha256 = super::super::detect::runtime_hash(CliKind::Codex, &c.bin);
+        s.pins.insert(CliKind::Codex, c.pin.clone());
+        s.fake_real_codex = true;
+        // A token that expires in 2100; every value is made up.
+        let login = serde_json::json!({"auth_mode": "chatgpt", "OPENAI_API_KEY": null,
+            "tokens": {"id_token": "a.e30.c", "access_token": "a.eyJleHAiOjQxMDI0NDQ4MDB9.c",
+                "refresh_token": "synthetic-refresh", "account_id": "synthetic"},
+            "last_refresh": "2026-01-01T00:00:00Z"})
+        .to_string();
+        let source = std::path::PathBuf::from(&e["HOME"]).join(".codex/auth.json");
+        std::fs::write(&source, &login).unwrap();
+        assert_eq!(invoke(&c, &s, &e, None).await.unwrap().text, "Plan.");
+        let read = |name: &str| std::fs::read_to_string(t.path().join(name)).unwrap();
+        let argv: Vec<String> = serde_json::from_str(&read("argv.json")).unwrap();
+        assert_eq!(argv, super::super::codex::model_args(None).unwrap());
+        let config = read("seen-config.toml");
+        assert!(config.contains("model_catalog_json"), "{config}");
+        assert!(config.contains("web_search = \"disabled\""), "{config}");
+        let seen: serde_json::Value =
+            serde_json::from_str(&read("seen-squad-models.json")).unwrap();
+        assert_eq!(seen["models"][0]["shell_type"], "disabled");
+        let copy: serde_json::Value = serde_json::from_str(&read("seen-auth.json")).unwrap();
+        assert_eq!(copy["tokens"]["refresh_token"], "");
+        assert!(!std::path::Path::new(&read("seen-home")).exists());
+        assert_eq!(std::fs::read_to_string(source).unwrap(), login);
     }
     #[tokio::test]
     async fn writer_dispatch_checks_the_four_field_proof_after_integrity() {

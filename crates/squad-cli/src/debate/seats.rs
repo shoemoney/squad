@@ -257,8 +257,9 @@ async fn plan(
         if matches!(
             kind,
             cli_seats::CliKind::Gemini | cli_seats::CliKind::Antigravity
-        ) {
-            const DETAIL: &str = "This CLI is admitted for PRD writers only; debate roles require separate admission. Choose priced OpenRouter (recommended), check again after changing seats, or stop.";
+        ) || s.member_only(kind)
+        {
+            const DETAIL: &str = "This CLI is admitted for member seats only; debate roles require separate admission. Choose priced OpenRouter (recommended), check again after changing seats, or stop.";
             return Err(QuoteErr::Seat(vec![s.seat_problem(
                 role.seat(),
                 model,

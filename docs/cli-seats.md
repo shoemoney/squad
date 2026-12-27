@@ -5,6 +5,7 @@ backend: **1.5.1 (1.5.1-R11278.1)** is the recommended release and 1.4.28
 (1.4.28-R10562.1) is still accepted. Keep it in a
 [private frozen folder](#pinned-muse-installation). Opt in through `seats.env`; the other writers,
 format repairs and Design Review stay on OpenRouter. Admitted Muse and Claude Code seats can argue and judge debates; summaries use the leader seat. The Squad Leader can combine, rule and revise on Muse.
+**Codex CLI 0.180.0** is admitted on Linux as a tool-less, ChatGPT-plan **member seat** (see [Codex CLI 0.180.0](#codex-cli-01800-pinned-member-seat)).
 Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and **Gemini CLI 0.73.0** on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login (see [Phase 5](#phase-5-gemini-and-qwen)). Qwen Code 0.29.10 has an inherited Token Plan key mode that is implemented and proven without the plan; it stays **not admitted** until its live smoke passes. Antigravity CLI 1.5.30 adds Linux writer-only admission for personal Google accounts (see Phase 5b below). Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
 yourself before configuring it. No synthetic-admission switch ships in the binary.
 
@@ -75,7 +76,7 @@ cannot open seat setup, complete host paths or show host shadow lines. Local std
    | Muse | Meta Power plan; Contributor data-sharing terms disclosed before use |
    | Claude Code | Linux plan token from `claude setup-token`; writers, leader, Debate A, Debate B and Judge |
    | Gemini | Linux Code Assist Standard/Enterprise **Workspace** login; writers only |
-   | Codex | **Not available**; held because complete prevention of file changes and command execution is unverified |
+   | Codex | Exact Linux 0.180.0 release folder; ChatGPT plan via `codex login`; member seats only (PRDs and Blow it up attacks) |
    | Qwen | **Not available**; not admitted; a Token Plan key alone does not admit it |
    | Antigravity (`agy`) | Exact Linux 1.5.30 pin; personal Google plan via `agy login`; writers only; Workspace unsupported |
 
@@ -152,7 +153,7 @@ or **Back / Esc** to exit.
 **Muse is the first admitted kind**, qualified on 2026-12-13 under D7. The
 release then verified was `Muse Code 1.4.28 (1.4.28-R10562.1)`, still accepted.
 `Muse Code 1.5.1 (1.5.1-R11278.1)`, the recommended release, was qualified the
-same way on 2026-12-22. Claude Code 2.1.346 adds Linux token-only admission. Gemini CLI 0.73.0 is also admitted on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login. Antigravity CLI 1.5.30 adds the qualified Linux personal-account writer seat. Other kinds remain
+same way on 2026-12-22. Claude Code 2.1.346 adds Linux token-only admission. Gemini CLI 0.73.0 is also admitted on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login. Antigravity CLI 1.5.30 adds the qualified Linux personal-account writer seat. Codex CLI 0.180.0 adds the Linux ChatGPT-plan member seat. Other kinds remain
 unadmitted. Writer dispatch and live seat choices now use this admission.
 
 The shared prover uses an empty child environment, private HOME/XDG roots,
@@ -301,6 +302,67 @@ Next choices:
 2. **Inspect Muse explicitly:** use the developer example above and review the private evidence; a model proof spends plan quota.
 3. **Exit:** inspection finishes without further input; no login flow or PR is opened.
 
+## Codex CLI 0.180.0 pinned member seat
+
+Squad admits one exact Linux release, `codex-cli 0.180.0`
+(x86_64 musl). Any other version, or a change to a pinned file, is refused with
+these instructions. The pin covers `bin/codex`, `bin/codex-exec-server`,
+`bin/codex-code-mode-host`, `codex-package.json` and everything under
+`codex-resources/` and `codex-path/`. Other files added to the folder are not
+checked. There is no local prove path.
+
+A normal Codex install updates itself, so keep a private read-only copy of the
+whole release folder:
+
+```sh
+src=~/.codex/packages/standalone/releases/0.180.0-x86_64-unknown-linux-musl
+dst=~/.local/share/squad-seats/codex-0.180.0
+mkdir -p "$dst" && cp -a "$src/." "$dst/"
+chmod -R go-rwx,u-w "$dst" && chmod 500 "$dst"
+```
+
+Then run `codex login` with your ChatGPT plan, press **Shift+S**, choose a
+member seat, choose Codex and confirm
+`~/.local/share/squad-seats/codex-0.180.0/bin/codex`. Or keep OpenRouter.
+
+**What runs.** A fixed `codex exec` command (JSON events, ephemeral, read-only
+sandbox, user rules ignored, prompt on stdin) with model `gpt-6.3-astra` at low
+effort; `gpt-6.2-sol` and `gpt-6.1-sol` can be picked instead. Users cannot add
+flags. Squad writes its own `config.toml` and model catalog into a private
+`CODEX_HOME`. The catalog is built at run time from the pinned binary's
+`codex debug models --bundled` output with the tool fields switched off; if a
+field Squad patches is missing, or the entry has a field 0.180.0 did not have,
+the seat refuses. No tools are offered to the
+model. Any tool event, any event type Squad has not surveyed, or a stream
+without a successful `turn.completed` fails the call. A reconnect notice is
+forgiven only when the turn then completes and the framed answer arrived once,
+whole.
+
+**Login.** Codex refresh tokens rotate, and `~/.codex/auth.json` may be in use
+by your own sessions. The seat gets a copy with the refresh token removed and
+never writes anything back, so it cannot log you out. When the access token is
+within an hour of expiry the seat says it is logged out: run `codex` once
+yourself, then check again. API-key logins are refused as API billing.
+
+**Limits.** The combined prompt cap is 160,000 estimated tokens, including a
+16,000-token answer reserve. The live smoke passed a 166,832-token estimate with
+a complete 4,443-word answer.
+
+**Stages.** Codex writes PRDs and attacks in Blow it up. It does not lead,
+combine, rule, debate or design; those use OpenRouter under the seat failure
+policy, with prices shown.
+
+**Leftovers.** If Squad is killed, its private seat folder (with the login copy)
+is removed by the next Squad start or seat call, once the owning process is gone.
+
+The opt-in live smoke spends four ChatGPT-plan calls and no OpenRouter money:
+
+```sh
+cargo build -p squad-cli   # the script runs target/debug/squad; or set SQUAD_SMOKE_BINARY
+SQUAD_CLI_SMOKE=codex scripts/dev/cli-seat-smoke.sh \
+  ~/.local/share/squad-seats/codex-0.180.0/bin/codex /private/evidence
+```
+
 ## Configuration and trust
 
 Seat keys may come from the process environment, an explicit `--env-file`, or the
@@ -379,11 +441,11 @@ the counter without changing it; malformed records refuse work.
 Each kind requires pinned-version proof of headless input, immediate shell/file/web
 tool denial, isolated hooks/plugins/MCP/extensions/skills/memory, quota-free plan
 login, credential copying/refresh and complete group cleanup. Help text alone is
-not proof. The Codex argv draft is test-only; its patch-tool removal remains pending.
+not proof. Codex removes its tools with an owned model catalog, config and feature switches (below).
 
 | Kind | Known controls and surfaces requiring proof |
 | --- | --- |
-| Codex | shell_tool/patch removal; private CODEX_HOME, hooks, config, requirements, skills, plugin and MCP isolation |
+| Codex | qualified on Linux: owned model catalog removes patch and shell tools, feature switches and config remove the rest, private CODEX_HOME, `/etc/codex` refused |
 | Claude | tools empty, permission-prompts none, safe-mode, strict-mcp-config, owned user settings; four pinned built-in plugins disabled; Linux managed policy roots refused after native positive control; never --bare |
 | Gemini | qualified on Linux (Phase 5): `argsPattern` deny-all policy (core tools cannot be emptied), extensions none, MCP name sentinel, trust env; hooks, skills, agents, memory, extensions, system settings (relocated) and policies (refused) proven against positive controls |
 | Qwen | Token Plan key mode (Phase 5, pass 2): max-tool-calls 0 (abort proven to precede execution), safe-mode, pinned endpoint and model, exit-55 and plan-error classes; every surface (hooks, MCP, memory, skills, extension, agents, commands) and the system layer proven against positive controls on a local mock provider; the five live steps need the key |
@@ -479,7 +541,7 @@ workspaces may contain repository context; login copies must always be removed.
 
 - **Enterprise inventory timing:** Muse inventory runs before the counter lock and is re-run after any contended interprocess wait. Pins, runtime files, workspace/system paths and ancestors are rechecked after the lock, immediately before count/spawn. Local dispatches queue on an async mutex, so only cross-process contention consumes the three-check budget.
 
-Muse, Claude Code and Gemini CLI are admitted on their qualified operating systems; Qwen remains held. Debate A, B and Judge now support admitted Muse and Claude Code seats; summaries use the leader seat. The setup/seat overlay is available in the terminal and local web. Phase 3 adds leader/attack routing, paid failure policies and run measurements. A quote is an estimate, not measured
+Muse, Claude Code, Gemini CLI, Antigravity and Codex CLI are admitted on their qualified operating systems; Qwen remains held. Debate A, B and Judge now support admitted Muse and Claude Code seats; summaries use the leader seat. The setup/seat overlay is available in the terminal and local web. Phase 3 adds leader/attack routing, paid failure policies and run measurements. A quote is an estimate, not measured
 savings. No default-path golden was regenerated for this phase.
 
 Process groups use in-process rustix TERM/KILL and non-reaping exit checks rather
@@ -1428,7 +1490,6 @@ are checked against the table and shipped diagnostics by tests.
 | CLI | Verdict | Missing proof / action |
 | --- | --- | --- |
 | `grok` | deferred | Grok is deferred: usage --json in a logged-out private home cannot show plan usage; logged-in behaviour and isolation remain unverified. |
-| `codex` | deferred | Codex is deferred: preventing all file changes and command execution remains unverified. |
 | `kimi` | excluded | Kimi is excluded: paid owned-agent login works, but the 122,935-byte stdin probe under -p did not return the stdin-only marker; transport qualification failed. |
 | `opencode` | deferred | OpenCode is deferred: plan login, prompt input, tool denial and isolation remain unverified. |
 | `copilot` | deferred | Not installed on the checked Linux installations (dev3 and dev4). Official CLI documentation exists; no local help/version/pin, copied plan login, prompt transport, immediate tool denial, isolation or five-step smokes. |

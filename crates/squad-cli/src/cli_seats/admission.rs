@@ -38,10 +38,10 @@ fn parse_script_bundle(
     version: &str,
     name: &'static str,
 ) -> Result<Value, &'static str> {
-    let invalid: &'static str = if name == "Gemini" {
-        "Invalid Gemini admission record"
-    } else {
-        "Invalid Qwen admission record"
+    let invalid: &'static str = match name {
+        "Gemini" => "Invalid Gemini admission record",
+        "Codex" => "Invalid Codex admission record",
+        _ => "Invalid Qwen admission record",
     };
     let record: Value = serde_json::from_str(text).map_err(|_| invalid)?;
     let hex = |key: &str| {
@@ -67,6 +67,17 @@ pub(super) fn gemini() -> Result<&'static Value, &'static str> {
 }
 pub(super) fn claude() -> Result<&'static Value, &'static str> {
     CLAUDE.as_ref().map_err(|e| *e)
+}
+/// The release folder is inventoried, so the record binds the binary and the folder.
+static CODEX: std::sync::LazyLock<Result<Value, &'static str>> = std::sync::LazyLock::new(|| {
+    parse_script_bundle(
+        include_str!("admission/codex-0.180.0.json"),
+        "codex-cli 0.180.0",
+        "Codex",
+    )
+});
+pub(super) fn codex() -> Result<&'static Value, &'static str> {
+    CODEX.as_ref().map_err(|e| *e)
 }
 static AGY: std::sync::LazyLock<Result<Value, &'static str>> =
     std::sync::LazyLock::new(|| parse_agy(include_str!("admission/agy-1.5.30.json")));

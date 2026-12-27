@@ -15,18 +15,6 @@
       "needs_login": "login/plan"
     },
     {
-      "kind": "codex",
-      "version": "codex-cli 0.177.4",
-      "verdict": "deferred",
-      "missing_proof": [
-        "Muse replaced Codex in Phase 2; Codex remains held in the Phase 7 replacement slot.",
-        "No verified removal of the built-in patch tool; read-only sandbox alone is not no execution.",
-        "Case 33, immediate tool denial, complete login-copy/system isolation and five live smokes not requalified."
-      ],
-      "admitted": false,
-      "needs_login": null
-    },
-    {
       "kind": "kimi",
       "version": "2.10.0",
       "verdict": "excluded",
