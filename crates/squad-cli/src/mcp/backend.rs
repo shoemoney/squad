@@ -329,7 +329,7 @@ struct Receipt {
     made: Instant,
     used: bool,
 }
-const PLAN_SEAT_NOTE: &str = "Plan seats cost $0 on OpenRouter. Run this job on them with use_cli_seats: true, max_usd of at least startWith.max_usd and no allow_openrouter_fallback. Anything left in worstCaseUsd is OpenRouter work: writers without a seat, and format repair only if a plan writer's PRD misses a section.";
+const PLAN_SEAT_NOTE: &str = "Plan seats cost $0 on OpenRouter. Run this job on them with use_cli_seats: true, max_usd of at least startWith.max_usd and no allow_openrouter_fallback. Anything left in worstCaseUsd is OpenRouter work: writers without a seat, and format repair only when the Squad Leader is not on a plan seat.";
 const RECEIPT_TTL: Duration = Duration::from_secs(15 * 60);
 const MAX_ACTIVE_RUNS: usize = 8;
 

@@ -720,7 +720,7 @@ impl Shared {
             .contains(&cli_seats::member_seat(&member.nick))
     }
     pub(super) fn seat_size(&self, kind: CliKind, system: &str, user: &str, out: u64) -> SeatSize {
-        self.seat_size_for(kind, system, user, out, None)
+        self.seat_size_for(kind, system, user, out, None, true)
     }
     pub(super) fn seat_size_for(
         &self,
@@ -729,9 +729,10 @@ impl Shared {
         user: &str,
         out: u64,
         attack: Option<&crate::prompts::CliAttack>,
+        packed: bool,
     ) -> SeatSize {
         let state = self.seats.read().unwrap();
-        let ctx = self.ctx();
+        let ctx = self.ctx().filter(|_| packed);
         // The Codex seat adds its length limit after the prompt is built.
         let suffix = if kind == CliKind::Codex {
             cli_seats::codex::SUFFIX_CHARS
@@ -824,8 +825,10 @@ impl Shared {
         cap: u64,
     ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
         let mode = self.mode();
-        self.plan_seat_capped_with_cancel(seat, model, info, system, user, attack, cap, None, mode)
-            .await
+        self.plan_seat_capped_with_cancel(
+            seat, model, info, system, user, attack, cap, None, mode, true,
+        )
+        .await
     }
     #[allow(clippy::too_many_arguments)]
     pub(crate) async fn plan_seat_capped_with_cancel(
@@ -841,6 +844,8 @@ impl Shared {
         // Which mode's effort settings apply. A debate is never a review, even
         // while an earlier review's code is still loaded.
         mode: Mode,
+        // False for a call that carries no code pack (format repair).
+        packed: bool,
     ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
         let cancel = cancel
             .cloned()
@@ -942,7 +947,7 @@ impl Shared {
                 return Err(problem(outcome, h.detail));
             }
         }
-        let size = self.seat_size_for(kind, system, user, cap, attack.as_deref());
+        let size = self.seat_size_for(kind, system, user, cap, attack.as_deref(), packed);
         let overflow = self
             .cli_overflowed
             .lock()
@@ -1004,7 +1009,8 @@ impl Shared {
             version: pin.version.clone(),
             effort: cli_seats::effort_label(&settings, mode, seat, kind),
         };
-        let mut plan = cli_seats::plan::cli_plan(call, self.ctx().map(|c| c.text.clone()), cap);
+        let pack = self.ctx().filter(|_| packed).map(|c| c.text.clone());
+        let mut plan = cli_seats::plan::cli_plan(call, pack, cap);
         plan.cli_attack = attack;
         Ok((plan, Some(line)))
     }
@@ -1079,6 +1085,56 @@ impl Shared {
         if let Some(estimate) = estimate {
             crate::files::update_cli_record(folder, |r| r.approve_estimate(estimate));
         }
+    }
+    /// A format repair may be paid for only when the Squad Leader is on OpenRouter, or the
+    /// user allowed the paid fallback.
+    pub(super) fn paid_repair_allowed(&self) -> bool {
+        self.leader_seat_kind().is_none()
+            || matches!(
+                self.seats.read().unwrap().settings.on_failure,
+                cli_seats::FailurePolicy::OpenRouter | cli_seats::FailurePolicy::Fallbacks
+            )
+    }
+    /// The format repair on the Squad Leader's plan seat, at low effort. None when the leader
+    /// is not on a plan seat, or that seat cannot take the prompt now.
+    pub(super) async fn plan_repair_step(&self, message: &str) -> Option<Step> {
+        self.leader_seat_kind()?;
+        let (mut plan, _) = self
+            .plan_seat_capped_with_cancel(
+                "leader",
+                &self.leader_model(),
+                None,
+                "",
+                message,
+                None,
+                openrouter::MAX_OUTPUT_TOKENS,
+                None,
+                self.mode(),
+                false,
+            )
+            .await
+            .ok()?;
+        // A higher review effort is for the combine and ruling, not for a reformat.
+        Arc::make_mut(plan.cli.as_mut()?).effort = Some(cli_seats::Effort::Low);
+        Some(Step {
+            model: plan.model.clone(),
+            plan,
+        })
+    }
+    /// The price screen's line for a repair that would run on the leader's plan.
+    pub(super) fn plan_repair_note(&self) {
+        let Some(kind) = self.leader_seat_kind() else {
+            return;
+        };
+        let paid = if self.paid_repair_allowed() {
+            "; if that fails, the priced repair on OpenRouter"
+        } else {
+            ""
+        };
+        self.send_notes(vec![format!(
+            "Possible plan call: a PRD missing sections is repaired on the Squad Leader's plan ({}, low effort) · $0 OpenRouter{paid}",
+            kind.bin_name()
+        )]);
     }
     /// Price the paid policy before approval, using the same steps execution will walk.
     pub(super) fn seat_paid_steps(

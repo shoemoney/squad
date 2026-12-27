@@ -203,7 +203,9 @@ Without the server flag, call consent or ceiling, routed configuration uses
 OpenRouter. With all three, eligible stages use the admitted local seats. Every
 call resets the failure policy: `fail` by default, `openrouter` only with explicit
 fallback consent. A prior request cannot grant consent to a later request.
-Format repair and Design Review remain OpenRouter work. A ceiling above the
+Design Review remains OpenRouter work. Format repair runs on the Squad Leader's plan seat
+when it has one, and uses `SQUAD_FORMAT_MODEL` on OpenRouter only when the leader is on
+OpenRouter or you allowed the paid fallback ([Format repair](cli-seats.md#format-repair)). A ceiling above the
 routed remainder can start even below the all-OpenRouter baseline.
 
 ### Running a job on plan seats at $0
@@ -212,7 +214,8 @@ Pass `use_cli_seats: true` and `max_usd` (the quote's `startWith.max_usd`), and 
 `allow_openrouter_fallback` out. A seat may print nothing until its answer is done, so with seats on a run
 is only treated as stuck after a silence longer than `SQUAD_CLI_TIMEOUT_SECS` plus two minutes (10 minutes
 without seats). Plan seat calls cost $0 on OpenRouter. Anything left in `worstCaseUsd`
-is OpenRouter work: writers without a seat, and format repair if a PRD misses a section.
+is OpenRouter work, such as writers without a seat. With the Squad Leader on a plan seat and
+no paid fallback, format repair adds nothing to it: a possible plan call is listed in the notes.
 
 A job that runs in the terminal app can be quoted here: a plan seat is gated on the same expected PRD size
 the terminal uses before the writers, not on the writers' 64,000-token maximum. The paid cover you allow

@@ -5833,7 +5833,7 @@ impl App {
                 State::Repairing => (
                     Line::from(vec![
                         Span::styled(spinner.text, spinner.style),
-                        Span::raw(" repairing the format with a cheap model…"),
+                        Span::raw(" repairing the format…"),
                     ]),
                     "Still working. Press o to open the PRD when the repair lands.",
                 ),
@@ -6209,7 +6209,7 @@ impl App {
                 lines.push(Line::styled(progress_text(progress), theme.quiet_chrome()));
             }
             State::Repairing => lines.push(Line::raw(
-                "Repairing the format: a cheap model is reorganising missing sections…",
+                "Repairing the format: missing sections are being reorganised…",
             )),
             State::Done {
                 text,

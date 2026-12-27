@@ -3090,6 +3090,14 @@ async fn phase3_retry_and_blow_quotes_hold_routed_paid_bounds_once() {
                 .max_micros
                 * 3;
         }
+        // The paid cover also prices the OpenRouter repair; "ask" leaves it to the plan.
+        let repair_chars = openrouter::MAX_OUTPUT_TOKENS as usize * PRD_CHARS_PER_TOKEN + 4000;
+        for model in ["vendor/repair", "vendor/fallback"] {
+            expected += money::plan_call(catalog.priced(model).unwrap(), repair_chars)
+                .unwrap()
+                .max_micros
+                * 3;
+        }
         assert_eq!(retry.total() - ask_retry.total(), expected);
         assert!(server.chat_bodies().is_empty());
         assert!(!t.path().join("fixture/spawns").exists());
@@ -4705,7 +4713,7 @@ async fn agy_attack_cap_is_separate_from_the_writer_cap_and_can_only_be_lowered(
     let (s, _) = shared_fixture(cfg, t.path());
     let attack = crate::prompts::cli_attack(crate::modes::Mode::Plan, "idea", "prd");
     let limit = |a| {
-        s.seat_size_for(CliKind::Antigravity, "", "", 64_000, a)
+        s.seat_size_for(CliKind::Antigravity, "", "", 64_000, a, true)
             .limit_tokens
     };
     assert_eq!((limit(None), limit(Some(&attack))), (32_000, 48_000));
@@ -5419,7 +5427,10 @@ mod debate_phase7 {
                 _ => {}
             }
         }
-        assert_eq!(efforts(0), ["high", "high", "medium"]);
+        // Both drafts miss review sections, so each is also repaired on the leader's plan, at low.
+        let mut sent = efforts(0);
+        sent.sort();
+        assert_eq!(sent, ["high", "high", "low", "low", "medium"]);
         let record = folder.unwrap().join("cli-seats.json");
         let reviewed = std::fs::read_to_string(&record).unwrap();
 
