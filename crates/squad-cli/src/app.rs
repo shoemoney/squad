@@ -6315,11 +6315,7 @@ impl App {
         if let Attack::SatOut { reason } = &view.attack {
             lines.push(Line::raw(""));
             lines.push(Line::styled("- sat out this attack", theme.warning()));
-            lines.extend(
-                wrap_words(reason, width.max(10))
-                    .into_iter()
-                    .map(Line::raw),
-            );
+            lines.extend(wrap_words(reason, width.max(10)).into_iter().map(Line::raw));
         }
         lines
     }
