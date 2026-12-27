@@ -1680,7 +1680,7 @@ impl Backend {
         else {
             return;
         };
-        let Some((change, worst)) = self.smaller_that_starts(req).await else {
+        let Some((change, worst, whole)) = self.offer_that_starts(req).await else {
             view["smallerThatStarts"] = Value::Null;
             return;
         };
@@ -1694,12 +1694,45 @@ impl Backend {
         if let Some(at) = message.find("Next:") {
             message.truncate(at);
         }
+        let what = if whole {
+            "plan seats were not priced without max_usd, and with it the whole job would start. Get the user's yes (recommended)"
+        } else {
+            "offer the user the smaller version that would start (recommended)"
+        };
         message.push_str(&format!(
-            "Next: offer the user the smaller version that would start (recommended): squad_quote with {words} (worst case {}), or ask them to restart the server with --allow-self-confirm.",
+            "Next: {what}: squad_quote with {words} (worst case {}), or ask them to restart the server with --allow-self-confirm.",
             money::fmt_usd(worst)
         ));
+        if whole && let Some((_, text)) = blockers.iter_mut().find(|b| b.0 == "MAX_USD_REQUIRED") {
+            *text = "No max_usd was given, so this is a quote only, priced on OpenRouter. See NEEDS_SELF_CONFIRM.".into();
+        }
         view["smallerThatStarts"] =
             json!({"args": change, "worstCaseUsd": usd(worst), "max_usd": usd(worst)});
+    }
+
+    /// The arguments to add to a held request so that it starts, its worst case, and whether
+    /// it is still the whole job.
+    async fn offer_that_starts(&self, req: &Req) -> Option<(Value, Micros, bool)> {
+        let design = matches!(req.spec, Spec::Design { .. });
+        let mut base = req.clone();
+        // Seats the operator switched off would refuse the max_usd offered here.
+        let drop_seats = self.opts.allow_cli && self.cfg.cli.off && req.use_cli_seats && !design;
+        base.use_cli_seats &= !drop_seats;
+        // Asked-for seats are priced only with a ceiling: the whole job may start on them.
+        let whole = if req.use_cli_seats && req.max_usd.is_none() && !self.cfg.cli.off && !design {
+            self.startable(&base).await
+        } else {
+            None
+        };
+        let (mut change, worst) = match whole {
+            Some(worst) => (json!({}), worst),
+            None => self.smaller_that_starts(&base).await?,
+        };
+        if drop_seats {
+            change["use_cli_seats"] = json!(false);
+        }
+        change["max_usd"] = json!(usd(worst));
+        Some((change, worst, whole.is_some()))
     }
 
     fn gate_json(&self, req: &Req, worst: Micros, blockers: &[(&'static str, String)]) -> Value {

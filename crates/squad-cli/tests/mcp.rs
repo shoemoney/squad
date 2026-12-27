@@ -2668,7 +2668,7 @@ async fn a_debate_over_the_line_names_the_largest_smaller_one_and_it_starts() {
         let smaller = &q["smallerThatStarts"];
         assert_eq!(
             smaller["args"],
-            json!({"rounds": 2, "summarize": summary}),
+            json!({"rounds": 2, "summarize": summary, "max_usd": smaller["worstCaseUsd"]}),
             "{q}"
         );
         assert!(smaller["worstCaseUsd"].as_f64().unwrap() <= line, "{q}");
@@ -2706,7 +2706,7 @@ async fn a_plan_over_the_line_offers_it_without_blow_it_up_or_says_nothing_fits(
         .await;
     assert_eq!(
         q["smallerThatStarts"]["args"],
-        json!({"blow_it_up": false}),
+        json!({"blow_it_up": false, "max_usd": small}),
         "{q}"
     );
     let q = rig_held_at(0.01).await.quote("squad_plan_idea", idea).await;

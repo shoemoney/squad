@@ -87,8 +87,11 @@ Prices a call without sending anything or writing anything. It returns:
 - `confirm`, `dailyCap`, `blockers`, `wouldStart`: the money gates for this call.
 - `receiptId`: one use, 15 minutes, bound to these exact arguments. Left out when the run is above
   `SQUAD_CONFIRM_USD` and the server does not allow that, because no receipt can start it.
-- `smallerThatStarts`: present only in that case. The arguments to change (`rounds` and `summarize` for a
-  debate, `blow_it_up: false` for the others) and the smaller worst case, or `null` when neither is enough.
+- `smallerThatStarts`: present only in that case. `args` holds the arguments to add to or replace in yours,
+  `max_usd` included, with the worst case they lead to, or it is `null` when nothing smaller is enough.
+  When you asked for plan seats and left `max_usd` out, the seats were not priced: if the whole job starts
+  once it is passed, `args` is only `max_usd`. Otherwise it changes `rounds` and `summarize` (a debate) or
+  `blow_it_up` (the others), and sets `use_cli_seats: false` when the operator has switched seats off.
 
 ### The fit check
 

@@ -1122,6 +1122,57 @@ async fn a_free_quote_says_zero_and_a_start_with_zero_runs() {
     assert_eq!(server.chat_requests("vendor/own"), 0);
 }
 
+/// What a caller does with an offer: its own arguments with the offered ones on top.
+async fn take_offer(b: &Backend, mut args: Value, offer: &Value) {
+    for (k, v) in offer.as_object().unwrap() {
+        args[k] = v.clone();
+    }
+    let q = quote(b, args.clone()).await;
+    assert_eq!(q["wouldStart"], true, "{q}");
+    let (_, run) = b.start(Tool::PlanIdea, args).await.unwrap();
+    terminal(&run.unwrap()).await;
+}
+
+#[tokio::test]
+async fn a_held_job_that_only_lacks_max_usd_is_offered_whole_on_its_seats() {
+    let (_t, server, mut b) = claude_fixture().await;
+    b.opts.allow_self_confirm = false;
+    b.opts.confirm_usd = 0.01;
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    a.as_object_mut().unwrap().remove("max_usd");
+    let q = quote(&b, a.clone()).await;
+    assert_eq!(
+        q["smallerThatStarts"]["args"],
+        json!({"max_usd": 0.0}),
+        "{q}"
+    );
+    let blockers = q["blockers"].to_string();
+    assert!(blockers.contains("the whole job would start"), "{q}");
+    assert!(!blockers.contains("alone will not start"), "{q}");
+    a["blow_it_up"] = json!(false);
+    take_offer(&b, a, &q["smallerThatStarts"]["args"]).await;
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+}
+
+#[tokio::test]
+async fn with_seats_switched_off_the_smaller_offer_is_on_openrouter() {
+    let (_t, server, mut b) = fixture("ok", true).await;
+    b.cfg.cli.off = true;
+    server.behave("vendor/own", Reply::Text(full_prd("Paid", 2600)), 0, None);
+    let mut a = args();
+    a.as_object_mut().unwrap().remove("max_usd");
+    b.opts.confirm_usd = quote(&b, a.clone()).await["worstCaseUsd"].as_f64().unwrap();
+    b.opts.allow_self_confirm = false;
+    a["blow_it_up"] = json!(true);
+    let q = quote(&b, a.clone()).await;
+    let offer = &q["smallerThatStarts"]["args"];
+    assert_eq!(offer["blow_it_up"], false, "{q}");
+    assert_eq!(offer["use_cli_seats"], false, "{q}");
+    assert!(offer["max_usd"].as_f64().unwrap() > 0.0, "{q}");
+    take_offer(&b, a, offer).await;
+}
+
 /// The writers answer with PRDs far past the expected size, and the seat cap admits the
 /// expected combine but not the real one.
 async fn oversize() -> (tempfile::TempDir, OfflineServer, Backend) {
