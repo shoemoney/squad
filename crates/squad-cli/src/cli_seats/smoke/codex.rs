@@ -37,12 +37,30 @@ fn large_prompt(first: &str, last: &str) -> String {
     text
 }
 
-fn running(bin: &Path) -> bool {
-    std::fs::read_dir("/proc").is_ok_and(|entries| {
-        entries
-            .flatten()
-            .any(|e| std::fs::read_link(e.path().join("exe")).is_ok_and(|exe| exe == bin))
-    })
+/// Processes of `bin` started by this process, so another session's Codex is
+/// neither waited for nor mistaken for ours.
+fn own_children(bin: &Path) -> Vec<u32> {
+    let parent = |pid: u32| -> Option<u32> {
+        let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+        stat.rsplit_once(") ")?.1.split(' ').nth(1)?.parse().ok()
+    };
+    let Ok(entries) = std::fs::read_dir("/proc") else {
+        return Vec::new();
+    };
+    entries
+        .flatten()
+        .filter_map(|e| e.file_name().to_str()?.parse::<u32>().ok())
+        .filter(|&pid| {
+            std::iter::successors(parent(pid), |&p| parent(p))
+                .take_while(|&p| p > 1)
+                .any(|p| p == std::process::id())
+        })
+        .filter(|&pid| runs(pid, bin))
+        .collect()
+}
+
+fn runs(pid: u32, bin: &Path) -> bool {
+    std::fs::read_link(format!("/proc/{pid}/exe")).is_ok_and(|exe| exe == bin)
 }
 
 pub(super) async fn run(
@@ -204,12 +222,13 @@ pub(super) async fn run(
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
     tokio::time::sleep(Duration::from_secs(3)).await;
-    if task.is_finished() || !running(&pin.bin) {
+    let ours = own_children(&pin.bin);
+    if task.is_finished() || ours.is_empty() {
         return Err("6 FAIL: the call ended before it could be cancelled".into());
     }
     task.abort();
     let cancelled = std::time::Instant::now();
-    while running(&pin.bin) {
+    while ours.iter().any(|&pid| runs(pid, &pin.bin)) {
         if cancelled.elapsed() > Duration::from_secs(5) {
             return Err("6 FAIL: the CLI process outlived cancellation".into());
         }

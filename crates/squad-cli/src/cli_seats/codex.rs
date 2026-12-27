@@ -75,6 +75,51 @@ pub fn reinstall_guidance() -> String {
     )
 }
 
+/// Every field a 0.180.0 entry of the offered models has (names only). Another
+/// name could switch on a tool this patch does not know about.
+pub(super) const CATALOG_FIELDS: &[&str] = &[
+    "additional_speed_tiers",
+    "apply_patch_tool_type",
+    "availability_nux",
+    "base_instructions",
+    "comp_hash",
+    "context_window",
+    "default_reasoning_level",
+    "default_reasoning_summary",
+    "default_verbosity",
+    "description",
+    "display_name",
+    "effective_context_window_percent",
+    "experimental_supported_tools",
+    "include_apps_usage_instructions",
+    "include_plugin_usage_instructions",
+    "include_skills_usage_instructions",
+    "input_modalities",
+    "max_context_window",
+    "model_messages",
+    "multi_agent_reasoning_effort",
+    "multi_agent_version",
+    "node_repl_auto_review_required",
+    "node_repl_disabled",
+    "priority",
+    "service_tiers",
+    "shell_type",
+    "slug",
+    "support_verbosity",
+    "supported_in_api",
+    "supported_reasoning_levels",
+    "supports_experimental_context",
+    "supports_image_detail_original",
+    "supports_reasoning_effort_updates",
+    "supports_search_tool",
+    "tool_mode",
+    "truncation_policy",
+    "upgrade",
+    "use_responses_lite",
+    "visibility",
+    "web_search_tool_type",
+];
+
 /// Keep one model from the binary's own catalog and remove every tool from it.
 /// A field that is missing means the release changed shape: refuse.
 pub(super) fn patch_catalog(bundled: &[u8], model: &str) -> Result<String, String> {
@@ -88,6 +133,14 @@ pub(super) fn patch_catalog(bundled: &[u8], model: &str) -> Result<String, Strin
     let object = entry
         .as_object_mut()
         .ok_or("Codex catalog entry is not an object")?;
+    if let Some(field) = object
+        .keys()
+        .find(|k| !CATALOG_FIELDS.contains(&k.as_str()))
+    {
+        return Err(format!(
+            "Codex catalog has an unknown field {field}, so its tools cannot be ruled out"
+        ));
+    }
     for (field, value) in [
         ("apply_patch_tool_type", Value::Null),
         ("shell_type", json!("disabled")),
@@ -248,7 +301,7 @@ mod tests {
         let entry = json!({"slug": DEFAULT_MODEL, "apply_patch_tool_type": "freeform",
             "shell_type": "unified_exec", "experimental_supported_tools": ["clock"],
             "tool_mode": "code_mode_only", "multi_agent_version": "v2",
-            "supports_search_tool": true, "input_modalities": ["text", "image"], "kept": 1});
+            "supports_search_tool": true, "input_modalities": ["text", "image"], "priority": 1});
         let bundled = json!({"models": [{"slug": "other"}, entry]}).to_string();
         let patched: Value =
             serde_json::from_str(&patch_catalog(bundled.as_bytes(), DEFAULT_MODEL).unwrap())
@@ -258,7 +311,12 @@ mod tests {
         assert_eq!(model["shell_type"], "disabled");
         assert_eq!(model["apply_patch_tool_type"], Value::Null);
         assert_eq!(model["experimental_supported_tools"], json!([]));
-        assert_eq!(model["kept"], 1);
+        assert_eq!(model["priority"], 1);
+        let mut extended = entry.clone();
+        extended["new_tool_switch"] = json!(true);
+        let bundled = json!({"models": [extended]}).to_string();
+        let error = patch_catalog(bundled.as_bytes(), DEFAULT_MODEL).unwrap_err();
+        assert!(error.contains("new_tool_switch"), "{error}");
         for field in [
             "apply_patch_tool_type",
             "shell_type",

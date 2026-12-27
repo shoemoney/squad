@@ -592,6 +592,19 @@ async fn seat_checks(
                 )
             } else if kind.admitted()
                 && !cfg.cli.off
+                && seat == "leader"
+                && matches!(
+                    kind,
+                    CliKind::Gemini | CliKind::Antigravity | CliKind::Codex
+                )
+            {
+                format!(
+                    "{} (configured); effective backend OpenRouter under the seat failure policy: {} is not offered as Squad Leader\n    Pin: {pin}; version: {version}\n    Checks: {checks}\n    Admission: admitted kind; member seats only\n    Seat next step: keep the Squad Leader on OpenRouter (recommended); remove its seat line",
+                    kind.bin_name(),
+                    kind.bin_name()
+                )
+            } else if kind.admitted()
+                && !cfg.cli.off
                 && (seat.starts_with("member:") || seat == "leader")
             {
                 format!(
@@ -1296,6 +1309,34 @@ mod seat_tests {
             }
             assert!(!t.path().join("fixture/spawns").exists());
         }
+    }
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn a_member_only_kind_is_never_reported_as_the_leader_backend() {
+        use crate::cli_seats::CliKind;
+        let t = tempfile::tempdir().unwrap();
+        let env = [
+            ("HOME".into(), t.path().join("home").display().to_string()),
+            ("OPENROUTER_API_KEY".into(), "fixture-abcdefgh".into()),
+            (
+                "SQUAD_DATA_DIR".into(),
+                t.path().join("data").display().to_string(),
+            ),
+        ]
+        .into();
+        let mut cfg = config::from_entries(&[], &env, None).unwrap();
+        cfg.seats.insert("leader".into(), CliKind::Codex);
+        let mut output = String::new();
+        seat_checks(&cfg, &env, &mut |_, _, detail| {
+            output.push_str(&detail);
+            output.push('\n');
+        })
+        .await;
+        assert!(
+            output.contains("is not offered as Squad Leader"),
+            "{output}"
+        );
+        assert!(!output.contains("codex plan quota"), "{output}");
     }
     #[tokio::test]
     async fn unadmitted_writer_is_blocked_with_concrete_fix() {

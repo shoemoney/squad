@@ -55,6 +55,7 @@ fn run_web(
 
 fn run(cli: Cli) -> Result<u8, String> {
     let env = config::process_env();
+    squad::cli_seats::workspace::sweep_leftovers(&env);
     if cli.web.is_some() && cli.command.is_some() {
         return Err(
             "-w starts the web front end by itself; it cannot be combined with another command."

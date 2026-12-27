@@ -55,6 +55,7 @@ async function configure(page: import('@playwright/test').Page, bin: string, sea
   if(seat==='gemini') await expect(page.getByRole('button', { name: /agy.*personal Google.*Workspace unsupported/ })).toBeVisible();
   await expect(page.getByRole('region', { name: 'CLI seats walkthrough' })).toContainText('qwen — not available');
   await expect(page.getByRole('button', { name: /qwen/ })).toHaveCount(0);
+  if (/Leader|Debat|Judge/.test(seat)) await expect(page.getByRole('button', { name: /codex/ })).toHaveCount(0);
   if (process.env.SQUAD_P6_EVIDENCE) await page.screenshot({path:path.join(process.env.SQUAD_P6_EVIDENCE,'web-backends.png'),fullPage:true});
   await page.getByLabel('Type to filter choices', { exact: true }).fill('muse');
   await page.getByLabel('Type to filter choices', { exact: true }).press('Enter');

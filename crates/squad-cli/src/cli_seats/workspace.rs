@@ -273,6 +273,7 @@ pub struct Workspace {
     pub(super) reuse_doctor: bool,
     pub(super) doctor_passed: std::sync::atomic::AtomicBool,
     temp: Option<tempfile::TempDir>,
+    owner: Owner,
     pub dir: PathBuf,
     pub prompt: PathBuf,
     pub home: PathBuf,
@@ -291,6 +292,96 @@ pub struct Workspace {
     #[cfg(test)]
     pub(super) generic_login: bool,
 }
+/// A lock held beside a seat folder for as long as its Squad lives. The kernel
+/// frees it when the process dies, however it dies, which is the only proof a
+/// later start accepts before deleting the folder.
+#[derive(Default)]
+struct Owner(Option<(fs::File, PathBuf)>);
+impl Owner {
+    fn path(dir: &Path) -> PathBuf {
+        let mut path = dir.as_os_str().to_owned();
+        path.push(".owner");
+        path.into()
+    }
+    /// Locked under a temporary name first, so a sweep never sees it unlocked.
+    fn claim(dir: &Path) -> Result<Self, Error> {
+        let path = Self::path(dir);
+        let parent = dir.parent().unwrap_or(dir);
+        let file = tempfile::Builder::new()
+            .prefix(".claim-")
+            .tempfile_in(parent)
+            .map_err(|e| Error::io_at(parent, e))?;
+        file.as_file()
+            .try_lock()
+            .map_err(|e| Error::io_at(&path, e.into()))?;
+        let file = file
+            .persist(&path)
+            .map_err(|e| Error::io_at(&path, e.error))?;
+        Ok(Self(Some((file, path))))
+    }
+    /// The folder is gone, or deliberately kept: nothing to sweep later.
+    fn release(&mut self) {
+        if let Some((_file, path)) = self.0.take() {
+            let _ = fs::remove_file(path);
+        }
+    }
+}
+
+/// Remove seat folders, login copies included, left by a Squad that was killed.
+pub fn sweep_leftovers(env: &BTreeMap<String, String>) {
+    sweep(&runtime_root(env));
+}
+fn sweep(root: &Path) {
+    let Ok(meta) = fs::symlink_metadata(root) else {
+        return;
+    };
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if meta.uid() != unsafe { libc::getuid() } || meta.mode() & 0o077 != 0 {
+            return;
+        }
+    }
+    let Ok(entries) = fs::read_dir(root).map(|e| e.flatten()) else {
+        return;
+    };
+    if !meta.is_dir() {
+        return;
+    }
+    for entry in entries {
+        let name = entry.file_name();
+        let Some(dir) = name
+            .to_str()
+            .filter(|n| n.starts_with("cli-"))
+            .and_then(|n| n.strip_suffix(".owner"))
+            .map(|n| root.join(n))
+        else {
+            continue;
+        };
+        let mut options = fs::OpenOptions::new();
+        options.read(true).write(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.custom_flags(libc::O_NOFOLLOW);
+        }
+        let Ok(file) = options.open(entry.path()) else {
+            continue;
+        };
+        if file.try_lock().is_err() {
+            continue; // its owner is alive
+        }
+        if fs::symlink_metadata(&dir).is_ok_and(|m| m.is_dir()) {
+            // The login copy lives under home: it goes first.
+            let _ = fs::remove_dir_all(dir.join("home"));
+            let _ = fs::remove_dir_all(&dir);
+        }
+        if fs::symlink_metadata(&dir).is_err() {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
+}
+
 struct Credential {
     real: PathBuf,
     private: PathBuf,
@@ -553,6 +644,7 @@ impl Workspace {
                 .collect::<Vec<_>>(),
         )?;
         private_dir(root)?;
+        sweep(root);
         let safe: String = seat
             .chars()
             .filter(|c| c.is_ascii_alphanumeric() || *c == '-')
@@ -569,6 +661,7 @@ impl Workspace {
                 .map_err(|e| Error::io_at(temp.path(), e))?;
         }
         let dir = temp.path().to_owned();
+        let owner = Owner::claim(&dir)?;
         let home = dir.join("home");
         private_dir(&home)?;
         let ws = Self {
@@ -576,6 +669,7 @@ impl Workspace {
             reuse_doctor: false,
             doctor_passed: std::sync::atomic::AtomicBool::new(false),
             temp: Some(temp),
+            owner,
             prompt: dir.join("prompt.md"),
             dir,
             home,
@@ -947,10 +1041,11 @@ impl Workspace {
         if let Some(t) = self.temp.take() {
             if self.keep && !scrub_failed {
                 let _ = t.keep();
+                self.owner.release();
+            } else if t.close().is_err() {
+                result = Err(login_error());
             } else {
-                if t.close().is_err() {
-                    result = Err(login_error());
-                }
+                self.owner.release();
             }
         }
         self.guard.take();
@@ -1736,6 +1831,71 @@ mod tests {
 mod process_tests {
     use super::*;
     use std::io::Write;
+    #[tokio::test]
+    async fn abandoned_workspace_worker() {
+        let Some(root) = std::env::var_os("SQUAD_TEST_ABANDON_ROOT") else {
+            return;
+        };
+        let root = PathBuf::from(root);
+        TEST_ROOTS
+            .lock()
+            .unwrap()
+            .push(fs::canonicalize(&root).unwrap());
+        let w = Workspace::scratch(
+            CliKind::Codex,
+            "abandoned",
+            &root.join("root"),
+            &root.join("home"),
+            false,
+        )
+        .unwrap();
+        fs::create_dir_all(w.home.join(".codex")).unwrap();
+        fs::write(w.home.join(".codex/auth.json"), "synthetic-login-copy").unwrap();
+        fs::write(root.join("ready.tmp"), w.dir.to_str().unwrap()).unwrap();
+        fs::rename(root.join("ready.tmp"), root.join("ready")).unwrap();
+        std::future::pending::<()>().await;
+    }
+    #[tokio::test]
+    async fn a_killed_owner_is_swept_and_a_live_one_is_not() {
+        let t = test_dir();
+        let mut child = tokio::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "cli_seats::workspace::process_tests::abandoned_workspace_worker",
+            ])
+            .env("SQUAD_TEST_ABANDON_ROOT", t.path())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap();
+        tokio::time::timeout(std::time::Duration::from_secs(20), async {
+            while !t.path().join("ready").exists() {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap();
+        let dir = PathBuf::from(fs::read_to_string(t.path().join("ready")).unwrap());
+        let next = || {
+            Workspace::scratch(
+                CliKind::Codex,
+                "next",
+                &t.path().join("root"),
+                &t.path().join("home"),
+                false,
+            )
+            .unwrap()
+        };
+        drop(next());
+        assert!(dir.join("home/.codex/auth.json").exists(), "owner is alive");
+        child.kill().await.unwrap();
+        assert!(dir.join("home/.codex/auth.json").exists());
+        drop(next());
+        assert!(!dir.exists());
+        assert!(!Owner::path(&dir).exists());
+        assert_eq!(fs::read_dir(t.path().join("root")).unwrap().count(), 0);
+    }
     #[tokio::test]
     async fn credential_process_worker() {
         let Some(root) = std::env::var_os("SQUAD_TEST_CREDENTIAL_ROOT") else {

@@ -157,6 +157,8 @@ pub struct Parsed {
     pub protocol: bool,
     /// Claude stopped at the model's output limit; the answer is cut off.
     pub output_limit: bool,
+    /// An error that only counts if no successful turn follows it (Codex reconnects).
+    pub transient: bool,
     /// A successful terminal result event (Gemini and Qwen streams).
     pub terminal: bool,
     /// Only an explicit HTTP 429 retry stops the Qwen child. Provider outages
@@ -216,9 +218,13 @@ fn codex_line(raw: &str) -> Parsed {
         (Some("item.completed"), Some("reasoning")) => {
             p.thinking = item["text"].as_str().unwrap_or_default().into()
         }
-        // Warnings and reconnects mean the answer may be partial or repeated.
-        (Some("item.completed"), Some("error")) | (Some("error" | "turn.failed"), None) => {
+        (Some("item.completed"), Some("error")) | (Some("turn.failed"), None) => {
             p.error = Some(message())
+        }
+        // A reconnect notice: fatal unless the turn still completes.
+        (Some("error"), None) => {
+            p.error = Some(message());
+            p.transient = true;
         }
         (Some("turn.completed"), None) => {
             let u = &v["usage"];
