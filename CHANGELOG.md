@@ -74,6 +74,8 @@ All notable changes to Squad will be documented in this file, following
 - MCP: a quote for a run above the confirmation limit says plainly that it will not start, and offers a smaller version that will (fewer rounds, no summary, or without Blow it up). It no longer hands out a receipt that could not be used.
 - MCP: the notes on what a run would cost on OpenRouter now match `counterfactualUsd`; they were two to three times too high.
 - MCP: a free run is quoted as $0, and starts with `max_usd: 0`.
+- MCP: a job held at the confirmation limit that would cost nothing on plan seats is offered whole, not cut down.
+- MCP: the estimated OpenRouter saving no longer reads $0.00 for a debate with the paid fallback allowed.
 - MCP: results start with the short facts (cost, who finished, warnings). Text over 40,000 characters is cut with a pointer to the saved file; pass `full_text: true` for all of it.
 - The plan reader uses your theme for code, links and quote bars, and shows no color with `NO_COLOR` or the `mono` theme.
 - Added and removed lines have different colors in the `dark` and `light` themes and on 16-color terminals.
