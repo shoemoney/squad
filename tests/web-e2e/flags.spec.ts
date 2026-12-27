@@ -197,6 +197,45 @@ test.describe('squad -w all', () => {
     } finally { await stack.stop(); }
   });
 
+  test('with storage blocked, a failure while signing in says what to do and never asks for the token twice', async ({ browser }) => {
+    const stack = await startStack({ all: true });
+    try {
+      const ctx = await browser.newContext({ ignoreHTTPSErrors: true });
+      await ctx.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } }));
+      const page = await ctx.newPage();
+      await page.goto(stack.url);
+      await expect(page.getByRole('heading', { name: 'Sign in to Squad' })).toBeVisible();
+      let signIns = 0;
+      page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/session')) signIns += 1; });
+
+      // The server cannot be reached at all: the token stays in the box.
+      await page.route('**/api/session', (r) => r.abort());
+      await page.locator('#token').fill(stack.token);
+      await page.getByRole('button', { name: 'Sign in' }).click();
+      await expect(page.locator('#login-error')).toContainText('Cannot reach Squad.');
+      await expect(page.locator('#token')).toHaveValue(stack.token);
+      await page.unroute('**/api/session');
+
+      // Signed in, then the first load fails: with an error answer, then with no answer.
+      await page.route('**/api/state', (r) => r.fulfill({ status: 500, body: 'no' }));
+      await page.getByRole('button', { name: 'Sign in' }).click();
+      const failed = page.getByRole('heading', { name: 'Squad did not load' });
+      await expect(failed).toBeVisible();
+      await expect(page.locator('#token')).toHaveCount(0);
+      await page.unroute('**/api/state');
+      await page.route('**/api/state', (r) => r.abort());
+      const asked = page.waitForEvent('requestfailed');
+      await page.getByRole('button', { name: 'Try again' }).click();
+      await asked;
+      await expect(failed).toBeVisible();
+      await page.unroute('**/api/state');
+      await page.getByRole('button', { name: 'Try again' }).click();
+      await expect(menuHeading(page)).toBeVisible();
+      expect(signIns, 'the token was sent once per press of Sign in').toBe(2);
+      await ctx.close();
+    } finally { await stack.stop(); }
+  });
+
   test('a signed-out tab cannot act, even once another tab has signed in again', async ({ browser }) => {
     const stack = await startStack({ all: true });
     try {
