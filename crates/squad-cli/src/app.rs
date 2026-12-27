@@ -4824,16 +4824,16 @@ impl App {
             },
         );
         let title = quote.title.clone();
+        let total = quote.total();
+        let free_on_plans = total == 0
+            && self
+                .quote_notes
+                .iter()
+                .any(|n| n.contains("on your plans · $0 OpenRouter"));
         let mut lines: Vec<Line> = vec![
             Line::styled(title, theme.chrome()),
             Line::styled(
-                if body.height < 26 {
-                    "Worst case at the listed prices; you are usually charged far less."
-                } else if self.quote_notes.is_empty() {
-                    "Worst case: the prompt plus every allowed output token at the listed prices. You are usually charged far less."
-                } else {
-                    "Worst case: the whole code pack and the prompt for every call, plus every allowed output token, at the listed prices (no caching assumed). You are usually charged far less."
-                },
+                worst_case_text(&self.quote_notes, free_on_plans, body.height < 26),
                 theme.quiet_chrome(),
             ),
             Line::raw(""),
@@ -4889,9 +4889,13 @@ impl App {
             ]));
         }
         for note in &self.quote_notes {
-            lines.push(Line::styled(note.clone(), theme.quiet_chrome()));
+            if free_on_plans && note.starts_with("Typical cost:") {
+                continue;
+            }
+            // The total is pinned under the notes on this screen.
+            let note = note.replace("the worst case above", "the worst-case total below");
+            lines.push(Line::styled(note, theme.quiet_chrome()));
         }
-        let total = quote.total();
         // The total and the choices are fixed at the bottom; the detail above them gives way.
         let width = usize::from(body.width.max(1));
         let mut footer: Vec<Line> = vec![Line::from(vec![
@@ -7680,6 +7684,22 @@ fn wrap_words(text: &str, width: usize) -> Vec<String> {
     rows
 }
 
+/// The sentence under the price screen's title: what the worst case below it counts.
+fn worst_case_text(notes: &[String], free_on_plans: bool, short: bool) -> &'static str {
+    let pack = |prefix: &str| notes.iter().any(|n| n.starts_with(prefix));
+    if free_on_plans {
+        "Runs on your plans: $0 on OpenRouter. It uses plan quota."
+    } else if short {
+        "Worst case at the listed prices; you are usually charged far less."
+    } else if pack("Code pack:") {
+        "Worst case: the whole code pack and the prompt for every call, plus every allowed output token, at the listed prices (no caching assumed). You are usually charged far less."
+    } else if pack("Evidence pack:") {
+        "Worst case: the whole evidence pack and the prompt for every call, plus every allowed output token, at the listed prices (no caching assumed). You are usually charged far less."
+    } else {
+        "Worst case: the prompt plus every allowed output token at the listed prices. You are usually charged far less."
+    }
+}
+
 #[cfg(test)]
 mod review_tests {
     use super::*;
@@ -8609,6 +8629,73 @@ mod seat_tests {
             assert!(text.contains("[Esc]   Back; nothing sent."));
         }
     }
+    fn price_screen(notes: &[&str], micros: u64) -> String {
+        let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.engine(Ev::QuoteNote(
+            notes.iter().map(|n| (*n).to_owned()).collect(),
+        ));
+        app.engine(Ev::Quote {
+            requires_price_approval: false,
+            kind: Kind::Members,
+            quote: crate::money::Quote {
+                title: "Three PRDs".into(),
+                lines: vec![crate::money::QuoteLine {
+                    label: "gpt".into(),
+                    model: "m".into(),
+                    micros,
+                }],
+                ..Default::default()
+            },
+            skipped: vec![],
+        });
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(100, 40)).unwrap();
+        terminal
+            .draw(|f| app.render(f.area(), f.buffer_mut()))
+            .unwrap();
+        terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>()
+            .replace('│', " ")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    const TYPICAL: &str = "Typical cost: about $0.00 (most runs land near this; the worst case above is the most it can cost).";
+
+    #[test]
+    fn a_free_plan_price_screen_is_one_short_line() {
+        let text = price_screen(
+            &[
+                "3 seats on your plans · $0 OpenRouter · spends plan quota",
+                TYPICAL,
+            ],
+            0,
+        );
+        assert!(
+            text.contains("Runs on your plans: $0 on OpenRouter. It uses plan quota."),
+            "{text}"
+        );
+        assert!(!text.contains("Worst case:"), "{text}");
+        assert!(!text.contains("Typical cost"), "{text}");
+    }
+
+    #[test]
+    fn a_paid_price_screen_names_only_a_pack_it_has_and_points_below() {
+        let text = price_screen(&[TYPICAL], 500_000);
+        assert!(!text.contains("code pack"), "{text}");
+        assert!(text.contains("the worst-case total below"), "{text}");
+        assert!(!text.contains("the worst case above"), "{text}");
+        let text = price_screen(&["Code pack: 1 files"], 500_000);
+        assert!(text.contains("the whole code pack"), "{text}");
+    }
+
     #[test]
     fn quote_note_batches_keep_seat_and_cap_disclosures_and_are_consumed_once() {
         let (tx, _) = tokio::sync::mpsc::unbounded_channel();
