@@ -142,8 +142,6 @@ impl SquadMcp {
         }
     }
 
-    /// Hold the call open until the run ends, one progress notification per phase step. A client
-    /// cancellation cancels the run.
     /// Send each progress line after the first `seen`, until the run ends.
     async fn report(run: &RunHandle, ctx: &RequestContext<RoleServer>, mut seen: usize) {
         let mut changes = run.subscribe();
@@ -187,6 +185,8 @@ impl SquadMcp {
         Ok(status)
     }
 
+    /// Hold the call open until the run ends, one progress notification per phase step. A client
+    /// cancellation cancels the run.
     async fn follow(
         &self,
         run: Arc<RunHandle>,
