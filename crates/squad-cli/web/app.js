@@ -1,6 +1,6 @@
 // Squad in the browser: sign-in, the page shell (budget, YOLO, theme), the router and the keyboard.
 // Rule for the whole page: model and user text goes in with textContent, never innerHTML.
-import { store, ui, api, act, connect, keepSession, linksOnEnter, modeWords, withSession, on, emit, go, closeOverlay, isLocal, ApiError } from './core.js';
+import { store, ui, api, act, connect, keepSession, modeWords, withSession, on, emit, go, closeOverlay, isLocal, ApiError } from './core.js';
 import { h, $, announce, toast, money, button, setMotionOff, motion, spinner } from './ui.js';
 import { icon, brandMark } from './icons.js';
 import * as views from './views.js';
@@ -287,7 +287,7 @@ function render() {
 /** The session is gone for good: it ended, or Squad restarted. */
 function signedOut() {
   const what = 'You are signed out: your session ended or Squad restarted.';
-  if (isLocal()) return [h('span', null, `${what} ${newLink(store.newLinks)}`)];
+  if (isLocal()) return [h('span', null, `${what} ${NEW_LINK}`)];
   return [h('span', null, `${what} Sign in again, or close this tab.`),
     button({ label: 'Sign in again (recommended)', kind: 'primary', onclick: () => location.reload() })];
 }
@@ -381,16 +381,13 @@ function loginForm() {
   input.focus();
 }
 
-/** Enter is only offered when Squad says it is watching for it. */
-const newLink = (onEnter) => (onEnter
-  ? 'Press Enter in the terminal that runs Squad for a new link (recommended); if Squad is in the background, run fg there first. Or close this tab.'
-  : 'Restart Squad for a new link (recommended). Or close this tab.');
+const NEW_LINK = 'Press Enter in the terminal that runs Squad for a new link (recommended). No terminal, Enter does nothing, or Squad is not running? Start it again. Or close this tab.';
 
 /** Only `-w all` has a token to type; a local page can only be opened from a new link. */
 async function signInScreen() {
   const res = await fetch('/api/session');
-  const { mode, links_on_enter } = await res.json();
-  if (mode === 'local') message(newLink(links_on_enter), 'You are not signed in');
+  const { mode } = await res.json();
+  if (mode === 'local') message(NEW_LINK, 'You are not signed in');
   else loginForm();
 }
 
@@ -429,7 +426,7 @@ async function boot() {
   if (match) {
     history.replaceState(null, '', location.pathname + location.search);
     if (!(await signIn(decodeURIComponent(match[1])))) {
-      message(`This link has expired or was already used. ${newLink(await linksOnEnter())}`, 'Link not valid');
+      message(`This link has expired or was already used. ${NEW_LINK}`, 'Link not valid');
       return;
     }
   }

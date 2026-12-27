@@ -481,15 +481,7 @@ async fn the_local_bootstrap_token_works_once_and_logout_ends_the_session() {
     let why = again.json::<Value>().await.unwrap();
     assert_eq!(
         why["error"],
-        "This link has expired or was already used. Restart Squad for a new link."
-    );
-    // This server watches no terminal, and says so to a page without a session.
-    let asked = reqwest::get(format!("{}/api/session", web.base))
-        .await
-        .unwrap();
-    assert_eq!(
-        asked.json::<Value>().await.unwrap()["links_on_enter"],
-        false
+        "This link has expired or was already used. Press Enter in the terminal that runs Squad for a new link (recommended). No terminal, Enter does nothing, or Squad is not running? Start it again. Or close this tab."
     );
     // A second browser with no session is still locked out.
     let other = reqwest::Client::new()
@@ -641,6 +633,11 @@ async fn a_linked_artifact_folder_is_neither_listed_nor_opened() {
         .await
         .unwrap();
     assert_eq!(open.status(), 403);
+    // Opening a saved run is the fourth way in.
+    let (status, why) = web
+        .post(json!({"type": "open", "folder": "squad-prds/run"}))
+        .await;
+    assert_eq!(status, 403, "{why}");
     web.stop().await;
 }
 

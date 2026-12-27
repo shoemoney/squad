@@ -91,15 +91,11 @@ impl Running {
     /// no terminal to read.
     fn new_link_on_enter(&self) -> bool {
         let (auth, port) = (self.auth.clone(), self.port());
-        let watched = self.auth.clone();
-        terminal::on_enter(
-            move || {
-                if let Some(token) = auth.renew() {
-                    eprintln!("Squad web: {}", local_url(port, &token));
-                }
-            },
-            move |on| watched.enter_watched(on),
-        )
+        terminal::on_enter(move || {
+            if let Some(token) = auth.renew() {
+                eprintln!("Squad web: {}", local_url(port, &token));
+            }
+        })
     }
 
     pub async fn shutdown(self) {

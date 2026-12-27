@@ -995,41 +995,6 @@ mod terminal {
         }
     }
 
-    async fn links_on_enter(base: &str) -> bool {
-        let asked = client(None).get(format!("{base}/api/session")).send().await;
-        let body: serde_json::Value = asked.unwrap().json().await.unwrap();
-        body["links_on_enter"].as_bool().unwrap()
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn enter_is_offered_only_while_the_terminal_is_watched() {
-        let (mut squad, mut keys) = in_terminal(&LOCAL);
-        let (base, first) = link(&squad);
-        squad.until(|l| l.contains("YOLO mode"));
-        assert!(links_on_enter(&base).await);
-        assert_eq!(sign_in(&base, &first).await.0, 200);
-        keys.write_all(b"\x04").unwrap(); // Ctrl+D: the watch ends for good
-        for _ in 0..50 {
-            if !links_on_enter(&base).await {
-                break;
-            }
-            tokio::time::sleep(Duration::from_millis(100)).await;
-        }
-        assert!(!links_on_enter(&base).await);
-        let used = client(None)
-            .post(format!("{base}/api/session"))
-            .body(format!(r#"{{"token":"{first}"}}"#))
-            .send()
-            .await
-            .unwrap()
-            .text()
-            .await
-            .unwrap();
-        assert!(used.contains("Restart Squad for a new link."), "{used}");
-        keys.write_all(b"\x03").unwrap();
-        squad.exit();
-    }
-
     #[test]
     fn w_all_offers_no_link_on_enter() {
         let files = Files::new();
