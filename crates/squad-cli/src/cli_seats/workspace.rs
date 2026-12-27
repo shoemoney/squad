@@ -442,9 +442,36 @@ pub(super) fn collect_secrets(bytes: &[u8], out: &mut std::collections::BTreeSet
             .map(|(_, text)| text.to_owned()),
     );
 }
+/// The values a renewed login cannot do without: the main login's access and refresh token, or
+/// the kind's own credential. Side entries (id_token, token_type, the logins of connected tools)
+/// may come and go: refusing a renewed file over one would keep a refresh token that is dead.
+fn main_credentials<'a>(kind: CliKind, found: Vec<(String, &'a str)>) -> Vec<(String, &'a str)> {
+    let plain = |key: &str| key.to_ascii_lowercase().replace(['_', '-'], "");
+    let pick = |wanted: &dyn Fn(&str) -> bool| -> Vec<(String, &'a str)> {
+        found
+            .iter()
+            .filter(|(path, _)| {
+                !path.split('/').any(|key| plain(key).contains("mcp"))
+                    && wanted(&plain(path.rsplit('/').next().unwrap_or_default()))
+            })
+            .cloned()
+            .collect()
+    };
+    let own = match kind {
+        CliKind::Grok => "key",
+        CliKind::Muse => "apikey",
+        _ => "",
+    };
+    let tokens = pick(&|key| key.ends_with("accesstoken") || key.ends_with("refreshtoken"));
+    if !tokens.is_empty() {
+        return tokens;
+    }
+    let own = pick(&|key| key == own);
+    if own.is_empty() { found } else { own }
+}
 /// Whether `after` can still sign in the way `before` did. A CLI killed while writing, or one
 /// that cleared its login after an error, must not replace a working login.
-fn still_a_login(before: &[u8], after: &[u8]) -> bool {
+fn still_a_login(kind: CliKind, before: &[u8], after: &[u8]) -> bool {
     use serde_json::Value;
     if after.iter().all(u8::is_ascii_whitespace) {
         return false;
@@ -458,13 +485,14 @@ fn still_a_login(before: &[u8], after: &[u8]) -> bool {
     };
     let mut had = Vec::new();
     credential_strings(&before, "", &mut had);
+    had.retain(|(_, old)| !old.is_empty());
+    let had = main_credentials(kind, had);
     std::mem::discriminant(&before) == std::mem::discriminant(&after)
-        && had.iter().all(|(path, old)| {
-            old.is_empty()
-                || after
-                    .pointer(path)
-                    .and_then(Value::as_str)
-                    .is_some_and(|new| !new.is_empty())
+        && had.iter().all(|(path, _)| {
+            after
+                .pointer(path)
+                .and_then(Value::as_str)
+                .is_some_and(|new| !new.is_empty())
         })
 }
 fn inert_claude_limits(value: &serde_json::Value) -> bool {
@@ -1068,7 +1096,9 @@ impl Workspace {
             // removed it itself, which must not replace the real failure.
             if c.write_back {
                 match fs::read(&c.private) {
-                    Ok(after) if after != c.before && still_a_login(&c.before, &after) => {
+                    Ok(after)
+                        if after != c.before && still_a_login(self.kind, &c.before, &after) =>
+                    {
                         // A link put there since is a change too, and is not followed.
                         if !fs::symlink_metadata(&c.real).is_ok_and(|m| m.is_file())
                             || fs::read(&c.real).ok().as_deref() != Some(c.before.as_slice())
@@ -1978,10 +2008,10 @@ mod tests {
                 CliKind::Kimi,
                 r#"{"access_token":"{A}","refresh_token":"{R}"}"#,
             ),
-            // Muse has no refresh token; its second credential is the API key.
+            // Muse has no refresh token: its access token is the one a case takes away.
             (
                 CliKind::Muse,
-                r#"{"providers":{"meta":{"mechanism":"oauth","access_token":"{A}","api_key":"{R}"}}}"#,
+                r#"{"providers":{"meta":{"mechanism":"oauth","access_token":"{R}","api_key":"{A}"}}}"#,
             ),
         ];
         for (kind, shape) in shapes {
@@ -2034,6 +2064,68 @@ mod tests {
                 assert_eq!(mode, 0o600, "{kind:?} {name}");
                 assert!(!private.exists(), "{kind:?} {name}");
             }
+        }
+    }
+    #[tokio::test]
+    async fn a_renewed_login_may_lose_side_entries_but_not_its_main_tokens() {
+        const CLAUDE: &str = r#"{"claudeAiOauth":{"accessToken":"a1","refreshToken":"r1"},"mcpOAuth":{"tool":{"accessToken":"m1","refreshToken":"m2"}}}"#;
+        let cases = [
+            (
+                "mcpOAuth server dropped",
+                CliKind::Claude,
+                CLAUDE,
+                r#"{"claudeAiOauth":{"accessToken":"a2","refreshToken":"r2"}}"#,
+                true,
+            ),
+            (
+                "mcpOAuth refresh token emptied",
+                CliKind::Claude,
+                CLAUDE,
+                r#"{"claudeAiOauth":{"accessToken":"a2","refreshToken":"r2"},"mcpOAuth":{"tool":{"accessToken":"m1","refreshToken":""}}}"#,
+                true,
+            ),
+            (
+                "main refresh token emptied",
+                CliKind::Claude,
+                CLAUDE,
+                r#"{"claudeAiOauth":{"accessToken":"a2","refreshToken":""},"mcpOAuth":{"tool":{"accessToken":"m1","refreshToken":"m2"}}}"#,
+                false,
+            ),
+            (
+                "id_token and token_type dropped",
+                CliKind::Kimi,
+                r#"{"access_token":"a1","refresh_token":"r1","id_token":"i1","token_type":"Bearer"}"#,
+                r#"{"access_token":"a2","refresh_token":"r2"}"#,
+                true,
+            ),
+            (
+                "Grok key alone, side secret dropped",
+                CliKind::Grok,
+                r#"{"account":{"key":"k1","client_secret":"s1"}}"#,
+                r#"{"account":{"key":"k2"}}"#,
+                true,
+            ),
+            (
+                "Grok key alone, emptied",
+                CliKind::Grok,
+                r#"{"account":{"key":"k1","client_secret":"s1"}}"#,
+                r#"{"account":{"key":"","client_secret":"s1"}}"#,
+                false,
+            ),
+            (
+                "Muse API key alone, emptied",
+                CliKind::Muse,
+                r#"{"providers":{"meta":{"api_key":"k1"}}}"#,
+                r#"{"providers":{"meta":{"api_key":""}}}"#,
+                false,
+            ),
+        ];
+        for (name, kind, old, new, copied_back) in cases {
+            let (_t, mut w, real) = copied(kind, old).await;
+            fs::write(&w.credentials[0].private, new).unwrap();
+            w.finish().unwrap();
+            let expected = if copied_back { new } else { old };
+            assert_eq!(fs::read_to_string(&real).unwrap(), expected, "{name}");
         }
     }
     #[tokio::test]
