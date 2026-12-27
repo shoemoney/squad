@@ -244,7 +244,9 @@ mod tests {
         ] {
             assert_eq!(record(kind, model, effort).as_deref(), want, "{kind:?}");
         }
-        let old = serde_json::json!({"seats":[{"seat":"leader","kind":"claude","version":"1","model":null,"flags_ok":true,"auth":"plan"}]});
+        // A run saved before seats recorded their effort.
+        let mut old = serde_json::to_value(RunRecord::default()).unwrap();
+        old["seats"] = serde_json::json!([{"seat":"leader","kind":"claude","version":"1","model":null,"flags_ok":true,"auth":"plan"}]);
         let run: RunRecord = serde_json::from_value(old).unwrap();
         assert_eq!(run.seats.len(), 1);
     }

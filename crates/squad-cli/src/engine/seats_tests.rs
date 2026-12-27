@@ -1919,7 +1919,7 @@ async fn real_approved_cli_run_records_seats_and_old_folders_still_open() {
     for (index, seat) in ["member:fake", "member:other"].iter().enumerate() {
         assert_eq!(
             records[index],
-            serde_json::json!({"seat":seat,"kind":"codex","version":"synthetic-1","model":"fixture-model","flags_ok":true,"auth":"plan"})
+            serde_json::json!({"seat":seat,"kind":"codex","version":"synthetic-1","model":"fixture-model","effort":"low","flags_ok":true,"auth":"plan"})
         );
     }
     let nicks = vec!["fake".into(), "other".into()];
@@ -2298,7 +2298,8 @@ async fn phase3_combine_uses_framed_cli_parser_and_no_paid_request() {
     for seat in seats.as_array().unwrap() {
         assert_eq!(seat["flags_ok"], true);
         assert_eq!(seat["auth"], "plan");
-        assert_eq!(seat.as_object().unwrap().len(), 6);
+        assert_eq!(seat.as_object().unwrap().len(), 7);
+        assert_eq!(seat["effort"], "low");
         assert!(
             seat.get("kind").is_some()
                 && seat.get("version").is_some()
@@ -2401,7 +2402,8 @@ async fn phase4_claude_leader_combine_routes_through_fake_claude_seat() {
     for seat in seats.as_array().unwrap() {
         assert_eq!(seat["flags_ok"], true);
         assert_eq!(seat["auth"], "plan");
-        assert_eq!(seat.as_object().unwrap().len(), 6);
+        assert_eq!(seat.as_object().unwrap().len(), 7);
+        assert_eq!(seat["effort"], "low");
         assert!(
             seat.get("kind").is_some()
                 && seat.get("version").is_some()
