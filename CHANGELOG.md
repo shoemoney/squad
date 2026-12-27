@@ -33,6 +33,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Counting a plan call now requires holding the counter lock, so a later change cannot count without it.
 - Longer terminal codes are removed whole from answers, so they no longer leave a stray letter such as the B in "PRDB".
 - The test for the daily call limit now starts 20 counts at once on four threads, so it fails if the lock is removed.
 - Tests now cover all nine Claude recovery problems: one recommended choice, listed first, the expected actions, and doctor text without app-only words.

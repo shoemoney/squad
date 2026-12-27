@@ -68,8 +68,8 @@ impl CallCounter {
         cap: u64,
         cancel: &CancellationToken,
     ) -> Result<u64, CallRefusal> {
-        let _guard = self.spawn_guard(cancel).await?;
-        self.count_locked(cap, cancel).await
+        let guard = self.spawn_guard(cancel).await?;
+        self.count_locked(&guard, cap, cancel).await
     }
     /// Queue local dispatches before inventory and the bounded interprocess wait.
     pub(super) async fn local_guard(
@@ -125,8 +125,10 @@ impl CallCounter {
             super::lock::LockError::Storage(_) => CallRefusal::Storage,
         })
     }
+    /// Asking for the lock makes an unlocked count a compile error.
     pub(super) async fn count_locked(
         &self,
+        _held: &super::lock::Guard,
         cap: u64,
         cancel: &CancellationToken,
     ) -> Result<u64, CallRefusal> {
