@@ -8991,8 +8991,11 @@ mod seat_tests {
             app.mode = Mode::Review;
             app.code_size = (60_000, 1040);
             app.engine(Ev::Seats(crate::price_words::tests::seats("high")));
-            let text = price_screen_at(&mut app, &[pack, TYPICAL, CALLS, repair], micros, (80, 24));
+            let missed = "Not read: src/web/opts.rs (possible secret: credentials in a URL).";
+            let notes = [pack, TYPICAL, CALLS, repair, missed];
+            let text = price_screen_at(&mut app, &notes, micros, (80, 24));
             assert_eq!(text.matches("200 left").count(), 1, "{micros}\n{text}");
+            assert_eq!(text.matches(missed).count(), 1, "{micros}\n{text}");
         }
     }
 

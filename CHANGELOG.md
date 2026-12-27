@@ -31,6 +31,7 @@ All notable changes to Squad will be documented in this file, following
 - Document a private frozen folder for the pinned Muse, because a normal install updates itself and the seat then reports an unconfirmed pin.
 
 - See which folders fit before you choose. When code is too big for a plan seat, the folders and files box finds what you type anywhere in a path, lets you pick with the arrow keys and Enter, shows each size, marks what fits, and says how big your whole choice is. It measures the files as they will be sent, for the smallest plan that has to read them, and takes off your request and an attached review. In the browser too, for Code Review and Plan a New Feature.
+- The price screen and `squad_quote` name the files that are not read although you chose them, or although they are code, and why (for example a possible secret).
 - MCP: `squad_run_status` can wait. Pass `wait_seconds` (up to 600) and it answers as soon as the run ends; cancelling that wait does not cancel the run. The answer says what to call next, and shows how many words are written while the Squad Leader is writing.
 - MCP: a job too big for your plan seats is refused with `CLI_PROMPT_TOO_BIG`, its size, what the smallest seat takes and, for code, the folders that would fit.
 - MCP: `squad_quote` with `use_cli_seats: true` prices your plan seats without a `max_usd`. Starting still needs one.

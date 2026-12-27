@@ -2099,6 +2099,30 @@ async fn a_suggested_folder_of_short_lines_is_measured_as_it_will_be_packed() {
 }
 
 #[tokio::test]
+async fn a_chosen_file_that_is_not_read_is_named_in_the_quote() {
+    let (t, _server, b) = fixture("ok", true).await;
+    source_file(t.path(), "src/ok.rs", "fn fine() {}\n", 1);
+    // Put together here, or this file would be left out of a review of Squad itself.
+    let line = format!("// https://user:{}@host\n", "hunter22");
+    source_file(t.path(), "src/key.rs", &line, 1);
+    let mut args = code_args(Tool::CodeReview);
+    args["focus"] = json!(["src/ok.rs", "src/key.rs"]);
+    let quote = b
+        .quote(crate::mcp::types::QuoteArgs {
+            tool: Tool::CodeReview.name().into(),
+            args,
+        })
+        .await
+        .unwrap();
+    assert!(
+        quote["notes"].as_array().unwrap().contains(&json!(
+            "Not read: src/key.rs (possible secret: credentials in a URL)."
+        )),
+        "{quote}"
+    );
+}
+
+#[tokio::test]
 async fn a_scope_without_tests_still_leaves_room_for_the_list_of_them() {
     let (t, _server, mut b) = fixture("ok", true).await;
     let long = format!("// {}\n", "a long line of source ".repeat(8));

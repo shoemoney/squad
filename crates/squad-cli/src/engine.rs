@@ -2395,11 +2395,13 @@ impl Shared {
         .await;
         let total = quote.base_total();
         self.plan_repair_note();
-        self.send_notes(self.cache_notes(
-            &readers,
-            quote.lines.iter().map(|l| l.micros).sum(),
-            chars,
-        ));
+        let mut notes =
+            self.cache_notes(&readers, quote.lines.iter().map(|l| l.micros).sum(), chars);
+        notes.extend(
+            self.ctx()
+                .and_then(|ctx| ctx.pack.not_read(&ctx.job.opts.only)),
+        );
+        self.send_notes(notes);
         Ok((
             quote,
             skipped,

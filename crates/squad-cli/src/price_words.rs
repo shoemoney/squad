@@ -83,7 +83,12 @@ pub fn notes(
     // What is read sits right under who reads it.
     let code_at = out.len();
     let mut calls = None;
+    let mut not_read = None;
     for note in notes {
+        if note.starts_with("Not read: ") {
+            not_read = Some(note.clone());
+            continue;
+        }
         if note.starts_with("CLI ") {
             calls = Some(words(mode, note));
             continue;
@@ -106,10 +111,10 @@ pub fn notes(
             ));
         }
     }
-    // What is left of the day's calls must not fall off a short screen.
-    if let Some(calls) = calls {
-        let read = usize::from(out.len() > code_at && out[code_at].starts_with("Code read:"));
-        out.insert(code_at + read, calls);
+    // Neither what was left out nor what is left of the day's calls may fall off a short screen.
+    let read = usize::from(out.len() > code_at && out[code_at].starts_with("Code read:"));
+    for line in [calls, not_read].into_iter().flatten() {
+        out.insert(code_at + read, line);
     }
     out.iter().map(|line| whole_cents(line)).collect()
 }

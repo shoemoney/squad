@@ -156,6 +156,32 @@ impl Pack {
             .filter(|s| s.why.starts_with(SIZE_LIMIT_WHY) && classify(&s.path) == Class::Test)
             .count()
     }
+    /// One line about the files a person would expect in the pack that are not: chosen by name,
+    /// or code that looks like it holds a secret.
+    pub fn not_read(&self, only: &[String]) -> Option<String> {
+        const NAMED: usize = 3;
+        let chosen = |path: &str| {
+            only.iter()
+                .any(|o| o.trim().trim_start_matches("./") == path)
+        };
+        let missed: Vec<String> = self
+            .skipped
+            .iter()
+            .filter(|s| {
+                chosen(&s.path) || (s.why.starts_with("possible secret") && is_code(&s.path))
+            })
+            .map(|s| {
+                let why = s.why.replacen(" (", ": ", 1);
+                format!("{} ({})", s.path, why.trim_end_matches(')'))
+            })
+            .collect();
+        let more = match missed.len().saturating_sub(NAMED) {
+            0 => String::new(),
+            n => format!(", and {n} more"),
+        };
+        let named = missed[..missed.len().min(NAMED)].join(", ");
+        (!missed.is_empty()).then(|| format!("Not read: {named}{more}."))
+    }
     /// The pack's code without line numbers, normalised like the PRD text is for a quote check.
     pub fn checked(&self) -> &str {
         self.checked.get_or_init(|| {
@@ -2588,8 +2614,18 @@ mod tests {
         ] {
             assert_eq!(why(&pack, name), format!("possible secret ({kind})"));
         }
+        // Code that is not read is named once, whatever was chosen; other files only when chosen.
+        let line = pack.not_read(&[]).unwrap();
+        assert!(
+            line.starts_with("Not read: aws.rs (possible secret: AWS access key), "),
+            "{line}"
+        );
+        assert!(line.ends_with(", and 2 more."), "{line}");
+        assert!(!line.contains("notes.txt"), "{line}");
+        let line = pack.not_read(&["./notes.txt".to_owned()]).unwrap();
+        assert!(line.contains(", and 3 more."), "{line}");
         // The report and the pack never hold a secret.
-        let all = format!("{}{}", pack.text, pack.skipped_report());
+        let all = format!("{}{}{line}", pack.text, pack.skipped_report());
         for secret in [
             "IOSFODNN7EXAMPLE",
             "0123456789abcdef",
