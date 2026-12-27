@@ -225,7 +225,7 @@ installation pins/integrity for the roster in use; unrelated installed pins do n
 | Code | MCP recovery |
 | --- | --- |
 | `CLI_NOT_ALLOWED` | Call `squad_quote` with `use_cli_seats: false`. |
-| `CLI_UNHEALTHY` | Call `squad_quote` with `use_cli_seats: false`; for a writer-only attack refusal, set `blow_it_up: false` instead. |
+| `CLI_UNHEALTHY` | Call `squad_quote` with `use_cli_seats: false`; for a Gemini writer-only attack refusal, set `blow_it_up: false` instead. |
 | `CLI_QUOTA` | The message identifies Squad's daily call cap or vendor plan quota; call `squad_quote` with `use_cli_seats: false` to price an OpenRouter run. |
 | `CLI_CONSENT_REQUIRED` | Call `squad_quote` with `allow_openrouter_fallback: true` to price paid recovery (recommended). |
 | `PRICE_CHANGED` | Request a fresh quote, inspect and approve the new OpenRouter price, then start with its new receipt. |
