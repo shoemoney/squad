@@ -46,6 +46,9 @@ All notable changes to Squad will be documented in this file, following
 - A local page without a sign-in asks you to open a new link instead of asking for a token.
 - A request that stalls halfway is dropped after 15 seconds instead of holding a connection.
 - Squad says the local sign-in link lasts 10 minutes, and says why a link was refused.
+- In a local web session, press Enter in the terminal that runs Squad for a new sign-in link. You no longer have to restart Squad, which stopped running work.
+- A new sign-in link pasted into an open, signed-out tab now works.
+- `-w all` says when the port is taken on IPv4 or IPv6, instead of starting with only one of them.
 - An open web page stops getting live updates when you sign out or your session ends, and tells you what to do.
 - The installer no longer points to `./setup.sh`, which does not exist. It shows build steps that work.
 - The installer no longer refuses Ubuntu and Debian machines that have musl tools installed.

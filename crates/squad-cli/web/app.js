@@ -379,7 +379,7 @@ function loginForm() {
   input.focus();
 }
 
-const NEW_LINK = 'Start Squad again if it is not running, then open the new link it printed (recommended), or close this tab.';
+const NEW_LINK = 'Press Enter in the terminal that runs Squad for a new link (recommended). No terminal, or Squad is not running? Start it again. Or close this tab.';
 
 /** Only `-w all` has a token to type; a local page can only be opened from a new link. */
 async function signInScreen() {
@@ -416,11 +416,14 @@ async function boot() {
   if (match) {
     history.replaceState(null, '', location.pathname + location.search);
     if (!(await signIn(decodeURIComponent(match[1])))) {
-      message('This link has expired or was already used. Start Squad again for a new one (recommended), or close this tab.', 'Link not valid');
+      message(`This link has expired or was already used. ${NEW_LINK}`, 'Link not valid');
       return;
     }
   }
   await start();
 }
+
+// A new link pasted into this tab only changes the fragment: load it, so it signs in.
+window.addEventListener('hashchange', () => { if (location.hash.includes('token=')) location.reload(); });
 
 boot().catch((e) => message(e instanceof ApiError ? e.message : 'Squad could not start the page: ' + e.message));
