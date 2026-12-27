@@ -20,6 +20,18 @@ pub async fn run_with_seats(
     online: bool,
     seats: bool,
 ) -> (String, u8) {
+    let loaded = config::load(options, env);
+    report(options, env, online, seats, loaded).await
+}
+
+/// The doctor text for an already loaded configuration.
+async fn report(
+    options: &LoadOptions,
+    env: &BTreeMap<String, String>,
+    online: bool,
+    seats: bool,
+    loaded: Result<Config, Vec<config::ConfigError>>,
+) -> (String, u8) {
     let mut text = String::from("Squad doctor\n");
     let mut failed = false;
     let mut line = |label: &str, ok: Option<bool>, detail: String| {
@@ -48,7 +60,6 @@ pub async fn run_with_seats(
         line("Seat configuration file", None, path.display().to_string());
     }
     let mut next = "Fix the failure (recommended): squad setup".to_owned();
-    let loaded = config::load(options, env);
     let cfg = match &loaded {
         Ok(cfg) => Some(cfg),
         Err(errors) => {
@@ -149,11 +160,10 @@ pub async fn run_with_seats(
         "Overall: PASS\n"
     });
     if seats {
-        let action = if failed {
+        let action = if failed || seat_step {
             next
         } else {
-            cfg.filter(|_| !seat_step)
-                .and_then(plans_ready_action)
+            cfg.and_then(plans_ready_action)
                 .unwrap_or_else(|| "Keep OpenRouter (recommended): run squad".into())
         };
         text.push_str(&format!("Next: {action}. Inspect again: squad doctor --seats. Exit: this command has finished.\n"));
@@ -918,6 +928,59 @@ mod seat_tests {
             checks_text(false, "unknown", "why"),
             "flags not verified; auth unknown; why"
         );
+    }
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn next_line_shows_a_ready_leader_warning() {
+        use crate::cli_seats::{CliKind, Pin, detect, fakecli};
+        let t = crate::cli_seats::workspace::test_dir();
+        let mut env = fakecli::env(t.path());
+        env.insert("OPENROUTER_API_KEY".into(), "synthetic-key".into());
+        env.insert(
+            "SQUAD_DATA_DIR".into(),
+            t.path().join("data").display().to_string(),
+        );
+        env.insert(
+            "CLAUDE_CODE_OAUTH_TOKEN".into(),
+            "synthetic-plan-token".into(),
+        );
+        let bin = fakecli::write(&t.path().join("fixture"), "claude-ok");
+        let interp = fakecli::interpreter();
+        let mut cfg = config::from_entries(&[], &env, None).unwrap();
+        cfg.members.truncate(1);
+        cfg.members[0].nick = "opus".into();
+        cfg.seats.insert("member:opus".into(), CliKind::Claude);
+        cfg.seats.insert("leader".into(), CliKind::Claude);
+        cfg.cli.fake = true;
+        cfg.cli.fake_env = env.clone();
+        cfg.cli.pins.insert(
+            CliKind::Claude,
+            Pin {
+                sha256: detect::hash(&bin).unwrap(),
+                runtime_sha256: detect::runtime_hash(CliKind::Muse, &bin),
+                bin,
+                version: "2.1.346 (Claude Code)".into(),
+                interp_sha256: detect::hash(&interp),
+                interp: Some(interp),
+            },
+        );
+        let options = LoadOptions {
+            working_dir: t.path().into(),
+            env_file: None,
+        };
+        for (limit, next) in [
+            (
+                1_000_000,
+                "Next: run squad (recommended). Your 2 plan seats are ready; $0 on OpenRouter.",
+            ),
+            (1, "Next: Warning: this Squad Leader cap cannot fit"),
+        ] {
+            let mut cfg = cfg.clone();
+            cfg.cli.token_limits.insert(CliKind::Claude, limit);
+            let (text, code) = report(&options, &env, false, true, Ok(cfg)).await;
+            assert_eq!(code, 0, "{text}");
+            assert!(text.contains(next), "{text}");
+        }
     }
     #[tokio::test]
     async fn stage_lines_follow_a_leader_on_a_plan() {
