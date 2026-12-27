@@ -12,6 +12,8 @@ use ratatui::{
 #[derive(Debug, Clone)]
 pub struct Theme {
     pub palette: Palette,
+    /// Why the theme that was asked for is not the one on screen.
+    pub notice: Option<String>,
 }
 impl Theme {
     pub fn new(tier: ColorTier) -> Self {
@@ -19,6 +21,7 @@ impl Theme {
     }
     pub fn with_mode(tier: ColorTier, mode: ThemeMode) -> Self {
         Self {
+            notice: None,
             palette: if tier == ColorTier::NoColor || mode == ThemeMode::Mono {
                 Palette::with_mode(ColorTier::NoColor, ThemeMode::Mono)
             } else {
@@ -43,6 +46,7 @@ impl Theme {
         }
         Ok(Self {
             palette: Palette::from_data(tier, data::load(name, dir)?),
+            notice: None,
         })
     }
     pub fn name(&self) -> &str {

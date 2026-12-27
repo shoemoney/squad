@@ -221,32 +221,38 @@ pub fn load(name: &str, dir: &Path) -> Result<ThemeData, String> {
     }
     let path = dir.join("themes").join(format!("{name}.toml"));
     let source = std::fs::read_to_string(&path).map_err(|e| {
-        format!(
-            "{}:1: {e}",
-            path.file_name().unwrap_or_default().to_string_lossy()
-        )
+        if e.kind() == std::io::ErrorKind::NotFound {
+            format!("no theme named {name:?}")
+        } else {
+            format!(
+                "{}:1: {e}",
+                path.file_name().unwrap_or_default().to_string_lossy()
+            )
+        }
     })?;
     parse(name, &source, &path)
+}
+fn line_of(source: &str, offset: usize) -> usize {
+    source.bytes().take(offset).filter(|b| *b == b'\n').count() + 1
 }
 pub fn parse(name: &str, source: &str, path: &Path) -> Result<ThemeData, String> {
     let table: BTreeMap<String, toml::Spanned<toml::Value>> =
         toml::from_str(source).map_err(|e: toml::de::Error| {
+            // One line: the reason is shown on screen, where line breaks are dropped.
+            let offset = e.span().map_or(0, |span| span.start);
             format!(
-                "{}: {}",
+                "{}:{}: {}",
                 path.file_name().unwrap_or_default().to_string_lossy(),
-                e
+                line_of(source, offset),
+                e.message().replace('\n', " ")
             )
         })?;
     let error = |key: &str, why: &str| {
         let offset = table.get(key).map_or(0, |value| value.span().start);
-        let line = source[..offset]
-            .bytes()
-            .filter(|byte| *byte == b'\n')
-            .count()
-            + 1;
         format!(
-            "{}:{line}: {key}: {why}",
-            path.file_name().unwrap_or_default().to_string_lossy()
+            "{}:{}: {key}: {why}",
+            path.file_name().unwrap_or_default().to_string_lossy(),
+            line_of(source, offset)
         )
     };
     let parent = table
