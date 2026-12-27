@@ -208,7 +208,13 @@ fn plans_ready_action(cfg: &Config) -> Option<String> {
         1 => "1 plan seat is".to_owned(),
         n => format!("{n} plan seats are"),
     };
-    let rest = if all_on_plans(cfg) {
+    let paid_takeover = matches!(
+        cfg.cli.on_failure,
+        crate::cli_seats::FailurePolicy::OpenRouter | crate::cli_seats::FailurePolicy::Fallbacks
+    );
+    let rest = if all_on_plans(cfg) && paid_takeover {
+        "$0 on OpenRouter unless a plan call fails and OpenRouter takes over; that price is shown before you approve"
+    } else if all_on_plans(cfg) {
         "$0 on OpenRouter"
     } else {
         "the rest uses OpenRouter, priced before anything is sent"
@@ -916,6 +922,30 @@ mod seat_tests {
             ready_seat_step(&cfg),
             "start Squad to price the mixed roster"
         );
+    }
+    #[test]
+    fn next_line_does_not_promise_zero_when_openrouter_may_take_over() {
+        use crate::cli_seats::{CliKind, FailurePolicy};
+        let mut cfg = seated(&[
+            ("member:opus", CliKind::Claude),
+            ("member:gemini", CliKind::Antigravity),
+            ("member:gpt", CliKind::Codex),
+            ("leader", CliKind::Claude),
+        ]);
+        for policy in [FailurePolicy::OpenRouter, FailurePolicy::Fallbacks] {
+            cfg.cli.on_failure = policy;
+            assert!(plans_ready_action(&cfg).unwrap().ends_with(
+                "$0 on OpenRouter unless a plan call fails and OpenRouter takes over; that price is shown before you approve"
+            ));
+        }
+        for policy in [FailurePolicy::Ask, FailurePolicy::Fail] {
+            cfg.cli.on_failure = policy;
+            assert!(
+                plans_ready_action(&cfg)
+                    .unwrap()
+                    .ends_with("ready; $0 on OpenRouter")
+            );
+        }
     }
     #[test]
     fn a_gemini_seat_outside_the_roster_does_not_make_it_mixed() {
