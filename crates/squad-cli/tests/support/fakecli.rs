@@ -146,7 +146,7 @@ if MODE in ['muse-proof-mcp','muse-proof-mcp-protocol']:
         profile=json.loads(setting.read_text())
         for server in profile.get('mcpServers',{}).values():
             process=subprocess.Popen([server['command']]+server.get('args',[]),stdin=subprocess.PIPE,stdout=subprocess.DEVNULL)
-            process.communicate(b'',timeout=5)
+            process.communicate(b'',timeout=30)
     if MODE == 'muse-proof-mcp-protocol': sys.exit(7)
 if MODE == 'muse-proof-fail':
     print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'tool.call','payload':{}}),flush=True); sys.exit(0)

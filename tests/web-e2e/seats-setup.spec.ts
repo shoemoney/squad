@@ -711,6 +711,7 @@ test('saved admitted test seat dispatches after restarting the web process', asy
     await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible();
     await configure(page,f.bin); await page.getByLabel('Type a model',{exact:true}).fill('saved-fixture');
     await page.getByRole('button',{name:'Use typed model'}).click(); await pick(page,/Check the login/); await pick(page,/Save \(recommended\)/);
+    await expect(page.getByRole('heading',{name:'Seats saved'})).toBeVisible();
     const saved=readFileSync(f.file,'utf8'); await stack.stop();
     stack=await startStack({env:{HOME:f.home,SQUAD_TEST_ADMISSION:testAdmission(f)}});
     await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible();
