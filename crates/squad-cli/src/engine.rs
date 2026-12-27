@@ -4280,10 +4280,13 @@ impl Shared {
         }
         // The leader reads every reviewer's list, each cut to a fixed size, so this is a bound.
         // The mode's real ruling prompt with no findings in it, then room for each list.
+        let frame = prompts::ruling_user_message_for(self.mode(), idea, ultimate, &[])
+            .chars()
+            .count();
+        // Never under the room this price always left for the frame.
+        let known = idea.chars().count() + ultimate.chars().count();
         let leader_chars = system.chars().count()
-            + prompts::ruling_user_message_for(self.mode(), idea, ultimate, &[])
-                .chars()
-                .count()
+            + frame.max(known + 1500)
             + (attackers.len() + unfit.len()) * (prompts::DEFECT_CAP_CHARS + 80);
         let leader_model = self.leader_model();
         let routed_leader = self.leader_seat_kind().is_some();

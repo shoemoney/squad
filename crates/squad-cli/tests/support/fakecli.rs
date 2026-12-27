@@ -156,7 +156,7 @@ if os.path.exists(ROOT+'/review-answer') and '### D{n}.' in text: answer = open(
 if os.path.exists(ROOT+'/attack-answer'): answer = open(ROOT+('/ruling-answer' if '=== DEFECTS ===' in text else '/attack-answer')).read()
 # A format repair may be answered or failed on its own.
 if 'Reorganise it into that structure' in text:
-    with open(ROOT+'/repairs','a') as f: f.write(json.dumps({'argv':args,'bytes':len(text.encode())})+'\n')
+    with open(ROOT+'/repairs','a') as f: f.write(json.dumps({'argv':args,'bytes':len(text.encode()),'text':text})+'\n')
     if os.path.exists(ROOT+'/repair-fail'): sys.exit(1)
     if os.path.exists(ROOT+'/repair-answer'): answer = open(ROOT+'/repair-answer').read()
 if MODE == 'claude-token-split': answer = os.environ['CLAUDE_CODE_OAUTH_TOKEN']

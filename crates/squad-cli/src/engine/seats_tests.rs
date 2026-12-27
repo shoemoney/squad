@@ -8342,6 +8342,7 @@ async fn a_code_ruling_is_priced_with_its_whole_frame() {
         support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
     let mut cfg = config(t.path(), &server.base_url, "success");
     cfg.seats.clear();
+    cfg.leader = "vendor/own".into();
     for mode in [Mode::Feature, Mode::Review] {
         let (s, _rx) = shared_fixture(cfg.clone(), t.path());
         let job = CodeJob {

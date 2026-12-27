@@ -1307,24 +1307,31 @@ async fn a_plan_repair_shows_the_prompt_its_seat_received() {
             engine::Ev::Member(_, engine::MemberEv::Prompt { label, user, .. })
                 if label.contains("Format repair") =>
             {
-                shown.push(user.len() as u64)
+                shown.push(user)
             }
             engine::Ev::Member(_, engine::MemberEv::Done { .. }) => done += 1,
             _ => {}
         }
     }
-    let mut received: Vec<u64> = std::fs::read_to_string(t.path().join("claude/repairs"))
+    let received: Vec<String> = std::fs::read_to_string(t.path().join("claude/repairs"))
         .unwrap()
         .lines()
         .map(|line| {
-            serde_json::from_str::<Value>(line).unwrap()["bytes"]
-                .as_u64()
+            serde_json::from_str::<Value>(line).unwrap()["text"]
+                .as_str()
                 .unwrap()
+                .to_owned()
         })
         .collect();
-    shown.sort_unstable();
-    received.sort_unstable();
-    assert_eq!(shown, received);
+    assert_eq!(shown.len(), 3, "{shown:?}");
+    for prompt in shown {
+        // The seat's own framing is part of what it was sent.
+        assert!(prompt.contains("SQUAD_ANSWER"), "{prompt}");
+        assert!(
+            received.iter().any(|sent| sent.contains(&prompt)),
+            "shown: {prompt}\nreceived: {received:?}"
+        );
+    }
 }
 
 /// The Ultimate PRD fits the leader's seat, and the ruling prompt with three long finding

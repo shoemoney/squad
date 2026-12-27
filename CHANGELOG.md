@@ -36,7 +36,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
-- Some up-front estimates are now higher, with or without plan seats, because two were too low. A format repair on a fallback model is priced for the shortest PRD as well as the longest, since a short one leaves more room for the answer. A Code Review or Plan a New Feature ruling is priced with the whole of its real prompt.
+- Some up-front estimates are now higher, with or without plan seats, because two were too low. A format repair on a fallback model is priced for the shortest PRD as well as the longest, since a short one leaves more room for the answer. A Code Review, Plan a New Feature or Design Review ruling is priced with the whole of its real prompt.
 - A paid cover for the ruling that turns out dearer than you approved is no longer dropped without a word: the failed ruling says so and how to price it again.
 - The quote's note lists only stages whose first call is on OpenRouter, and a Squad Leader seat that cannot lead now names the ways on instead of telling you to turn seats off.
 - A reopened run can no longer lose who sat Blow it up out to headings quoted by a reviewer or the leader, a second round in the browser starts that attacker clean, and a format repair shows the prompt its seat really received.
