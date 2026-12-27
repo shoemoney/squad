@@ -1347,8 +1347,8 @@ mod tests {
             match kind {
                 CliKind::Codex => {
                     let text = fs::read_to_string(w.home.join(".codex/config.toml")).unwrap();
-                    assert!(text.contains("forced_login_method=\"chatgpt\""));
-                    assert!(text.contains("check_for_update_on_startup=false"));
+                    assert!(text.contains("forced_login_method = \"chatgpt\""));
+                    assert!(text.contains("check_for_update_on_startup = false"));
                 }
                 CliKind::Claude => assert!(
                     fs::read_to_string(w.home.join(".claude/settings.json"))

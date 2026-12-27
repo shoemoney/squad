@@ -1134,16 +1134,19 @@ async fn seat_pin_persists_full_pin_and_reprices_with_clamped_held_kind_cap() {
     let launch = workspace::test_dir();
     let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
     let mut cfg = config(t.path(), &server.base_url, "success");
+    cfg.seats.insert("member:fake".into(), CliKind::Grok);
+    let pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+    cfg.cli.pins.insert(CliKind::Grok, pin);
     let file = cfg.seats_file.clone().unwrap();
     crate::config::save_seat_lines(
         &file,
         &[
-            ("SQUAD_SEAT_FAKE".into(), "codex".into()),
-            ("SQUAD_CLI_CODEX_MAX_PROMPT_TOKENS".into(), "1000000".into()),
+            ("SQUAD_SEAT_FAKE".into(), "grok".into()),
+            ("SQUAD_CLI_GROK_MAX_PROMPT_TOKENS".into(), "1000000".into()),
         ],
     )
     .unwrap();
-    let path = cfg.cli.pins[&CliKind::Codex].bin.clone();
+    let path = cfg.cli.pins[&CliKind::Grok].bin.clone();
     cfg.cli.pins.clear();
     let (cmd, mut rx) = spawn(
         cfg,
@@ -1160,7 +1163,7 @@ async fn seat_pin_persists_full_pin_and_reprices_with_clamped_held_kind_cap() {
     }
     cmd.send(Cmd::Seat(crate::engine::SeatCommand::Pin {
         kind: Kind::Members,
-        cli: CliKind::Codex,
+        cli: CliKind::Grok,
         path,
     }))
     .unwrap();
@@ -1178,7 +1181,7 @@ async fn seat_pin_persists_full_pin_and_reprices_with_clamped_held_kind_cap() {
     }
     let text = std::fs::read_to_string(file).unwrap();
     for key in ["BIN", "SHA256", "VERSION", "INTERP", "INTERP_SHA256"] {
-        assert!(text.contains(&format!("SQUAD_CLI_CODEX_{key}=")));
+        assert!(text.contains(&format!("SQUAD_CLI_GROK_{key}=")));
     }
     assert!(!t.path().join("fixture/spawns").exists());
 }
@@ -2144,6 +2147,7 @@ async fn held_kind_and_another_bad_seat_are_both_reported_before_catalog() {
     let t = workspace::test_dir();
     let mut cfg = config(t.path(), "http://127.0.0.1:1/", "success");
     cfg.cli.fake = false;
+    cfg.seats.insert("member:fake".into(), CliKind::Grok);
     cfg.members.push(Member {
         nick: "other".into(),
         model: "vendor/other".into(),

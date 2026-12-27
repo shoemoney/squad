@@ -466,7 +466,11 @@ where
             let help = run::probe_checked(
                 pin,
                 // Codex's model flags belong to exec, not the top-level command.
-                if kind == CliKind::Codex { &["exec", "--help"] } else { &["--help"] },
+                if kind == CliKind::Codex && settings.codex_rules() {
+                    &["exec", "--help"]
+                } else {
+                    &["--help"]
+                },
                 &ws,
                 settings,
                 cancel,
