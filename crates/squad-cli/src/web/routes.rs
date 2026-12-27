@@ -87,6 +87,7 @@ pub fn router(state: Shared) -> Router {
         .route("/api/seats/complete", get(seats_complete))
         .route("/api/repo/scan", get(repo_scan))
         .route("/api/repo/files", get(repo_files))
+        .route("/api/repo/paths", get(repo_paths))
         .route("/api/doc", get(doc))
         .route("/api/handoff", get(handoff))
         .route("/api/open-folder", post(open_folder))
@@ -355,9 +356,13 @@ async fn repo_scan(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
         Err(m) => return auth::error(StatusCode::FORBIDDEN, &m),
     };
     let base = app.base.clone();
+    let rooms = app.hub.plan_rooms();
     let result = tokio::task::spawn_blocking(move || {
         crate::codepack::build(&root, &crate::codepack::PackOptions::default()).map(|pack| {
+            // The number the terminal's repository screen shows.
+            let about = crate::codeui::plan_tokens(&rooms, pack.text_size());
             json!({
+                "tokens_about": crate::codepack::fmt_tokens(about.unwrap_or(pack.est_tokens)),
                 "root": root.display().to_string(),
                 "name": pack.name,
                 "files": pack.files.len(),
@@ -403,6 +408,45 @@ async fn repo_files(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
             "The scan stopped unexpectedly.",
         ),
     }
+}
+
+#[derive(Deserialize)]
+struct Typed {
+    path: Option<String>,
+    typed: Option<String>,
+}
+
+/// The folders box of a code too big for the plans: the terminal's suggestions, sizes and fits.
+async fn repo_paths(State(app): State<Shared>, Query(q): Query<Typed>) -> Response {
+    let root = match confine(&app, q.path.as_deref()) {
+        Ok(root) => root,
+        Err(m) => return auth::error(StatusCode::FORBIDDEN, &m),
+    };
+    let rooms = app.hub.run_rooms();
+    let typed = q.typed.unwrap_or_default();
+    let found = tokio::task::spawn_blocking(move || {
+        let files = crate::codepack::readable_files(&root);
+        crate::codeui::folders_box(files, &rooms, &typed)
+    })
+    .await;
+    let Ok(found) = found else {
+        return auth::error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "The folder list stopped unexpectedly. Type the folders by hand (recommended).",
+        );
+    };
+    let rows: Vec<Value> = found
+        .rows
+        .iter()
+        .map(|(path, bytes, fits)| {
+            let size = crate::codepack::fmt_bytes(*bytes);
+            json!({"path": path, "size": size, "fits": fits})
+        })
+        .collect();
+    let line = found
+        .line
+        .map(|(text, fits)| json!({"text": text, "fits": fits}));
+    Json(json!({"rows": rows, "line": line})).into_response()
 }
 
 /// Markdown to HTML with every raw HTML tag shown as text and unsafe link targets removed.

@@ -2070,6 +2070,28 @@ async fn the_judge_is_read_on_the_server_and_a_design_review_checks_its_address_
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn the_folders_box_lists_paths_with_their_sizes() {
+    let web = boot().await;
+    std::fs::create_dir(web.cwd.path().join("src")).unwrap();
+    std::fs::write(web.cwd.path().join("src/lib.rs"), "pub fn run() {}\n").unwrap();
+    let asked = format!(
+        "/api/repo/paths?path={}&typed=src/l",
+        urlenc(&web.cwd.path().display().to_string())
+    );
+    let found = web.get(&asked).send().await.unwrap();
+    let found = found.json::<Value>().await.unwrap();
+    assert_eq!(found["rows"][0]["path"], "src/lib.rs", "{found}");
+    assert_eq!(found["rows"][0]["size"], "16 B");
+    let outside = web
+        .get("/api/repo/paths?path=/&typed=")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(outside.status(), 403);
+    web.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_scan_says_whether_the_folder_is_a_git_repository() {
     let web = boot().await;
     let repo = repo_in(web.cwd.path(), "plain");

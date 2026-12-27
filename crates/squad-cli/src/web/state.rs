@@ -6,13 +6,16 @@
 //! an approval for it (or YOLO, started per run), and the daily cap enforced by the engine.
 use crate::{
     ask::{Answer, CUSTOM_CHARS, Question},
+    cli_seats::{CliKind, health::CliOutcome, plan::code_tokens},
+    codeui::PlanSize,
     config::Member,
     debate::{
         rules::{self, Turn},
         runner::{DebateCmd, DebateEv, Decision, ModelRow, Setup, SummaryJob, TurnEv},
     },
     engine::{
-        AskEv, Cmd, CodeJob, CombineEv, Ev, FitReport, Kind, MemberEv, PackInfo, Restore, RuleEv,
+        AskEv, Cmd, CodeJob, CombineEv, Ev, FitReport, Kind, MemberEv, PackInfo, RecoveryAction,
+        RecoveryOption, Restore, RuleEv, SeatProblem,
     },
     files::{self, CodeInfo, RunCosts, StageCost},
     modes::Mode,
@@ -594,6 +597,13 @@ struct Inner {
     saved_costs: RunCosts,
     code_info: Option<CodeInfo>,
     repo: Option<PathBuf>,
+    /// What each writer's plan takes per run, smallest first; the second without the writers
+    /// left out of this run.
+    plan_rooms: Vec<(CliKind, u64)>,
+    run_rooms: Option<Vec<(CliKind, u64)>>,
+    /// Characters and lines of the code just read, and its path when it is one file.
+    code_size: (usize, usize),
+    code_only_file: Option<String>,
     progress: Progress,
     // debate
     transcript: Vec<Turn>,
@@ -718,6 +728,10 @@ impl WebHub {
                 saved_costs: RunCosts::default(),
                 code_info: None,
                 repo: None,
+                plan_rooms: Vec::new(),
+                run_rooms: None,
+                code_size: (0, 0),
+                code_only_file: None,
                 progress,
                 transcript: Vec::new(),
                 verdict: None,
@@ -747,6 +761,16 @@ impl WebHub {
             }
         });
         hub
+    }
+
+    /// What the writers' plans take per run, smallest first.
+    pub fn plan_rooms(&self) -> Vec<(CliKind, u64)> {
+        self.lock().plan_rooms.clone()
+    }
+
+    /// The same for the run being priced now.
+    pub fn run_rooms(&self) -> Vec<(CliKind, u64)> {
+        self.lock().rooms().to_vec()
     }
 
     fn lock(&self) -> MutexGuard<'_, Inner> {
@@ -937,7 +961,7 @@ impl WebHub {
                             "This seat no longer needs attention. Look again.".into(),
                         )
                     })?;
-                let choices = problem.stage_choices(phase, phase == Kind::Members);
+                let choices = s.choices(phase, &problem);
                 if !choices.iter().any(|o| o.action == action) {
                     return Err(HubError::Bad(
                         "That recovery choice is unavailable. Choose one shown, or Back.".into(),
@@ -968,9 +992,7 @@ impl WebHub {
                         }));
                     }
                     RecoveryResolution::LimitPaths => {
-                        s.state.notice =
-                            Some("Choose folders in the prompt-size controls, or Back.".into());
-                        s.emit_state_changed("seat_paths");
+                        s.open_folders(problem.kind);
                         return ok();
                     }
                     RecoveryResolution::Back => {}
@@ -1642,6 +1664,85 @@ impl Inner {
         Ok(())
     }
 
+    // ---- too big for a plan seat ----
+
+    /// A seat's ways out, with the terminal's folders choice when a writer refused the code
+    /// before the run started, so reading less of it can help.
+    fn choices(&self, phase: Kind, p: &SeatProblem) -> Vec<RecoveryOption> {
+        let mut options = p.stage_choices(phase, phase == Kind::Members);
+        let trim = p.outcome == CliOutcome::TooBig
+            && p.seat != "leader"
+            && phase == Kind::Members
+            && self.state.folder.is_none()
+            && (self.state.mode == Mode::Review.key() || self.state.mode == Mode::Feature.key());
+        if !trim {
+            return options;
+        }
+        // The one file in the pack is over that seat's room by itself.
+        let alone = self.code_only_file.is_some()
+            && self
+                .plan_rooms
+                .iter()
+                .any(|(kind, room)| *kind == p.kind && code_tokens(*kind, self.code_size) > *room);
+        let label = if alone {
+            "Choose other files (type-ahead)"
+        } else {
+            "Limit to some folders or files (type-ahead)"
+        };
+        options.retain(|o| o.action != RecoveryAction::Back);
+        options.iter_mut().for_each(|o| o.recommended = false);
+        options.insert(
+            0,
+            RecoveryOption::suggested(label, RecoveryAction::LimitPaths),
+        );
+        options.push(RecoveryOption::new("Back", RecoveryAction::Back));
+        options
+    }
+
+    fn rooms(&self) -> &[(CliKind, u64)] {
+        self.run_rooms.as_deref().unwrap_or(&self.plan_rooms)
+    }
+
+    /// What the folders box plans for, as the terminal does: the smallest room among the
+    /// writers that refused this code or would refuse it.
+    fn plan_size(&self, refused: CliKind) -> PlanSize {
+        let rooms = self.rooms();
+        let too_small: Vec<_> = rooms
+            .iter()
+            .filter(|(kind, room)| {
+                *kind == refused
+                    || code_tokens(*kind, self.code_size) > *room
+                    || self
+                        .seat_problems
+                        .iter()
+                        .any(|(_, p)| p.kind == *kind && p.outcome == CliOutcome::TooBig)
+            })
+            .copied()
+            .collect();
+        let seat = too_small.iter().min_by_key(|(_, room)| *room).copied();
+        PlanSize {
+            code_tokens: code_tokens(seat.map_or(refused, |s| s.0), self.code_size),
+            seat,
+            smallest: too_small.len() > 1,
+            rooms: rooms.to_vec(),
+        }
+    }
+
+    /// Swap the seat's choices for the folders box.
+    fn open_folders(&mut self, refused: CliKind) {
+        let lines = self.plan_size(refused).lines();
+        self.seat_problems.clear();
+        self.state.seat_recovery.clear();
+        self.state.pricing = None;
+        self.state.notice = None;
+        let view = json!({
+            "plans": lines, "can_trim": true, "has_tests": false, "tests_cut": 0,
+            "needed": 0, "pack_tokens": 0, "too_small": [], "swap_to": [],
+        });
+        self.state.fit = Some(view);
+        self.emit_state_changed("seat_paths");
+    }
+
     // ---- run lifecycle ----
 
     fn clear_yolo_run(&mut self) {
@@ -1686,6 +1787,7 @@ impl Inner {
         self.saved_costs = RunCosts::default();
         self.code_info = None;
         self.repo = None;
+        self.run_rooms = None;
         self.skip_pending = false;
         self.yolo_last_fit = None;
         self.seat_problems.clear();
@@ -2132,7 +2234,7 @@ impl Inner {
                     .map(|(phase, p)| {
                         json!({
                             "seat": p.seat, "who": p.who, "detail": if matches!(p.outcome, crate::cli_seats::health::CliOutcome::LoggedOut | crate::cli_seats::health::CliOutcome::AuthUnknown) { format!("{} {}", p.detail, p.kind.login_guidance()) } else { p.detail.clone() },
-                            "options": p.stage_choices(*phase, *phase == Kind::Members),
+                            "options": self.choices(*phase, p),
                         })
                     })
                     .collect();
@@ -2161,11 +2263,9 @@ impl Inner {
             }
             Ev::QuoteNote(lines) => self.notes_pending.extend(lines),
             Ev::Fit(report) => self.fit(report),
-            Ev::Estimate { .. }
-            | Ev::SeatBusy(_)
-            | Ev::PlanRooms(_)
-            | Ev::RunRooms(_)
-            | Ev::LeaveTestsOut(_) => {}
+            Ev::PlanRooms(rooms) => self.plan_rooms = rooms,
+            Ev::RunRooms(rooms) => self.run_rooms = Some(rooms),
+            Ev::Estimate { .. } | Ev::SeatBusy(_) | Ev::LeaveTestsOut(_) => {}
         }
         self.save_costs();
         self.milestones();
@@ -2174,6 +2274,9 @@ impl Inner {
     }
 
     fn pack(&mut self, info: PackInfo) {
+        self.run_rooms = None;
+        self.code_size = info.size;
+        self.code_only_file = info.only_file.clone();
         self.code_info = Some(CodeInfo {
             mode: info.mode.key().to_owned(),
             repo: info.repo.display().to_string(),
@@ -3780,6 +3883,66 @@ mod seat_review_tests {
 #[cfg(test)]
 mod seats_overlay_tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_writer_too_big_for_its_plan_offers_the_folders_box_in_a_code_mode() {
+        for (mode, offered) in [("review", true), ("feature", true), ("plan", false)] {
+            let (cmd, _commands) = tokio::sync::mpsc::unbounded_channel();
+            let (_, events) = tokio::sync::mpsc::unbounded_channel();
+            let cfg = HubConfig {
+                members: vec![],
+                base: PathBuf::new(),
+                cap_usd: 3.,
+                yolo_file: None,
+                env_file: None,
+                allow: vec![],
+            };
+            let ledger = Arc::new(Mutex::new(crate::money::Ledger::in_memory()));
+            let hub = WebHub::start(cfg, cmd, events, ledger, false, false);
+            hub.lock().state.mode = mode.into();
+            hub.apply(Ev::RunRooms(vec![(CliKind::Claude, 1_000)]));
+            let problem = SeatProblem {
+                leader_capacity_writers: None,
+                during_run: false,
+                out_of_credits: false,
+                proof: false,
+                seat: "member:writer".into(),
+                who: "writer".into(),
+                kind: CliKind::Claude,
+                outcome: CliOutcome::TooBig,
+                detail: "too big".into(),
+                candidate: None,
+                openrouter_model: "v/m".into(),
+            };
+            hub.apply(Ev::SeatIssue {
+                kind: Kind::Members,
+                problems: vec![problem],
+            });
+            let options = hub.snapshot()["seat_recovery"][0]["options"].to_string();
+            assert_eq!(
+                options.contains("Limit to some folders or files (type-ahead) (recommended)"),
+                offered,
+                "{mode}: {options}"
+            );
+            if !offered {
+                continue;
+            }
+            hub.dispatch(ActionRequest {
+                request_id: None,
+                expected_revision: None,
+                action: WebAction::SeatRecover {
+                    seat: "member:writer".into(),
+                    action: RecoveryAction::LimitPaths,
+                    path: None,
+                },
+            })
+            .unwrap();
+            let now = hub.snapshot();
+            assert_eq!(now["seat_recovery"], json!([]));
+            let said = now["fit"]["plans"].to_string();
+            assert!(said.contains("takes up to about 1.0k per run"), "{said}");
+        }
+    }
     #[tokio::test]
     async fn remote_seat_actions_never_reach_engine_or_expose_shadow_views() {
         let (cmd, mut commands) = tokio::sync::mpsc::unbounded_channel();
