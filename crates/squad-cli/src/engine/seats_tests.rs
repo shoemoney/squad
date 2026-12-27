@@ -5358,7 +5358,12 @@ mod debate_phase7 {
         }
         // Debate calls save no seat record, and never touch the review's.
         assert_eq!(std::fs::read_to_string(&record).unwrap(), reviewed);
-        assert!(server.chat_bodies().is_empty());
+        let paid: Vec<_> = server
+            .chat_bodies()
+            .iter()
+            .map(|b| b["model"].clone())
+            .collect();
+        assert!(paid.is_empty(), "{paid:?}");
     }
     async fn server() -> support::OfflineServer {
         let server = support::OfflineServer::start(&[
