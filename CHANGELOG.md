@@ -68,11 +68,14 @@ All notable changes to Squad will be documented in this file, following
 - When another Squad run is using a seat, the price check says which seat it waits for and for how long. Code that is too big is refused without waiting.
 - The internal answer markers no longer show in the live text.
 - `squad doctor --seats` no longer tells you to keep OpenRouter when your plan seats are ready.
+- `squad doctor --seats` shows the warning about a Squad Leader limit on its `Next:` line, also when every check passes.
 - `squad doctor` no longer calls a roster that is all on plans "mixed", and its stage notes match your setup.
 - The price screen says in one line when a run is $0 because it uses your plans, and only mentions a code pack when there is one.
 - MCP: a quote for a run above the confirmation limit says plainly that it will not start, and offers a smaller version that will (fewer rounds, no summary, or without Blow it up). It no longer hands out a receipt that could not be used.
 - MCP: the notes on what a run would cost on OpenRouter now match `counterfactualUsd`; they were two to three times too high.
 - MCP: a free run is quoted as $0, and starts with `max_usd: 0`.
+- MCP: a job held at the confirmation limit that would cost nothing on plan seats is offered whole, not cut down.
+- MCP: the estimated OpenRouter saving no longer reads $0.00 for a debate with the paid fallback allowed.
 - MCP: results start with the short facts (cost, who finished, warnings). Text over 40,000 characters is cut with a pointer to the saved file; pass `full_text: true` for all of it.
 - The plan reader uses your theme for code, links and quote bars, and shows no color with `NO_COLOR` or the `mono` theme.
 - Added and removed lines have different colors in the `dark` and `light` themes and on 16-color terminals.
