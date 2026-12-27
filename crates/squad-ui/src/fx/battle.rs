@@ -192,7 +192,8 @@ impl Tally {
 /// Count the verdict of every finding in the leader's ruling table; header and separator rows
 /// are not findings. Each distinct attack ID counts once, however many rows name it (a row
 /// "B-D1 + C-D1" and a later row "C-D1 | MERGE into B-D1" are one C-D1). When rows disagree on
-/// an ID the strongest verdict wins: ACCEPT > MERGE > REJECT > anything else.
+/// an ID the strongest verdict wins: ACCEPT > MERGE > REJECT > anything else. An ACCEPT whose
+/// reason starts "Merged with" is a merge.
 pub fn tally_rulings(rulings: &str) -> Tally {
     // 3 accepted, 2 merged, 1 rejected, 0 other.
     let mut ids: Vec<(String, u8)> = Vec::new();
@@ -235,6 +236,11 @@ pub fn tally_rulings(rulings: &str) -> Tally {
             })
         };
         let rest = cells[2..].join(" ").to_uppercase();
+        // Leaders have written ACCEPT on a duplicate, saying so first. One that says it later
+        // in the reason is the finding that was kept.
+        let folded = rest
+            .trim_start_matches(['*', '_', ' '])
+            .starts_with("MERGED WITH");
         // "B-D3, C-D1" is two findings in one row.
         let mut row_ids: Vec<String> = cells[0]
             .split([',', '/', '&', ';', '+'])
@@ -246,7 +252,9 @@ pub fn tally_rulings(rulings: &str) -> Tally {
             row_ids.push(format!("#row{row_no}"));
         }
         for (i, id) in row_ids.into_iter().enumerate() {
-            let rank = if verdict.contains("ACCEPT") {
+            let rank = if verdict.contains("ACCEPT") && folded {
+                2
+            } else if verdict.contains("ACCEPT") {
                 // "ACCEPT (merged)" on "B-D1 + C-D1": the first stands, the rest folded into it.
                 if dup(&verdict) && i > 0 { 2 } else { 3 }
             } else if dup(&verdict) || (verdict.contains("REJECT") && dup(&rest)) {
@@ -1630,6 +1638,18 @@ mod tests {
         );
         assert_eq!((t.accepted, t.rejected, t.merged), (2, 6, 2), "{t:?}");
         assert_eq!(t.found(), 10);
+    }
+
+    #[test]
+    fn an_accept_that_opens_with_merged_with_is_a_duplicate_not_a_second_finding() {
+        let t = tally_rulings(
+            "| ID | Verdict | Reason |\n|---|---|---|\n\
+             | A-D1 | ACCEPT | Real gap. Merged with B-D1 and C-D1. |\n\
+             | B-D1 | ACCEPT | Merged with A-D1. Its note is merged with A-D3. |\n\
+             | C-D1 | ACCEPT | Merged with A-D1. |\n\
+             | C-D2 | MERGED | into A-D1 |",
+        );
+        assert_eq!((t.accepted, t.merged, t.found()), (1, 3, 4), "{t:?}");
     }
 
     #[test]

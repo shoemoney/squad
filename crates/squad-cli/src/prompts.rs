@@ -1177,6 +1177,23 @@ mod blow_tests {
     }
 
     #[test]
+    fn every_ruling_prompt_asks_for_merged_on_a_duplicate_and_it_counts_as_ruled() {
+        for (name, text) in [
+            ("plan", RULING_INTRO),
+            ("code", pc::CODE_RULING_INTRO),
+            ("design", pd::DESIGN_RULING_INTRO),
+        ] {
+            assert!(
+                text.contains("give every other the verdict MERGED"),
+                "{name}"
+            );
+        }
+        let rulings = "| A-D1 | ACCEPT | ok |\n| B-D1 | MERGED | into A-D1 |";
+        let ids = ["A-D1".to_owned(), "B-D1".to_owned()];
+        assert!(unruled_ids(rulings, &ids).is_empty());
+    }
+
+    #[test]
     fn a_ruling_without_the_changed_sections_heading_is_read_by_known_section_headings() {
         let v1 = master_doc();
         let (n, name) = (3, MASTER_SECTIONS[2].0);

@@ -120,7 +120,7 @@ The Quote must be copied word for word from the PRD. A finding whose quote is no
 /// Ruling user message after `USER IDEA:\n<idea>\n\n`; `{last}` is the final reviewer letter.
 pub const RULING_INTRO: &str = r####"Below is a PRD, followed by the findings that independent reviewers made about it. Reviewers are labelled A to {last} in random order; a finding's ID is its reviewer letter and number, for example B-D3. Each finding is WRONG (clearly incorrect), EXPAND (too thin) or CLARIFY (ambiguous), and quotes the PRD text it is about.
 
-1. Rule on every finding: ACCEPT when it is real and material, REJECT when it is wrong, already handled, or not worth its cost. Fix every real WRONG. Weigh each EXPAND and CLARIFY against the length it adds. Give a one-line reason. Merge duplicates and say which IDs you merged.
+1. Rule on every finding: ACCEPT when it is real and material, REJECT when it is wrong, already handled, or not worth its cost. Fix every real WRONG. Weigh each EXPAND and CLARIFY against the length it adds. Give a one-line reason. Of duplicates, keep one and rule ACCEPT or REJECT on it; give every other the verdict MERGED, its reason naming the ID it was merged into.
 2. Then write the new text of ONLY the top-level sections you changed. Do not rewrite the whole PRD.
 
 Output exactly two parts and nothing else:
