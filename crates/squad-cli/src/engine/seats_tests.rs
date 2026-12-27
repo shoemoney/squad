@@ -5186,6 +5186,158 @@ mod debate_phase7 {
             }
         }
     }
+    #[tokio::test]
+    async fn a_debate_after_a_code_review_runs_at_low_effort() {
+        use crate::cli_seats::Effort;
+        let t = workspace::test_dir();
+        let server = server().await;
+        let mut cfg = config(t.path(), &server.base_url, "claude-success");
+        let mut pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+        pin.version = "2.1.346 (Claude Code)".into();
+        pin.runtime_sha256 = None;
+        cfg.cli.pins.insert(CliKind::Claude, pin);
+        cfg.cli.token_limits.insert(CliKind::Claude, 1_000_000);
+        cfg.cli.fake_env.insert(
+            "CLAUDE_CODE_OAUTH_TOKEN".into(),
+            "synthetic-plan-token".into(),
+        );
+        cfg.seats.clear();
+        for seat in [
+            "member:fake",
+            "leader",
+            "debate_a",
+            "debate_b",
+            "debate_judge",
+        ] {
+            cfg.seats.insert(seat.into(), CliKind::Claude);
+        }
+        cfg.cli.review_effort = Some(Effort::High);
+        cfg.cli.review_leader_effort = Some(Effort::Medium);
+        cfg.leader = "vendor/own".into();
+        std::fs::write(
+            t.path().join("fixture/answer"),
+            support::full_prd("Reviewed", 2600),
+        )
+        .unwrap();
+        let repo = t.path().join("repo");
+        std::fs::create_dir(&repo).unwrap();
+        std::fs::write(repo.join("README.md"), "pack material\n").unwrap();
+        let (cmd, mut rx) = spawn(
+            cfg,
+            t.path().into(),
+            Arc::new(Mutex::new(money::Ledger::in_memory())),
+        )
+        .unwrap();
+        let argvs = t.path().join("fixture/argvs");
+        let efforts = |from: usize| -> Vec<String> {
+            std::fs::read_to_string(&argvs)
+                .unwrap()
+                .lines()
+                .skip(from)
+                .map(|line| {
+                    let args: Vec<String> = serde_json::from_str(line).unwrap();
+                    let at = args.iter().position(|a| a == "--effort").unwrap();
+                    args[at + 1].clone()
+                })
+                .collect()
+        };
+
+        // A whole Code Review: the writer at high, the leader's combine at medium.
+        cmd.send(Cmd::SubmitCode(CodeJob {
+            mode: Mode::Review,
+            repo,
+            opts: PackOptions {
+                include_tests: true,
+                only: vec![],
+            },
+            feature: String::new(),
+            context: None,
+        }))
+        .unwrap();
+        let mut folder = None;
+        let quote = |ev: &Ev| matches!(ev, Ev::Quote { .. });
+        while !quote(&event(&mut rx).await) {}
+        cmd.send(Cmd::Approve).unwrap();
+        loop {
+            match event(&mut rx).await {
+                Ev::Started { folder: f } => folder = Some(f),
+                Ev::Saved { .. } => break,
+                Ev::Failed { message, .. } => panic!("{message}"),
+                Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
+                _ => {}
+            }
+        }
+        cmd.send(Cmd::PrepareCombine).unwrap();
+        while !quote(&event(&mut rx).await) {}
+        cmd.send(Cmd::Approve).unwrap();
+        loop {
+            match event(&mut rx).await {
+                Ev::Saved { .. } => break,
+                Ev::Failed { message, .. } => panic!("{message}"),
+                Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
+                _ => {}
+            }
+        }
+        assert_eq!(efforts(0), ["high", "medium"]);
+        let record = folder.unwrap().join("cli-seats.json");
+        let reviewed = std::fs::read_to_string(&record).unwrap();
+
+        // Same session: an estimate, a debate, then its summary.
+        let summary = debate::runner::SummaryJob {
+            prompt: QUESTION.into(),
+            rounds: 1,
+            transcript: vec![],
+            ruling: String::new(),
+        };
+        for (command, id) in [
+            {
+                let id = next_id();
+                (D::EstimateSummary(setup(), id), id)
+            },
+            {
+                let id = next_id();
+                (D::Prepare(setup(), id), id)
+            },
+            {
+                let id = next_id();
+                (D::PrepareSummary(summary, id), id)
+            },
+        ] {
+            let run = !matches!(command, D::EstimateSummary(..));
+            let before = efforts(0).len();
+            send(&cmd, command);
+            let mut lines = vec![];
+            loop {
+                match next(&mut rx, id).await {
+                    E::Seats(seats) => lines.extend(seats.cli.into_iter().map(|c| c.effort)),
+                    E::Quote { .. } => break,
+                    E::SeatIssue { problems, .. } => panic!("{problems:?}"),
+                    E::Failed(e) => panic!("{e}"),
+                    _ => {}
+                }
+            }
+            assert!(!lines.is_empty());
+            assert!(lines.iter().all(|e| e == "low"), "price line: {lines:?}");
+            if !run {
+                continue;
+            }
+            send(&cmd, D::Approve);
+            loop {
+                match next(&mut rx, id).await {
+                    E::Finished | E::Summary(TurnEv::Done { .. }) => break,
+                    E::SeatIssue { problems, .. } => panic!("{problems:?}"),
+                    E::Failed(e) => panic!("{e}"),
+                    _ => {}
+                }
+            }
+            let sent = efforts(before);
+            assert!(!sent.is_empty());
+            assert!(sent.iter().all(|e| e == "low"), "arguments: {sent:?}");
+        }
+        // Debate calls save no seat record, and never touch the review's.
+        assert_eq!(std::fs::read_to_string(&record).unwrap(), reviewed);
+        assert!(server.chat_bodies().is_empty());
+    }
     async fn server() -> support::OfflineServer {
         let server = support::OfflineServer::start(&[
             A,
