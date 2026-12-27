@@ -799,7 +799,18 @@ mod seat_tests {
             ("HOME".into(), t.path().display().to_string()),
             ("OPENROUTER_API_KEY".into(), "synthetic".into()),
         ]);
-        let cfg = config::from_entries(&[], &env, None).unwrap();
+        let mut cfg = config::from_entries(&[], &env, None).unwrap();
+        cfg.cli.pins.insert(
+            CliKind::Codex,
+            crate::cli_seats::Pin {
+                bin: "/must-not-execute".into(),
+                version: "codex-cli 0.180.0".into(),
+                sha256: String::new(),
+                runtime_sha256: None,
+                interp: None,
+                interp_sha256: None,
+            },
+        );
         for (outcome, expected, reinstall) in [
             (CliOutcome::Overflow, "160,000-token", false),
             (CliOutcome::TooBig, "160,000-token", false),
