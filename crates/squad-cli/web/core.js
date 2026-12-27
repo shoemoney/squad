@@ -29,17 +29,18 @@ export function on(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 export function emit(kind, data) { for (const fn of [...listeners]) fn(kind, data); }
 
 // The session is kept in this page's own storage, which belongs to this host and port only. A cookie
-// would be sent to every other service on the same host.
+// would be sent to every other service on the same host. It outlives the tab and the browser: a local
+// link works once, so losing the session would mean restarting Squad.
 const SESSION_KEY = 'squad-session';
 let memory = '';
 export function keepSession(id) {
   memory = id;
-  try { sessionStorage.setItem(SESSION_KEY, id); } catch { /* storage blocked: this page only */ }
+  try { localStorage.setItem(SESSION_KEY, id); } catch { /* storage blocked: this page only */ }
 }
 /** The given headers, plus the session when there is one. */
 export function withSession(headers = {}) {
   let id = memory;
-  try { id = sessionStorage.getItem(SESSION_KEY) || memory; } catch { /* storage blocked */ }
+  try { id = localStorage.getItem(SESSION_KEY) || memory; } catch { /* storage blocked */ }
   return id ? { ...headers, 'X-Squad-Session': id } : headers;
 }
 

@@ -1,6 +1,8 @@
+import { mkdtempSync, rmSync } from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
-import { networkInterfaces } from 'node:os';
+import { networkInterfaces, tmpdir } from 'node:os';
+import path from 'node:path';
 import { request as pwRequest } from '@playwright/test';
 import { test, expect } from './support/fixtures';
 import { startStack, runSquad } from './support/stack';
@@ -40,6 +42,23 @@ test.describe('squad -w local', () => {
     await other.close();
   });
 
+  test('closing the browser does not sign you out: the link only works once', async ({ playwright, browserName, stack }, testInfo) => {
+    const profile = mkdtempSync(path.join(tmpdir(), 'squad-e2e-profile-'));
+    const open = () => playwright[browserName].launchPersistentContext(profile, { channel: testInfo.project.use.channel });
+    try {
+      let browser = await open();
+      let page = await browser.newPage();
+      await page.goto(stack.url);
+      await expect(menuHeading(page)).toBeVisible();
+      await browser.close();
+      browser = await open();
+      page = await browser.newPage();
+      await page.goto(stack.origin);
+      await expect(menuHeading(page)).toBeVisible();
+      await browser.close();
+    } finally { rmSync(profile, { recursive: true, force: true }); }
+  });
+
   test('it listens on loopback only', async ({ stack }) => {
     const lan = Object.values(networkInterfaces()).flat().find((i) => i && i.family === 'IPv4' && !i.internal);
     test.skip(!lan, 'this machine has no non-loopback IPv4 address to try');
@@ -60,7 +79,7 @@ test.describe('squad -w local', () => {
 
     await page.goto(stack.url);
     await expect(menuHeading(page)).toBeVisible();
-    const session = await page.evaluate(() => sessionStorage.getItem('squad-session') ?? '');
+    const session = await page.evaluate(() => localStorage.getItem('squad-session') ?? '');
     const host = new URL(stack.origin).host;
     const good = { 'x-squad-session': session, host };
     expect(await raw(stack.origin + '/api/state', good)).toBe(200);
@@ -75,7 +94,7 @@ test.describe('squad -w local', () => {
   });
 
   test('a path outside the allowed folders is refused', async ({ app }) => {
-    const r = await app.evaluate(async () => (await fetch('/api/doc?path=../../../../etc/passwd', { headers: { 'X-Squad-Session': sessionStorage.getItem('squad-session') ?? '' } })).status);
+    const r = await app.evaluate(async () => (await fetch('/api/doc?path=../../../../etc/passwd', { headers: { 'X-Squad-Session': localStorage.getItem('squad-session') ?? '' } })).status);
     expect([400, 403, 404]).toContain(r);
   });
 });

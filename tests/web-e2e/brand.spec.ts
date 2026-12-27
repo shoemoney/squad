@@ -27,7 +27,7 @@ test('signing in again reloads the page so new scripts load, and cannot loop', a
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(menuHeading(page)).toBeVisible();
     // The server "restarted": the session is gone, the tab still holds the old scripts.
-    await page.evaluate(() => sessionStorage.clear());
+    await page.evaluate(() => localStorage.clear());
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Sign in to Squad' })).toBeVisible();
     await page.evaluate(() => { (window as unknown as { __old: boolean }).__old = true; });
@@ -38,7 +38,7 @@ test('signing in again reloads the page so new scripts load, and cannot loop', a
     expect(await page.evaluate(() => (window as unknown as { __old?: boolean }).__old), 'the page was reloaded').toBeUndefined();
     expect(loads).toBe(before + 1);
     // Wrong token: no reload, an error.
-    await page.evaluate(() => sessionStorage.clear());
+    await page.evaluate(() => localStorage.clear());
     await page.reload();
     await page.locator('#token').fill('x'.repeat(40));
     await page.getByRole('button', { name: 'Sign in' }).click();
