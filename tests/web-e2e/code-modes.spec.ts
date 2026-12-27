@@ -44,9 +44,15 @@ test.describe('Code Review and Plan a New Feature, on a small git repository', (
     await waitState(app, 'reviews finished', (s) => s.members.length > 0 && s.members.every((m: { writer: { status: string } }) => m.writer.status === 'done'));
     await expect(app.getByRole('button', { name: /Combine into the Ultimate review, price first/ })).toBeVisible();
     await expect(app.getByRole('button', { name: 'Read a review' })).toBeVisible();
-    await expect(app.locator('#view')).not.toContainText('PRD');
+    // The page's own words: not the documents, or the prompt text the models were sent.
+    const ours = () => app.locator('#view').evaluate((view) => {
+      const copy = view.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll('pre, .doc').forEach((el) => el.remove());
+      return copy.textContent;
+    });
+    expect(await ours()).not.toContain('PRD');
     await combine(app);
-    await expect(app.locator('#view')).not.toContainText('PRD');
+    expect(await ours()).not.toContain('PRD');
     await expect(app).toHaveTitle(/Ultimate review ready/);
     await app.goto(stack.origin);
     await app.getByRole('button', { name: /Back to the menu/ }).click();
