@@ -221,32 +221,38 @@ pub fn load(name: &str, dir: &Path) -> Result<ThemeData, String> {
     }
     let path = dir.join("themes").join(format!("{name}.toml"));
     let source = std::fs::read_to_string(&path).map_err(|e| {
-        format!(
-            "{}:1: {e}",
-            path.file_name().unwrap_or_default().to_string_lossy()
-        )
+        if e.kind() == std::io::ErrorKind::NotFound {
+            format!("no theme named {name:?}")
+        } else {
+            format!(
+                "{}:1: {e}",
+                path.file_name().unwrap_or_default().to_string_lossy()
+            )
+        }
     })?;
     parse(name, &source, &path)
+}
+fn line_of(source: &str, offset: usize) -> usize {
+    source.bytes().take(offset).filter(|b| *b == b'\n').count() + 1
 }
 pub fn parse(name: &str, source: &str, path: &Path) -> Result<ThemeData, String> {
     let table: BTreeMap<String, toml::Spanned<toml::Value>> =
         toml::from_str(source).map_err(|e: toml::de::Error| {
+            // One line: the reason is shown on screen, where line breaks are dropped.
+            let offset = e.span().map_or(0, |span| span.start);
             format!(
-                "{}: {}",
+                "{}:{}: {}",
                 path.file_name().unwrap_or_default().to_string_lossy(),
-                e
+                line_of(source, offset),
+                e.message().replace('\n', " ")
             )
         })?;
     let error = |key: &str, why: &str| {
         let offset = table.get(key).map_or(0, |value| value.span().start);
-        let line = source[..offset]
-            .bytes()
-            .filter(|byte| *byte == b'\n')
-            .count()
-            + 1;
         format!(
-            "{}:{line}: {key}: {why}",
-            path.file_name().unwrap_or_default().to_string_lossy()
+            "{}:{}: {key}: {why}",
+            path.file_name().unwrap_or_default().to_string_lossy(),
+            line_of(source, offset)
         )
     };
     let parent = table
@@ -316,25 +322,31 @@ pub fn parse(name: &str, source: &str, path: &Path) -> Result<ThemeData, String>
     }
     // A custom file must have a readable mapping on every surface before it can
     // replace the current theme. Report the role that failed with its source line.
-    for role in ROLES
-        .iter()
-        .copied()
-        .filter(|r| !["background", "surface", "selection"].contains(r))
-    {
-        let fg = data.foreground(role, ColorTier::TrueColor);
-        let backgrounds = if role == "selection_text" {
-            vec!["selection"]
-        } else {
-            vec!["background", "surface"]
-        };
-        for background in backgrounds {
-            if contrast_ratio(to_rgb(fg).unwrap(), to_rgb(data.color(background)).unwrap()) + 1e-8
-                < if role == "border" { 3.0 } else { 4.5 }
-            {
-                return Err(error(
-                    role,
-                    &format!("no readable foreground on {background}"),
-                ));
+    for (tier, depth) in [
+        (ColorTier::TrueColor, "24-bit colour"),
+        (ColorTier::Indexed256, "256 colours"),
+    ] {
+        for role in ROLES
+            .iter()
+            .copied()
+            .filter(|r| !["background", "surface", "selection"].contains(r))
+        {
+            let fg = data.foreground(role, tier);
+            let backgrounds = if role == "selection_text" {
+                vec!["selection"]
+            } else {
+                vec!["background", "surface"]
+            };
+            for background in backgrounds {
+                let bg = data.background(background, tier);
+                if contrast_ratio(to_rgb(fg).unwrap(), to_rgb(bg).unwrap()) + 1e-8
+                    < if role == "border" { 3.0 } else { 4.5 }
+                {
+                    return Err(error(
+                        role,
+                        &format!("no readable foreground on {background} with {depth}"),
+                    ));
+                }
             }
         }
     }
@@ -409,7 +421,7 @@ pub fn builtin(name: &str) -> Option<ThemeData> {
         "mono" => Some(ThemeMode::Mono),
         _ => None,
     } {
-        let mut data = (*crate::fx::Palette::with_mode(ColorTier::TrueColor, mode).data).clone();
+        let mut data = crate::theme::palette::default_data(mode);
         let (bg, fg) = if mode == ThemeMode::Light {
             (Color::Rgb(255, 255, 255), Color::Rgb(0, 0, 0))
         } else {
@@ -424,15 +436,19 @@ pub fn builtin(name: &str) -> Option<ThemeData> {
                         "selection" => fg,
                         "selection_text" => bg,
                         "border" if mode == ThemeMode::Dark => data.color("dim_text"),
+                        _ if mode == ThemeMode::Mono => fg,
+                        "diff_added" | "free" => data.color("success"),
+                        "diff_removed" => data.color("error"),
+                        "paid" => data.color("warning"),
+                        "info" => data.color("link"),
+                        "heading" | "trail" => data.color("accent"),
                         _ => fg,
                     },
                 );
             }
         }
-        for color in &mut data.members {
-            if *color == Color::Reset {
-                *color = fg;
-            }
+        if mode == ThemeMode::Mono {
+            data.members = [fg; 12];
         }
         return Some(data);
     }

@@ -12,6 +12,8 @@ use ratatui::{
 #[derive(Debug, Clone)]
 pub struct Theme {
     pub palette: Palette,
+    /// Why the theme that was asked for is not the one on screen.
+    pub notice: Option<String>,
 }
 impl Theme {
     pub fn new(tier: ColorTier) -> Self {
@@ -19,8 +21,9 @@ impl Theme {
     }
     pub fn with_mode(tier: ColorTier, mode: ThemeMode) -> Self {
         Self {
+            notice: None,
             palette: if tier == ColorTier::NoColor || mode == ThemeMode::Mono {
-                Palette::with_mode(ColorTier::NoColor, ThemeMode::Mono)
+                Palette::mono()
             } else {
                 let name = if mode == ThemeMode::Light {
                     "light"
@@ -43,6 +46,7 @@ impl Theme {
         }
         Ok(Self {
             palette: Palette::from_data(tier, data::load(name, dir)?),
+            notice: None,
         })
     }
     pub fn name(&self) -> &str {
@@ -148,7 +152,7 @@ impl Theme {
         self.framed(title, self.focus_label())
     }
     pub fn surface(&self) -> Style {
-        if self.palette.legacy {
+        if self.palette.no_color() {
             self.body()
         } else {
             self.body()
@@ -221,27 +225,14 @@ impl Theme {
     }
 }
 
-/// Compatibility swatches for cached markdown and animation input. The final palette
-/// pass resolves these onto the selected semantic theme, preserving legacy snapshots.
+/// The colours the cached markdown and animations store; `Palette::reader_style` turns the
+/// markdown ones into the theme's own.
 pub mod legacy {
     use ratatui::style::Color;
     pub const QUIET: Color = Color::DarkGray;
     pub const CODE: Color = Color::Yellow;
     pub const LINK: Color = Color::Cyan;
-    pub const TEXT: Color = Color::White;
-    pub const SECONDARY: Color = Color::Gray;
-    pub const SUCCESS: Color = Color::Green;
     pub const ERROR: Color = Color::Red;
-    pub const BLUE: Color = Color::Blue;
-    pub const BRIGHT_BLUE: Color = Color::LightBlue;
-    pub const MAGENTA: Color = Color::Magenta;
-    pub const BRIGHT_RED: Color = Color::LightRed;
-    pub const BRIGHT_GREEN: Color = Color::LightGreen;
-    pub const BRIGHT_YELLOW: Color = Color::LightYellow;
-    pub const BRIGHT_CYAN: Color = Color::LightCyan;
-    pub const BRIGHT_MAGENTA: Color = Color::LightMagenta;
-    pub const BANNER_BACKGROUND: Color = Color::Rgb(12, 15, 22);
-    pub const BANNER_ERROR: Color = Color::Rgb(235, 65, 54);
 }
 
 #[cfg(test)]

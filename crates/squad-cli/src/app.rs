@@ -4128,10 +4128,18 @@ impl App {
             (true, false) => start::PICKER_HINTS,
             (true, true) => start::EMPTY_HINTS,
         };
-        let body = frame(&theme, area, buf, "Squad", hints);
+        let mut body = frame(&theme, area, buf, "Squad", hints);
         if body.height < 4 {
             Paragraph::new("Squad").render(body, buf);
             return;
+        }
+        if let Some(notice) = theme.notice.as_ref().filter(|_| !saved) {
+            let line = Line::styled(notice.clone(), theme.warning());
+            let rows = squad_ui::markdown::wrap_lines(&[line], usize::from(body.width));
+            let height = (rows.len() as u16).min(body.height - 3);
+            Paragraph::new(rows).render(Rect { height, ..body }, buf);
+            body.y += height;
+            body.height -= height;
         }
         // The list needs the room; the logo stays on the menu and the empty state.
         let list = saved && !self.picker.is_empty();
