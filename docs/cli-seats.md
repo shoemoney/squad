@@ -493,7 +493,11 @@ and incomplete launcher-bundle inventories continue to bar admission.
 
 Every probe owns a process group; exit, timeout, cancellation and dropped futures
 kill the group. The shared credential substrate serializes copying through cleanup
-and atomic refresh write-back, with conflict detection. Ordinary seats copy
+and atomic refresh write-back, with conflict detection. The private copy goes back to
+your login file only if the CLI changed it, it is still a whole login (the same format,
+with every token the original had) and your file did not change meanwhile; otherwise
+your file stays as it was. A copy left by a killed Squad lies in a private folder and
+is removed at the next start. Ordinary seats copy
 credentials for admitted Muse, or an inherited plan token for admitted Linux Claude; held kinds remain barred.
 Explicit admission proofs use the same locked copy/write-back path. All offline credential tests use
 synthetic homes and fake files. No real login is touched by Phase 1 diagnostics.
