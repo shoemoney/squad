@@ -3859,14 +3859,12 @@ impl Shared {
         let catalog = self.catalog().await?;
         let system = self.system_for();
         let user = prompts::attack_user_message_for(self.mode(), idea, ultimate);
+        // Antigravity attacks on its plan, so only its leader seat needs the note.
         if matches!(
             self.seat_kind("leader"),
             Some(cli_seats::CliKind::Gemini | cli_seats::CliKind::Antigravity)
         ) || self.cfg.members.iter().any(|m| {
-            matches!(
-                self.seat_kind(&cli_seats::member_seat(&m.nick)),
-                Some(cli_seats::CliKind::Gemini | cli_seats::CliKind::Antigravity)
-            )
+            self.seat_kind(&cli_seats::member_seat(&m.nick)) == Some(cli_seats::CliKind::Gemini)
         }) {
             self.send_notes(vec![self.writer_only_policy().into()]);
         }
@@ -3884,6 +3882,9 @@ impl Shared {
         };
         let (mut attackers, mut skipped) = (Vec::new(), Vec::new());
         let mut unfit: Vec<FitRow> = Vec::new();
+        // Up-front estimates use stand-in texts: they must not report anyone as sitting out.
+        let estimate = bound || self.estimating.load(std::sync::atomic::Ordering::Relaxed);
+        let mut sat_out = Vec::new();
         for (index, member) in self.cfg.members.iter().enumerate() {
             if self.writer_skipped(member) {
                 continue;
@@ -3897,22 +3898,57 @@ impl Shared {
             }
             let seat = cli_seats::member_seat(&member.nick);
             self.require_writer_only_openrouter(&seat, &member.model)?;
-            if self.attack_seat_kind(&seat).is_some() {
-                let (plan, _) = self
+            if let Some(kind) = self.attack_seat_kind(&seat) {
+                let system = self.reviewer_system_for();
+                let attack = prompts::cli_attack(self.mode(), idea, ultimate);
+                let planned = self
                     .plan_seat_for(
                         &seat,
                         &member.model,
                         catalog.priced(&member.model).ok(),
-                        &self.reviewer_system_for(),
+                        &system,
                         &user,
-                        Some(Arc::new(prompts::cli_attack(self.mode(), idea, ultimate))),
+                        Some(Arc::new(attack.clone())),
                     )
-                    .await?;
-                attackers.push(AttackRun {
-                    index,
-                    member,
-                    plan,
-                });
+                    .await;
+                match planned {
+                    Ok((plan, _)) => attackers.push(AttackRun {
+                        index,
+                        member,
+                        plan,
+                    }),
+                    // Too large for the agy seat: it sits out rather than asking for money.
+                    Err(QuoteErr::Seat(problems))
+                        if kind == cli_seats::CliKind::Antigravity
+                            && problems
+                                .iter()
+                                .all(|p| p.outcome == cli_seats::health::CliOutcome::TooBig) =>
+                    {
+                        let size = self.seat_size_for(
+                            kind,
+                            &system,
+                            &user,
+                            openrouter::MAX_OUTPUT_TOKENS,
+                            Some(&attack),
+                        );
+                        let reason = format!(
+                            "Antigravity sits out this attack: the PRD is too large for its seat (about {} prompt tokens, limit {}). Nothing was sent to it and it costs nothing.",
+                            size.est_tokens, size.limit_tokens
+                        );
+                        if !estimate {
+                            let _ = self.tx.send(Ev::Attack(
+                                index,
+                                MemberEv::Failed {
+                                    reason: reason.clone(),
+                                    cost: Cost::default(),
+                                },
+                            ));
+                        }
+                        sat_out.push(reason.clone());
+                        skipped.push((member.nick.clone(), reason));
+                    }
+                    Err(error) => return Err(error),
+                }
                 continue;
             }
             let mut chars = chars;
@@ -4015,11 +4051,15 @@ impl Shared {
                 chars.max(leader_chars),
             ))));
         }
-        if attackers.len() < 2 {
-            return Err(
-                "Blow it up needs at least two members that can be priced, so nothing was sent."
-                    .into(),
-            );
+        // An estimate still counts a member that only sat out its oversized stand-in.
+        if attackers.len() + if estimate { sat_out.len() } else { 0 } < 2 {
+            return Err(std::iter::once(
+                "Blow it up needs at least two members that can be priced, so nothing was sent.",
+            )
+            .chain(sat_out.iter().map(String::as_str))
+            .collect::<Vec<_>>()
+            .join(" ")
+            .into());
         }
         let leader = match routed_plan {
             Some(p) => p,

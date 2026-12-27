@@ -1,5 +1,5 @@
 //! Plan-seat debates use a private decision channel, including preflight and paid recovery.
-//! Gemini and Antigravity admission covers PRD writers only; debate is a separate role.
+//! Gemini covers PRD writers and Antigravity writers and attacks; debate is a separate role.
 use super::{
     rules::{self, Side, Turn},
     runner::*,

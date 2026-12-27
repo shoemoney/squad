@@ -398,11 +398,7 @@ fn seat_recovery(
                 *kind,
                 tokens,
                 crate::cli_seats::run::body_bytes(None, &system, &user),
-                cfg.cli
-                    .token_limits
-                    .get(kind)
-                    .copied()
-                    .unwrap_or_else(|| kind.prompt_token_limit()),
+                cfg.cli.token_limit(*kind, false),
                 cfg.cli.max_prompt_bytes,
             )
         }

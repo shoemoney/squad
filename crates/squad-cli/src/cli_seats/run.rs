@@ -796,11 +796,7 @@ pub(crate) async fn call_tracked(
     }
     if call.kind == super::CliKind::Antigravity
         && crate::money::input_tokens(input.chars().count())
-            > settings
-                .token_limits
-                .get(&call.kind)
-                .copied()
-                .unwrap_or_else(|| call.kind.prompt_token_limit())
+            > settings.token_limit(call.kind, attack.is_some())
     {
         let result = Err(failure(workspace::Error::new(
             CliOutcome::TooBig,

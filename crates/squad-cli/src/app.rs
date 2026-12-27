@@ -4865,14 +4865,15 @@ impl App {
         let any_agy_seat = self
             .quote_notes
             .iter()
-            .any(|n| n == crate::cli_seats::WRITER_ONLY_POLICY);
+            .any(|n| n == crate::cli_seats::ANTIGRAVITY_STAGE_POLICY);
         let writer_only_paid_stages = self.quote_notes.iter().any(|n| {
-            n == crate::cli_seats::GEMINI_ATTACK_POLICY || n == crate::cli_seats::WRITER_ONLY_POLICY
+            n == crate::cli_seats::GEMINI_ATTACK_POLICY
+                || n == crate::cli_seats::ANTIGRAVITY_STAGE_POLICY
         });
         if writer_only_paid_stages {
             for row in wrap_words(
                 if any_agy_seat {
-                    "Writers stay on the CLI; attacks, combine and ruling use priced OpenRouter, included in this price."
+                    "Combine, ruling and Gemini CLI attacks use priced OpenRouter, included in this price."
                 } else {
                     "Gemini stages use OpenRouter; included in this price."
                 },
@@ -8400,8 +8401,8 @@ mod seat_tests {
                 "Gemini stages use OpenRouter; included in this price.",
             ),
             (
-                crate::cli_seats::WRITER_ONLY_POLICY,
-                "Writers stay on the CLI; attacks, combine and ruling use priced OpenRouter, included in this price.",
+                crate::cli_seats::ANTIGRAVITY_STAGE_POLICY,
+                "Combine, ruling and Gemini CLI attacks use priced OpenRouter, included in this price.",
             ),
         ] {
             let (tx, _) = tokio::sync::mpsc::unbounded_channel();

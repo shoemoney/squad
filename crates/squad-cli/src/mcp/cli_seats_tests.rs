@@ -498,33 +498,25 @@ async fn cancelling_live_mcp_cli_reaps_process() {
 }
 #[tokio::test]
 async fn writer_only_stage_refusal_has_mcp_recovery() {
-    for kind in [CliKind::Gemini, CliKind::Antigravity] {
-        let (_t, _server, mut b) = fixture("ok", true).await;
-        b.cfg.seats.clear();
-        b.cfg.seats.insert("member:a".into(), kind);
-        let bin = fakecli::write(
-            &_t.path().join("writer"),
-            if kind == CliKind::Gemini {
-                "gemini-ok"
-            } else {
-                "agy-ok"
-            },
-        );
-        let mut pin = b.cfg.cli.pins[&CliKind::Muse].clone();
-        pin.bin = bin.clone();
-        pin.sha256 = cli_seats::detect::hash(&bin).unwrap();
-        pin.runtime_sha256 = cli_seats::detect::runtime_hash(kind, &bin);
-        b.cfg.cli.pins.insert(kind, pin);
-        b.cfg.cli.token_limits.insert(kind, 1_000_000);
-        let mut a = args();
-        a["blow_it_up"] = json!(true);
-        let e = b.start(Tool::PlanIdea, a).await.err().unwrap();
-        assert_eq!(e.code, "CLI_UNHEALTHY");
-        assert!(e.message.contains("blow_it_up: false"), "{}", e.message);
-        assert_eq!(e.message.matches("Next:").count(), 1);
-        for unwanted in ["Back", "recommended", "doctor", "1."] {
-            assert!(!e.message.contains(unwanted), "{}", e.message);
-        }
+    let kind = CliKind::Gemini;
+    let (_t, _server, mut b) = fixture("ok", true).await;
+    b.cfg.seats.clear();
+    b.cfg.seats.insert("member:a".into(), kind);
+    let bin = fakecli::write(&_t.path().join("writer"), "gemini-ok");
+    let mut pin = b.cfg.cli.pins[&CliKind::Muse].clone();
+    pin.bin = bin.clone();
+    pin.sha256 = cli_seats::detect::hash(&bin).unwrap();
+    pin.runtime_sha256 = cli_seats::detect::runtime_hash(kind, &bin);
+    b.cfg.cli.pins.insert(kind, pin);
+    b.cfg.cli.token_limits.insert(kind, 1_000_000);
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    let e = b.start(Tool::PlanIdea, a).await.err().unwrap();
+    assert_eq!(e.code, "CLI_UNHEALTHY");
+    assert!(e.message.contains("blow_it_up: false"), "{}", e.message);
+    assert_eq!(e.message.matches("Next:").count(), 1);
+    for unwanted in ["Back", "recommended", "doctor", "1."] {
+        assert!(!e.message.contains(unwanted), "{}", e.message);
     }
 }
 

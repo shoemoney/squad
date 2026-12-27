@@ -525,10 +525,7 @@ impl Backend {
         };
         let writer_only = problems.iter().any(|p| {
             p.outcome == CliOutcome::NotAdmitted
-                && matches!(
-                    p.kind,
-                    crate::cli_seats::CliKind::Gemini | crate::cli_seats::CliKind::Antigravity
-                )
+                && p.kind == crate::cli_seats::CliKind::Gemini
                 && p.seat.starts_with("member:")
                 && p.detail.contains("is not offered for this stage")
         });
@@ -539,7 +536,7 @@ impl Backend {
         } else if problems.iter().any(|p| p.outcome == CliOutcome::Quota) {
             "Vendor plan quota unavailable. "
         } else if writer_only {
-            "Gemini and Antigravity CLI seats support writers only; Blow it up requires paid OpenRouter. "
+            "Gemini CLI seats support writers only; Blow it up requires paid OpenRouter for them. "
         } else {
             ""
         };

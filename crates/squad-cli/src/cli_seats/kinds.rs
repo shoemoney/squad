@@ -526,6 +526,15 @@ impl CliKind {
             _ => 0,
         }
     }
+    /// Blow it up attacks have their own proof. Antigravity returned complete,
+    /// quote-checked attack answers on real prompts near this size (docs/cli-seats.md);
+    /// its writer cap stays at [`Self::prompt_token_limit`].
+    pub fn attack_token_limit(self) -> u64 {
+        match self {
+            Self::Antigravity => 48_000,
+            _ => self.prompt_token_limit(),
+        }
+    }
     pub fn argv(self, call: &CliCall, ws: &Path) -> Result<(Vec<OsString>, PromptPath), String> {
         self.argv_admitted(call, ws, self.admitted())
     }
