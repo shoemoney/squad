@@ -8312,8 +8312,8 @@ async fn a_repair_fallback_is_priced_for_the_shortest_prd_too() {
     let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
     // A window the longest repair prompt nearly fills: a short PRD leaves far more answer room.
     let mut small = support::price_entry("vendor/small", "0.000001", "0.00001");
-    small["context_length"] = 200_000.into();
-    small["top_provider"]["context_length"] = 200_000.into();
+    small["context_length"] = 100_000.into();
+    small["top_provider"]["context_length"] = 100_000.into();
     server.set_listing(serde_json::json!({"data":[
         support::price_entry("vendor/own", "0.000001", "0.000004"),
         support::price_entry("vendor/repair", "0.000001", "0.000004"),
