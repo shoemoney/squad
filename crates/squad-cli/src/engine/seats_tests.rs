@@ -5201,9 +5201,15 @@ mod debate_phase7 {
             "CLAUDE_CODE_OAUTH_TOKEN".into(),
             "synthetic-plan-token".into(),
         );
+        // A combine needs two finished reviews.
+        cfg.members.push(Member {
+            nick: "other".into(),
+            model: "vendor/own".into(),
+        });
         cfg.seats.clear();
         for seat in [
             "member:fake",
+            "member:other",
             "leader",
             "debate_a",
             "debate_b",
@@ -5255,13 +5261,14 @@ mod debate_phase7 {
         }))
         .unwrap();
         let mut folder = None;
+        let mut saved = 0;
         let quote = |ev: &Ev| matches!(ev, Ev::Quote { .. });
         while !quote(&event(&mut rx).await) {}
         cmd.send(Cmd::Approve).unwrap();
-        loop {
+        while saved < 2 {
             match event(&mut rx).await {
                 Ev::Started { folder: f } => folder = Some(f),
-                Ev::Saved { .. } => break,
+                Ev::Saved { .. } => saved += 1,
                 Ev::Failed { message, .. } => panic!("{message}"),
                 Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
                 _ => {}
@@ -5279,7 +5286,7 @@ mod debate_phase7 {
                 _ => {}
             }
         }
-        assert_eq!(efforts(0), ["high", "medium"]);
+        assert_eq!(efforts(0), ["high", "high", "medium"]);
         let record = folder.unwrap().join("cli-seats.json");
         let reviewed = std::fs::read_to_string(&record).unwrap();
 
