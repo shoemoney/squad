@@ -18,6 +18,15 @@ pub enum WebBind {
 pub const DEFAULT_LOCAL_PORT: u16 = 8787;
 pub const DEFAULT_ALL_PORT: u16 = 8443;
 
+/// Stands in for a secret in `Debug` output.
+pub(super) struct Hidden;
+
+impl std::fmt::Debug for Hidden {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("[hidden]")
+    }
+}
+
 /// What the command line and environment asked for, unchecked.
 #[derive(Clone, Debug, Default)]
 pub struct WebOptions {
