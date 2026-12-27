@@ -247,8 +247,8 @@ local runs.
 
 The admitted Linux kinds are Claude Code 2.1.346, Muse Code 1.5.1 or 1.4.28 (default model
 `muse-wonder-1.0`), Gemini CLI 0.73.0 for Code Assist Standard/Enterprise Workspace,
-and Antigravity 1.5.30 (default `gemini-4-neon-medium`, PRD writers only).
-Gemini is also PRD-writer-only. Muse and Claude can use the supported leader and
+and Antigravity 1.5.30 (default `gemini-4-neon-medium`, PRD writer and Blow it up attacker).
+Gemini is PRD-writer-only. Muse and Claude can use the supported leader and
 debate stages. Muse passes `--contributor-mode off`, but only flag acceptance is
 verified: its Contributor effect is an owner-accepted known limitation (signed off by the owner 2026-12-15). Squad cannot independently verify server-side behavior. Qwen Code
 0.29.10 remains unadmitted pending live qualification; Kimi is excluded after
