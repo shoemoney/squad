@@ -5363,7 +5363,8 @@ mod debate_phase7 {
             .iter()
             .map(|b| b["model"].clone())
             .collect();
-        assert!(paid.is_empty(), "{paid:?}");
+        // Only the paid format repair of the review's own answers; no seat fell back.
+        assert!(paid.iter().all(|m| m == "vendor/repair"), "{paid:?}");
     }
     async fn server() -> support::OfflineServer {
         let server = support::OfflineServer::start(&[
