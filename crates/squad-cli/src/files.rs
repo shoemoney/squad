@@ -289,9 +289,16 @@ pub fn sat_out(findings: &str, path: Option<&Path>, nick: &str) -> Option<String
     if let Some(record) = record {
         return record.get(nick).cloned();
     }
-    // A folder saved before the record existed: read the findings file.
-    let tail = &findings[findings.rfind("\n## Dropped: ")?..];
-    let tail = &tail[..tail.find("\n## The leader").unwrap_or(tail.len())];
+    // A folder saved before the record existed: read the findings file. Squad's list ends where
+    // the leader's words begin, and those may quote any heading.
+    const DROPPED: &str = "\n## Dropped: quote not found in the PRD\n";
+    let from = findings.find(DROPPED)?;
+    let end = findings[from..]
+        .find("\n## The leader's ")
+        .map_or(findings.len(), |at| from + at);
+    let head = &findings[..end];
+    // Reviewers come first and may quote the heading too: Squad's own is the last one.
+    let tail = &head[head.rfind(DROPPED)?..];
     let heading = format!("\n### {nick}: sat out\n\n");
     let after = &tail[tail.find(&heading)? + heading.len()..];
     let end = ["\n## ", "\n### "]
@@ -413,6 +420,21 @@ mod fix_tests {
 
 #[cfg(test)]
 mod sat_out_tests {
+    #[test]
+    fn an_older_findings_file_ignores_headings_the_leader_quotes() {
+        let squad = "# Blow it up\n\n## Findings\n\n## Dropped: quote not found in the PRD\n\n### b: sat out\n\ntoo large\n";
+        let quoted = "## Dropped: quote not found in the PRD\n\n### a: sat out\n\nmade up\n\n### b: sat out\n\nmade up\n";
+        for heading in ["rulings", "answer (could not be read)"] {
+            let findings = format!("{squad}\n## The leader's {heading}\n\n{quoted}");
+            assert_eq!(super::sat_out(&findings, None, "a"), None, "{heading}");
+            assert_eq!(
+                super::sat_out(&findings, None, "b").as_deref(),
+                Some("too large"),
+                "{heading}"
+            );
+        }
+    }
+
     #[test]
     fn an_older_findings_file_gives_the_whole_reason() {
         let findings = "# Blow it up\n\n## Dropped: quote not found in the PRD\n\n### a: sat out\n\nfirst line\nsecond line\n\n### b: sat out\n\nother\n\n## The leader's rulings\n";
