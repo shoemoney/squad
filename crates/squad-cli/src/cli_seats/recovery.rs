@@ -118,18 +118,22 @@ pub fn cli_detail(outcome: &CliOutcome, linux: bool) -> String {
     cli_text(detail(outcome, linux))
 }
 pub fn cli_text(text: &str) -> String {
-    text.replace("show the isolation guide", "read docs/cli-seats.md")
-        .replace("show the guide", "read docs/cli-seats.md")
-        .replace("or Back", "or exit doctor")
-        .replace("return Back", "exit doctor")
-        .replace(
-            "confirm another binary path",
-            "install/confirm the qualified Claude binary path, then run squad doctor --seats",
-        )
-        .replace(
-            "Try again (recommended)",
-            "run squad doctor --seats again (recommended)",
-        )
+    text.replace(
+        "then confirm its binary path",
+        "then run squad doctor --seats",
+    )
+    .replace("show the isolation guide", "read docs/cli-seats.md")
+    .replace("show the guide", "read docs/cli-seats.md")
+    .replace("or Back", "or exit doctor")
+    .replace("return Back", "exit doctor")
+    .replace(
+        "confirm another binary path",
+        "install/confirm the qualified Claude binary path, then run squad doctor --seats",
+    )
+    .replace(
+        "Try again (recommended)",
+        "Run squad doctor --seats again (recommended)",
+    )
 }
 
 /// Keep retry available, but recommend the priced fallback after an inconclusive retry.
@@ -168,6 +172,19 @@ mod tests {
         ] {
             assert!(text.contains(step));
         }
+    }
+    #[test]
+    fn doctor_text_only_names_things_a_command_line_user_can_do() {
+        let missing = cli_detail(&CliOutcome::Missing, true);
+        assert!(
+            missing.contains("install Claude Code then run squad doctor --seats, or exit doctor"),
+            "{missing}"
+        );
+        let retry = cli_detail(&CliOutcome::DoctorUnknown, true);
+        assert!(
+            retry.contains(". Run squad doctor --seats again (recommended)"),
+            "{retry}"
+        );
     }
     #[test]
     fn inconclusive_retries_recommend_router_but_preserve_retry() {
