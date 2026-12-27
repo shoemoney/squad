@@ -370,6 +370,19 @@ default_dir() {
   echo "$HOME/.local/bin"
 }
 
+# Prints the folder as a full path: a relative one on PATH would take commands
+# from whatever folder you happen to be in.
+full_dir() {
+  case "$1" in
+    "~"*) die "'$1' starts with a ~ that your shell did not expand. Nothing was changed.
+1. (recommended) Use --dir \"\$HOME/...\" instead.
+2. Type the full path, starting with /." ;;
+    /*) printf '%s\n' "$1" ;;
+    .) printf '%s\n' "$PWD" ;;
+    *) printf '%s\n' "${PWD%/}/${1#./}" ;;
+  esac
+}
+
 on_path() {
   local d="${1%/}" p IFS=:
   for p in ${PATH:-}; do
@@ -469,6 +482,7 @@ main() {
   trap cleanup EXIT
   setup_colour
   parse_args "$@"
+  if [ -n "$INSTALL_DIR" ]; then INSTALL_DIR=$(full_dir "$INSTALL_DIR"); fi
 
   if [ "$UNINSTALL" = 1 ]; then
     need rm

@@ -145,4 +145,18 @@ MODIFY=1 installer || fail "install with a PATH change"
 grep -qx 'alias ll="ls -l"' "$rc" || fail "the last profile line was glued to the PATH line"
 grep -q '^export PATH=' "$rc" || fail "the PATH line is not on its own line"
 
+# J5: PATH only ever gets a full folder.
+new_home
+rc="$work/home/.bashrc"
+[ "$(uname -s)" != Darwin ] || rc="$work/home/.bash_profile"
+MODIFY=1 installer --dir bin || fail "install into a relative folder"
+grep -qF "export PATH=$(cd "$work/cwd" && pwd)/bin:" "$rc" || fail "a relative folder went on PATH"
+installer --uninstall --dir=./bin || fail "uninstall from a relative folder"
+[ ! -e "$work/cwd/bin/squad" ] || fail "uninstall from a relative folder: still there"
+for arg in '--dir=~/bin' '--dir=~'; do
+  if installer "$arg"; then fail "$arg was accepted"; fi
+  [ ! -e "$work/cwd/~" ] || fail "$arg made a folder named ~"
+  said '$HOME' || fail "$arg: no hint"
+done
+
 echo "install.sh checks passed"
