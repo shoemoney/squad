@@ -38,7 +38,7 @@ test.describe('squad -w local', () => {
     const second = await other.newPage();
     await second.goto(stack.url);
     await expect(second.getByRole('heading', { name: 'Link not valid' })).toBeVisible();
-    await expect(second.getByText('That link was already used or is not valid.')).toBeVisible();
+    await expect(second.getByText('This link has expired or was already used. Start Squad again for a new one (recommended)')).toBeVisible();
     await other.close();
   });
 

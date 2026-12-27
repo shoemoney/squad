@@ -478,6 +478,11 @@ async fn the_local_bootstrap_token_works_once_and_logout_ends_the_session() {
         .await
         .unwrap();
     assert_eq!(again.status(), 401, "the token was already used");
+    let why = again.json::<Value>().await.unwrap();
+    assert_eq!(
+        why["error"],
+        "This link has expired or was already used. Start Squad again for a new one."
+    );
     // A second browser with no session is still locked out.
     let other = reqwest::Client::new()
         .get(format!("{}/api/state", web.base))

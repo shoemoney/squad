@@ -416,7 +416,7 @@ async function boot() {
   if (match) {
     history.replaceState(null, '', location.pathname + location.search);
     if (!(await signIn(decodeURIComponent(match[1])))) {
-      message('That link was already used or is not valid. Start Squad again for a new one.', 'Link not valid');
+      message('This link has expired or was already used. Start Squad again for a new one (recommended), or close this tab.', 'Link not valid');
       return;
     }
   }

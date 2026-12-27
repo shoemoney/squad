@@ -442,10 +442,13 @@ pub async fn session(State(auth): State<Arc<AuthState>>, request: Request) -> Re
         .unwrap_or_default();
     if !auth.exchange(&token) {
         auth.fail(ip);
-        return error(
-            StatusCode::UNAUTHORIZED,
-            "That token is not valid (a local token works once).",
-        );
+        let why = match auth.mode {
+            WebBind::Local => {
+                "This link has expired or was already used. Start Squad again for a new one."
+            }
+            WebBind::All => "That token is not valid.",
+        };
+        return error(StatusCode::UNAUTHORIZED, why);
     }
     let mut response = Json(json!({
         "ok": true,
