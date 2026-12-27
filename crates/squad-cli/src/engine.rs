@@ -4654,13 +4654,16 @@ impl Shared {
                     patched,
                 );
                 let path = folder.blow_file();
+                let record_path = crate::files::sat_out_record(&path);
+                // An earlier round's record must not outlive a failed save of this one's.
+                let _ = std::fs::remove_file(&record_path);
                 let saved = folder.save(&path, &text).is_ok();
                 let record: std::collections::BTreeMap<&str, &str> = sat_out
                     .iter()
                     .map(|(_, nick, reason)| (nick.as_str(), reason.as_str()))
                     .collect();
                 if let Ok(json) = serde_json::to_string(&record) {
-                    let _ = folder.save(&crate::files::sat_out_record(&path), &json);
+                    let _ = folder.save(&record_path, &json);
                 }
                 Findings {
                     text,
