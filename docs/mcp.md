@@ -210,6 +210,9 @@ routed remainder can start even below the all-OpenRouter baseline.
 
 ### Running a job on plan seats at $0
 
+A run costs $0 on OpenRouter only when every writer and the Squad Leader are on a plan seat. Any role
+without one is still paid there.
+
 Pass `use_cli_seats: true` and `max_usd` (the quote's `startWith.max_usd`), and leave
 `allow_openrouter_fallback` out. A seat may print nothing until its answer is done, so with seats on a run
 is only treated as stuck after a silence longer than `SQUAD_CLI_TIMEOUT_SECS` plus two minutes (10 minutes

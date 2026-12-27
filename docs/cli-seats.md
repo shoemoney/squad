@@ -458,9 +458,9 @@ debates are unaffected. They do not change OpenRouter calls.
 
 The price screen ends each seat line with `effort …`, and says when a setting does
 not apply to that seat. `squad doctor --seats` shows the effort outside Code
-Review, and inside it only for the stages the seat can run: a Google seat writes
-but does not attack or lead, and a Codex seat does not lead. The saved run record
-holds the effort each seat was sent, set or not, for the CLIs that have one, on
+Review, and inside it only for the stages the seat can run: a Gemini CLI seat
+writes but does not attack or lead, and Antigravity and Codex seats write and
+attack but do not lead. The saved run record holds the effort each seat was sent, set or not, for the CLIs that have one, on
 the seat and on every turn. Doctor also checks that agy offers the model name Code
 Review will use.
 

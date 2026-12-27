@@ -237,7 +237,7 @@ fn cli_setting_help(key: &str) -> &'static str {
     } else if key == "SQUAD_CLI_ON_FAILURE" {
         "accepted values: ask, fail, openrouter, fallbacks"
     } else if key.ends_with("_EFFORT") {
-        "accepted values: low, medium, high (xhigh and max are not offered). Use high or medium (recommended), or remove the line to keep low"
+        "accepted values: low, medium, high (xhigh and max are not offered). Use high or medium (recommended), or remove the line to keep each seat's normal setting"
     } else if key.ends_with("CONCURRENCY") {
         "accepted range: 1..=4 (rotating logins use 1)"
     } else if key.ends_with("PROVEN") {
