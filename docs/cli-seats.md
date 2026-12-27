@@ -442,7 +442,9 @@ The price screen ends each seat line with `effort …`, and says when a setting 
 not apply to that seat. `squad doctor --seats` shows the effort outside Code
 Review, and inside it only for the stages the seat can run: a Google seat writes
 but does not attack or lead, and a Codex seat does not lead. The saved run record
-holds the effort each seat was sent, set or not, for the CLIs that have one.
+holds the effort each seat was sent, set or not, for the CLIs that have one, on
+the seat and on every turn. Doctor also checks that agy offers the model name Code
+Review will use.
 
 High effort takes longer and uses more plan quota. On one 105 KB review prompt,
 `gemini-4-neon-high` took about 340 seconds. With a review effort of `medium` or

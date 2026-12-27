@@ -283,6 +283,7 @@ async fn plan(
                 None,
                 role.output_cap(),
                 Some(&cancel),
+                crate::modes::Mode::Plan,
             )
             .await?;
         // A debate never inherits a repository pack from a preceding code run.
