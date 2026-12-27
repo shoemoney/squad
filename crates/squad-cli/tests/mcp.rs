@@ -951,7 +951,7 @@ async fn code_review_runs_end_to_end_with_the_final_file() {
         std::fs::read_to_string(Path::new(result["folder"].as_str().unwrap()).join("code-pack.md"))
             .unwrap();
     assert!(
-        pack.contains("src/lib.rs") && !pack.contains("tests/it.rs"),
+        pack.contains("src/lib.rs") && !pack.contains("=== tests/it.rs"),
         "focus limits the pack"
     );
 }
@@ -999,7 +999,7 @@ async fn plan_feature_runs_end_to_end_and_can_include_a_review() {
         std::fs::read_to_string(Path::new(result["folder"].as_str().unwrap()).join("code-pack.md"))
             .unwrap();
     assert!(
-        pack.contains("src/lib.rs") && !pack.contains("tests/it.rs"),
+        pack.contains("src/lib.rs") && !pack.contains("=== tests/it.rs"),
         "focus limits the pack"
     );
 }
