@@ -1276,6 +1276,11 @@ mod seat_tests {
         )
         .unwrap();
         let bin = fakecli::write(&t.path().join("fixture"), "agy-ok");
+        // An agy that offers Neon at high but not at low.
+        let script = std::fs::read_to_string(&bin)
+            .unwrap()
+            .replace("gemini-4-neon-low", "gemini-4-neon-gone");
+        std::fs::write(&bin, script).unwrap();
         let interp = fakecli::interpreter();
         let mut cfg = crate::config::from_entries(&[], &env, None).unwrap();
         cfg.seats.insert("member:a".into(), CliKind::Antigravity);
@@ -1292,10 +1297,9 @@ mod seat_tests {
                 interp: Some(interp),
             },
         );
-        // Helium is offered at high, not at low.
         cfg.cli
             .models
-            .insert(CliKind::Antigravity, "gemini-4-helium-high".into());
+            .insert(CliKind::Antigravity, "gemini-4-neon-high".into());
         for (effort, reported) in [(Effort::High, false), (Effort::Low, true)] {
             cfg.cli.review_effort = Some(effort);
             let mut output = String::new();
@@ -1304,7 +1308,7 @@ mod seat_tests {
             })
             .await;
             assert_eq!(
-                output.contains("Code Review model: gemini-4-helium-low"),
+                output.contains("Code Review model: gemini-4-neon-low"),
                 reported,
                 "{output}"
             );
