@@ -342,8 +342,9 @@ fn plan_seat_note(view: &Value, fallback: bool, cfg: &Config) -> String {
     // A Gemini writer only writes: with paid cover its attack is bought on OpenRouter.
     let blow_on_plans = leads
         && cfg.members.iter().all(|m| {
-            on_plan(&m.nick)
-                .is_some_and(|line| !fallback || line["kind"] != crate::cli_seats::CliKind::Gemini.bin_name())
+            on_plan(&m.nick).is_some_and(|line| {
+                !fallback || line["kind"] != crate::cli_seats::CliKind::Gemini.bin_name()
+            })
         });
     let mut paid = Vec::new();
     for (key, what) in [("writers", "writing"), ("debate", "debate calls")] {

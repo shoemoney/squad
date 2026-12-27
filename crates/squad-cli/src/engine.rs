@@ -2478,13 +2478,9 @@ impl Shared {
             .context_length
             .saturating_sub(1024.max(info.context_length / 20) + 1024 + 64);
         let chars = chars.min(room as usize * 3);
-        self.dearest_of(
-            info,
-            chars,
-            openrouter::MAX_OUTPUT_TOKENS,
-            (0, 0),
-            |turn| money::plan_call(info, turn),
-        )
+        self.dearest_of(info, chars, openrouter::MAX_OUTPUT_TOKENS, (0, 0), |turn| {
+            money::plan_call(info, turn)
+        })
         .ok()
         .map(|plan| plan.max_micros)
     }
