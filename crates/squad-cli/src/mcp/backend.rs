@@ -1066,13 +1066,8 @@ impl Backend {
                 && !p.cfg.cli.off
                 && p.view["cliSeats"].as_array().is_some_and(|l| !l.is_empty())
             {
-                p.view["notes"]
-                    .as_array_mut()
-                    .unwrap()
-                    .push(json!(plan_seat_note(
-                        &p.view,
-                        req.allow_openrouter_fallback
-                    )));
+                let note = plan_seat_note(&p.view, req.allow_openrouter_fallback);
+                p.view["notes"].as_array_mut().unwrap().push(json!(note));
             }
             if !self.opts.allow_cli {
                 p.view.as_object_mut().unwrap().remove("cliSeats");
