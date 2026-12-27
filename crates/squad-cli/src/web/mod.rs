@@ -699,7 +699,8 @@ mod bind_tests {
 
     #[tokio::test]
     async fn a_port_taken_on_either_family_is_reported() {
-        for (held, named) in [("[::1]:0", "[::]"), ("127.0.0.1:0", "0.0.0.0")] {
+        // Held on every address: macOS lets a loopback holder and a wildcard share a port.
+        for (held, named) in [("[::]:0", "[::]"), ("0.0.0.0:0", "0.0.0.0")] {
             let Some((_holder, port)) = taken(held) else {
                 continue;
             };
