@@ -243,4 +243,21 @@ chmod +x "$dest"
 if installer --uninstall; then fail "uninstall removed another program"; fi
 [ -f "$dest" ] || fail "uninstall removed another program"
 
+# A wrong version from GitHub gets advice about releases, not about mirrors.
+new_home
+release 1.0.0
+fake curl 'while [ $# -gt 1 ]; do
+  [ "$1" != -o ] || out=$2
+  shift
+done
+cp "$TMPDIR/mirror/${1##*/}" "$out"'
+if MIRROR="" installer --version 9.9.9; then fail "GitHub download: the wrong version was installed"; fi
+said "you asked for squad 9.9.9" || fail "GitHub download: wrong reason"
+! grep -qE 'SQUAD_BASE_URL|mirror' "$work/out" || fail "GitHub download: advice about a mirror"
+said "(recommended)" || fail "GitHub download: no recommended choice"
+said "github.com/shoemoney/squad/releases" || fail "GitHub download: does not say where the releases are"
+unfake
+if installer --version 9.9.9; then fail "mirror: the wrong version was installed"; fi
+said SQUAD_BASE_URL || fail "mirror: no advice about the mirror"
+
 echo "install.sh checks passed"

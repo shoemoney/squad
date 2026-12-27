@@ -579,10 +579,16 @@ main() {
   if [ -n "$VERSION" ]; then
     local offered=${started#squad }
     offered=${offered%% *}
-    [ "$offered" = "${tag#v}" ] || die "you asked for squad ${tag#v}, but the download is squad $offered. Nothing was replaced; any existing copy was kept.
-1. (recommended) Point SQUAD_BASE_URL at a folder that holds ${tag#v}, or unset it to download from GitHub.
+    local advice="1. (recommended) Choose another release: run again with --version <tag> from https://github.com/$REPO/releases
+2. Report the wrong release file at https://github.com/$REPO/issues
+3. Stop here."
+    if [ -n "$BASE_URL" ]; then
+      advice="1. (recommended) Point SQUAD_BASE_URL at a folder that holds ${tag#v}, or unset it to download from GitHub.
 2. To take what the mirror has, run again with --version $offered.
 3. Stop here."
+    fi
+    [ "$offered" = "${tag#v}" ] || die "you asked for squad ${tag#v}, but the download is squad $offered. Nothing was replaced; any existing copy was kept.
+$advice"
   fi
   mv -f "$STAGED" "$dest" || die "cannot replace $dest. Check directory permissions, then retry. Any existing copy was kept."
   STAGED=""
