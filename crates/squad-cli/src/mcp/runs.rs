@@ -1412,7 +1412,11 @@ mod idle_tests {
     use tokio::time::{Instant, sleep};
 
     fn config(seats: bool) -> Config {
-        let env = [("HOME".to_owned(), "/nonexistent".to_owned())].into();
+        let env = [
+            ("HOME".to_owned(), "/nonexistent".to_owned()),
+            ("OPENROUTER_API_KEY".to_owned(), "synthetic-key".to_owned()),
+        ]
+        .into();
         let mut cfg = crate::config::from_entries(&[], &env, None).unwrap();
         cfg.cli.off = false;
         if seats {
