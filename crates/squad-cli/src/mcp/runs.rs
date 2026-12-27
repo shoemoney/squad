@@ -841,8 +841,13 @@ async fn prd_phases(
                     }
                     // Several attempts report as a list: the last one says why it ended.
                     return Err(Stop::Failed(format!(
-                        "The ruling failed: {} Spent on OpenRouter in this run: {}. The Ultimate PRD (v1) is saved and stays the final version.",
-                        reason.trim().lines().last().unwrap_or_default(),
+                        "The ruling failed: {}. Spent on OpenRouter in this run: {}. The Ultimate PRD (v1) is saved and stays the final version.",
+                        reason
+                            .trim()
+                            .lines()
+                            .last()
+                            .unwrap_or_default()
+                            .trim_end_matches('.'),
                         money::fmt_usd(run.spent())
                     )));
                 }

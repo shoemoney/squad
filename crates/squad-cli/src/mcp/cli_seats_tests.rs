@@ -1199,7 +1199,7 @@ async fn failed_paid_ruling_reports_the_failure_and_the_spend() {
     let status = b.run_status(&run.id).unwrap();
     let error = status["error"].as_str().unwrap();
     assert!(error.starts_with("The ruling failed"), "{error}");
-    assert!(error.contains("500"), "{error}");
+    assert!(error.contains("HTTP 5xx"), "{error}");
     assert!(error.contains("Spent on OpenRouter"), "{error}");
     assert!(!error.contains("not used"), "{error}");
     assert!(server.chat_requests("vendor/own") > 0);
