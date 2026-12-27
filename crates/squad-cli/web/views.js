@@ -1,6 +1,6 @@
 // The screens before and around a run: start menu, idea, repository, design, saved picker, debate setup,
 // and the two money screens (fit check, price) that the run and debate views reuse.
-import { store, ui, api, act, go, leave, openReader } from './core.js';
+import { store, ui, api, act, go, leave, openReader, modeWords } from './core.js';
 import { h, button, optionList, combobox, toast, money, when, display, spinner, relPath, fieldError } from './ui.js';
 import { icon } from './icons.js';
 
@@ -226,7 +226,7 @@ function repo() {
           h('div', null, h('dt', null, 'Files read'), h('dd', null, d.files.toLocaleString())),
           h('div', null, h('dt', null, 'Skipped'), h('dd', null, d.skipped.toLocaleString())),
           h('div', null, h('dt', null, 'Lines'), h('dd', null, d.lines.toLocaleString())),
-          h('div', null, h('dt', null, 'Tokens, at most'), h('dd', null, d.tokens.toLocaleString()))),
+          h('div', null, h('dt', null, 'Tokens, about'), h('dd', null, d.tokens_about))),
         tiny ? h('p', { class: 'warn', role: 'status' }, `Only ${d.files} text file${d.files === 1 ? '' : 's'} here. This is probably the wrong folder.`) : null,
         d.skipped > 0 ? h('div', null, button({ label: 'See what was skipped', icon: 'list', onclick: () => { skippedBox.hidden = !skippedBox.hidden; if (!skippedBox.hidden) showSkipped(); } }), skippedBox) : null));
       const readLabel = d.git ? 'Read this repo (recommended)' : tiny ? 'Read this folder anyway' : 'Read this folder anyway (recommended)';
@@ -363,7 +363,7 @@ function saved() {
         h('button', { type: 'button', class: 'row-btn' + (i === at ? ' on' : ''), onclick: () => openRow(r), tabindex: i === at ? '0' : '-1' },
           icon(r.debate ? 'debate' : 'file'),
           h('span', { class: 'row-main' }, h('strong', null, r.name),
-            h('span', { class: 'dim' }, r.debate ? `${when(r.modified)}  debate  summary ${r.summary ? 'yes' : 'no'}` : `${when(r.modified)}  ${r.mode !== 'plan' ? r.mode + '  ' : ''}${r.writers} writer PRDs  Ultimate ${r.ultimate ? 'yes' : 'no'}  v2 ${r.v2 ? 'yes' : 'no'}`))))));
+            h('span', { class: 'dim' }, r.debate ? `${when(r.modified)}  debate  summary ${r.summary ? 'yes' : 'no'}` : `${when(r.modified)}  ${r.mode !== 'plan' ? r.mode + '  ' : ''}${r.writers} ${modeWords('writer PRDs', r.mode)}  Ultimate ${r.ultimate ? 'yes' : 'no'}  v2 ${r.v2 ? 'yes' : 'no'}`))))));
     listBox.replaceChildren(ul, h('p', { class: 'fine' }, h('kbd', null, 'Enter'), ' opens the highlighted one (recommended). ', h('kbd', null, 'Esc'), ' goes back to the menu.'));
     const on = ul.querySelector('.on');
     if (on) on.scrollIntoView({ block: 'nearest' });
@@ -477,13 +477,6 @@ const TITLES = {
   blow: 'Before Blow it up is spent', debate: 'Before the debate is spent', summary: 'Before the summary is spent',
 };
 
-/** Review modes write reviews, not PRDs: the engine's quote text says PRD, so the page words it per mode. */
-function modeWords(text) {
-  const mode = store.state && store.state.mode;
-  if (mode !== 'review' && mode !== 'design') return text;
-  return text.replace(/\bPRDs\b/g, 'reviews').replace(/\bPRD\b/g, 'review');
-}
-
 /** The headline typical cost: two decimals ("$0.43"); the table keeps its finer figures. */
 function typicalText(t) {
   const n = parseFloat(String(t).replace(/[^0-9.]/g, ''));
@@ -580,6 +573,7 @@ export function consentPanel(q) {
 
 /** The fit check: some models cannot hold the code. */
 export function fitPanel(fit) {
+  if (fit.plans) return planFolders(fit);
   const swap = (fit.swap_to || []).length > 0;
   // `swap_to` names the writer by model id; the table beside it knows the nickname.
   const nickOf = (who) => {
@@ -630,6 +624,39 @@ export function fitPanel(fit) {
     list, pathsBox,
     h('p', { class: 'help' }, 'Nothing has been sent. After you choose, Squad checks again and shows the price.'));
   return { el, focus: firstFocus, onKey(e) { if (/^[1-9]$/.test(e.key)) { list.pick(+e.key - 1); return true; } return false; } };
+}
+
+/** A plan seat refused the code: the terminal's folders box, with its sizes and "fits" marks. */
+function planFolders(fit) {
+  const line = h('p', { id: 'fit-line', role: 'status' });
+  const legend = h('p', { class: 'help', hidden: true }, 'fits = small enough by itself to read in one run');
+  let mine = 0;
+  const source = async (typed) => {
+    const seq = ++mine;
+    const root = (store.state.pack && store.state.pack.repo) || ui.form.repo;
+    const res = await api(`/api/repo/paths?path=${encodeURIComponent(root)}&typed=${encodeURIComponent(typed || '')}`);
+    if (seq !== mine) return [];
+    line.textContent = res.line ? res.line.text : '';
+    line.className = res.line && !res.line.fits ? 'warn' : '';
+    legend.hidden = !res.rows.some((r) => r.fits);
+    const head = typed.slice(0, typed.lastIndexOf(',') + 1);
+    return res.rows.map((r) => ({ value: head ? `${head} ${r.path}` : r.path, label: `${r.path}  ${r.size}${r.fits ? '  fits' : ''}` }));
+  };
+  const paths = combobox({ id: 'fit-paths', label: 'Folders or files to read (comma separated)', source, openOnFocus: true, help: 'Pick from the list as you type.',
+    onPick: (picked) => source(picked) });
+  const use = button({ label: 'Use only these (recommended)', kind: 'primary', icon: 'check', onclick: () => {
+    const picked = paths.input.value.split(',').map((p) => p.trim()).filter(Boolean);
+    if (!picked.length) { toast('Type at least one folder or file.', 'error'); return; }
+    act({ type: 'fit_paths', paths: picked }).catch(() => {});
+  } });
+  const cancel = button({ label: 'Cancel. Nothing is sent.', icon: 'x', onclick: async () => { try { await act({ type: 'reset' }); go('menu'); } catch { /* shown */ } } });
+  const el = h('section', { class: 'card panel', 'aria-labelledby': 'fit-title' },
+    h('h2', { id: 'fit-title' }, 'The code is too big for your plans'),
+    ...fit.plans.map((text) => h('p', { class: 'lead' }, text)),
+    paths, line, legend,
+    h('div', { class: 'row' }, use, cancel),
+    h('p', { class: 'help' }, 'Nothing has been sent. After you choose, Squad checks again and shows the price.'));
+  return { el, focus: () => paths.input.focus(), onKey: () => false };
 }
 
 // ---------------------------------------------------------------- registry

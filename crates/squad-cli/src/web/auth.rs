@@ -2,7 +2,7 @@
 //! (local) or a login token (remote), a session value the page sends in a header, and a failure
 //! rate limit. No cookies: browsers send a cookie to every port on a host, so another service
 //! on the same machine would receive it.
-use super::opts::WebBind;
+use super::opts::{Hidden, WebBind};
 use crate::auth_token::{constant_time_eq, valid_token};
 use axum::{
     Json,
@@ -35,14 +35,70 @@ const BOOTSTRAP_TTL: Duration = Duration::from_secs(10 * 60);
 /// A request body must arrive within this long, or its connection slot is given back.
 const BODY_DEADLINE: Duration = Duration::from_secs(15);
 
+/// The address a request's tries are counted against.
+fn client_ip(request: &Request) -> IpAddr {
+    request
+        .extensions()
+        .get::<PeerAddr>()
+        .map_or(IpAddr::from([0, 0, 0, 0]), |p| p.0.ip())
+}
+
+/// What became of one try at the login token.
+#[derive(Debug, PartialEq)]
+enum Attempt {
+    Ok,
+    Wrong,
+    Blocked,
+}
+
+type Failures = HashMap<IpAddr, VecDeque<Instant>>;
+
+/// How many tries this address has failed in the last minute. Only looks; never adds.
+fn recent(failures: &mut Failures, key: IpAddr, now: Instant) -> usize {
+    let Some(list) = failures.get_mut(&key) else {
+        return 0;
+    };
+    if let Some(cutoff) = now.checked_sub(Duration::from_secs(60)) {
+        while list.front().is_some_and(|t| *t < cutoff) {
+            list.pop_front();
+        }
+    }
+    let count = list.len();
+    if count == 0 {
+        failures.remove(&key);
+    }
+    count
+}
+
+fn record(failures: &mut Failures, key: IpAddr, now: Instant) {
+    if failures.len() >= MAX_TRACKED_ADDRESSES && !failures.contains_key(&key) {
+        // Forget addresses whose failures all expired, then the quietest one if still full.
+        let cutoff = now.checked_sub(Duration::from_secs(60));
+        failures.retain(|_, list| cutoff.is_none_or(|c| list.back().is_some_and(|t| *t >= c)));
+        if failures.len() >= MAX_TRACKED_ADDRESSES
+            && let Some(oldest) = failures
+                .iter()
+                .min_by_key(|(_, list)| list.back().copied())
+                .map(|(k, _)| *k)
+        {
+            failures.remove(&oldest);
+        }
+    }
+    failures.entry(key).or_default().push_back(now);
+}
+
 /// The request body, up to `limit` bytes and only for so long.
 #[allow(clippy::result_large_err)] // the error is the response to send, built once
 pub(super) async fn read_body(body: Body, limit: usize) -> Result<Bytes, Response> {
     match tokio::time::timeout(BODY_DEADLINE, axum::body::to_bytes(body, limit)).await {
         Ok(Ok(bytes)) => Ok(bytes),
-        Ok(Err(_)) => Err(error(
+        Ok(Err(e)) if e.to_string().contains("length limit") => Err(error(
             StatusCode::PAYLOAD_TOO_LARGE,
             "The body is too large.",
+        )),
+        Ok(Err(_)) => Err(error(
+            StatusCode::BAD_REQUEST,
+            "The body could not be read. Send it again.",
         )),
         Err(_) => {
             let mut response = error(
@@ -171,48 +227,33 @@ impl AuthState {
         self.mode
     }
 
-    /// Whether this address has used up its credential attempts. Only looks; never adds.
+    /// Whether this address has used up its credential attempts.
     fn blocked(&self, ip: IpAddr) -> bool {
         let mut failures = self.failures.lock().unwrap_or_else(|e| e.into_inner());
-        let key = rate_key(ip);
-        let cutoff = (self.clock)().checked_sub(Duration::from_secs(60));
-        let Some(list) = failures.get_mut(&key) else {
-            return false;
-        };
-        if let Some(cutoff) = cutoff {
-            while list.front().is_some_and(|t| *t < cutoff) {
-                list.pop_front();
-            }
-        }
-        if list.is_empty() {
-            failures.remove(&key);
-            return false;
-        }
-        list.len() >= FAILURES_PER_MINUTE
+        recent(&mut failures, rate_key(ip), (self.clock)()) >= FAILURES_PER_MINUTE
     }
 
-    fn fail(&self, ip: IpAddr) {
-        // The local link token is long and random: counting tries protects nothing there, and
-        // another program on this computer could use them up.
+    /// Check, compare and count as one step, so tries made at the same moment cannot all pass
+    /// the limit. The local link token is long and random: counting tries protects nothing
+    /// there, and another program on this computer could use them up.
+    fn attempt(&self, ip: IpAddr, token: &str) -> Attempt {
         if self.mode == WebBind::Local {
-            return;
+            return if self.exchange(token) {
+                Attempt::Ok
+            } else {
+                Attempt::Wrong
+            };
         }
         let mut failures = self.failures.lock().unwrap_or_else(|e| e.into_inner());
-        let now = (self.clock)();
-        if failures.len() >= MAX_TRACKED_ADDRESSES {
-            // Forget addresses whose failures all expired, then the quietest one if still full.
-            let cutoff = now.checked_sub(Duration::from_secs(60));
-            failures.retain(|_, list| cutoff.is_none_or(|c| list.back().is_some_and(|t| *t >= c)));
-            if failures.len() >= MAX_TRACKED_ADDRESSES
-                && let Some(oldest) = failures
-                    .iter()
-                    .min_by_key(|(_, list)| list.back().copied())
-                    .map(|(k, _)| *k)
-            {
-                failures.remove(&oldest);
-            }
+        let (key, now) = (rate_key(ip), (self.clock)());
+        if recent(&mut failures, key, now) >= FAILURES_PER_MINUTE {
+            Attempt::Blocked
+        } else if self.exchange(token) {
+            Attempt::Ok
+        } else {
+            record(&mut failures, key, now);
+            Attempt::Wrong
         }
-        failures.entry(rate_key(ip)).or_default().push_back(now);
     }
 
     #[cfg(test)]
@@ -223,6 +264,8 @@ impl AuthState {
     fn new_session(&self) -> String {
         let id = crate::auth_token::generate();
         let mut sessions = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
+        // Ended ones make room first.
+        self.prune(&mut sessions);
         if sessions.len() >= MAX_SESSIONS
             && let Some(oldest) = sessions
                 .iter()
@@ -242,15 +285,8 @@ impl AuthState {
         id
     }
 
-    /// Whether this session is live, marking it as used now.
-    fn live(&self, id: &str) -> bool {
-        self.touch(id).is_some()
-    }
-
-    /// Mark a live session as used now: its end signal and the time left before its absolute
-    /// limit. A session past its idle or absolute limit is removed.
-    fn touch(&self, id: &str) -> Option<(CancellationToken, Duration)> {
-        let mut sessions = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
+    /// Remove the sessions past their idle or absolute limit, and say what time that was.
+    fn prune(&self, sessions: &mut HashMap<String, Session>) -> Instant {
         let now = (self.clock)();
         let limits = self.limits;
         // Local mode has no way back in after an idle expiry (the bootstrap link is one-use),
@@ -260,6 +296,20 @@ impl AuthState {
             now.duration_since(s.created) < limits.absolute
                 && (!idles || now.duration_since(s.last_seen) < limits.idle)
         });
+        now
+    }
+
+    /// Whether this session is live, marking it as used now.
+    fn live(&self, id: &str) -> bool {
+        self.touch(id).is_some()
+    }
+
+    /// Mark a live session as used now: its end signal and the time left before its absolute
+    /// limit. A session past its idle or absolute limit is removed.
+    fn touch(&self, id: &str) -> Option<(CancellationToken, Duration)> {
+        let mut sessions = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
+        let now = self.prune(&mut sessions);
+        let limits = self.limits;
         // Compare against every stored id so the time taken does not say how much matched.
         let mut found = None;
         for (stored, session) in sessions.iter_mut() {
@@ -321,14 +371,17 @@ impl AuthState {
         *secret = Some((token.clone().into_bytes(), (self.clock)()));
         Some(token)
     }
-
-    fn bearer_ok(&self, headers: &HeaderMap) -> bool {
-        self.mode == WebBind::All && bearer(headers).is_some_and(|token| self.exchange(token))
-    }
 }
 
 pub fn error(status: StatusCode, message: &str) -> Response {
     (status, Json(json!({ "error": message }))).into_response()
+}
+
+fn too_many() -> Response {
+    error(
+        StatusCode::TOO_MANY_REQUESTS,
+        "Too many failed attempts. Wait a minute.",
+    )
 }
 
 /// The live session named by the request, if any.
@@ -350,9 +403,17 @@ fn is_public(path: &str) -> bool {
 }
 
 /// Who made the request, once it passed `guard`.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Authed {
     pub session: Option<String>,
+}
+
+impl std::fmt::Debug for Authed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Authed")
+            .field("session", &self.session.as_ref().map(|_| Hidden))
+            .finish()
+    }
 }
 
 pub async fn guard(
@@ -380,35 +441,29 @@ pub async fn guard(
     if is_public(&path) {
         return next.run(request).await;
     }
-    let ip = request
-        .extensions()
-        .get::<PeerAddr>()
-        .map_or(IpAddr::from([0, 0, 0, 0]), |p| p.0.ip());
-    // A live session is never rate limited: only credential attempts count, so someone sharing
-    // the owner's address cannot lock the owner out.
+    let ip = client_ip(&request);
+    // A live session is never rate limited. Signing in is: behind a proxy every client has the
+    // proxy's address, so a stranger's wrong tries can block new sign-ins there; limit tries at
+    // the proxy.
     let headers = request.headers();
     let session = session_of(&auth, headers);
-    // Only a Bearer header is a try at Squad's token. Anything else would use up the tries the
-    // owner needs to sign in.
-    let login_header = bearer(headers).is_some();
     let authed = if session.is_some() {
         Authed { session }
-    } else if login_header && auth.blocked(ip) {
-        return error(
-            StatusCode::TOO_MANY_REQUESTS,
-            "Too many failed attempts. Wait a minute.",
-        );
-    } else if auth.bearer_ok(headers) {
-        Authed { session: None }
     } else {
-        if login_header {
-            auth.fail(ip);
+        // Only a Bearer header is a try at Squad's token, and only `-w all` takes one: anything
+        // else would use up the tries, or the one-use link, that the owner needs to sign in.
+        let token = bearer(headers).filter(|_| auth.mode == WebBind::All);
+        match token.map(|token| auth.attempt(ip, token)) {
+            Some(Attempt::Ok) => Authed { session: None },
+            Some(Attempt::Blocked) => return too_many(),
+            Some(Attempt::Wrong) | None => {
+                let mut response = error(StatusCode::UNAUTHORIZED, "Sign in first.");
+                response
+                    .headers_mut()
+                    .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+                return response;
+            }
         }
-        let mut response = error(StatusCode::UNAUTHORIZED, "Sign in first.");
-        response
-            .headers_mut()
-            .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-        return response;
     };
     request.extensions_mut().insert(authed);
     next.run(request).await
@@ -417,11 +472,8 @@ pub async fn guard(
 /// `GET /api/session`: whether the session in the header is live. `POST /api/session` with
 /// `{"token": "..."}`: trade the token for a session.
 pub async fn session(State(auth): State<Arc<AuthState>>, request: Request) -> Response {
-    let ip = request
-        .extensions()
-        .get::<PeerAddr>()
-        .map_or(IpAddr::from([0, 0, 0, 0]), |p| p.0.ip());
-    if request.method() == Method::GET {
+    let ip = client_ip(&request);
+    if matches!(*request.method(), Method::GET | Method::HEAD) {
         let mut response = if session_of(&auth, request.headers()).is_some() {
             Json(json!({"ok": true, "mode": auth.mode_name()})).into_response()
         } else if auth.mode == WebBind::Local {
@@ -439,11 +491,9 @@ pub async fn session(State(auth): State<Arc<AuthState>>, request: Request) -> Re
     if request.method() != Method::POST {
         return error(StatusCode::METHOD_NOT_ALLOWED, "Use GET or POST.");
     }
+    // A cheap refusal before the body is read; `attempt` is what counts.
     if auth.blocked(ip) {
-        return error(
-            StatusCode::TOO_MANY_REQUESTS,
-            "Too many failed attempts. Wait a minute.",
-        );
+        return too_many();
     }
     let bytes = match read_body(request.into_body(), 64 * 1024).await {
         Ok(bytes) => bytes,
@@ -453,11 +503,15 @@ pub async fn session(State(auth): State<Arc<AuthState>>, request: Request) -> Re
         .ok()
         .and_then(|v| v.get("token").and_then(Value::as_str).map(str::to_owned))
         .unwrap_or_default();
-    if !auth.exchange(&token) {
-        auth.fail(ip);
+    let tried = auth.attempt(ip, &token);
+    if tried == Attempt::Blocked {
+        return too_many();
+    }
+    if tried == Attempt::Wrong {
         let why = match auth.mode {
+            // The same words as the page's (app.js, NEW_LINK).
             WebBind::Local => {
-                "This link has expired or was already used. Press Enter in the terminal that runs Squad for a new link."
+                "This link has expired or was already used. Press Enter in the terminal that runs Squad for a new link (recommended). No terminal, Enter does nothing, or Squad is not running? Start it again. Or close this tab."
             }
             WebBind::All => "That token is not valid.",
         };
@@ -495,13 +549,13 @@ mod tests {
     fn the_failure_map_is_capped_and_ipv6_is_keyed_by_slash_64() {
         let auth = state(WebBind::All, Limits::default());
         for i in 0..(MAX_TRACKED_ADDRESSES as u32 + 500) {
-            auth.fail(IpAddr::from(std::net::Ipv4Addr::from(i + 1)));
+            auth.attempt(IpAddr::from(std::net::Ipv4Addr::from(i + 1)), "wrong");
         }
         assert!(auth.tracked() <= MAX_TRACKED_ADDRESSES);
         let fresh = state(WebBind::All, Limits::default());
         for i in 0..FAILURES_PER_MINUTE as u16 {
             let ip: IpAddr = format!("2001:db8:1:2:{i:x}::{i:x}").parse().unwrap();
-            fresh.fail(ip);
+            fresh.attempt(ip, "wrong");
         }
         let sibling: IpAddr = "2001:db8:1:2:ffff::1".parse().unwrap();
         assert!(fresh.blocked(sibling), "one /64 shares a budget");
@@ -567,15 +621,19 @@ mod tests {
         assert!(!local.live(&id), "absolute expiry is exact, even after use");
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn a_session_signals_its_end_on_expiry_and_when_pushed_out() {
         let wait = Duration::from_secs(5);
-        let short = state(
+        let short = AuthState::with_clock(
             WebBind::Local,
+            vec![],
+            vec![],
+            b"a".repeat(64),
             Limits {
                 absolute: Duration::from_millis(100),
                 ..Limits::default()
             },
+            Arc::new(|| tokio::time::Instant::now().into_std()),
         );
         let id = short.new_session();
         tokio::time::timeout(wait, short.clone().ended(id.clone()))
@@ -595,14 +653,33 @@ mod tests {
             .unwrap();
     }
 
+    /// A clock the test moves, and the state that reads it.
+    fn clocked(
+        mode: WebBind,
+        limits: Limits,
+    ) -> (Arc<AuthState>, impl Fn(u64), Arc<Mutex<Instant>>) {
+        let now = Arc::new(Mutex::new(Instant::now()));
+        let (read, moved) = (now.clone(), now.clone());
+        let auth = AuthState::with_clock(
+            mode,
+            vec![],
+            vec![],
+            b"a".repeat(64),
+            limits,
+            Arc::new(move || *read.lock().unwrap()),
+        );
+        let advance = move |ms| *moved.lock().unwrap() += Duration::from_millis(ms);
+        (auth, advance, now)
+    }
+
     #[test]
     fn a_renewed_link_token_starts_its_own_ten_minutes() {
         let short = Limits {
             bootstrap: Duration::from_millis(100),
             ..Limits::default()
         };
-        let local = state(WebBind::Local, short);
-        std::thread::sleep(Duration::from_millis(150));
+        let (local, advance, _) = clocked(WebBind::Local, short);
+        advance(150);
         let token = local.renew().expect("local mode");
         assert!(local.exchange(&token));
         assert!(!local.exchange(&token), "still one use");
@@ -616,12 +693,110 @@ mod tests {
             ..Limits::default()
         };
         let token = String::from_utf8(b"a".repeat(64)).unwrap();
-        let local = state(WebBind::Local, short);
-        std::thread::sleep(Duration::from_millis(60));
+        let (local, advance, _) = clocked(WebBind::Local, short);
+        advance(60);
         assert!(!local.exchange(&token), "an old bootstrap token is dead");
-        let remote = state(WebBind::All, short);
-        std::thread::sleep(Duration::from_millis(60));
+        let (remote, advance, _) = clocked(WebBind::All, short);
+        advance(60);
         assert!(remote.exchange(&token));
         assert!(remote.exchange(&token));
+    }
+
+    fn post(body: Body) -> Request {
+        Request::post("/api/session").body(body).unwrap()
+    }
+
+    #[tokio::test]
+    async fn tries_that_arrive_together_cannot_pass_the_limit() {
+        let auth = state(WebBind::All, Limits::default());
+        let (go, gate) = tokio::sync::watch::channel(false);
+        let tries: Vec<_> = (0..100)
+            .map(|_| {
+                let mut gate = gate.clone();
+                let body = Body::from_stream(futures_util::stream::once(async move {
+                    let _ = gate.wait_for(|open| *open).await;
+                    Ok::<_, std::io::Error>(r#"{"token":"wrong"}"#)
+                }));
+                tokio::spawn(session(State(auth.clone()), post(body)))
+            })
+            .collect();
+        // Every one is past the first look and waiting for its body.
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        go.send(true).unwrap();
+        let mut said = HashMap::new();
+        for one in tries {
+            *said.entry(one.await.unwrap().status()).or_insert(0) += 1;
+        }
+        assert_eq!(said[&StatusCode::UNAUTHORIZED], FAILURES_PER_MINUTE);
+        assert_eq!(
+            said[&StatusCode::TOO_MANY_REQUESTS],
+            100 - FAILURES_PER_MINUTE
+        );
+    }
+
+    #[test]
+    fn a_full_map_never_forgets_the_address_it_is_counting() {
+        let (auth, advance, _) = clocked(WebBind::All, Limits::default());
+        let counted = IpAddr::from([10, 255, 255, 255]);
+        for _ in 1..FAILURES_PER_MINUTE {
+            auth.attempt(counted, "wrong");
+        }
+        advance(1);
+        for i in 1..MAX_TRACKED_ADDRESSES as u32 {
+            auth.attempt(IpAddr::from(std::net::Ipv4Addr::from(i)), "wrong");
+        }
+        assert_eq!(auth.tracked(), MAX_TRACKED_ADDRESSES);
+        assert_eq!(auth.attempt(counted, "wrong"), Attempt::Wrong);
+        assert!(auth.blocked(counted), "its count was not reset");
+    }
+
+    #[test]
+    fn a_full_table_drops_an_ended_session_before_a_live_one() {
+        let limits = Limits {
+            idle: Duration::from_millis(50),
+            ..Limits::default()
+        };
+        let (auth, advance, _) = clocked(WebBind::All, limits);
+        let oldest = auth.new_session();
+        advance(1);
+        let quiet = auth.new_session();
+        let busy: Vec<_> = (2..MAX_SESSIONS).map(|_| auth.new_session()).collect();
+        advance(40);
+        for id in busy.iter().chain([&oldest]) {
+            assert!(auth.live(id));
+        }
+        advance(20); // only the quiet one has now idled out
+        auth.new_session();
+        assert!(auth.live(&oldest));
+        assert!(!auth.live(&quiet));
+    }
+
+    #[tokio::test]
+    async fn head_asks_about_the_session_like_get() {
+        let auth = state(WebBind::All, Limits::default());
+        let head = Request::head("/api/session").body(Body::empty()).unwrap();
+        let answer = session(State(auth), head).await;
+        assert_eq!(answer.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn only_a_body_over_the_limit_is_called_too_large() {
+        let large = read_body(Body::from("12345"), 4).await.unwrap_err();
+        assert_eq!(large.status(), StatusCode::PAYLOAD_TOO_LARGE);
+        let broken = Body::from_stream(futures_util::stream::once(async {
+            Err::<Bytes, _>(std::io::Error::other("connection reset"))
+        }));
+        let broken = read_body(broken, 4).await.unwrap_err();
+        assert_eq!(broken.status(), StatusCode::BAD_REQUEST);
+    }
+
+    #[test]
+    fn debug_output_never_shows_the_session() {
+        let show = |id: &str| {
+            let session = Some(id.to_owned());
+            format!("{:?}", Authed { session })
+        };
+        assert_eq!(show("one"), show("two"));
+        assert!(show("one").contains("[hidden]"), "{}", show("one"));
     }
 }

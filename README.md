@@ -275,7 +275,8 @@ shell environment (use `--web-token-file` for a file). The local link works once
 session never idles out (it ends after 7 days), and `-w all` sessions end after 12 hours idle (an open tab keeps its
 session alive) or 7 days. You stay signed in after closing the browser. Squad sets no cookie: the page keeps the session in
 that browser's storage for this address and port, so if you put `-w all` behind a proxy, give Squad its own host name or
-port. The browser is opened through a private page under Squad's data folder
+port. Behind a proxy Squad sees only the proxy's address, so anyone's wrong tokens count against everyone and can
+block new sign-ins: limit sign-in tries at the proxy. The browser is opened through a private page under Squad's data folder
 (`~/.local/share/squad/run`), deleted when Squad stops, so the token never appears on a command line. `-w all` sends
 HSTS for one day, without `includeSubDomains`. Up to 256 connections are served at once (32 per client address), and a
 client must send its request within 15 seconds. Prices still come first: every price screen has a key, so a stale tab or a double click

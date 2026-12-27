@@ -33,6 +33,7 @@ export const icon = () => el();
 export const store = {};
 export const ui = { camera: false };
 export const on = () => {};
+export const modeWords = (text) => text;
 '''
 
 CHECK = r'''

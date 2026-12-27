@@ -1,7 +1,7 @@
 // Effects: milestone banners and title cards, sparks, and the Blow it up battle drawn from real events.
 // Every effect is tied to something that happened (a writer landed, an attacker finished, the leader ruled).
 // With prefers-reduced-motion (or Effects off) nothing moves: the same facts show as static text and marks.
-import { store, ui, on } from './core.js';
+import { store, ui, on, modeWords } from './core.js';
 import { h, motion, chars, display, announce } from './ui.js';
 import { icon } from './icons.js';
 
@@ -247,13 +247,13 @@ const priceOpen = () => !!(store.state && (store.state.quote || store.state.pric
 export function fxEvent(name, data) {
   if (heldBlow && (name === 'approved' || (name === 'stage' && /^attack:/.test(data.target) && data.stage.status === 'running'))) {
     const held = heldBlow; heldBlow = null;
-    showBanner(window.innerWidth < 600 ? held.short || held.banner : held.banner, held.ms || 1500, held.title);
+    showBanner(modeWords(window.innerWidth < 600 ? held.short || held.banner : held.banner), held.ms || 1500, modeWords(held.title || ''));
   } else if (heldBlow && name === 'failed') heldBlow = null;
   if (name === 'milestone' && data.name === 'BlowStart' && priceOpen()) { heldBlow = data; return; }
   if (name === 'milestone') {
     const narrow = window.innerWidth < 600;
     const text = narrow ? data.short || data.banner : data.banner;
-    if (text) showBanner(text, data.ms || 1800, data.title);
+    if (text) showBanner(modeWords(text), data.ms || 1800, modeWords(data.title || ''));
     const m = /^WriterLands\((\d+)\)/.exec(data.name);
     const n = store.state ? store.state.members.length : 0;
     if (m) tabBurst(+m[1], signature(+m[1]), 22);
@@ -332,7 +332,7 @@ export function createBattle() {
     if (!countRaf && pendingLands === 0) shown = total;
     counter = h('span', { class: 'big count', 'aria-live': 'off' }, String(shown));
     const kids = [
-      h('h4', { id: 'target-title' }, icon('target'), 'The Ultimate PRD'),
+      h('h4', { id: 'target-title' }, icon('target'), modeWords('The Ultimate PRD')),
       h('p', { class: 'dim' }, 'Findings landed'), counter,
     ];
     if (s.blow.rule.status === 'running' || s.blow.rule.status === 'pricing') kids.push(h('p', { class: 'chip running' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), 'The leader is ruling'));
@@ -454,7 +454,7 @@ export function createBattle() {
         if (!first) {
           if (was === 'idle' && (a.status === 'running' || a.status === 'pricing')) {
             events[i] += 1;
-            if (!started) { started = true; log('Blow it up begins. The attackers go after the Ultimate PRD.', 'info'); }
+            if (!started) { started = true; log(modeWords('Blow it up begins. The attackers go after the Ultimate PRD.'), 'info'); }
             log(fill(AIM[pick(m.nick, events[i], AIM.length)], n, 0), 'aim');
             lane[i].node.classList.add('spot');
             if (ui.camera && !motion.reduced && el.isConnected) lane[i].node.scrollIntoView({ block: 'nearest', behavior: 'smooth' });

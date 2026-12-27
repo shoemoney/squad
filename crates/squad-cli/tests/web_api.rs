@@ -481,7 +481,7 @@ async fn the_local_bootstrap_token_works_once_and_logout_ends_the_session() {
     let why = again.json::<Value>().await.unwrap();
     assert_eq!(
         why["error"],
-        "This link has expired or was already used. Press Enter in the terminal that runs Squad for a new link."
+        "This link has expired or was already used. Press Enter in the terminal that runs Squad for a new link (recommended). No terminal, Enter does nothing, or Squad is not running? Start it again. Or close this tab."
     );
     // A second browser with no session is still locked out.
     let other = reqwest::Client::new()
@@ -604,6 +604,60 @@ fn urlenc(text: &str) -> String {
             _ => format!("%{b:02X}"),
         })
         .collect()
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_linked_artifact_folder_is_neither_listed_nor_opened() {
+    let web = boot().await;
+    let outside = tempfile::tempdir().unwrap();
+    std::fs::create_dir(outside.path().join("run")).unwrap();
+    std::fs::write(outside.path().join("run/run-ultimate.prd.md"), "secret").unwrap();
+    std::os::unix::fs::symlink(outside.path(), web.cwd.path().join("squad-prds")).unwrap();
+    let saved = web.get("/api/saved").send().await.unwrap();
+    assert_eq!(saved.json::<Value>().await.unwrap()["runs"], json!([]));
+    for route in ["doc", "handoff"] {
+        let path = format!("/api/{route}?path=squad-prds/run/run-ultimate.prd.md");
+        assert_eq!(
+            web.get(&path).send().await.unwrap().status(),
+            403,
+            "{route}"
+        );
+    }
+    let open = web
+        .http
+        .post(format!("{}/api/open-folder", web.base))
+        .header("x-squad-session", &web.session)
+        .json(&json!({"path": "squad-prds/run"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(open.status(), 403);
+    // Opening a saved run is the fourth way in.
+    let (status, why) = web
+        .post(json!({"type": "open", "folder": "squad-prds/run"}))
+        .await;
+    assert_eq!(status, 403, "{why}");
+    web.stop().await;
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn completion_offers_an_allowed_folder_listed_after_many_refused_ones() {
+    // 45 folders the browser may not open sort before the one it may.
+    let parent = tempfile::tempdir().unwrap();
+    for i in 0..45 {
+        std::fs::create_dir(parent.path().join(format!("a{i:02}"))).unwrap();
+    }
+    let allowed = parent.path().join("zed");
+    std::fs::create_dir(&allowed).unwrap();
+    let web = boot_with(&[], false, vec![allowed]).await;
+    let typed = format!("{}/", parent.path().display());
+    let asked = format!("/api/repo/complete?q={}", urlenc(&typed));
+    let found = web.get(&asked).send().await.unwrap();
+    let found = found.json::<Value>().await.unwrap();
+    assert_eq!(found["items"], json!([format!("{typed}zed/")]));
+    web.stop().await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -1382,13 +1436,11 @@ async fn markdown_is_rendered_on_the_server_with_script_shown_as_text() {
         doc["markdown"].as_str().unwrap().contains("<script>"),
         "the raw text is still there"
     );
-    // A missing file and a forbidden one look the same: no way to probe what exists.
-    let missing = web
-        .get("/api/doc?path=squad-prds/x/none.md")
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(missing.status(), 403);
+    // Missing inside the plans folder says so; anything outside is refused, there or not.
+    for (path, status) in [("squad-prds/x/none.md", 404), ("none.md", 403)] {
+        let asked = web.get(&format!("/api/doc?path={path}")).send().await;
+        assert_eq!(asked.unwrap().status(), status, "{path}");
+    }
     web.stop().await;
 }
 
@@ -2010,6 +2062,28 @@ async fn the_judge_is_read_on_the_server_and_a_design_review_checks_its_address_
         .await;
     assert_eq!(status, 400);
     assert_eq!(web.state().await["screen"], "debate");
+    web.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_folders_box_lists_paths_with_their_sizes() {
+    let web = boot().await;
+    std::fs::create_dir(web.cwd.path().join("src")).unwrap();
+    std::fs::write(web.cwd.path().join("src/lib.rs"), "pub fn run() {}\n").unwrap();
+    let asked = format!(
+        "/api/repo/paths?path={}&typed=src/l",
+        urlenc(&web.cwd.path().display().to_string())
+    );
+    let found = web.get(&asked).send().await.unwrap();
+    let found = found.json::<Value>().await.unwrap();
+    assert_eq!(found["rows"][0]["path"], "src/lib.rs", "{found}");
+    assert_eq!(found["rows"][0]["size"], "16 B");
+    let outside = web
+        .get("/api/repo/paths?path=/&typed=")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(outside.status(), 403);
     web.stop().await;
 }
 

@@ -832,6 +832,35 @@ fn draw_summary(
     y
 }
 
+/// What the folders box shows for what is typed in it.
+pub struct FoldersBox {
+    /// Suggestions for the last path typed: path, bytes, and whether it fits by itself.
+    pub rows: Vec<(String, u64, bool)>,
+    /// The one line about everything typed, and whether it fits.
+    pub line: Option<(String, bool)>,
+}
+
+/// [`PathPick`]'s answers, for a screen that draws the box itself (the web page).
+pub fn folders_box(files: Vec<(String, u64)>, rooms: &[(CliKind, u64)], typed: &str) -> FoldersBox {
+    let mut pick = PathPick {
+        typed: typed.to_owned(),
+        files,
+        found: codepack::Suggestions::default(),
+        mark: None,
+        rooms: rooms.to_vec(),
+    };
+    pick.refresh();
+    let line = pick.fit_line();
+    let rows = std::mem::take(&mut pick.found.paths);
+    FoldersBox {
+        rows: rows
+            .into_iter()
+            .map(|(path, bytes)| (path, bytes, pick.fits(bytes)))
+            .collect(),
+        line,
+    }
+}
+
 /// What a key on the fit screen asks the app to do.
 #[derive(Debug, PartialEq, Eq)]
 pub enum FitAct {
@@ -1159,7 +1188,7 @@ pub struct PlanSize {
 }
 
 impl PlanSize {
-    fn lines(&self) -> [String; 2] {
+    pub fn lines(&self) -> [String; 2] {
         let code = format!(
             "This code is about {} tokens.",
             codepack::fmt_tokens(self.code_tokens)

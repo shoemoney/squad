@@ -722,3 +722,58 @@ test('saved admitted test seat dispatches after restarting the web process', asy
     expect(stack.requests()).toHaveLength(5); expect(readFileSync(f.file,'utf8')).toBe(saved);
   } finally {await stack.stop();rmSync(f.root,{recursive:true,force:true});}
 });
+
+test('a review too big for the plan seat offers the terminal folders box, with sizes and fits', async ({ page }) => {
+  const f = fixture();
+  const stack = await startStack({ env: { HOME: f.home, SQUAD_TEST_ADMISSION: testAdmission(f), SQUAD_CLI_MUSE_MAX_PROMPT_TOKENS: '12000' } });
+  const shot = async (name: string) => {
+    const dir = process.env.SQUAD_N34_EVIDENCE;
+    if (!dir) return;
+    for (const [size, width, height] of [['wide', 1280, 900], ['phone', 390, 844]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.screenshot({ path: path.join(dir, `${name}-${size}.png`), fullPage: true });
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+  };
+  try {
+    writeFileSync(path.join(stack.work, 'src/big.rs'), '// a long comment line that makes this file far too large\n'.repeat(2000));
+    await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible();
+    await configure(page, f.bin); await pick(page, /CLI default/); await pick(page, /Check the login/);
+    await pick(page, /Save \(recommended\)/); await pick(page, /Return to Squad/); await expect(menuHeading(page)).toBeVisible();
+    await page.getByRole('list', { name: 'Start menu' }).getByRole('button', { name: /Code Review/ }).click();
+    await page.locator('#repo-path').fill(stack.work);
+    // The start screen counts the code as the terminal does, not at its ceiling.
+    const stats = page.locator('.scan dl');
+    await expect(stats).toContainText('Tokens, about');
+    await expect(stats).not.toContainText('at most');
+    await expect(stats.locator('dd').last()).toHaveText(/^\d+(\.\d)?k$/);
+    await shot('start');
+    await page.getByRole('button', { name: /Read this repo/ }).click();
+    const region = page.getByRole('region', { name: 'CLI seat recovery' });
+    const limit = region.getByRole('button', { name: /Limit to some folders or files \(type-ahead\) \(recommended\)/ });
+    await expect(limit).toBeVisible();
+    await shot('recovery');
+    await limit.click();
+    await expect(page.getByRole('heading', { name: 'The code is too big for your plans' })).toBeVisible();
+    // One number for one folder: the run screen counts it as the start screen did.
+    const about = /This code is about (.*) tokens\./.exec((await page.locator('#view').textContent()) ?? '')?.[1];
+    await expect(page.locator('.packline')).toContainText(`about ${about} tokens`);
+    await expect(page.locator('#view')).toContainText(/This code is about .* tokens\./);
+    await expect(page.locator('#view')).toContainText(/seat takes up to about .* per run\./);
+    const box = page.locator('#fit-paths');
+    await box.fill('src/');
+    await expect(page.getByRole('option', { name: /src\/lib\.rs .* fits$/ })).toBeVisible();
+    await expect(page.getByRole('option', { name: /src\/big\.rs/ })).not.toContainText('fits');
+    await box.fill('src/big.rs');
+    await expect(page.locator('#fit-line')).toContainText('too big for');
+    await box.fill('src/l');
+    await shot('folders');
+    await page.getByRole('option', { name: /src\/lib\.rs/ }).click();
+    await expect(box).toHaveValue('src/lib.rs');
+    await box.focus();
+    await expect(page.locator('#fit-line')).toContainText('fits your plans.');
+    await page.getByRole('button', { name: 'Use only these (recommended)' }).click();
+    await expect(page.locator('#consent-title')).toBeVisible();
+    expect(stack.requests()).toHaveLength(0);
+  } finally { await stack.stop(); rmSync(f.root, { recursive: true, force: true }); }
+});

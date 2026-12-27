@@ -260,6 +260,31 @@ fn unreadable_or_non_pem_tls_files_are_named() {
 }
 
 #[test]
+fn every_tls_fault_is_in_the_same_refusal() {
+    let files = Files::new();
+    let block = |kind: &str| format!("-----BEGIN {kind}-----\n@@@@\n-----END {kind}-----\n");
+    let mut opts = all(&files);
+    std::fs::write(files.p("bad.pem"), block("CERTIFICATE")).unwrap();
+    std::fs::write(files.p("bad.key"), block("PRIVATE KEY")).unwrap();
+    opts.cert = Some(files.p("bad.pem"));
+    opts.key = Some(files.p("bad.key"));
+    let list = problems(&opts);
+    assert_eq!(list.len(), 2, "{list:?}");
+    // A missing certificate does not hide a broken key.
+    opts.cert = None;
+    let list = problems(&opts);
+    assert!(list.len() == 2 && list[1].contains("--tls-key"), "{list:?}");
+    // Two good files that do not belong together, and another fault beside them.
+    let mut opts = all(&files);
+    let other = Files::new();
+    opts.key = Some(other.cert_and_key().1);
+    opts.origin = None;
+    let list = problems(&opts).join("\n");
+    assert!(list.contains("do not work together"), "{list}");
+    assert!(list.contains("--public-origin"), "{list}");
+}
+
+#[test]
 fn tls_options_with_local_are_refused() {
     let list = problems(&WebOptions {
         bind: WebBind::Local,
