@@ -408,14 +408,15 @@ path_advice() {
       say "  $line"
       return 0
     fi
-    local existing present=0
-    while IFS= read -r existing || [ -n "$existing" ]; do
+    local existing present=0 ending=""
+    # The second test is true only for a last line that has no new line.
+    while IFS= read -r existing || { [ -n "$existing" ] && ending=$'\n'; }; do
       if [ "$existing" = "$line" ]; then present=1; break; fi
     done < "$rc"
     if [ "$present" = 1 ]; then
       say "$rc already has the PATH line."
     else
-      if ! printf '%s\n' "$line" >>"$rc"; then
+      if ! printf '%s%s\n' "$ending" "$line" >>"$rc"; then
         warn "Squad is installed, but could not append to $rc. Check free space and permissions; add this line manually:"
         say "  $line"
         return 0

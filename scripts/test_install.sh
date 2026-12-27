@@ -135,4 +135,14 @@ if installer --uninstall; then fail "uninstall removed a file it cannot identify
 said "rm -- $dest" || fail "uninstall: no way to remove a broken copy"
 said "(recommended)" || fail "uninstall: no recommended choice"
 
+# J4: a profile with no final new line keeps its last line.
+release 1.0.0
+new_home
+rc="$work/home/.bashrc"
+[ "$(uname -s)" != Darwin ] || rc="$work/home/.bash_profile"
+printf 'alias ll="ls -l"' >"$rc"
+MODIFY=1 installer || fail "install with a PATH change"
+grep -qx 'alias ll="ls -l"' "$rc" || fail "the last profile line was glued to the PATH line"
+grep -q '^export PATH=' "$rc" || fail "the PATH line is not on its own line"
+
 echo "install.sh checks passed"
