@@ -4199,7 +4199,7 @@ fn fake_gemini_config(t: &std::path::Path, base: &str, mode: &str) -> Config {
     cfg.seats.insert("member:fake".into(), CliKind::Gemini);
     let home = PathBuf::from(&cfg.cli.fake_env["HOME"]);
     std::fs::create_dir_all(home.join(".gemini")).unwrap();
-    crate::config::write_private(&home.join(".gemini/oauth_creds.json"), r#"{"access_token":"synthetic-access","refresh_token":"synthetic-refresh","expiry_date":9999999999999}"#).unwrap();
+    crate::config::write_private(&home.join(".gemini/oauth_creds.json"), r#"{"access_token":"syntheticaccess","refresh_token":"syntheticrefresh","expiry_date":9999999999999}"#).unwrap();
     crate::config::write_private(&home.join(".gemini/google_accounts.json"), "{}").unwrap();
     cfg
 }
@@ -4672,7 +4672,7 @@ fn agy_attack_config(t: &std::path::Path, base: &str, mode: &str) -> Config {
     std::fs::create_dir_all(&login).unwrap();
     crate::config::write_private(
         &login.join("antigravity-oauth-token-unified"),
-        r#"{"token":{"access_token":"synthetic-agy-engine-token"}}"#,
+        r#"{"token":{"access_token":"syntheticagyenginetoken"}}"#,
     )
     .unwrap();
     cfg
@@ -5008,7 +5008,7 @@ async fn agy_writer_normal_engine_plan_spawns_with_real_64k_allowance() {
     std::fs::create_dir_all(&login).unwrap();
     crate::config::write_private(
         &login.join("antigravity-oauth-token-unified"),
-        r#"{"token":{"access_token":"synthetic-agy-engine-token"}}"#,
+        r#"{"token":{"access_token":"syntheticagyenginetoken"}}"#,
     )
     .unwrap();
     let (s, _) = shared_fixture(cfg, t.path());
@@ -5076,7 +5076,7 @@ async fn agy_unknown_failures_stop_once_and_typed_retry_really_runs_again() {
         std::fs::create_dir_all(&login).unwrap();
         crate::config::write_private(
             &login.join("antigravity-oauth-token-unified"),
-            r#"{"token":{"access_token":"synthetic-agy-engine-token"}}"#,
+            r#"{"token":{"access_token":"syntheticagyenginetoken"}}"#,
         )
         .unwrap();
         let (cmd, mut rx) = spawn_tuned(

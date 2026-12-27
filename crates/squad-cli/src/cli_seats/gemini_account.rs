@@ -528,7 +528,7 @@ mod tests {
         std::fs::write(
             t.path().join(".gemini/oauth_creds.json"),
             serde_json::json!({
-                "access_token": "private-copy-access-token",
+                "access_token": "privatecopyaccesstoken",
                 "refresh_token": "private-copy-refresh-token",
                 "expiry_date": now + expiry_in_ms,
             })
@@ -593,7 +593,7 @@ mod tests {
         assert!(account.workspace);
         assert!(!account.restrict_only_controls);
         let seen = m.seen.lock().unwrap().join("\n").to_ascii_lowercase();
-        assert!(seen.contains("authorization: bearer private-copy-access-token"));
+        assert!(seen.contains("authorization: bearer privatecopyaccesstoken"));
         assert!(!seen.contains("/token"), "a valid token is not refreshed");
     }
     #[tokio::test]
@@ -788,7 +788,7 @@ mod tests {
             (
                 "/token",
                 200,
-                serde_json::json!({"access_token": "fresh-access-token", "expires_in": 3599}),
+                serde_json::json!({"access_token": "freshaccesstoken", "expires_in": 3599}),
             ),
             (":loadCodeAssist", 200, workspace_premium()),
             (
@@ -818,7 +818,7 @@ mod tests {
             "{seen}"
         );
         assert!(
-            seen.contains("authorization: bearer fresh-access-token"),
+            seen.contains("authorization: bearer freshaccesstoken"),
             "{seen}"
         );
     }

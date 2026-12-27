@@ -235,7 +235,7 @@ class PlanCliJudgeGate(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             work = Path(temporary) / 'judge'
             result = subprocess.CompletedProcess([], 0, json.dumps({'response':'{"X":8,"Y":7}'}), '')
-            with patch.dict(os.environ, {'OPENAI_API_KEY':'synthetic-openai-billing', 'GOOGLE_API_KEY':'synthetic-google-billing', 'OPENROUTER_API_KEY':'synthetic-router-billing'}), patch.object(judge, 'native_run', return_value=result) as run:
+            with patch.dict(os.environ, {'OPENAI_API_KEY':'syntheticopenaibilling', 'GOOGLE_API_KEY':'syntheticgooglebilling', 'OPENROUTER_API_KEY':'syntheticrouterbilling'}), patch.object(judge, 'native_run', return_value=result) as run:
                 verdict, _, _ = judge.run_cli('gemini', 'one stage only', work)
                 self.assertEqual(verdict, {'X':8,'Y':7})
                 call = run.call_args

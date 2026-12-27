@@ -1498,7 +1498,7 @@ async fn antigravity_attacks_over_mcp_unless_the_prd_is_too_large() {
         std::fs::create_dir_all(&login).unwrap();
         config::write_private(
             &login.join("antigravity-oauth-token-unified"),
-            r#"{"token":{"access_token":"synthetic-agy-mcp-token"}}"#,
+            r#"{"token":{"access_token":"syntheticagymcptoken"}}"#,
         )
         .unwrap();
         std::fs::write(dir.join("answer"), full_prd("Agy", 2600)).unwrap();

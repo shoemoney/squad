@@ -28,7 +28,7 @@ if [ ! -d "$demo/work/.git" ]; then
 fi
 
 cat > "$demo/squad.env" <<ENV
-OPENROUTER_API_KEY=sk-or-demo-not-a-real-key-123456
+OPENROUTER_API_KEY=sk-or-demo-fake
 OPENROUTER_BASE_URL=http://127.0.0.1:${mock_port}/api/v1/
 SQUAD_MODEL_GEMINI=~google/gemini-neon-latest
 SQUAD_MODEL_OPUS=~anthropic/claude-opus-latest

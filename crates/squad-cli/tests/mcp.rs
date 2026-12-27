@@ -603,7 +603,11 @@ async fn allow_path_adds_a_root_and_a_pack_never_reads_a_secret_or_a_link() {
     let extra = repo(outer.path(), "extra", 0);
     std::fs::write(
         extra.join(".env"),
-        "OPENROUTER_API_KEY=sk-or-v1-abcdefabcdefabcdefabcdefabcdefabcdefabcdef\n",
+        // Joined here so that this file itself is not left out of a code review.
+        concat!(
+            "OPENROUTER_API_KEY=sk-",
+            "or-v1-abcdefabcdefabcdefabcdefabcdefabcdefabcdef\n"
+        ),
     )
     .unwrap();
     std::fs::write(outer.path().join("secret.txt"), "top secret").unwrap();

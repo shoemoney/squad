@@ -2643,16 +2643,71 @@ mod tests {
         );
     }
 
+    /// A review of this repository must be able to read all of its own code. A made-up value that
+    /// looks real drops the whole file: write it as letters only, or join it from two pieces.
+    #[test]
+    fn no_tracked_code_file_here_is_left_out_as_a_possible_secret() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let folders = ["crates/", "scripts/", "tests/"];
+        // Not there in a packaged crate.
+        if !folders.iter().all(|f| root.join(f).is_dir()) {
+            return;
+        }
+        let Some(files) = list_with_git(&root) else {
+            return;
+        };
+        let mut flagged = Vec::new();
+        for path in files {
+            if !is_code(&path) || !folders.iter().any(|f| path.starts_with(f)) {
+                continue;
+            }
+            if path_reason(&path).is_some_and(|why| why.starts_with("possible secret")) {
+                flagged.push(format!("{path}: file name"));
+                continue;
+            }
+            let Ok(text) = std::fs::read_to_string(root.join(&path)) else {
+                continue;
+            };
+            let Some(whole) = secret_in(&text) else {
+                continue;
+            };
+            let before = flagged.len();
+            for (i, line) in text.lines().enumerate() {
+                if let Some(kind) = secret_in(line) {
+                    flagged.push(format!("{path}:{}: {kind}", i + 1));
+                }
+            }
+            if flagged.len() == before {
+                flagged.push(format!("{path}: {whole}"));
+            }
+        }
+        assert!(flagged.is_empty(), "{}", flagged.join("\n"));
+    }
+
     #[test]
     fn more_credential_shapes_are_caught_and_their_controls_are_not() {
-        let jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dBjftJeZ4CVPmB92K27uhbUJU1p1r";
+        // Joined, so that a review of this file still reads it.
+        let jwt = concat!(
+            "eyJhbGciOiJIUzI1NiJ9.",
+            "eyJzdWIiOiIxMjM0NTY3ODkwIn0.",
+            "dBjftJeZ4CVPmB92K27uhbUJU1p1r"
+        );
         for (text, kind) in [
-            ("key = \"sk_live_0123456789abcdefABCD\"", "Stripe key"),
-            ("rk_live_0123456789abcdefABCD", "Stripe key"),
-            ("npm_0123456789abcdefghijklmnopqrstuvwxyz", "npm token"),
+            (
+                concat!("key = \"sk_", "live_0123456789abcdefABCD\""),
+                "Stripe key",
+            ),
+            (concat!("rk_", "live_0123456789abcdefABCD"), "Stripe key"),
+            (
+                concat!("npm_", "0123456789abcdefghijklmnopqrstuvwxyz"),
+                "npm token",
+            ),
             (jwt, "JWT"),
             (
-                "url = \"postgres://admin:hunter2pw@db.example.com/app\"",
+                concat!(
+                    "url = \"postgres://admin:",
+                    "hunter2pw@db.example.com/app\""
+                ),
                 "credentials in a URL",
             ),
             (
