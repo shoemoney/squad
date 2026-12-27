@@ -222,6 +222,7 @@ pub async fn start(mut p: Params) -> Result<Running, String> {
         base: cwd,
         allow,
         local,
+        files: Default::default(),
     }));
     let stop = CancellationToken::new();
     let acceptor = tls_config.map(tls::acceptor);

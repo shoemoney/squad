@@ -503,7 +503,7 @@ export function consentPanel(q) {
   const review = store.state && (store.state.mode === 'review' || store.state.mode === 'design') && scope !== 'debate';
   const rows = q.lines.map((l) => h('tr', null, h('th', { scope: 'row' }, l.label), h('td', { class: 'num' }, l.micros ? l.usd : 'free'), h('td', { class: 'dim model' }, l.model)));
   const repairs = (q.contingent || []).reduce((sum, l) => sum + l.micros, 0);
-  if (q.contingent && q.contingent.length) rows.push(h('tr', null, h('th', { scope: 'row' }, 'repairs'), h('td', { class: 'num' }, money(repairs)), h('td', { class: 'dim' }, `only if ${review ? 'a review' : 'a PRD'} is missing sections; one cheap-model repair each`)));
+  if (q.contingent && q.contingent.length && !q.money) rows.push(h('tr', null, h('th', { scope: 'row' }, 'repairs'), h('td', { class: 'num' }, money(repairs)), h('td', { class: 'dim' }, `only if ${review ? 'a review' : 'a PRD'} is missing sections; one cheap-model repair each`)));
   let sending = false;
   const approve = async () => {
     if (approveBtn.disabled || sending) return;
@@ -540,8 +540,9 @@ export function consentPanel(q) {
     if (!a || a === document.body || a === heading) approveBtn.focus();
   }, 700);
   const detail = h('div', { class: 'price-detail' },
-    rows.length && !q.money ? h('h3', null, 'What each call can cost at most') : null,
-    !rows.length || q.money ? null : h('table', { class: 'prices' }, h('caption', { class: 'sr-only' }, 'What each call can cost at most'), h('thead', null, h('tr', null, h('th', null, 'Call'), h('th', { class: 'num' }, 'Up to'), h('th', null, 'Model'))), h('tbody', null, ...rows)),
+    rows.length ? h('h3', null, 'What each call can cost at most') : null,
+    // Shown on plans too: a free OpenRouter model among them is a writer that is not on a plan.
+    !rows.length ? null : h('table', { class: 'prices' }, h('caption', { class: 'sr-only' }, 'What each call can cost at most'), h('thead', null, h('tr', null, h('th', null, 'Call'), h('th', { class: 'num' }, 'Up to'), h('th', null, 'Model'))), h('tbody', null, ...rows)),
     q.extra && !q.money ? h('p', null, h('strong', null, q.extra.label), `: ${q.extra.micros ? q.extra.usd : 'free'} extra, included in this price. Each extra try is held against your daily cap as it happens; Squad stops if the cap would be passed.`) : null,
     ...(q.notes || []).map((t) => h('p', { class: 'help' }, t)));
   // Plan flows get their sentence from the server, which knows the mode and the seats.
@@ -634,17 +635,20 @@ function planFolders(fit) {
   let mine = 0;
   const source = async (typed) => {
     const seq = ++mine;
+    // Each answer reads the repository: ask once the typing pauses.
+    await new Promise((done) => setTimeout(done, 120));
+    if (seq !== mine) return [];
     const root = (store.state.pack && store.state.pack.repo) || ui.form.repo;
     const res = await api(`/api/repo/paths?path=${encodeURIComponent(root)}&typed=${encodeURIComponent(typed || '')}`);
     if (seq !== mine) return [];
     line.textContent = res.line ? res.line.text : '';
     line.className = res.line && !res.line.fits ? 'warn' : '';
-    legend.hidden = !res.rows.some((r) => r.fits);
+    legend.hidden = !res.rows.slice(0, 12).some((r) => r.fits); // the box shows 12
     const head = typed.slice(0, typed.lastIndexOf(',') + 1);
     return res.rows.map((r) => ({ value: head ? `${head} ${r.path}` : r.path, label: `${r.path}  ${r.size}${r.fits ? '  fits' : ''}` }));
   };
   const paths = combobox({ id: 'fit-paths', label: 'Folders or files to read (comma separated)', source, openOnFocus: true, help: 'Pick from the list as you type.',
-    onPick: (picked) => source(picked) });
+    onPick: (picked) => source(picked).catch(() => {}) });
   const use = button({ label: 'Use only these (recommended)', kind: 'primary', icon: 'check', onclick: () => {
     const picked = paths.input.value.split(',').map((p) => p.trim()).filter(Boolean);
     if (!picked.length) { toast('Type at least one folder or file.', 'error'); return; }

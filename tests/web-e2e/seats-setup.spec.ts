@@ -723,6 +723,16 @@ test('saved admitted test seat dispatches after restarting the web process', asy
   } finally {await stack.stop();rmSync(f.root,{recursive:true,force:true});}
 });
 
+/** A Muse writer seat too small for the repository, and the Code Review repository screen open on it. */
+async function toRepoScreen(page: import('@playwright/test').Page, stack: Awaited<ReturnType<typeof startStack>>, f: ReturnType<typeof fixture>) {
+  writeFileSync(path.join(stack.work, 'src/big.rs'), '// a long comment line that makes this file far too large\n'.repeat(2000));
+  await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible();
+  await configure(page, f.bin); await pick(page, /CLI default/); await pick(page, /Check the login/);
+  await pick(page, /Save \(recommended\)/); await pick(page, /Return to Squad/); await expect(menuHeading(page)).toBeVisible();
+  await page.getByRole('list', { name: 'Start menu' }).getByRole('button', { name: /Code Review/ }).click();
+  await page.locator('#repo-path').fill(stack.work);
+}
+
 test('a review too big for the plan seat offers the terminal folders box, with sizes and fits', async ({ page }) => {
   const f = fixture();
   const stack = await startStack({ env: { HOME: f.home, SQUAD_TEST_ADMISSION: testAdmission(f), SQUAD_CLI_MUSE_MAX_PROMPT_TOKENS: '12000' } });
@@ -736,12 +746,7 @@ test('a review too big for the plan seat offers the terminal folders box, with s
     await page.setViewportSize({ width: 1280, height: 900 });
   };
   try {
-    writeFileSync(path.join(stack.work, 'src/big.rs'), '// a long comment line that makes this file far too large\n'.repeat(2000));
-    await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible();
-    await configure(page, f.bin); await pick(page, /CLI default/); await pick(page, /Check the login/);
-    await pick(page, /Save \(recommended\)/); await pick(page, /Return to Squad/); await expect(menuHeading(page)).toBeVisible();
-    await page.getByRole('list', { name: 'Start menu' }).getByRole('button', { name: /Code Review/ }).click();
-    await page.locator('#repo-path').fill(stack.work);
+    await toRepoScreen(page, stack, f);
     // The start screen counts the code as the terminal does, not at its ceiling.
     const stats = page.locator('.scan dl');
     await expect(stats).toContainText('Tokens, about');
@@ -776,4 +781,70 @@ test('a review too big for the plan seat offers the terminal folders box, with s
     await expect(page.locator('#consent-title')).toBeVisible();
     expect(stack.requests()).toHaveLength(0);
   } finally { await stack.stop(); rmSync(f.root, { recursive: true, force: true }); }
+});
+
+test('the folders box asks once per pause, names only what it shows, and closes when the server leaves it', async ({ page }) => {
+  const f = fixture();
+  const stack = await startStack({ env: { HOME: f.home, SQUAD_TEST_ADMISSION: testAdmission(f), SQUAD_CLI_MUSE_MAX_PROMPT_TOKENS: '12000' } });
+  try {
+    const failures: string[] = [];
+    page.on('pageerror', (e) => failures.push(e.message));
+    await toRepoScreen(page, stack, f);
+    await page.getByRole('button', { name: /Read this repo/ }).click();
+    await page.getByRole('button', { name: /Limit to some folders or files/ }).click();
+    const box = page.locator('#fit-paths');
+    await expect(page.getByRole('option').first()).toBeVisible();
+
+    const asked: string[] = [];
+    page.on('request', (r) => { if (r.url().includes('/api/repo/paths')) asked.push(r.url()); });
+    await box.pressSequentially('src/lib', { delay: 15 });
+    await expect(page.getByRole('option', { name: /src\/lib\.rs/ })).toBeVisible();
+    expect(asked).toHaveLength(1);
+
+    // Thirteen rows, and only the one that is not shown fits.
+    const rows = Array.from({ length: 13 }, (_, i) => ({ path: `part-${i}`, size: '1 KB', fits: i === 12 }));
+    await page.route('**/api/repo/paths?*', (r) => r.fulfill({ json: { rows, line: null } }));
+    await box.fill('part');
+    await expect(page.getByRole('option')).toHaveCount(12);
+    await expect(page.getByText('fits = small enough by itself')).toBeHidden();
+
+    // The list fails right after a pick: nothing is left unhandled.
+    await page.unroute('**/api/repo/paths?*');
+    await page.route('**/api/repo/paths?*', (r) => r.abort());
+    const failed = page.waitForEvent('requestfailed');
+    await page.getByRole('option').first().click();
+    await failed;
+
+    // Another tab chooses the folders while the cursor is still in this box.
+    await box.focus();
+    await page.evaluate(async () => {
+      const module = '/assets/core.js';
+      const { act } = await import(module);
+      await act({ type: 'fit_paths', paths: ['src/lib.rs'] });
+    });
+    await expect(page.locator('#consent-title')).toBeVisible();
+    await expect(box).toHaveCount(0);
+    expect(failures).toEqual([]);
+  } finally { await stack.stop(); rmSync(f.root, { recursive: true, force: true }); }
+});
+
+test('a price on plans still lists a free OpenRouter writer', async ({ page }) => {
+  const stack = await startStack();
+  try {
+    await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible();
+    await page.evaluate(async () => {
+      const module = '/assets/views.js';
+      const { consentPanel } = await import(module);
+      const panel = consentPanel({
+        scope: 'run', kind: 'members', key: 'k', title: 'Before the reviews are spent', total: 'free', free: true,
+        money: 'Free: $0 on OpenRouter. 2 seats on your plans; uses plan quota.',
+        lines: [{ label: 'kimi', model: 'vendor/kimi:free', micros: 0, usd: '$0.00' }],
+        contingent: [{ label: 'kimi', model: 'vendor/kimi:free', micros: 0, usd: '$0.00' }],
+        skipped: [], notes: [],
+      });
+      document.querySelector('#view')!.replaceChildren(panel.el);
+    });
+    await expect(page.locator('table.prices')).toContainText('vendor/kimi:free');
+    await expect(page.locator('table.prices')).not.toContainText('repairs');
+  } finally { await stack.stop(); }
 });

@@ -797,7 +797,7 @@ function runView() {
       const inAsk = ask && ask.el.contains(document.activeElement) ? document.activeElement : null;
       const before = document.activeElement && root.contains(document.activeElement) ? document.activeElement.id || document.activeElement.className : null;
       const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
-      if (typing && root.fit) return; // never rebuild while someone types a path
+      if (typing && root.fit && s.fit) return; // never rebuild while someone types a path
       paint();
       // New questions take focus once (they arrive while the person waits, or come back after a reload).
       if (askState() !== 'waiting') { if (ask && !askState()) ask = null; }
