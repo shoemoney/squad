@@ -232,6 +232,13 @@ pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
         CliOutcome::Failed(code.unwrap_or(-1))
     }
 }
+fn both_streams(output: &std::process::Output) -> String {
+    format!(
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    )
+}
 pub fn auth_from_status(kind: CliKind, text: &str) -> Auth {
     if kind == CliKind::Codex && text.lines().any(|l| l.trim() == "Logged in using ChatGPT") {
         return Auth::Plan;
@@ -401,7 +408,11 @@ where
         h.outcome = Some(
             if matches!(
                 kind,
-                CliKind::Claude | CliKind::Gemini | CliKind::Antigravity | CliKind::Qwen
+                CliKind::Claude
+                    | CliKind::Codex
+                    | CliKind::Gemini
+                    | CliKind::Antigravity
+                    | CliKind::Qwen
             ) && !pin.bin.exists()
             {
                 CliOutcome::Missing
@@ -466,7 +477,42 @@ where
             let help = run::probe_checked(
                 pin,
                 // Codex's model flags belong to exec, not the top-level command.
-                if kind == CliKind::Codex && settings.codex_rules() {
+                if !status.status.success() {
+                    return Err(workspace::Error::new(
+                        classify(
+                            kind,
+                            status.status.code(),
+                            &if kind == CliKind::Codex {
+                                both_streams(&status)
+                            } else {
+                                String::from_utf8_lossy(&status.stderr).into_owned()
+                            },
+                        ),
+                        "CLI login-status probe failed",
+                    ));
+                }
+                if kind == CliKind::Antigravity {
+                    super::antigravity::check_status(&String::from_utf8_lossy(&status.stdout))?;
+                    super::antigravity::check_quota(
+                        pin, &ws, settings, cancel,
+                        tokio::time::Instant::now() + Duration::from_secs(30),
+                        settings.models.get(&kind).map(String::as_str),
+                    ).await?;
+                    super::antigravity::check_model(pin, &ws, settings, cancel,
+                        settings.models.get(&kind).map(String::as_str)).await?;
+                    h.detail = "Signed in with Google; weekly and five-hour paid quota available; AI credits off; writers only. Tested with a personal Ultra account; other account types have not been tested.".into();
+                }
+                h.auth = if kind == CliKind::Muse && ws.muse_api_key() {
+                    Auth::ApiKey
+                } else if kind == CliKind::Muse {
+                    muse_auth(&status.stdout, ws.muse_oauth())
+                } else if kind == CliKind::Codex {
+                    // `codex login status` reports on stderr, warnings on either stream.
+                    classify_auth(kind, &both_streams(&status))
+                } else {
+                    classify_auth(kind, &String::from_utf8_lossy(&status.stdout))
+                };
+                if kind == CliKind::Codex && settings.codex_rules() && h.auth == Auth::Plan {
                     &["exec", "--help"]
                 } else {
                     &["--help"]
@@ -532,37 +578,6 @@ where
                     ).await?;
                     h.detail = "Signed in with a ChatGPT plan; tools removed from the model catalog; member seat only (PRDs and Blow it up attacks).".into();
                 }
-                if !status.status.success() {
-                    return Err(workspace::Error::new(
-                        classify(
-                            kind,
-                            status.status.code(),
-                            &String::from_utf8_lossy(&status.stderr),
-                        ),
-                        "CLI login-status probe failed",
-                    ));
-                }
-                if kind == CliKind::Antigravity {
-                    super::antigravity::check_status(&String::from_utf8_lossy(&status.stdout))?;
-                    super::antigravity::check_quota(
-                        pin, &ws, settings, cancel,
-                        tokio::time::Instant::now() + Duration::from_secs(30),
-                        settings.models.get(&kind).map(String::as_str),
-                    ).await?;
-                    super::antigravity::check_model(pin, &ws, settings, cancel,
-                        settings.models.get(&kind).map(String::as_str)).await?;
-                    h.detail = "Signed in with Google; weekly and five-hour paid quota available; AI credits off; writers only. Tested with a personal Ultra account; other account types have not been tested.".into();
-                }
-                h.auth = if kind == CliKind::Muse && ws.muse_api_key() {
-                    Auth::ApiKey
-                } else if kind == CliKind::Muse {
-                    muse_auth(&status.stdout, ws.muse_oauth())
-                } else if kind == CliKind::Codex && status.stdout.is_empty() {
-                    // `codex login status` reports on stderr.
-                    classify_auth(kind, &String::from_utf8_lossy(&status.stderr))
-                } else {
-                    classify_auth(kind, &String::from_utf8_lossy(&status.stdout))
-                };
             } else if h.flags_ok && kind == CliKind::Qwen {
                 // Qwen has no login-status command. Its one admitted route is the
                 // inherited Token Plan key (a stored login is never copied), which the

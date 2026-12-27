@@ -894,6 +894,8 @@ impl Shared {
                 CliOutcome::Unproven,
                 if kind == CliKind::Muse {
                     cli_seats::prove::muse_refusal(Some(pin))
+                } else if kind == CliKind::Codex {
+                    cli_seats::codex::reinstall_guidance()
                 } else {
                     "This version needs complete isolation proof".into()
                 },

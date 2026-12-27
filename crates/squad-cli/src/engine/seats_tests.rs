@@ -2120,6 +2120,7 @@ async fn real_engine_reload_lower_limit_keeps_new_writers_out_while_old_call_run
             e.file_name()
                 .to_string_lossy()
                 .starts_with("cli-memberfake-")
+                && e.path().is_dir()
         })
         .count();
     assert_eq!(active, 1);
@@ -6681,11 +6682,12 @@ mod debate_phase7 {
 
     #[tokio::test]
     async fn debate_guard_rejects_writer_only_clis_before_any_spawn() {
-        for kind in [CliKind::Gemini, CliKind::Antigravity] {
+        for kind in [CliKind::Gemini, CliKind::Antigravity, CliKind::Codex] {
             let t = workspace::test_dir();
             let server = server().await;
             let mut cfg = cfg(t.path(), &server.base_url, "ok", Some("debate_a"));
             cfg.seats.insert("debate_a".into(), kind);
+            cfg.cli.fake_real_codex = true;
             let (cmd, mut rx) = spawn(
                 cfg,
                 t.path().into(),

@@ -196,6 +196,34 @@ async fn online_checks(cfg: &Config, line: &mut impl FnMut(&str, Option<bool>, S
     }
 }
 
+fn codex_action(cfg: &Config, outcome: &health::CliOutcome) -> Option<String> {
+    use health::CliOutcome as O;
+    let unlisted_model = cfg
+        .cli
+        .models
+        .get(&crate::cli_seats::CliKind::Codex)
+        .is_some_and(|m| !crate::cli_seats::codex::MODELS.contains(&m.as_str()));
+    Some(match outcome {
+        O::ApiBilling | O::AuthUnknown => {
+            "Run codex login with your ChatGPT plan, then squad doctor --seats".into()
+        }
+        O::LoggedOut => "Run codex once yourself (or codex login) to refresh the plan login, then squad doctor --seats".into(),
+        O::Quota => "Wait for the plan's usage limit to reset, then run squad doctor --seats".into(),
+        O::Overflow | O::TooBig => {
+            "Trim the request or included files to the 160,000-token prompt cap before retrying".into()
+        }
+        O::Cancelled => "Run squad doctor --seats again when ready".into(),
+        O::BadFlags if unlisted_model => format!(
+            "Set SQUAD_CLI_CODEX_MODEL to one of {} or remove it, then run squad doctor --seats",
+            crate::cli_seats::codex::MODELS.join(", ")
+        ),
+        O::Missing | O::Unconfirmed | O::Unproven | O::BadFlags => {
+            "Confirm the exact Linux Codex CLI 0.180.0 release folder from docs/cli-seats.md, then run squad doctor --seats".into()
+        }
+        _ => return None,
+    })
+}
+
 fn seat_recovery(
     cfg: &Config,
     seat: &str,
@@ -279,24 +307,12 @@ fn seat_recovery(
             h.detail
         );
     }
+    // Only the causes with a Codex-specific answer; the rest use the shared advice.
     if *kind == CliKind::Codex
         && let Some(h) = health
         && let Some(outcome) = &h.outcome
+        && let Some(action) = codex_action(cfg, outcome)
     {
-        let action = match outcome {
-            health::CliOutcome::ApiBilling | health::CliOutcome::AuthUnknown => {
-                "Run codex login with your ChatGPT plan, then squad doctor --seats"
-            }
-            health::CliOutcome::LoggedOut => {
-                "Run codex once yourself (or codex login) to refresh the plan login, then squad doctor --seats"
-            }
-            health::CliOutcome::Quota => {
-                "Wait for the plan's usage limit to reset, then run squad doctor --seats"
-            }
-            _ => {
-                "Confirm the exact Linux Codex CLI 0.180.0 release folder from docs/cli-seats.md, then run squad doctor --seats"
-            }
-        };
         return format!(
             "{}: {}\n1. Keep OpenRouter (recommended; remove the seat line, price shown before sending).\n2. {action}.\n3. Exit doctor.",
             outcome.label(),
@@ -770,6 +786,43 @@ mod seat_tests {
                 text.contains(expected),
                 "{outcome:?}: expected {expected}: {text}"
             );
+        }
+    }
+    #[test]
+    fn codex_recovery_names_the_real_cause() {
+        use crate::cli_seats::{
+            CliKind,
+            health::{Auth, CliOutcome, Health},
+        };
+        let env = BTreeMap::from([("OPENROUTER_API_KEY".into(), "synthetic".into())]);
+        let cfg = config::from_entries(&[], &env, None).unwrap();
+        for (outcome, expected, reinstall) in [
+            (CliOutcome::Overflow, "160,000-token", false),
+            (CliOutcome::TooBig, "160,000-token", false),
+            (CliOutcome::Cancelled, "again when ready", false),
+            (CliOutcome::CallCap, "midnight", false),
+            (CliOutcome::Unconfirmed, "release folder", true),
+            (CliOutcome::Missing, "release folder", true),
+            (CliOutcome::Unproven, "release folder", true),
+        ] {
+            let h = Health {
+                version: "codex-cli 0.180.0".into(),
+                flags_ok: true,
+                missing_flags: vec![],
+                auth: Auth::Plan,
+                detail: "health cause".into(),
+                outcome: Some(outcome.clone()),
+            };
+            let text = seat_recovery(
+                &cfg,
+                "member:gpt",
+                &CliKind::Codex,
+                "confirmed",
+                false,
+                Some(&h),
+            );
+            assert!(text.contains(expected), "{outcome:?}: {text}");
+            assert_eq!(text.contains("release folder"), reinstall, "{text}");
         }
     }
     #[tokio::test]

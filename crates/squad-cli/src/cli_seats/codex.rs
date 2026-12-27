@@ -168,6 +168,8 @@ pub(super) async fn prepare(
     integrity: detect::Integrity,
     model: Option<&str>,
 ) -> Result<(), Error> {
+    // A model Squad will not run fails here, in setup and doctor, not after the quote.
+    model_args(model).map_err(|e| Error::new(CliOutcome::BadFlags, e))?;
     let output = run::probe_checked(pin, &BUNDLED, ws, settings, cancel, budget, integrity).await?;
     if !output.status.success() {
         return Err(Error::new(
