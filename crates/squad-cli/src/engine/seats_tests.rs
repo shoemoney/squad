@@ -8253,6 +8253,56 @@ async fn leaving_out_the_tests_is_offered_only_when_it_saves_enough() {
     }
 }
 
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn a_writer_that_left_the_run_no_longer_hides_leaving_out_the_tests() {
+    let t = workspace::test_dir();
+    let mut cfg = config(t.path(), "http://localhost/", "success");
+    // "fake" has the smaller seat, "other" the bigger one.
+    cfg.members.push(Member {
+        nick: "other".into(),
+        model: "vendor/own".into(),
+    });
+    let pin = cfg.cli.pins[&CliKind::Codex].clone();
+    cfg.cli.pins.insert(CliKind::Antigravity, pin);
+    cfg.seats.insert("member:fake".into(), CliKind::Antigravity);
+    cfg.seats.insert("member:other".into(), CliKind::Codex);
+    cfg.cli.token_limits.insert(CliKind::Codex, 55_000);
+    let (s, mut events) = shared_fixture(cfg, t.path());
+    let repo = tempfile::tempdir_in(t.path()).unwrap();
+    let line = "let value = 1; // padding text\n";
+    std::fs::write(repo.path().join("a.rs"), line.repeat(1_800)).unwrap();
+    std::fs::create_dir(repo.path().join("tests")).unwrap();
+    std::fs::write(repo.path().join("tests/it.rs"), line.repeat(2_000)).unwrap();
+    let request = "x".repeat(30_000);
+    let mut offered = async || {
+        let job = CodeJob {
+            mode: Mode::Feature,
+            repo: repo.path().into(),
+            opts: PackOptions::default(),
+            feature: String::new(),
+            context: None,
+        };
+        let pack = crate::codepack::build(repo.path(), &PackOptions::default()).unwrap();
+        s.install(job, pack, "idea".into(), None);
+        assert!(s.quote_members(&request).await.is_err());
+        std::iter::from_fn(|| events.try_recv().ok()).find_map(|ev| match ev {
+            Ev::LeaveTestsOut(fits) => Some(fits),
+            _ => None,
+        })
+    };
+    // Too long for the small seat even without the tests.
+    assert_eq!(offered().await, Some(false));
+    s.seat_off.lock().unwrap().insert("member:fake".into());
+    assert_eq!(offered().await, Some(true), "moved to OpenRouter");
+    s.seat_off.lock().unwrap().clear();
+    s.seat_skip.lock().unwrap().insert("member:fake".into());
+    assert_eq!(offered().await, Some(true), "left out of the run");
+    // A new job writes with the whole roster again.
+    s.forget_code();
+    assert_eq!(offered().await, Some(false));
+}
+
 #[tokio::test]
 async fn codex_size_counts_the_length_limit_it_adds_to_the_prompt() {
     let t = workspace::test_dir();

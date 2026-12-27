@@ -4237,7 +4237,7 @@ impl App {
                     crate::cli_seats::recovery::repeated_choices(&mut options);
                 }
                 if self.offers_trim(*kind, p) {
-                    let limit = if self.lone_file_too_big().is_some() {
+                    let limit = if self.lone_file_too_big(p.kind).is_some() {
                         "Choose other files (type-ahead)"
                     } else {
                         "Limit to some folders or files (type-ahead)"
@@ -4256,12 +4256,12 @@ impl App {
             && self.folder.is_none()
             && matches!(self.mode, Mode::Review | Mode::Feature)
     }
-    /// The one file in the pack, when it is over a plan seat's room by itself.
-    fn lone_file_too_big(&self) -> Option<&str> {
-        let over = self
-            .plan_rooms
-            .iter()
-            .any(|(kind, room)| crate::cli_seats::plan::code_tokens(*kind, self.code_size) > *room);
+    /// The one file in the pack, when it is over the refusing seat's room by itself.
+    fn lone_file_too_big(&self, refused: crate::cli_seats::CliKind) -> Option<&str> {
+        // Only that seat: another may have left the run since its room was read.
+        let over = self.plan_rooms.iter().any(|(kind, room)| {
+            *kind == refused && crate::cli_seats::plan::code_tokens(*kind, self.code_size) > *room
+        });
         self.code_only_file.as_deref().filter(|_| over)
     }
     /// A new pricing screen starts with no wait of an earlier one on it.
@@ -4487,7 +4487,7 @@ impl App {
                 lines.push(Line::raw(detail));
             }
             if self.offers_trim(*kind, p)
-                && let Some(file) = self.lone_file_too_big()
+                && let Some(file) = self.lone_file_too_big(p.kind)
             {
                 let paid = if p.openrouter_model.is_empty() {
                     ""
@@ -9053,6 +9053,18 @@ mod phase2_seat_choices {
             text.contains(&format!("{said}, or use the paid model.")),
             "{text}"
         );
+        // A smaller seat that no longer writes says nothing about the one that refused.
+        app.set_plan_rooms(vec![
+            (CliKind::Antigravity, 29_000),
+            (CliKind::Claude, 101_000),
+        ]);
+        let mut other = app.seat_issue.clone().unwrap().1;
+        other.kind = CliKind::Claude;
+        app.seat_issue = Some((Kind::Members, other.clone()));
+        assert!(!screen(&mut app).contains("is one file"));
+        other.kind = CliKind::Antigravity;
+        app.seat_issue = Some((Kind::Members, other));
+        app.set_plan_rooms(vec![(CliKind::Antigravity, 29_000)]);
         // The Squad Leader has no such choice, so no such line.
         let mut leader = app.seat_issue.clone().unwrap().1;
         leader.seat = "leader".into();
