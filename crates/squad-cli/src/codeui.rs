@@ -707,6 +707,100 @@ enum Choice {
     Cancel,
 }
 
+/// Typing the folders and files to keep, with type-ahead over what would be read.
+#[derive(Debug)]
+struct PathPick {
+    /// Comma separated.
+    typed: String,
+    files: Vec<(String, u64)>,
+    /// Every suggestion for the last path typed; the screen shows the first six.
+    matches: Vec<(String, u64)>,
+}
+
+impl PathPick {
+    fn new(root: Option<&Path>) -> Self {
+        let mut pick = Self {
+            typed: String::new(),
+            files: root.map(codepack::readable_files).unwrap_or_default(),
+            matches: Vec::new(),
+        };
+        pick.refresh();
+        pick
+    }
+
+    fn last(&self) -> &str {
+        self.typed.rsplit(',').next().unwrap_or("").trim_start()
+    }
+
+    fn refresh(&mut self) {
+        self.matches = codepack::suggest_paths(&self.files, self.last());
+    }
+
+    fn chosen(&self) -> Vec<String> {
+        self.typed
+            .split(',')
+            .map(|p| p.trim().to_owned())
+            .filter(|p| !p.is_empty())
+            .collect()
+    }
+
+    /// Editing keys. Enter and Esc belong to the screen that holds the box.
+    fn key(&mut self, key: KeyEvent) {
+        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+        match key.code {
+            KeyCode::Tab => self.complete(),
+            KeyCode::Backspace => {
+                self.typed.pop();
+            }
+            KeyCode::Char('u') if ctrl => self.typed.clear(),
+            KeyCode::Char(c) if !ctrl => self.typed.push(c),
+            _ => {}
+        }
+        self.refresh();
+    }
+
+    fn complete(&mut self) {
+        let names: Vec<String> = self.matches.iter().map(|m| m.0.clone()).collect();
+        let target = codepack::common_prefix(&names);
+        if target.len() <= self.last().len() {
+            return;
+        }
+        let head = self.typed.len() - self.typed.rsplit(',').next().map_or(0, str::len);
+        self.typed.truncate(head);
+        if head > 0 {
+            self.typed.push(' ');
+        }
+        self.typed.push_str(&target);
+    }
+
+    fn draw(&self, theme: &Theme, body: Rect, buf: &mut Buffer, mut y: u16) {
+        put(
+            buf,
+            body,
+            y,
+            "Folders or files to read (comma separated)",
+            theme.chrome(),
+        );
+        y += 1;
+        let line = Line::from(vec![
+            Span::styled(self.typed.clone(), theme.chrome()),
+            Span::styled(" ", theme.chrome().add_modifier(Modifier::REVERSED)),
+        ]);
+        if y < body.bottom() {
+            Paragraph::new(line).render(
+                Rect::new(body.x + 1, y, body.width.saturating_sub(2), 1),
+                buf,
+            );
+        }
+        y += 1;
+        for (name, bytes) in self.matches.iter().take(6) {
+            let row = format!("  {name}  {}", codepack::fmt_bytes(*bytes));
+            put(buf, body, y, &row, theme.body());
+            y += 1;
+        }
+    }
+}
+
 /// The fit check's screen: which models cannot hold the pack, and the ways out.
 #[derive(Debug)]
 pub struct FitView {
@@ -714,9 +808,8 @@ pub struct FitView {
     root: Option<std::path::PathBuf>,
     items: Vec<(Choice, String)>,
     selected: usize,
-    /// Typing the paths to keep (comma separated), when the choice was made.
-    paths: Option<String>,
-    suggestions: Vec<String>,
+    /// Typing the paths to keep, when the choice was made.
+    paths: Option<PathPick>,
     plans: Option<PlanSize>,
 }
 
@@ -780,7 +873,6 @@ impl FitView {
             items,
             selected: 0,
             paths: None,
-            suggestions: Vec::new(),
             plans: None,
         }
     }
@@ -796,8 +888,7 @@ impl FitView {
             Some(Choice::Swap) => FitAct::Swap,
             Some(Choice::NoTests) => FitAct::NoTests,
             Some(Choice::Paths) => {
-                self.paths = Some(String::new());
-                self.refresh();
+                self.paths = Some(PathPick::new(self.root.as_deref()));
                 FitAct::None
             }
             Some(Choice::Cancel) => FitAct::Cancel,
@@ -805,70 +896,17 @@ impl FitView {
         }
     }
 
-    fn refresh(&mut self) {
-        let typed = self.paths.clone().unwrap_or_default();
-        let last = typed
-            .rsplit(',')
-            .next()
-            .unwrap_or("")
-            .trim_start()
-            .to_owned();
-        self.suggestions = self
-            .root
-            .as_deref()
-            .map(|r| codepack::complete_in_repo(r, &last, 6))
-            .unwrap_or_default();
-    }
-
     pub fn key(&mut self, key: KeyEvent) -> FitAct {
-        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
-        if self.paths.is_some() {
-            let mut typed = self.paths.take().unwrap_or_default();
-            let mut keep = true;
+        if let Some(pick) = &mut self.paths {
             match key.code {
-                KeyCode::Esc => keep = false,
+                KeyCode::Esc => self.paths = None,
                 KeyCode::Enter => {
-                    let list: Vec<String> = typed
-                        .split(',')
-                        .map(|p| p.trim().to_owned())
-                        .filter(|p| !p.is_empty())
-                        .collect();
+                    let list = pick.chosen();
                     if !list.is_empty() {
-                        self.paths = Some(typed);
                         return FitAct::Paths(list);
                     }
                 }
-                KeyCode::Tab => {
-                    let last = typed
-                        .rsplit(',')
-                        .next()
-                        .unwrap_or("")
-                        .trim_start()
-                        .to_owned();
-                    let target = if self.suggestions.len() == 1 {
-                        self.suggestions[0].clone()
-                    } else {
-                        codepack::common_prefix(&self.suggestions)
-                    };
-                    if target.len() > last.len() {
-                        let head = typed.len() - typed.rsplit(',').next().map_or(0, str::len);
-                        typed.truncate(head);
-                        if head > 0 {
-                            typed.push(' ');
-                        }
-                        typed.push_str(&target);
-                    }
-                }
-                KeyCode::Backspace => {
-                    typed.pop();
-                }
-                KeyCode::Char('u') if ctrl => typed.clear(),
-                KeyCode::Char(c) if !ctrl => typed.push(c),
-                _ => {}
-            }
-            if keep {
-                self.paths = Some(typed);
-                self.refresh();
+                _ => pick.key(key),
             }
             return FitAct::None;
         }
@@ -1007,30 +1045,8 @@ impl FitView {
             y += 1;
         }
         y += 1;
-        if let Some(typed) = &self.paths {
-            put(
-                buf,
-                body,
-                y,
-                "Folders or files to read (comma separated)",
-                theme.chrome(),
-            );
-            y += 1;
-            let line = Line::from(vec![
-                Span::styled(typed.clone(), theme.chrome()),
-                Span::styled(" ", theme.chrome().add_modifier(Modifier::REVERSED)),
-            ]);
-            if y < body.bottom() {
-                Paragraph::new(line).render(
-                    Rect::new(body.x + 1, y, body.width.saturating_sub(2), 1),
-                    buf,
-                );
-            }
-            y += 1;
-            for s in &self.suggestions {
-                put(buf, body, y, &format!("  {s}"), theme.body());
-                y += 1;
-            }
+        if let Some(pick) = &self.paths {
+            pick.draw(theme, body, buf, y);
             return;
         }
         let labels: Vec<&str> = self.items.iter().map(|(_, l)| l.as_str()).collect();
