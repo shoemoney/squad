@@ -5272,7 +5272,8 @@ mod debate_phase7 {
         cmd.send(Cmd::Approve).unwrap();
         loop {
             match event(&mut rx).await {
-                Ev::Saved { .. } => break,
+                Ev::Combine(CombineEv::Done { .. }) => break,
+                Ev::Combine(CombineEv::Failed { .. }) => panic!("combine failed"),
                 Ev::Failed { message, .. } => panic!("{message}"),
                 Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
                 _ => {}
