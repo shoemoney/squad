@@ -524,9 +524,8 @@ pub struct App {
     /// What each writer's plan seat takes, smallest first.
     plan_rooms: Vec<(crate::cli_seats::CliKind, u64)>,
     /// The realistic token count of the last code pack.
-    code_tokens: u64,
-    /// The pack's characters and lines without its tests, when leaving them out changes it.
-    code_without_tests: Option<(usize, usize)>,
+    /// Leaving out the tests would get the code past every writer that refused it.
+    leaving_tests_out_fits: bool,
     /// The pack's characters and lines, and its path when it is one file.
     code_size: (usize, usize),
     code_only_file: Option<String>,
@@ -631,10 +630,9 @@ impl App {
             seat_issue: None,
             seats_view: None,
             plan_rooms: Vec::new(),
-            code_without_tests: None,
+            leaving_tests_out_fits: false,
             code_size: (0, 0),
             code_only_file: None,
-            code_tokens: 0,
             seat_busy: None,
             seats_cursor: Default::default(),
             seats_back: None,
@@ -854,6 +852,10 @@ impl App {
                 } else if self.screen == Screen::Repo {
                     if let Some(repo) = &mut self.repo {
                         repo.paste(&text);
+                    }
+                } else if self.screen == Screen::Fit {
+                    if let Some(fit) = &mut self.fit {
+                        fit.paste(&text);
                     }
                 } else if self.screen == Screen::Idea {
                     let clean: String = text
@@ -1443,6 +1445,7 @@ impl App {
                 }
             }
             Ev::PlanRooms(rooms) => self.plan_rooms = rooms,
+            Ev::LeaveTestsOut(fits) => self.leaving_tests_out_fits = fits,
             Ev::SeatBusy(kind) => self.seat_busy = kind.map(|kind| (kind, self.clock)),
             Ev::Pricing(kind) => {
                 self.seat_busy = None;
@@ -1460,13 +1463,7 @@ impl App {
                 }
             }
             Ev::Pack(info) => {
-                self.code_tokens = self
-                    .plan_rooms
-                    .first()
-                    .map_or(info.est_tokens, |&(kind, _)| {
-                        crate::cli_seats::plan::code_tokens(kind, info.size)
-                    });
-                self.code_without_tests = info.without_tests;
+                self.leaving_tests_out_fits = false;
                 self.code_size = info.size;
                 self.code_only_file = info.only_file.clone();
                 self.code_info = Some(crate::files::CodeInfo {
@@ -1535,7 +1532,10 @@ impl App {
                 self.screen = Screen::SeatIssue;
             }
             Ev::QuoteNote(lines) => self.pending_notes.extend(lines),
-            Ev::Fit(report) => self.fit_asked(report),
+            Ev::Fit(report) => {
+                self.seat_busy = None;
+                self.fit_asked(report);
+            }
             // Only the MCP server asks for an estimate.
             Ev::Estimate { .. } => {}
             Ev::Quote {
@@ -4236,38 +4236,33 @@ impl App {
                 {
                     crate::cli_seats::recovery::repeated_choices(&mut options);
                 }
-                if p.outcome == crate::cli_seats::health::CliOutcome::TooBig
-                    && p.seat != "leader"
-                    && *kind == Kind::Members
-                    && self.folder.is_none()
-                    && matches!(self.mode, Mode::Review | Mode::Feature)
-                {
-                    let limit = if self.lone_file_too_big().is_some() {
+                if self.offers_trim(*kind, p) {
+                    let limit = if self.lone_file_too_big(p.kind).is_some() {
                         "Choose other files (type-ahead)"
                     } else {
                         "Limit to some folders or files (type-ahead)"
                     };
-                    trim_first(&mut options, limit, self.leaving_tests_out_fits());
+                    trim_first(&mut options, limit, self.leaving_tests_out_fits);
                 }
                 options
             })
             .unwrap_or_default()
     }
-    /// The one file in the pack, when it is over a plan seat's room by itself.
-    fn lone_file_too_big(&self) -> Option<&str> {
-        let over = self
-            .plan_rooms
-            .iter()
-            .any(|(kind, room)| crate::cli_seats::plan::code_tokens(*kind, self.code_size) > *room);
-        self.code_only_file.as_deref().filter(|_| over)
+    /// A writer refused the code before the run started, so reading less of it can help.
+    fn offers_trim(&self, kind: Kind, p: &crate::engine::SeatProblem) -> bool {
+        p.outcome == crate::cli_seats::health::CliOutcome::TooBig
+            && p.seat != "leader"
+            && kind == Kind::Members
+            && self.folder.is_none()
+            && matches!(self.mode, Mode::Review | Mode::Feature)
     }
-    /// The pack holds tests, and without them every writer's plan seat takes the code.
-    fn leaving_tests_out_fits(&self) -> bool {
-        self.code_without_tests.is_some_and(|size| {
-            self.plan_rooms
-                .iter()
-                .all(|(kind, room)| crate::cli_seats::plan::code_tokens(*kind, size) <= *room)
-        })
+    /// The one file in the pack, when it is over the refusing seat's room by itself.
+    fn lone_file_too_big(&self, refused: crate::cli_seats::CliKind) -> Option<&str> {
+        // Only that seat: another may have left the run since its room was read.
+        let over = self.plan_rooms.iter().any(|(kind, room)| {
+            *kind == refused && crate::cli_seats::plan::code_tokens(*kind, self.code_size) > *room
+        });
+        self.code_only_file.as_deref().filter(|_| over)
     }
     /// A new pricing screen starts with no wait of an earlier one on it.
     fn show_pricing(&mut self, kind: Kind) {
@@ -4367,15 +4362,13 @@ impl App {
                             matches!(&cmd, Cmd::Seat(crate::engine::SeatCommand::Prove { .. }));
                         self.seat_issue = None;
                         self.send(cmd);
-                        self.screen = if action == RecoveryAction::Cancel {
-                            if self.folder.is_some() {
-                                Screen::Results
-                            } else {
-                                self.input_screen()
-                            }
+                        if action != RecoveryAction::Cancel {
+                            self.show_pricing(kind);
+                        } else if self.folder.is_some() {
+                            self.screen = Screen::Results;
                         } else {
-                            Screen::Pricing(kind)
-                        };
+                            self.screen = self.input_screen();
+                        }
                     }
                     RecoveryResolution::Back => {
                         self.seat_issue = None;
@@ -4410,9 +4403,17 @@ impl App {
                             has_tests: false,
                             tests_cut: 0,
                         };
+                        // Count and room of the seat that refused, not of another writer.
                         let mut view = FitView::new(report, root.as_deref()).for_plans(PlanSize {
-                            code_tokens: self.code_tokens,
-                            smallest: self.plan_rooms.first().copied(),
+                            code_tokens: crate::cli_seats::plan::code_tokens(
+                                p.kind,
+                                self.code_size,
+                            ),
+                            seat: self
+                                .plan_rooms
+                                .iter()
+                                .find(|(kind, _)| *kind == p.kind)
+                                .copied(),
                         });
                         view.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
                         self.fit = Some(view);
@@ -4460,7 +4461,7 @@ impl App {
                 self.seat_problems.len()
             )));
         }
-        if let Some((_, p)) = &self.seat_issue {
+        if let Some((kind, p)) = &self.seat_issue {
             if p.proof && p.outcome != crate::cli_seats::health::CliOutcome::Cancelled {
                 lines.push(Line::raw("The proof did not pass; no proof was saved."));
             }
@@ -4485,8 +4486,8 @@ impl App {
                 };
                 lines.push(Line::raw(detail));
             }
-            if p.outcome == crate::cli_seats::health::CliOutcome::TooBig
-                && let Some(file) = self.lone_file_too_big()
+            if self.offers_trim(*kind, p)
+                && let Some(file) = self.lone_file_too_big(p.kind)
             {
                 let paid = if p.openrouter_model.is_empty() {
                     ""
@@ -8958,7 +8959,8 @@ mod phase2_seat_choices {
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
         let mut app = App::new(Look::plain(), vec![], tx);
         app.mode = Mode::Review;
-        app.code_tokens = 2_270_000;
+        // About 2.27M tokens on the Claude seat.
+        app.code_size = (7_945_000, 0);
         app.set_plan_rooms(vec![
             (CliKind::Antigravity, 32_000),
             (CliKind::Claude, 116_000),
@@ -8991,7 +8993,7 @@ mod phase2_seat_choices {
         let text: String = buf.content().iter().map(|c| c.symbol()).collect();
         for expected in [
             "This code is about 2.27M tokens.",
-            "Your plans take up to about 32.0k per run (Gemini is the smallest).",
+            "The Claude seat takes up to about 116.0k per run.",
         ] {
             assert!(text.contains(expected), "{text}");
         }
@@ -9015,7 +9017,6 @@ mod phase2_seat_choices {
             tokens: 70_000,
             est_tokens: 50_000,
             size: (159_000, 3_000),
-            without_tests: None,
             only_file: Some("web/state.rs".into()),
             bytes: 140_000,
             hash: "abc".into(),
@@ -9052,10 +9053,83 @@ mod phase2_seat_choices {
             text.contains(&format!("{said}, or use the paid model.")),
             "{text}"
         );
+        // A smaller seat that no longer writes says nothing about the one that refused.
+        app.set_plan_rooms(vec![
+            (CliKind::Antigravity, 29_000),
+            (CliKind::Claude, 101_000),
+        ]);
+        let mut other = app.seat_issue.clone().unwrap().1;
+        other.kind = CliKind::Claude;
+        app.seat_issue = Some((Kind::Members, other.clone()));
+        assert!(!screen(&mut app).contains("is one file"));
+        other.kind = CliKind::Antigravity;
+        app.seat_issue = Some((Kind::Members, other));
+        app.set_plan_rooms(vec![(CliKind::Antigravity, 29_000)]);
+        // The Squad Leader has no such choice, so no such line.
+        let mut leader = app.seat_issue.clone().unwrap().1;
+        leader.seat = "leader".into();
+        app.seat_issue = Some((Kind::Combine, leader));
+        assert!(!screen(&mut app).contains("is one file"));
+        let mut writer = app.seat_issue.clone().unwrap().1;
+        writer.seat = "member:gemini".into();
+        app.seat_issue = Some((Kind::Members, writer));
         // No paid model can take it, so none is mentioned.
         app.seat_issue.as_mut().unwrap().1.openrouter_model.clear();
         let text = screen(&mut app);
         assert!(text.contains(&format!("{said}.")), "{text}");
+    }
+
+    #[tokio::test]
+    async fn text_pasted_into_either_folder_picker_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("big.rs"), "let value = 1;\n".repeat(200)).unwrap();
+        let mut view = crate::codeui::RepoView::open(Mode::Review, dir.path())
+            .with_rooms(vec![(crate::cli_seats::CliKind::Antigravity, 500)]);
+        while view.is_scanning() {
+            view.poll();
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        let mut app = App::new(
+            Look::plain(),
+            vec![],
+            tokio::sync::mpsc::unbounded_channel().0,
+        );
+        app.repo = Some(view);
+        app.screen = Screen::Repo;
+        let shown = |app: &mut App| {
+            let area = Rect::new(0, 0, 120, 40);
+            let mut buf = Buffer::empty(area);
+            app.render(area, &mut buf);
+            buf.content().iter().map(|c| c.symbol()).collect::<String>()
+        };
+        let enter = || Msg::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        // The first row opens the picker.
+        app.update(enter());
+        app.update(Msg::Paste("src/pasted\n.rs".into()));
+        let text = shown(&mut app);
+        assert!(text.contains("src/pasted.rs"), "{text}");
+
+        app.fit = Some(crate::codeui::FitView::new(
+            crate::engine::FitReport {
+                kind: Kind::Members,
+                too_small: vec![],
+                needed: 0,
+                pack_tokens: 0,
+                swap_to: vec![],
+                can_trim: true,
+                has_tests: false,
+                tests_cut: 0,
+            },
+            Some(dir.path()),
+        ));
+        app.screen = Screen::Fit;
+        app.update(enter());
+        assert!(shown(&mut app).contains("big.rs"));
+        app.update(Msg::Paste("zz-pasted\t".into()));
+        // The paste also refreshes the matches under the box.
+        let text = shown(&mut app);
+        assert!(text.contains("zz-pasted"), "{text}");
+        assert!(!text.contains("big.rs "), "{text}");
     }
 
     #[tokio::test]
@@ -9180,8 +9254,39 @@ mod phase2_seat_choices {
             app.engine(end);
             assert!(app.seat_busy.is_none());
         }
+        // The fit question ends a price check too.
+        app.engine(Ev::SeatBusy(Some(CliKind::Codex)));
+        app.engine(Ev::Fit(crate::engine::FitReport {
+            kind: Kind::Members,
+            too_small: vec![],
+            needed: 0,
+            pack_tokens: 0,
+            swap_to: vec![],
+            can_trim: true,
+            has_tests: false,
+            tests_cut: 0,
+        }));
+        assert!(app.seat_busy.is_none());
+        // A recovery choice that prices again opens a clean screen.
+        app.engine(Ev::SeatIssue {
+            kind: Kind::Members,
+            problems: vec![crate::engine::SeatProblem {
+                leader_capacity_writers: None,
+                during_run: false,
+                out_of_credits: false,
+                proof: false,
+                seat: "member:gemini".into(),
+                who: "gemini".into(),
+                kind: CliKind::Antigravity,
+                outcome: crate::cli_seats::health::CliOutcome::ApiBilling,
+                detail: "billing".into(),
+                candidate: None,
+                openrouter_model: "vendor/own".into(),
+            }],
+        });
         app.seat_busy = Some((CliKind::Codex, app.clock));
-        app.show_pricing(Kind::Members);
+        app.key_seat(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert_eq!(app.screen, Screen::Pricing(Kind::Members));
         assert!(app.seat_busy.is_none());
     }
 
@@ -9211,12 +9316,11 @@ mod phase2_seat_choices {
                 .iter()
                 .any(|o| o.starts_with("Leave out"))
         };
-        app.set_plan_rooms(vec![(crate::cli_seats::CliKind::Muse, 1_000)]);
-        // No tests in the pack, then tests whose removal still leaves it too big.
+        // Offered only once the engine says it would get the code through.
         assert!(!offers_tests(&app));
-        app.code_without_tests = Some((100_000, 100));
+        app.engine(Ev::LeaveTestsOut(false));
         assert!(!offers_tests(&app));
-        app.code_without_tests = Some((100, 2));
+        app.engine(Ev::LeaveTestsOut(true));
         let options = app.seat_options();
         assert_eq!(
             options,

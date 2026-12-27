@@ -716,6 +716,14 @@ mod tests {
             };
             assert!(cache.get(CliKind::Muse, &changed, None).is_none());
         }
+        // What was learned about one model says nothing about another.
+        let h = cache.get(CliKind::Muse, &pin, None).unwrap();
+        cache.insert(CliKind::Muse, pin.clone(), Some("a".into()), h);
+        assert!(cache.get(CliKind::Muse, &pin, Some("a")).is_some());
+        assert!(cache.get(CliKind::Muse, &pin, Some("b")).is_none());
+        cache.remove(&CliKind::Muse);
+        assert!(cache.get(CliKind::Muse, &pin, None).is_none());
+        assert!(cache.get(CliKind::Muse, &pin, Some("a")).is_none());
         cache.clear();
         assert!(cache.get(CliKind::Muse, &pin, None).is_none());
     }

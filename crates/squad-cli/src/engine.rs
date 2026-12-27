@@ -176,9 +176,8 @@ pub struct PackInfo {
     pub tokens: u64,
     /// The realistic count, for showing the size against a plan seat's limit.
     pub est_tokens: u64,
-    /// Characters and lines of the pack's text, and the same without its tests.
+    /// Characters and lines of the pack's text.
     pub size: (usize, usize),
-    pub without_tests: Option<(usize, usize)>,
     /// The file's path, when the pack is one file.
     pub only_file: Option<String>,
     pub bytes: u64,
@@ -389,6 +388,8 @@ pub enum Ev {
     PricingCancelled(Kind),
     /// The seats changed: what each writer's plan now takes, smallest first.
     PlanRooms(Vec<(cli_seats::CliKind, u64)>),
+    /// Whether leaving out the tests brings every refused writer under its limits.
+    LeaveTestsOut(bool),
     /// The price check is waiting for a seat another Squad run holds; None when it has it.
     SeatBusy(Option<cli_seats::CliKind>),
     Seats(cli_seats::plan::SeatQuote),
@@ -1469,7 +1470,6 @@ impl Shared {
             tokens: pack.tokens,
             est_tokens: pack.est_tokens,
             size: pack.text_size(),
-            without_tests: pack.size_without_tests(),
             only_file: pack.only_file().map(str::to_owned),
             bytes: pack.bytes,
             hash: pack.hash.clone(),
@@ -2104,6 +2104,8 @@ impl Shared {
         // Size needs no seat, so a too-big request is refused without waiting for one.
         let too_big = self.oversized_writers(&system, &user).await;
         if !too_big.is_empty() {
+            let fits = self.leaving_tests_out_fits(&system, &user, &too_big);
+            let _ = self.tx.send(Ev::LeaveTestsOut(fits));
             return Err(QuoteErr::Seat(too_big));
         }
         // Validate every routed seat before catalogue/window errors can hide one.

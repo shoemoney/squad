@@ -274,11 +274,15 @@ impl RepoView {
     pub fn editing(&self) -> bool {
         self.focus == Focus::Path
     }
-    /// Pasted text goes into the folder box when it is being edited.
+    /// Pasted text goes into whichever box is being typed in.
     pub fn paste(&mut self, text: &str) {
         if self.focus == Focus::Path {
             self.path.extend(text.chars().filter(|c| !c.is_control()));
             self.refresh_suggestions();
+        } else if self.focus == Focus::Only
+            && let Some(pick) = &mut self.picking
+        {
+            pick.paste(text);
         }
     }
 
@@ -869,6 +873,11 @@ impl PathPick {
             .collect()
     }
 
+    fn paste(&mut self, text: &str) {
+        self.typed.extend(text.chars().filter(|c| !c.is_control()));
+        self.refresh();
+    }
+
     /// Editing keys. Enter and Esc belong to the screen that holds the box.
     fn key(&mut self, key: KeyEvent) {
         let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
@@ -942,8 +951,8 @@ pub struct FitView {
 #[derive(Clone, Copy, Debug)]
 pub struct PlanSize {
     pub code_tokens: u64,
-    /// The smallest writer seat and the code it takes, when known.
-    pub smallest: Option<(crate::cli_seats::CliKind, u64)>,
+    /// The seat that refused the code and the code it takes, when known.
+    pub seat: Option<(crate::cli_seats::CliKind, u64)>,
 }
 
 impl PlanSize {
@@ -952,13 +961,13 @@ impl PlanSize {
             "This code is about {} tokens.",
             codepack::fmt_tokens(self.code_tokens)
         );
-        let room = self.smallest.map_or_else(
+        let room = self.seat.map_or_else(
             || "That is more than your plans take in one run.".into(),
             |(kind, room)| {
                 format!(
-                    "Your plans take up to about {} per run ({} is the smallest).",
-                    codepack::fmt_tokens(room),
-                    kind.seat_name()
+                    "The {} seat takes up to about {} per run.",
+                    kind.seat_name(),
+                    codepack::fmt_tokens(room)
                 )
             },
         );
@@ -999,6 +1008,13 @@ impl FitView {
             selected: 0,
             paths: None,
             plans: None,
+        }
+    }
+
+    /// Pasted text goes into the folders box when it is open.
+    pub fn paste(&mut self, text: &str) {
+        if let Some(pick) = &mut self.paths {
+            pick.paste(text);
         }
     }
 
