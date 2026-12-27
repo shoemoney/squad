@@ -421,6 +421,50 @@ fn seat_recovery(
     }
 }
 
+/// Code Review swaps an agy model's effort suffix, so the model it will really
+/// use is checked too, for the member seats that run it.
+async fn review_model_checks(
+    cfg: &Config,
+    env: &BTreeMap<String, String>,
+    health_by_kind: &BTreeMap<crate::cli_seats::CliKind, crate::cli_seats::health::Health>,
+    cache: &crate::cli_seats::detect::HashCache,
+    cancel: &tokio_util::sync::CancellationToken,
+    line: &mut impl FnMut(&str, Option<bool>, String),
+) -> Option<String> {
+    use crate::cli_seats::{self, CliKind, health};
+    let kind = CliKind::Antigravity;
+    let seat = cfg
+        .seats
+        .iter()
+        .find(|(seat, k)| seat.starts_with("member:") && **k == kind)
+        .map(|(seat, _)| seat)?;
+    // An unhealthy configured seat is already reported.
+    if cfg.cli.off || health_by_kind.get(&kind)?.outcome.is_some() {
+        return None;
+    }
+    let (model, _) = cli_seats::seat_effort(&cfg.cli, crate::modes::Mode::Review, seat, kind);
+    if model.as_ref() == cfg.cli.models.get(&kind) {
+        return None;
+    }
+    let model = model?;
+    let mut swapped = cfg.cli.clone();
+    swapped.models.insert(kind, model.clone());
+    let pin = cfg.cli.pins.get(&kind)?;
+    let h = health::check_cached(kind, pin, env, &swapped, cancel, cache).await;
+    let outcome = h.outcome?;
+    let step = "Set SQUAD_CLI_REVIEW_EFFORT to an effort agy lists for this model (recommended), change SQUAD_CLI_AGY_MODEL, or remove the review effort line";
+    line(
+        "Code Review model",
+        Some(false),
+        format!(
+            "{model} is what Code Review would use, and it is not ready: {}: {}\n    Next: {step}",
+            outcome.label(),
+            h.detail
+        ),
+    );
+    Some(step.into())
+}
+
 async fn seat_checks(
     cfg: &Config,
     env: &BTreeMap<String, String>,
@@ -629,6 +673,10 @@ async fn seat_checks(
                 )
             },
         );
+    }
+    if let Some(step) = review_model_checks(cfg, env, &health_by_kind, &cache, &cancel, line).await
+    {
+        next_step = Some(step);
     }
     match CallCounter::open(&cfg.data_dir)
         .today(&tokio_util::sync::CancellationToken::new())
@@ -1207,6 +1255,60 @@ mod seat_tests {
         // Positive control: the same fixture really can trip the assertion.
         assert!(std::process::Command::new(&bin).status().unwrap().success());
         assert_eq!(fs::read_to_string(&trace).unwrap(), "spawned");
+    }
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn doctor_reports_a_swapped_agy_model_that_is_not_offered() {
+        use crate::cli_seats::{CliKind, Effort, Pin, detect, fakecli};
+        let t = crate::cli_seats::workspace::test_dir();
+        let mut env = fakecli::env(t.path());
+        env.insert(
+            "SQUAD_DATA_DIR".into(),
+            t.path().join("data").display().to_string(),
+        );
+        env.insert("OPENROUTER_API_KEY".into(), "synthetic-key".into());
+        env.insert("SQUAD_MODEL_A".into(), "vendor/a".into());
+        let login = std::path::PathBuf::from(&env["HOME"]).join(".gemini/antigravity-cli");
+        std::fs::create_dir_all(&login).unwrap();
+        crate::config::write_private(
+            &login.join("antigravity-oauth-token-unified"),
+            r#"{"token":{"access_token":"synthetic-agy-private-token"}}"#,
+        )
+        .unwrap();
+        let bin = fakecli::write(&t.path().join("fixture"), "agy-ok");
+        let interp = fakecli::interpreter();
+        let mut cfg = crate::config::from_entries(&[], &env, None).unwrap();
+        cfg.seats.insert("member:a".into(), CliKind::Antigravity);
+        cfg.cli.fake = true;
+        cfg.cli.fake_env = env.clone();
+        cfg.cli.pins.insert(
+            CliKind::Antigravity,
+            Pin {
+                sha256: detect::hash(&bin).unwrap(),
+                runtime_sha256: detect::runtime_hash(CliKind::Muse, &bin),
+                bin,
+                version: "1.5.30".into(),
+                interp_sha256: detect::hash(&interp),
+                interp: Some(interp),
+            },
+        );
+        // Helium is offered at high, not at low.
+        cfg.cli
+            .models
+            .insert(CliKind::Antigravity, "gemini-4-helium-high".into());
+        for (effort, reported) in [(Effort::High, false), (Effort::Low, true)] {
+            cfg.cli.review_effort = Some(effort);
+            let mut output = String::new();
+            seat_checks(&cfg, &env, &mut |name, _, detail| {
+                output.push_str(&format!("{name}: {detail}\n"));
+            })
+            .await;
+            assert_eq!(
+                output.contains("Code Review model: gemini-4-helium-low"),
+                reported,
+                "{output}"
+            );
+        }
     }
     #[cfg(target_os = "linux")]
     #[tokio::test]

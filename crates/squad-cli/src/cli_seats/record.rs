@@ -174,6 +174,10 @@ impl Turn {
             if let Some(c) = &self.plan.cli {
                 record.cli_calls += u64::from(dispatched);
                 turn["seat"] = c.seat.clone().into();
+                // The seat list keeps only the latest call; each turn keeps its own.
+                if let Some(effort) = super::sent_effort(c.kind, c.model.as_deref(), c.effort) {
+                    turn["effort"] = effort.into();
+                }
                 let seat = seat_record(c, outcome);
                 if let Some(previous) = record.seats.iter_mut().find(|s| s["seat"] == seat["seat"])
                 {
@@ -249,6 +253,51 @@ mod tests {
         old["seats"] = serde_json::json!([{"seat":"leader","kind":"claude","version":"1","model":null,"flags_ok":true,"auth":"plan"}]);
         let run: RunRecord = serde_json::from_value(old).unwrap();
         assert_eq!(run.seats.len(), 1);
+    }
+    #[test]
+    fn a_later_stage_does_not_erase_the_effort_an_earlier_one_used() {
+        use crate::cli_seats::{CliCall, CliKind, Effort, Pin, health::Auth};
+        let folder = tempfile::tempdir().unwrap();
+        for effort in [Effort::High, Effort::Medium] {
+            let pin = Pin {
+                bin: "/synthetic/cli".into(),
+                sha256: "synthetic".into(),
+                version: "synthetic".into(),
+                runtime_sha256: None,
+                interp: None,
+                interp_sha256: None,
+            };
+            let plan = crate::cli_seats::plan::cli_plan(
+                CliCall {
+                    flags_ok: true,
+                    auth: Auth::Plan,
+                    on_failure: crate::cli_seats::FailurePolicy::Ask,
+                    openrouter_model: "vendor/own".into(),
+                    kind: CliKind::Claude,
+                    seat: "member:a".into(),
+                    bin: pin.bin.clone(),
+                    pin,
+                    model: None,
+                    effort: Some(effort),
+                    budget: std::time::Duration::from_secs(1),
+                },
+                None,
+                1,
+            );
+            Turn::new(
+                Some(folder.path().into()),
+                &plan,
+                Arc::new(AtomicBool::new(true)),
+                Arc::new(AtomicU8::new(1)),
+            )
+            .finish(&Ok(Completion::default()));
+        }
+        let saved: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(folder.path().join("run.json")).unwrap())
+                .unwrap();
+        assert_eq!(saved["turns"][0]["effort"], "high");
+        assert_eq!(saved["turns"][1]["effort"], "medium");
+        assert_eq!(saved["seats"][0]["effort"], "medium");
     }
     #[test]
     fn stage_estimates_round_trip_and_read_legacy_debug_names() {

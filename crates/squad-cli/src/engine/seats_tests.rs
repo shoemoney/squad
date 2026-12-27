@@ -5146,6 +5146,46 @@ mod debate_phase7 {
     fn send(tx: &UnboundedSender<Cmd>, cmd: D) {
         tx.send(Cmd::Debate(cmd)).unwrap();
     }
+    #[tokio::test]
+    async fn a_debate_summary_after_a_code_review_takes_no_review_effort() {
+        let t = workspace::test_dir();
+        let server = server().await;
+        let mut cfg = config(t.path(), &server.base_url, "success");
+        let pin = cfg.cli.pins[&CliKind::Codex].clone();
+        cfg.seats.clear();
+        cfg.seats.insert("leader".into(), CliKind::Claude);
+        cfg.cli.pins.insert(CliKind::Claude, pin);
+        cfg.cli.token_limits.insert(CliKind::Claude, 1_000_000);
+        cfg.cli.review_leader_effort = Some(crate::cli_seats::Effort::High);
+        cfg.leader = "vendor/own".into();
+        let (s, mut rx) = shared_fixture(cfg, t.path());
+        let job = CodeJob {
+            mode: Mode::Review,
+            repo: t.path().into(),
+            opts: PackOptions {
+                include_tests: true,
+                only: vec![],
+            },
+            feature: String::new(),
+            context: None,
+        };
+        let pack = crate::codepack::Pack::from_saved("demo", t.path(), String::new());
+        s.install(job, pack, "idea".into(), None);
+        let tx = debate::runner::spawn(s.clone());
+        let id = next_id();
+        tx.send(D::EstimateSummary(setup(), id)).unwrap();
+        loop {
+            match next(&mut rx, id).await {
+                E::Seats(seats) => {
+                    assert_eq!(seats.cli[0].effort, "low");
+                    break;
+                }
+                E::Quote { .. } => panic!("no seat line"),
+                E::Failed(e) => panic!("{e}"),
+                _ => {}
+            }
+        }
+    }
     async fn server() -> support::OfflineServer {
         let server = support::OfflineServer::start(&[
             A,
@@ -7403,5 +7443,64 @@ async fn review_effort_reaches_review_seats_only() {
                 assert_eq!(line.unwrap().effort, want, "{mode:?} {seat}");
             }
         }
+    }
+}
+
+#[tokio::test]
+async fn a_member_named_like_the_leader_shows_its_own_effort() {
+    use crate::cli_seats::Effort;
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "success");
+    let pin = cfg.cli.pins[&CliKind::Codex].clone();
+    cfg.seats.clear();
+    for nick in ["leader", "ask"] {
+        cfg.seats
+            .insert(cli_seats::member_seat(nick), CliKind::Claude);
+    }
+    cfg.cli.pins.insert(CliKind::Claude, pin);
+    cfg.cli.token_limits.insert(CliKind::Claude, 1_000_000);
+    cfg.cli.review_effort = Some(Effort::High);
+    cfg.cli.review_leader_effort = Some(Effort::Medium);
+    let (s, mut rx) = shared_fixture(cfg, t.path());
+    let job = CodeJob {
+        mode: Mode::Review,
+        repo: t.path().into(),
+        opts: PackOptions {
+            include_tests: true,
+            only: vec![],
+        },
+        feature: String::new(),
+        context: None,
+    };
+    let pack = crate::codepack::Pack::from_saved("demo", t.path(), String::new());
+    s.install(job, pack, "idea".into(), None);
+    let catalog = s.catalog().await.unwrap();
+    for nick in ["leader", "ask"] {
+        let (plan, _) = s
+            .plan_seat(
+                &cli_seats::member_seat(nick),
+                "vendor/own",
+                None,
+                "system",
+                "user",
+            )
+            .await
+            .unwrap();
+        while rx.try_recv().is_ok() {}
+        s.stage_baseline(
+            Kind::Blow,
+            &catalog,
+            &[(nick, "vendor/own", &plan, 100, 100)],
+        )
+        .await;
+        let mut seen = None;
+        while let Ok(ev) = rx.try_recv() {
+            if let Ev::Seats(quote) = ev {
+                seen = Some(quote.cli[0].clone());
+            }
+        }
+        let line = seen.unwrap();
+        assert_eq!((line.who.as_str(), line.effort.as_str()), (nick, "high"));
     }
 }

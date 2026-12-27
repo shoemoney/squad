@@ -820,7 +820,8 @@ impl Shared {
         attack: Option<Arc<crate::prompts::CliAttack>>,
         cap: u64,
     ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
-        self.plan_seat_capped_with_cancel(seat, model, info, system, user, attack, cap, None)
+        let mode = self.mode();
+        self.plan_seat_capped_with_cancel(seat, model, info, system, user, attack, cap, None, mode)
             .await
     }
     #[allow(clippy::too_many_arguments)]
@@ -834,6 +835,9 @@ impl Shared {
         attack: Option<Arc<crate::prompts::CliAttack>>,
         cap: u64,
         cancel: Option<&tokio_util::sync::CancellationToken>,
+        // Which mode's effort settings apply. A debate is never a review, even
+        // while an earlier review's code is still loaded.
+        mode: Mode,
     ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
         let cancel = cancel
             .cloned()
@@ -961,7 +965,7 @@ impl Shared {
             );
             return Err(QuoteErr::Seat(vec![p]));
         }
-        let (cli_model, effort) = cli_seats::seat_effort(&settings, self.mode(), seat, kind);
+        let (cli_model, effort) = cli_seats::seat_effort(&settings, mode, seat, kind);
         // The health check above saw the configured agy model, not the swapped one.
         if check_health
             && kind == CliKind::Antigravity
@@ -993,7 +997,7 @@ impl Shared {
             kind,
             model: call.model.clone().unwrap_or_else(|| "CLI default".into()),
             version: pin.version.clone(),
-            effort: cli_seats::effort_label(&settings, self.mode(), seat, kind),
+            effort: cli_seats::effort_label(&settings, mode, seat, kind),
         };
         let mut plan = cli_seats::plan::cli_plan(call, self.ctx().map(|c| c.text.clone()), cap);
         plan.cli_attack = attack;
@@ -1252,10 +1256,12 @@ impl Shared {
                 gross = gross.zip(typical).map(|(a, b)| a + b);
                 cli.push(CliLine {
                     // The question call is the leader's seat under its own name.
-                    who: if *seat == "ask" {
+                    // `seat` is a short name here, and a member may be called
+                    // "leader" or "ask": the call knows its own seat.
+                    who: if *seat == "ask" && call.seat == cli_seats::LEADER {
                         crate::ask::QUOTE_LABEL.to_owned()
                     } else {
-                        cli_seats::seat_display_name(seat).to_string()
+                        cli_seats::seat_display_name(&call.seat).to_string()
                     },
                     kind: call.kind,
                     model: call.model.clone().unwrap_or_else(|| "CLI default".into()),
@@ -1263,7 +1269,7 @@ impl Shared {
                     effort: cli_seats::effort_label(
                         &self.seats.read().unwrap().settings,
                         self.mode(),
-                        if *seat == "ask" { "leader" } else { seat },
+                        &call.seat,
                         call.kind,
                     ),
                 });

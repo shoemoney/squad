@@ -95,8 +95,11 @@ fn review_setting(settings: &CliSettings, mode: Mode, seat: &str) -> Option<Effo
         None
     } else if seat == LEADER {
         settings.review_leader_effort
-    } else {
+    } else if seat.starts_with("member:") {
         settings.review_effort
+    } else {
+        // Debate seats are never part of a review.
+        None
     }
 }
 /// The model and effort override for one seat call. No override keeps the
@@ -371,6 +374,9 @@ mod tests {
             assert!(stages(LEADER, kind).unwrap().starts_with("no CLI stage"));
         }
         assert_eq!(stages(DEBATE_A, CliKind::Claude), None);
+        for seat in [DEBATE_A, DEBATE_B, DEBATE_JUDGE] {
+            assert_eq!(seat_effort(&s, Mode::Review, seat, CliKind::Claude).1, None);
+        }
     }
     #[test]
     fn surface_gates() {
