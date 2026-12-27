@@ -99,8 +99,12 @@ pub(crate) fn seat_record(
             Auth::Unknown => "unknown",
         },
     };
-    serde_json::json!({"seat":call.seat,"kind":call.kind.bin_name(),"version":call.pin.version,"model":call.model,
-        "flags_ok":call.flags_ok && outcome != Some(&CliOutcome::BadFlags),"auth":auth})
+    let mut record = serde_json::json!({"seat":call.seat,"kind":call.kind.bin_name(),"version":call.pin.version,"model":call.model,
+        "flags_ok":call.flags_ok && outcome != Some(&CliOutcome::BadFlags),"auth":auth});
+    if let Some(effort) = super::sent_effort(call.kind, call.model.as_deref(), call.effort) {
+        record["effort"] = effort.into();
+    }
+    record
 }
 pub(crate) struct Turn {
     folder: Option<PathBuf>,
@@ -186,6 +190,66 @@ impl Turn {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn seat_records_hold_the_effort_really_sent_and_old_records_still_open() {
+        use crate::cli_seats::{CliCall, CliKind, Effort, Pin, health::Auth};
+        let record = |kind, model: Option<&str>, effort| {
+            let pin = Pin {
+                bin: "/synthetic/cli".into(),
+                sha256: "synthetic".into(),
+                version: "synthetic".into(),
+                runtime_sha256: None,
+                interp: None,
+                interp_sha256: None,
+            };
+            seat_record(
+                &CliCall {
+                    flags_ok: true,
+                    auth: Auth::Plan,
+                    on_failure: crate::cli_seats::FailurePolicy::Ask,
+                    openrouter_model: "vendor/own".into(),
+                    kind,
+                    seat: "member:a".into(),
+                    bin: pin.bin.clone(),
+                    pin,
+                    model: model.map(str::to_owned),
+                    effort,
+                    budget: std::time::Duration::from_secs(1),
+                },
+                None,
+            )["effort"]
+                .as_str()
+                .map(str::to_owned)
+        };
+        for (kind, model, effort, want) in [
+            (CliKind::Claude, None, None, Some("low")),
+            (CliKind::Claude, None, Some(Effort::High), Some("high")),
+            (CliKind::Codex, None, None, Some("low")),
+            (CliKind::Muse, None, None, Some("low")),
+            (CliKind::Antigravity, None, None, Some("medium")),
+            (
+                CliKind::Antigravity,
+                Some("gemini-4-neon-low"),
+                None,
+                Some("low"),
+            ),
+            (
+                CliKind::Antigravity,
+                Some("claude-opus-4-6-thinking"),
+                None,
+                None,
+            ),
+            (CliKind::Gemini, None, None, None),
+            (CliKind::Qwen, None, None, None),
+        ] {
+            assert_eq!(record(kind, model, effort).as_deref(), want, "{kind:?}");
+        }
+        // A run saved before seats recorded their effort.
+        let mut old = serde_json::to_value(RunRecord::default()).unwrap();
+        old["seats"] = serde_json::json!([{"seat":"leader","kind":"claude","version":"1","model":null,"flags_ok":true,"auth":"plan"}]);
+        let run: RunRecord = serde_json::from_value(old).unwrap();
+        assert_eq!(run.seats.len(), 1);
+    }
     #[test]
     fn stage_estimates_round_trip_and_read_legacy_debug_names() {
         for (kind, old, stable) in [

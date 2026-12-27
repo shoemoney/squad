@@ -1980,6 +1980,7 @@ mod review_tests {
                     kind: CliKind::Muse,
                     model: "default".into(),
                     version: "fixture".into(),
+                    effort: "low".into(),
                 })
                 .collect(),
             savings: Savings::default(),

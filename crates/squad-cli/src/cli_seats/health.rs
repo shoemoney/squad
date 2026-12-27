@@ -550,6 +550,7 @@ where
                         settings.models.get(&kind).map(String::as_str),
                     ).await?;
                     super::antigravity::check_model(pin, &ws, settings, cancel,
+                        tokio::time::Instant::now() + Duration::from_secs(30),
                         settings.models.get(&kind).map(String::as_str)).await?;
                     h.detail = "Signed in with Google; weekly and five-hour paid quota available; AI credits off; writers only. Tested with a personal Ultra account; other account types have not been tested.".into();
                 }

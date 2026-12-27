@@ -39,6 +39,9 @@ const DISABLED: [&str; 18] = [
 ];
 
 pub fn model_args(model: Option<&str>) -> Result<Vec<String>, String> {
+    model_args_at(model, super::Effort::Low)
+}
+pub fn model_args_at(model: Option<&str>, effort: super::Effort) -> Result<Vec<String>, String> {
     let model = model.unwrap_or(DEFAULT_MODEL);
     if !MODELS.contains(&model) {
         return Err(format!(
@@ -58,7 +61,7 @@ pub fn model_args(model: Option<&str>) -> Result<Vec<String>, String> {
         "-m",
         model,
         "--effort",
-        "low",
+        effort.as_str(),
     ]
     .map(str::to_owned)
     .into();

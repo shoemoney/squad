@@ -649,7 +649,7 @@ impl Shared {
     }
     /// Member seats write and attack, but never lead, debate or design.
     pub(crate) fn member_only(&self, kind: CliKind) -> bool {
-        kind == CliKind::Codex && self.seats.read().unwrap().settings.codex_rules()
+        self.seats.read().unwrap().settings.member_only(kind)
     }
     /// A configured CLI stage that cannot run locally still requires the seat's paid policy.
     pub(super) fn require_writer_only_openrouter(
@@ -961,6 +961,20 @@ impl Shared {
             );
             return Err(QuoteErr::Seat(vec![p]));
         }
+        let (cli_model, effort) = cli_seats::seat_effort(&settings, self.mode(), seat, kind);
+        // The health check above saw the configured agy model, not the swapped one.
+        if check_health
+            && kind == CliKind::Antigravity
+            && cli_model != settings.models.get(&kind).cloned()
+        {
+            let mut swapped = settings.clone();
+            swapped.models.extend(cli_model.clone().map(|m| (kind, m)));
+            let h =
+                cli_seats::health::check_with(kind, pin, &self.seat_env(), &swapped, &cancel).await;
+            if let Some(outcome) = h.outcome {
+                return Err(problem(outcome, h.detail));
+            }
+        }
         let call = CliCall {
             flags_ok,
             auth,
@@ -970,7 +984,8 @@ impl Shared {
             seat: seat.into(),
             bin: pin.bin.clone(),
             pin: pin.clone(),
-            model: settings.models.get(&kind).cloned(),
+            model: cli_model,
+            effort,
             budget: settings.timeout,
         };
         let line = CliLine {
@@ -978,6 +993,7 @@ impl Shared {
             kind,
             model: call.model.clone().unwrap_or_else(|| "CLI default".into()),
             version: pin.version.clone(),
+            effort: cli_seats::effort_label(&settings, self.mode(), seat, kind),
         };
         let mut plan = cli_seats::plan::cli_plan(call, self.ctx().map(|c| c.text.clone()), cap);
         plan.cli_attack = attack;
@@ -1244,6 +1260,12 @@ impl Shared {
                     kind: call.kind,
                     model: call.model.clone().unwrap_or_else(|| "CLI default".into()),
                     version: call.pin.version.clone(),
+                    effort: cli_seats::effort_label(
+                        &self.seats.read().unwrap().settings,
+                        self.mode(),
+                        if *seat == "ask" { "leader" } else { seat },
+                        call.kind,
+                    ),
                 });
             } else {
                 actual += typical.unwrap_or(plan.max_micros);

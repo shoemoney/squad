@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Added
 
+- Let Code Review run its plan seats at a higher effort: `SQUAD_CLI_REVIEW_EFFORT` for writers and attackers and `SQUAD_CLI_REVIEW_LEADER_EFFORT` for the combine and ruling (`low`, `medium`, `high`; unset keeps low). Claude Code and Codex get the effort flag, Antigravity gets the model name's suffix and at `medium` or `high` up to 900 seconds instead of 240. The price screen and `squad doctor --seats` show each seat's effort, and the saved run record holds the effort sent.
+
 - Admit Codex CLI 0.180.0 on Linux as a ChatGPT-plan member seat (PRD writer and Blow it up attacker): exact release-folder pin, `gpt-6.3-astra` at low effort, no tools, a private login copy that cannot refresh or overwrite yours, and a 160,000-token prompt cap. Leading, combining, debate and design stay on OpenRouter for this seat.
 - The Codex seat replaces Codex's coding-agent instructions with its own short ones, so an idea PRD stays near 7,000 words instead of about 17,600.
 

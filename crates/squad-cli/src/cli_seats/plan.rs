@@ -23,6 +23,8 @@ pub struct CliLine {
     pub kind: CliKind,
     pub model: String,
     pub version: String,
+    /// The effort this seat runs at.
+    pub effort: String,
 }
 #[derive(Clone, Debug, Default)]
 pub struct Savings {
@@ -71,11 +73,12 @@ impl SeatQuote {
         }
         for line in &self.cli {
             notes.push(format!(
-                "{}: {} · {} · {}",
+                "{}: {} · {} · {} · effort {}",
                 line.who,
                 line.kind.bin_name(),
                 line.model,
-                line.version
+                line.version,
+                line.effort
             ));
         }
         notes
@@ -217,6 +220,7 @@ mod tests {
                         kind: CliKind::Muse,
                         model: "default".into(),
                         version: "fixture".into(),
+                        effort: "low".into(),
                     })
                     .collect(),
                 savings: Savings {
@@ -322,6 +326,7 @@ mod tests {
                 bin: pin.bin.clone(),
                 pin,
                 model: None,
+                effort: None,
                 budget: std::time::Duration::from_secs(60),
             },
             Some(Arc::new("pack".into())),

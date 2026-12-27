@@ -17,6 +17,7 @@ pub mod recovery;
 pub mod run;
 pub mod workspace;
 
+use crate::modes::Mode;
 pub use kinds::CliKind;
 use std::{collections::BTreeMap, path::PathBuf, time::Duration};
 pub const LEADER: &str = "leader";
@@ -54,8 +55,131 @@ pub struct Pin {
     pub interp: Option<PathBuf>,
     pub interp_sha256: Option<String>,
 }
+/// The efforts Code Review may ask a seat for. Higher ones are not offered.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Effort {
+    Low,
+    Medium,
+    High,
+}
+impl Effort {
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "low" => Some(Self::Low),
+            "medium" => Some(Self::Medium),
+            "high" => Some(Self::High),
+            _ => None,
+        }
+    }
+    /// Medium and high widen agy's time limits; low and unset keep them.
+    pub fn raised(effort: Option<Self>) -> bool {
+        matches!(effort, Some(Self::Medium | Self::High))
+    }
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Low => "low",
+            Self::Medium => "medium",
+            Self::High => "high",
+        }
+    }
+}
+/// Splits an agy model name into its base and effort suffix.
+fn agy_suffix(model: &str) -> Option<(&str, &str)> {
+    model
+        .rsplit_once('-')
+        .filter(|(_, s)| matches!(*s, "low" | "medium" | "high" | "xhigh" | "max"))
+}
+/// The configured Code Review effort for this seat, whether or not its kind can use it.
+fn review_setting(settings: &CliSettings, mode: Mode, seat: &str) -> Option<Effort> {
+    if mode != Mode::Review {
+        None
+    } else if seat == LEADER {
+        settings.review_leader_effort
+    } else {
+        settings.review_effort
+    }
+}
+/// The model and effort override for one seat call. No override keeps the
+/// kind's own default: the argv is then the same as without these settings.
+pub fn seat_effort(
+    settings: &CliSettings,
+    mode: Mode,
+    seat: &str,
+    kind: CliKind,
+) -> (Option<String>, Option<Effort>) {
+    let model = settings.models.get(&kind).cloned();
+    let Some(effort) = review_setting(settings, mode, seat) else {
+        return (model, None);
+    };
+    match kind {
+        CliKind::Claude | CliKind::Codex => (model, Some(effort)),
+        // agy takes its effort from the model name.
+        CliKind::Antigravity => {
+            match agy_suffix(model.as_deref().unwrap_or(antigravity::DEFAULT_MODEL)) {
+                Some((base, _)) => (Some(format!("{base}-{}", effort.as_str())), Some(effort)),
+                None => (model, None),
+            }
+        }
+        _ => (model, None),
+    }
+}
+/// The effort a call really sends, for the kinds that have one.
+pub fn sent_effort(kind: CliKind, model: Option<&str>, effort: Option<Effort>) -> Option<&str> {
+    match kind {
+        CliKind::Claude | CliKind::Codex => Some(effort.unwrap_or(Effort::Low).as_str()),
+        CliKind::Muse => Some("low"),
+        CliKind::Antigravity => {
+            agy_suffix(model.unwrap_or(antigravity::DEFAULT_MODEL)).map(|(_, s)| s)
+        }
+        _ => None,
+    }
+}
+/// Google seats write only; their attacks, combine and ruling go to OpenRouter.
+pub fn writer_only(kind: CliKind) -> bool {
+    matches!(kind, CliKind::Gemini | CliKind::Antigravity)
+}
+/// Doctor's Code Review effort, for the stages this seat can really run.
+/// None for seats that take no part in a Code Review.
+pub fn review_stages(settings: &CliSettings, seat: &str, kind: CliKind) -> Option<String> {
+    let label = || effort_label(settings, Mode::Review, seat, kind);
+    if seat == LEADER {
+        Some(if writer_only(kind) || settings.member_only(kind) {
+            "no CLI stage (combine and ruling use OpenRouter)".into()
+        } else {
+            format!("{} (combine and ruling)", label())
+        })
+    } else if !seat.starts_with("member:") {
+        None
+    } else if writer_only(kind) {
+        Some(format!("{} (writer only; attacks use OpenRouter)", label()))
+    } else {
+        Some(format!("{} (writer and attacks)", label()))
+    }
+}
+/// What the price screen and doctor say about one seat's effort.
+pub fn effort_label(settings: &CliSettings, mode: Mode, seat: &str, kind: CliKind) -> String {
+    let (model, effort) = seat_effort(settings, mode, seat, kind);
+    if let Some(effort) = effort {
+        return effort.as_str().into();
+    }
+    let fixed =
+        sent_effort(kind, model.as_deref(), None).unwrap_or(if kind == CliKind::Antigravity {
+            "set by the model"
+        } else {
+            "CLI default"
+        });
+    if review_setting(settings, mode, seat).is_some() {
+        format!("{fixed} (fixed; the review effort setting does not apply)")
+    } else {
+        fixed.into()
+    }
+}
 #[derive(Clone, Debug)]
 pub struct CliSettings {
+    /// Code Review effort for writers and attackers.
+    pub review_effort: Option<Effort>,
+    /// Code Review effort for the leader's combine and ruling.
+    pub review_leader_effort: Option<Effort>,
     pub pins: BTreeMap<CliKind, Pin>,
     pub proven: BTreeMap<CliKind, String>,
     pub models: BTreeMap<CliKind, String>,
@@ -95,6 +219,10 @@ pub struct CliSettings {
     pub fake_real_codex: bool,
 }
 impl CliSettings {
+    /// Member seats write and attack, but never lead, debate or design.
+    pub(crate) fn member_only(&self, kind: CliKind) -> bool {
+        kind == CliKind::Codex && self.codex_rules()
+    }
     /// Codex's member-only, pinned-release, catalog and private-login rules.
     pub(crate) fn codex_rules(&self) -> bool {
         #[cfg(test)]
@@ -110,6 +238,8 @@ impl CliSettings {
 impl Default for CliSettings {
     fn default() -> Self {
         Self {
+            review_effort: None,
+            review_leader_effort: None,
             pins: BTreeMap::new(),
             proven: BTreeMap::new(),
             models: BTreeMap::new(),
@@ -156,6 +286,8 @@ pub struct CliCall {
     pub bin: PathBuf,
     pub pin: Pin,
     pub model: Option<String>,
+    /// A Code Review effort override; None keeps the kind's default.
+    pub effort: Option<Effort>,
     pub budget: Duration,
 }
 #[derive(Clone, Debug)]
@@ -190,6 +322,56 @@ pub fn gate(settings: &mut CliSettings, surface: Surface) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn effort_labels_name_the_seats_the_setting_cannot_change() {
+        let mut s = CliSettings {
+            review_effort: Some(Effort::High),
+            ..Default::default()
+        };
+        let label = |s: &CliSettings, mode, kind| effort_label(s, mode, "member:a", kind);
+        assert_eq!(label(&s, Mode::Review, CliKind::Claude), "high");
+        assert_eq!(label(&s, Mode::Plan, CliKind::Claude), "low");
+        assert_eq!(label(&s, Mode::Plan, CliKind::Antigravity), "medium");
+        assert_eq!(
+            label(&s, Mode::Review, CliKind::Muse),
+            "low (fixed; the review effort setting does not apply)"
+        );
+        assert!(label(&s, Mode::Review, CliKind::Gemini).contains("does not apply"));
+        // The leader setting is separate and unset here.
+        assert_eq!(
+            seat_effort(&s, Mode::Review, LEADER, CliKind::Claude).1,
+            None
+        );
+        // An agy model without an effort suffix is left alone.
+        s.models
+            .insert(CliKind::Antigravity, "claude-opus-4-6-thinking".into());
+        assert_eq!(
+            seat_effort(&s, Mode::Review, "member:a", CliKind::Antigravity),
+            (Some("claude-opus-4-6-thinking".into()), None)
+        );
+    }
+    #[test]
+    fn review_stages_follow_what_each_seat_can_run() {
+        let s = CliSettings {
+            review_effort: Some(Effort::High),
+            review_leader_effort: Some(Effort::Medium),
+            fake_real_codex: true,
+            ..Default::default()
+        };
+        let stages = |seat, kind| review_stages(&s, seat, kind);
+        assert_eq!(
+            stages("member:a", CliKind::Codex).unwrap(),
+            "high (writer and attacks)"
+        );
+        assert_eq!(
+            stages(LEADER, CliKind::Claude).unwrap(),
+            "medium (combine and ruling)"
+        );
+        for kind in [CliKind::Codex, CliKind::Gemini, CliKind::Antigravity] {
+            assert!(stages(LEADER, kind).unwrap().starts_with("no CLI stage"));
+        }
+        assert_eq!(stages(DEBATE_A, CliKind::Claude), None);
+    }
     #[test]
     fn surface_gates() {
         for surface in [

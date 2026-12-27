@@ -327,7 +327,7 @@ member seat, choose Codex and confirm
 
 **What runs.** A fixed `codex exec` command (JSON events, ephemeral, read-only
 sandbox, user rules ignored, prompt on stdin) with model `gpt-6.3-astra` at low
-effort; `gpt-6.2-sol` and `gpt-6.1-sol` can be picked instead. Users cannot add
+effort (Code Review can [raise it](#code-review-effort)); `gpt-6.2-sol` and `gpt-6.1-sol` can be picked instead. Users cannot add
 flags. Squad writes its own `config.toml` and model catalog into a private
 `CODEX_HOME`. The catalog is built at run time from the pinned binary's
 `codex debug models --bundled` output with the tool fields switched off; if a
@@ -409,6 +409,45 @@ it holds the same OpenRouter key. It can lower the daily CLI cap (integer 0–20
 and turn seats off. A truthy kill switch in any source wins a later `0`.
 A launch cap can never be raised by seats.env or the process environment.
 Setup drops foreign launch-file seat lines with an explanation.
+
+## Code Review effort
+
+Code Review hunts for things to fix, so its plan seats can think harder than
+planning does. Two optional settings, for `seats.env` or the process environment
+(a launch-folder `.env` cannot set them):
+
+| Key | Applies to | Values | Unset |
+| --- | --- | --- | --- |
+| `SQUAD_CLI_REVIEW_EFFORT` | writers and Blow it up attackers | `low`, `medium`, `high` | low |
+| `SQUAD_CLI_REVIEW_LEADER_EFFORT` | combine and ruling on a CLI leader seat | `low`, `medium`, `high` | low |
+
+```dotenv
+# Recommended: deep reviewers, a quicker combine
+SQUAD_CLI_REVIEW_EFFORT=high
+SQUAD_CLI_REVIEW_LEADER_EFFORT=medium
+```
+
+`xhigh`, `max` and anything else are refused when the settings load. The settings
+change Code Review only; Plan My Idea, Plan a New Feature, Design Review and
+debates are unaffected. They do not change OpenRouter calls.
+
+| Seat | What changes |
+| --- | --- |
+| Claude Code, Codex | the CLI's effort flag |
+| Antigravity | the model name's suffix, for example `gemini-4-neon-medium` becomes `gemini-4-neon-high`; a name that `agy models` does not list is refused before any model call. A model without such a suffix is left alone |
+| Muse, Gemini CLI, Qwen | nothing: their effort is fixed |
+
+The price screen ends each seat line with `effort …`, and says when a setting does
+not apply to that seat. `squad doctor --seats` shows the effort outside Code
+Review, and inside it only for the stages the seat can run: a Google seat writes
+but does not attack or lead, and a Codex seat does not lead. The saved run record
+holds the effort each seat was sent, set or not, for the CLIs that have one.
+
+High effort takes longer and uses more plan quota. On one 105 KB review prompt,
+`gemini-4-neon-high` took about 340 seconds. With a review effort of `medium` or
+`high`, an Antigravity review call may therefore run for 900 seconds instead of
+240, and stay silent that long while it thinks. `low` and unset keep the 240-second
+bound. Cancel still stops it at once. The Gemini CLI bound stays at 240 seconds.
 
 ## Private probe substrate
 
@@ -1316,7 +1355,7 @@ discards the answer. Unknown event/step kinds fail closed. Exactly one strict in
 with `-p`, and plain stdin beside `-p` is not prompt transport. No prompt is put in argv.
 Default model: `gemini-4-neon-medium` (fixed Neon medium preset); other Gemini 4 slugs or explicitly selected Claude
 slugs are allowed. Claude is never the default. Preflight selects Gemini Models for Gemini and Claude and GPT models for Claude; doctor verifies SQUAD_CLI_AGY_MODEL against `agy models` without a paid generation. Other listed model streams have not each been live-qualified; silent model fallback is refused. Prompt-only token estimate cap: 32,000 (or the configured override); answer allowance is separate and is never added at planning, combine-fit or dispatch. agy has no output-token-limit flag; Squad does not claim to enforce an output-token cap;
-whole-process cap: 240 seconds. Timeouts are terminal for this adapter.
+whole-process cap: 240 seconds, or 900 seconds for a call with a `medium` or `high` [Code Review effort](#code-review-effort). Timeouts are terminal for this adapter.
 
 `AGY_CLI_DISABLE_AUTO_UPDATE=true` disables updates; integrity is independently checked before
 spawn and after the entire process group is reaped, so any updater drift refuses the answer.

@@ -48,6 +48,7 @@ if args in (['auth', 'status', '--json'], ['auth', 'status']):
 if AGY and args in (['models'], ['login','--status'], ['usage','--json']):
     with open(ROOT+'/probes','a') as f: f.write(' '.join(args)+'\n')
 if AGY and args == ['models']:
+    if MODE == 'agy-slow-models': time.sleep(30)
     print(__AGY_MODELS__); sys.exit(0)
 if AGY and args == ['login','--status']:
     print('Signed in as test@example.com (Antigravity Starter Quota).' if MODE == 'agy-starter' else 'Signed in as test@example.com (Workspace account; Google OAuth).' if MODE == 'agy-workspace' else 'Signed in as test@example.com (Google OAuth).'); sys.exit(0)
