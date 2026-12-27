@@ -135,7 +135,7 @@ pub fn parse(
             match n.parse::<u64>() {
                 Ok(n) if n > 0 => {
                     cli.token_limits
-                        .insert(kind, n.min(kind.prompt_token_limit()));
+                        .insert(kind, n.min(kind.attack_token_limit()));
                 }
                 _ => errors.push(ConfigError::CliSetting(format!(
                     "{prefix}MAX_PROMPT_TOKENS"

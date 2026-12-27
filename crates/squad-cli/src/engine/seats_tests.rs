@@ -4621,6 +4621,105 @@ async fn codex_is_a_member_seat_that_attacks_but_never_leads() {
     );
 }
 
+fn agy_attack_config(t: &std::path::Path, base: &str, mode: &str) -> Config {
+    let mut cfg = config(t, base, mode);
+    let mut pin = cfg.cli.pins.remove(&CliKind::Codex).unwrap();
+    pin.version = "1.5.30".into();
+    cfg.cli.pins.insert(CliKind::Antigravity, pin);
+    cfg.seats.clear();
+    cfg.seats.insert("member:fake".into(), CliKind::Antigravity);
+    cfg.leader = "vendor/own".into();
+    for (nick, model) in [("peer", "vendor/peer"), ("third", "vendor/repair")] {
+        cfg.members.push(Member {
+            nick: nick.into(),
+            model: model.into(),
+        });
+    }
+    let login = PathBuf::from(&cfg.cli.fake_env["HOME"]).join(".gemini/antigravity-cli");
+    std::fs::create_dir_all(&login).unwrap();
+    crate::config::write_private(
+        &login.join("antigravity-oauth-token-unified"),
+        r#"{"token":{"access_token":"synthetic-agy-engine-token"}}"#,
+    )
+    .unwrap();
+    cfg
+}
+
+#[tokio::test]
+async fn agy_attack_is_planned_free_when_it_fits_and_sits_out_when_it_does_not() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let cfg = agy_attack_config(t.path(), &server.base_url, "agy-ok");
+    let (s, mut rx) = shared_fixture(cfg, t.path());
+
+    let (quote, skipped, blow) = s.quote_blow("idea", "Ultimate", false).await.unwrap();
+    assert!(skipped.is_empty());
+    let agy = blow.attackers.iter().find(|a| a.index == 0).unwrap();
+    assert_eq!(agy.plan.cli.as_ref().unwrap().kind, CliKind::Antigravity);
+    assert_eq!(agy.plan.max_micros, 0);
+    assert!(agy.plan.cli_attack.is_some());
+    assert!(!quote.lines.iter().any(|l| l.label.starts_with("fake ")));
+
+    // About 40k tokens: over the writer cap, inside the attack cap.
+    let (_, skipped, blow) = s
+        .quote_blow("idea", &"x".repeat(120_000), false)
+        .await
+        .unwrap();
+    assert!(skipped.is_empty());
+    assert_eq!(blow.attackers.len(), 3);
+
+    while rx.try_recv().is_ok() {}
+    let (quote, skipped, blow) = s
+        .quote_blow("idea", &"x".repeat(150_000), false)
+        .await
+        .unwrap();
+    assert_eq!(blow.attackers.len(), 2);
+    assert_eq!(skipped.len(), 1);
+    assert!(skipped[0].1.contains("sits out"), "{}", skipped[0].1);
+    assert!(skipped[0].1.contains("limit 48000"), "{}", skipped[0].1);
+    assert!(!quote.lines.iter().any(|l| l.label.starts_with("fake ")));
+    let mut told = false;
+    while let Ok(ev) = rx.try_recv() {
+        told |= matches!(ev, Ev::Attack(0, MemberEv::Failed { .. }));
+    }
+    assert!(told);
+
+    // An up-front bound says nothing about who sits out.
+    s.quote_blow("idea", &"x".repeat(150_000), true)
+        .await
+        .unwrap();
+    while let Ok(ev) = rx.try_recv() {
+        assert!(!matches!(ev, Ev::Attack(..)));
+    }
+    assert!(server.chat_bodies().is_empty());
+}
+
+#[tokio::test]
+async fn agy_attack_cap_is_separate_from_the_writer_cap_and_can_only_be_lowered() {
+    let t = workspace::test_dir();
+    let cfg = agy_attack_config(t.path(), "http://localhost/", "agy-ok");
+    let (s, _) = shared_fixture(cfg, t.path());
+    let attack = crate::prompts::cli_attack(crate::modes::Mode::Plan, "idea", "prd");
+    let limit = |a| {
+        s.seat_size_for(CliKind::Antigravity, "", "", 64_000, a)
+            .limit_tokens
+    };
+    assert_eq!((limit(None), limit(Some(&attack))), (32_000, 48_000));
+    let set = |n| {
+        s.seats
+            .write()
+            .unwrap()
+            .settings
+            .token_limits
+            .insert(CliKind::Antigravity, n);
+    };
+    set(40_000);
+    assert_eq!((limit(None), limit(Some(&attack))), (32_000, 40_000));
+    set(1_000);
+    assert_eq!((limit(None), limit(Some(&attack))), (1_000, 1_000));
+}
+
 #[tokio::test]
 async fn agy_unqualified_stages_obey_policy_and_emit_typed_price_approval() {
     for policy in [
@@ -4636,8 +4735,27 @@ async fn agy_unqualified_stages_obey_policy_and_emit_typed_price_approval() {
         cfg.seats.insert("member:fake".into(), CliKind::Antigravity);
         cfg.cli.on_failure = policy;
         let (s, mut rx) = shared_fixture(cfg, t.path());
-        assert_eq!(s.attack_seat_kind("member:fake"), None);
+        // Attacks run on the plan; combine and ruling on agy stay refused.
+        assert_eq!(
+            s.attack_seat_kind("member:fake"),
+            Some(CliKind::Antigravity)
+        );
         assert_eq!(s.leader_seat_kind(), None);
+        assert!(
+            s.require_writer_only_openrouter("member:fake", "vendor/own")
+                .is_ok()
+        );
+        assert_eq!(
+            s.require_writer_only_openrouter("leader", "vendor/own")
+                .is_err(),
+            policy != FailurePolicy::OpenRouter
+        );
+        if policy != FailurePolicy::OpenRouter {
+            assert!(matches!(
+                s.quote_blow("idea", "Ultimate", false).await,
+                Err(QuoteErr::Seat(_))
+            ));
+        }
         match policy {
             FailurePolicy::Ask => assert!(matches!(
                 s.quote_combine("idea", s.stand_ins(), false).await,

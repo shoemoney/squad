@@ -205,6 +205,25 @@ mod tests {
     }
 }
 
+impl CliSettings {
+    /// The prompt cap for one call. A configured Antigravity value can only lower the
+    /// proven cap, and attacks and writers each have their own.
+    pub(crate) fn token_limit(&self, kind: CliKind, attack: bool) -> u64 {
+        let proven = if attack {
+            kind.attack_token_limit()
+        } else {
+            kind.prompt_token_limit()
+        };
+        self.token_limits.get(&kind).map_or(proven, |n| {
+            if kind == CliKind::Antigravity {
+                (*n).min(proven)
+            } else {
+                *n
+            }
+        })
+    }
+}
+
 /// Production admission always comes from the kind. Synthetic admission is compiled only in unit tests.
 pub(crate) fn admitted(kind: CliKind, settings: &CliSettings) -> bool {
     #[cfg(test)]
@@ -229,7 +248,7 @@ pub const GEMINI_ATTACK_POLICY: &str = "Gemini CLI is offered for writers only. 
 pub const GEMINI_ACCOUNT_SCOPE: &str = "Gemini seats support Gemini Code Assist Standard/Enterprise (Workspace) logins. Personal Google AI Pro/Ultra and free individual accounts need Antigravity CLI (agy), whose Squad admission is qualified separately. Paid Gemini API keys are not admitted as plan-billed seats.";
 pub const GEMINI_PERSONAL_ACCOUNT_RECOVERY: &str = "Google no longer serves this personal tier in Gemini CLI (since June 18, 2026). Personal Google AI Pro/Ultra and free individual accounts need Antigravity CLI (agy), whose Squad admission is qualified separately. No model was started. Gemini seats require a Gemini Code Assist Standard/Enterprise (Workspace) login.";
 
-pub const WRITER_ONLY_POLICY: &str = "Google CLI seats, when selected, are offered for writers only. Attacks, combine and ruling use the configured OpenRouter models under the seat failure policy, with price approval even in YOLO.";
+pub const ANTIGRAVITY_STAGE_POLICY: &str = "Antigravity (agy) seats write PRDs and attack in Blow it up. Gemini CLI seats write only. Combine, ruling and Gemini CLI attacks use the configured OpenRouter models under the seat failure policy, with price approval even in YOLO.";
 
 pub mod walkthrough;
 

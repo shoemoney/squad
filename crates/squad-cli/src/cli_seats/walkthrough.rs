@@ -713,7 +713,7 @@ impl Draft {
                 }
                 (
                     "2. Pick a CLI",
-                    "gemini and agy are PRD writers only, codex is a member seat (PRDs and attacks); all three are hidden for leader and debate seats.\nqwen — not available: not admitted; Token Plan key does not qualify.\nA CLI seat is opt-in. Prompts go directly to that provider under its plan and data terms; OpenRouter remains required for paid stages. Muse Contributor mode may share data. Never pool accounts.".into(), None, vec![])
+                    "gemini is a PRD writer only, agy and codex are member seats (PRDs and attacks); all three are hidden for leader and debate seats.\nqwen — not available: not admitted; Token Plan key does not qualify.\nA CLI seat is opt-in. Prompts go directly to that provider under its plan and data terms; OpenRouter remains required for paid stages. Muse Contributor mode may share data. Never pool accounts.".into(), None, vec![])
             }
             Step::Path => {
                 let Some(kind) = kind else {
@@ -1009,7 +1009,7 @@ fn description(kind: CliKind) -> &'static str {
             "not admitted in this release; live isolation/account admission is incomplete; a Token Plan key does not qualify it; keep OpenRouter"
         }
         CliKind::Antigravity => {
-            "personal Google plan via agy login; writers only; Workspace unsupported; requires an admitted Linux pin"
+            "personal Google plan via agy login; writers and attacks; Workspace unsupported; requires an admitted Linux pin"
         }
         CliKind::Codex => {
             "ChatGPT plan login; member seats only; requires the admitted Linux 0.180.0 pin"

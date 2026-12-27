@@ -612,7 +612,7 @@ impl Shared {
             .values()
             .any(|k| *k == CliKind::Antigravity)
         {
-            cli_seats::WRITER_ONLY_POLICY
+            cli_seats::ANTIGRAVITY_STAGE_POLICY
         } else {
             cli_seats::GEMINI_ATTACK_POLICY
         }
@@ -639,8 +639,7 @@ impl Shared {
         self.seats.read().unwrap().router.route(seat)
     }
     pub(super) fn attack_seat_kind(&self, seat: &str) -> Option<CliKind> {
-        self.seat_kind(seat)
-            .filter(|k| !matches!(k, CliKind::Gemini | CliKind::Antigravity))
+        self.seat_kind(seat).filter(|k| *k != CliKind::Gemini)
     }
     pub(super) fn leader_seat_kind(&self) -> Option<CliKind> {
         self.seat_kind("leader").filter(|k| {
@@ -658,8 +657,8 @@ impl Shared {
         model: &str,
     ) -> Result<(), QuoteErr> {
         let Some(kind) = self.seat_kind(seat).filter(|k| {
-            matches!(k, CliKind::Gemini | CliKind::Antigravity)
-                || (seat == "leader" && self.member_only(*k))
+            *k == CliKind::Gemini
+                || (seat == "leader" && (*k == CliKind::Antigravity || self.member_only(*k)))
         }) else {
             return Ok(());
         };
@@ -768,12 +767,7 @@ impl Shared {
                 // writer fit allowance, rather than the API's 64k hard ceiling.
                 + cli_seats::plan::fit_reserve(kind, out)
             }),
-            limit_tokens: state
-                .settings
-                .token_limits
-                .get(&kind)
-                .copied()
-                .unwrap_or_else(|| kind.prompt_token_limit()),
+            limit_tokens: state.settings.token_limit(kind, attack.is_some()),
         }
     }
     pub(crate) async fn plan_seat(

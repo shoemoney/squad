@@ -19,7 +19,7 @@ pub(super) const CREDIT_PHRASES: &[&str] = &[
 ];
 pub const DEFAULT_MODEL: &str = "gemini-4-neon-medium";
 pub const PROFILE: &str = include_str!("profiles/agy.json");
-pub const STAGE_POLICY: &str = super::WRITER_ONLY_POLICY;
+pub const STAGE_POLICY: &str = super::ANTIGRAVITY_STAGE_POLICY;
 
 pub fn reinstall_guidance() -> String {
     let digest = super::admission::agy()
