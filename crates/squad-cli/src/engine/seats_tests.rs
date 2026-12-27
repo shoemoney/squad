@@ -5242,7 +5242,8 @@ mod debate_phase7 {
                 .skip(from)
                 .map(|line| {
                     let args: Vec<String> = serde_json::from_str(line).unwrap();
-                    let at = args.iter().position(|a| a == "--effort").unwrap();
+                    let at = args.iter().position(|a| a == "--effort");
+                    let at = at.unwrap_or_else(|| panic!("no effort in {args:?}"));
                     args[at + 1].clone()
                 })
                 .collect()
