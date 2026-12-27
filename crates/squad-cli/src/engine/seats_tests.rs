@@ -5275,7 +5275,24 @@ mod debate_phase7 {
             }
         }
         cmd.send(Cmd::PrepareCombine).unwrap();
-        while !quote(&event(&mut rx).await) {}
+        loop {
+            match event(&mut rx).await {
+                Ev::Quote { .. } => break,
+                Ev::Failed { message, .. } => panic!("{message}"),
+                Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
+                other => eprintln!(
+                    "after PrepareCombine: {}",
+                    match other {
+                        Ev::Fit(_) => "fit",
+                        Ev::Seats(_) => "seats",
+                        Ev::Pricing(_) => "pricing",
+                        Ev::Member(..) => "member",
+                        Ev::QuoteNote(_) => "note",
+                        _ => "other",
+                    }
+                ),
+            }
+        }
         cmd.send(Cmd::Approve).unwrap();
         loop {
             match event(&mut rx).await {
