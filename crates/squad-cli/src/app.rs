@@ -9200,6 +9200,8 @@ mod phase2_seat_choices {
             "{screen}"
         );
         assert!(!screen.contains("Read this repo (recommended)"), "{screen}");
+        // One number for one thing: the one compared with the limit.
+        assert_eq!(screen.matches(" tokens").count(), 1, "{screen}");
 
         let key =
             |app: &mut App, code| app.update(Msg::Key(KeyEvent::new(code, KeyModifiers::NONE)));
@@ -9211,6 +9213,18 @@ mod phase2_seat_choices {
         let screen = repo_screen(&mut app);
         assert!(screen.contains("Only         small/"), "{screen}");
         assert!(!screen.contains("Too big"), "{screen}");
+        let size = codepack::build(
+            t.path(),
+            &codepack::PackOptions {
+                only: vec!["small/".into()],
+                ..Default::default()
+            },
+        )
+        .unwrap()
+        .text_size();
+        let counted = crate::codeui::plan_tokens(&[(CliKind::Claude, 700)], size).unwrap();
+        let shown = format!("lines, about {} tokens", codepack::fmt_tokens(counted));
+        assert!(screen.contains(&shown), "{shown}\n{screen}");
         assert!(rx.try_recv().is_err(), "choosing folders sends nothing");
         key(&mut app, KeyCode::Enter);
         assert!(

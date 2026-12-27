@@ -680,7 +680,12 @@ impl RepoView {
                 return;
             }
             Ok(pack) => {
-                y = draw_summary(theme, pack, self.is_git, body, buf, y);
+                // Too big: the warning below carries the one number.
+                let tokens = self
+                    .too_big_for()
+                    .is_none()
+                    .then(|| plan_tokens(&self.rooms, pack.text_size()).unwrap_or(pack.est_tokens));
+                y = draw_summary(theme, pack, self.is_git, tokens, body, buf, y);
                 let width = usize::from(body.width.saturating_sub(2));
                 if !self.only.is_empty() {
                     let only = format!("Only         {}", self.only.join(", "));
@@ -730,6 +735,16 @@ impl RepoView {
     }
 }
 
+/// The size a plan run shows for the code: counted the way the smallest seat counts it.
+pub fn plan_tokens(
+    rooms: &[(crate::cli_seats::CliKind, u64)],
+    size: (usize, usize),
+) -> Option<u64> {
+    rooms
+        .first()
+        .map(|&(kind, _)| crate::cli_seats::plan::code_tokens(kind, size))
+}
+
 fn wrap(text: &str, width: usize) -> Vec<String> {
     let mut rows = Vec::new();
     let mut row = String::new();
@@ -753,6 +768,7 @@ fn draw_summary(
     theme: &Theme,
     pack: &Pack,
     is_git: bool,
+    tokens: Option<u64>,
     body: Rect,
     buf: &mut Buffer,
     mut y: u16,
@@ -807,10 +823,13 @@ fn draw_summary(
     );
     line(
         format!(
-            "Size         {} of code, {} lines, about {} tokens",
+            "Size         {} of code, {} lines{}",
             codepack::fmt_bytes(pack.bytes),
             pack.lines(),
-            codepack::fmt_tokens(pack.est_tokens)
+            tokens.map_or_else(String::new, |n| format!(
+                ", about {} tokens",
+                codepack::fmt_tokens(n)
+            ))
         ),
         theme.body(),
         &mut y,
