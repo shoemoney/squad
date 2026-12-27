@@ -72,6 +72,7 @@ All notable changes to Squad will be documented in this file, following
 - The internal answer markers no longer show in the live text.
 - `squad doctor --seats` no longer tells you to keep OpenRouter when your plan seats are ready.
 - `squad doctor --seats` shows the warning about a Squad Leader limit on its `Next:` line, also when every check passes.
+- `squad doctor --seats` does not promise $0 when your failure setting lets OpenRouter take over a plan seat.
 - `squad doctor` no longer calls a roster that is all on plans "mixed", and its stage notes match your setup.
 - The price screen says in one line when a run is $0 because it uses your plans, and only mentions a code pack when there is one.
 - MCP: a quote for a run above the confirmation limit says plainly that it will not start, and offers a smaller version that will (fewer rounds, no summary, or without Blow it up). It no longer hands out a receipt that could not be used.
