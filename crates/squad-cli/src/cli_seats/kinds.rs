@@ -1271,7 +1271,10 @@ mod tests {
             .filter(|s| s.starts_with("--"))
             .collect();
         for flag in args.iter().filter(|s| s.starts_with("--")) {
-            assert!(documented.contains(flag.as_str()), "{flag} is not in exec --help");
+            assert!(
+                documented.contains(flag.as_str()),
+                "{flag} is not in exec --help"
+            );
         }
         for f in CliKind::Codex.forbidden_flags() {
             assert!(!args.iter().any(|a| a == f));

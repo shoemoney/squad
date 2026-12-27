@@ -3745,7 +3745,8 @@ else:
         let config = read("seen-config.toml");
         assert!(config.contains("model_catalog_json"), "{config}");
         assert!(config.contains("web_search = \"disabled\""), "{config}");
-        let seen: serde_json::Value = serde_json::from_str(&read("seen-squad-models.json")).unwrap();
+        let seen: serde_json::Value =
+            serde_json::from_str(&read("seen-squad-models.json")).unwrap();
         assert_eq!(seen["models"][0]["shell_type"], "disabled");
         let copy: serde_json::Value = serde_json::from_str(&read("seen-auth.json")).unwrap();
         assert_eq!(copy["tokens"]["refresh_token"], "");

@@ -1004,21 +1004,21 @@ impl Workspace {
             // A copy that is never written back is only deleted: the CLI may have
             // removed it itself, which must not replace the real failure.
             if c.write_back {
-            let after = fs::read(&c.private).map_err(|_| login_error());
-            match after {
-                Ok(after) if c.write_back && after != c.before => {
-                    if fs::read(&c.real).ok().as_deref() != Some(c.before.as_slice()) {
-                        result = Err(Error::new(
-                            CliOutcome::Unconfirmed,
-                            "CLI login changed elsewhere; sign in again",
-                        ));
-                    } else if write_bytes(&c.real, &after).is_err() {
-                        result = Err(login_error());
+                let after = fs::read(&c.private).map_err(|_| login_error());
+                match after {
+                    Ok(after) if c.write_back && after != c.before => {
+                        if fs::read(&c.real).ok().as_deref() != Some(c.before.as_slice()) {
+                            result = Err(Error::new(
+                                CliOutcome::Unconfirmed,
+                                "CLI login changed elsewhere; sign in again",
+                            ));
+                        } else if write_bytes(&c.real, &after).is_err() {
+                            result = Err(login_error());
+                        }
                     }
+                    Err(e) => result = Err(e),
+                    _ => {}
                 }
-                Err(e) => result = Err(e),
-                _ => {}
-            }
             }
             if fs::remove_file(&c.private).is_err() && c.private.exists() {
                 scrub_failed = true;
