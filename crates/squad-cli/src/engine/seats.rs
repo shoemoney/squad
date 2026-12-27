@@ -724,9 +724,8 @@ impl Shared {
         self.seat_kind(seat).filter(|k| !cli_seats::writer_only(*k))
     }
     pub(super) fn leader_seat_kind(&self) -> Option<CliKind> {
-        self.seat_kind("leader").filter(|k| {
-            !matches!(k, CliKind::Gemini | CliKind::Antigravity) && !self.member_only(*k)
-        })
+        self.seat_kind("leader")
+            .filter(|k| cli_seats::can_lead(&self.seats.read().unwrap().settings, *k))
     }
     /// Member seats write and attack, but never lead, debate or design.
     pub(crate) fn member_only(&self, kind: CliKind) -> bool {

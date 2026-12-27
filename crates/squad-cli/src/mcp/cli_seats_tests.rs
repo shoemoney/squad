@@ -2068,8 +2068,6 @@ async fn nested_folders_are_listed_once_and_never_inside_each_other() {
         source_file(t.path(), path, line, kb);
     }
     b.cfg.cli.token_limits.insert(CliKind::Muse, 60_000);
-    // The combine has its own check: give the leader room, so only the writers decide.
-    b.cfg.cli.token_limits.insert(CliKind::Muse, 60_000);
     // The combine has its own check: leave it off the plan, so only the writers decide.
     b.cfg.seats.remove("leader");
     let e = refused(&b, Tool::CodeReview, code_args(Tool::CodeReview)).await;
