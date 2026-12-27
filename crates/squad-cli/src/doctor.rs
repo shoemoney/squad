@@ -595,7 +595,9 @@ async fn seat_checks(
                 && seat == "leader"
                 && matches!(
                     kind,
-                    CliKind::Gemini | CliKind::Antigravity | CliKind::Codex
+                    crate::cli_seats::CliKind::Gemini
+                        | crate::cli_seats::CliKind::Antigravity
+                        | crate::cli_seats::CliKind::Codex
                 )
             {
                 format!(

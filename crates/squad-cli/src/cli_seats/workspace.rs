@@ -332,22 +332,12 @@ pub fn sweep_leftovers(env: &BTreeMap<String, String>) {
     sweep(&runtime_root(env));
 }
 fn sweep(root: &Path) {
-    let Ok(meta) = fs::symlink_metadata(root) else {
+    if check_private(root).is_err() {
         return;
-    };
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        if meta.uid() != unsafe { libc::getuid() } || meta.mode() & 0o077 != 0 {
-            return;
-        }
     }
     let Ok(entries) = fs::read_dir(root).map(|e| e.flatten()) else {
         return;
     };
-    if !meta.is_dir() {
-        return;
-    }
     for entry in entries {
         let name = entry.file_name();
         let Some(dir) = name
