@@ -537,6 +537,20 @@ fn too_big(problems: &[engine::SeatProblem]) -> bool {
     !problems.is_empty() && problems.iter().all(|p| p.outcome == CliOutcome::TooBig)
 }
 
+/// How a failed ruling ends when its prompt was too big for the seat, or when its paid cover
+/// was held back: always with a next step an MCP caller can take.
+fn after_unsent_cover(unsent: Option<&str>, too_big: Option<Stop>) -> Option<Stop> {
+    match (too_big, unsent) {
+        (Some(Stop::Failed(message)), Some(unsent)) => Some(Stop::Failed(format!(
+            "{message} {unsent} A new quote prices the cover again."
+        ))),
+        (None, Some(unsent)) => Some(Stop::Failed(format!(
+            "The ruling failed on its plan seat. {unsent} The Ultimate PRD (v1) is saved and stays the final version. Next: read it with squad_run_result, then call squad_quote again with the same arguments to price the cover again."
+        ))),
+        (stop, _) => stop,
+    }
+}
+
 /// The real prompt of a later stage does not fit a plan seat: say what was kept and what to do.
 fn prompt_too_big(run: &RunHandle, kind: Kind, who: &str, detail: &str) -> Stop {
     let (stage, saved) = if kind == Kind::Combine {
@@ -796,9 +810,7 @@ async fn prd_phases(
         match s.recv(&mut cancel).await {
             Wait::Cancelled => return Err(Stop::Cancelled),
             Wait::Closed => return Err(Stop::Failed("The engine stopped unexpectedly.".into())),
-            // With the fallback allowed the ruling already went to OpenRouter, so its failure
-            // is the paid call's own.
-            Wait::Got(Ev::SeatIssue { problems, .. }) if !fallback && too_big(&problems) => {
+            Wait::Got(Ev::SeatIssue { problems, .. }) if too_big(&problems) => {
                 oversize = Some((problems[0].who.clone(), problems[0].detail.clone()));
             }
             Wait::Got(Ev::Attack(i, ev)) if i < n => {
@@ -861,8 +873,16 @@ async fn prd_phases(
                     found.blow_cost = Some(cost);
                     save_costs(run, plan, found);
                     found.findings = findings.and_then(|f| f.path);
-                    if let Some((who, detail)) = &oversize {
-                        return Err(prompt_too_big(run, Kind::Blow, who, detail));
+                    let unsent = reason
+                        .lines()
+                        .find(|line| line.starts_with(engine::RULING_COVER_NOT_SENT));
+                    // With the cover sent, the ruling's failure is the paid call's own.
+                    let too_big = oversize
+                        .as_ref()
+                        .filter(|_| !fallback || unsent.is_some())
+                        .map(|(who, detail)| prompt_too_big(run, Kind::Blow, who, detail));
+                    if let Some(stop) = after_unsent_cover(unsent, too_big) {
+                        return Err(stop);
                     }
                     // Several attempts report as a list: the last one says why it ended.
                     return Err(Stop::Failed(format!(
@@ -1437,6 +1457,27 @@ mod consent_regression {
             assert!(error.contains("approve the new price"));
             assert!(!error.contains("allow_openrouter_fallback"));
         }
+    }
+}
+
+#[cfg(test)]
+mod cover_tests {
+    use super::*;
+
+    #[test]
+    fn a_held_back_ruling_cover_names_a_next_step() {
+        let unsent = "The paid cover for the ruling was not sent: it now prices higher.";
+        assert!(unsent.starts_with(engine::RULING_COVER_NOT_SENT));
+        let Some(Stop::Failed(alone)) = after_unsent_cover(Some(unsent), None) else {
+            panic!("a message")
+        };
+        assert!(alone.contains(unsent) && alone.contains("call squad_quote again"));
+        let too_big = Some(Stop::Failed("CLI_PROMPT_TOO_BIG: Next: x.".into()));
+        let Some(Stop::Failed(both)) = after_unsent_cover(Some(unsent), too_big) else {
+            panic!("a message")
+        };
+        assert!(both.starts_with("CLI_PROMPT_TOO_BIG") && both.contains(unsent));
+        assert!(after_unsent_cover(None, None).is_none());
     }
 }
 

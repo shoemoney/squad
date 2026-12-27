@@ -329,8 +329,22 @@ struct Receipt {
     used: bool,
 }
 /// What plan seats leave on OpenRouter, read from the stages this quote actually priced.
-fn plan_seat_note(view: &Value, fallback: bool) -> String {
+fn plan_seat_note(view: &Value, fallback: bool, cfg: &Config) -> String {
     let stages = &view["stages"];
+    // A stage whose first call is on a plan carries a price only as the cover the caller
+    // allowed, which is not OpenRouter work. The quote lists the seats that are on a plan.
+    let on_plan = |who: &str| {
+        view["cliSeats"]
+            .as_array()
+            .and_then(|lines| lines.iter().find(|line| line["who"] == who))
+    };
+    let leads = on_plan("Squad Leader").is_some();
+    // A Gemini writer only writes: with paid cover its attack is bought on OpenRouter.
+    let blow_on_plans = leads
+        && cfg.members.iter().all(|m| {
+            on_plan(&m.nick)
+                .is_some_and(|line| !fallback || line["kind"] != crate::cli_seats::CliKind::Gemini.bin_name())
+        });
     let mut paid = Vec::new();
     for (key, what) in [("writers", "writing"), ("debate", "debate calls")] {
         let names: Vec<&str> = stages[key]["calls"]
@@ -344,12 +358,12 @@ fn plan_seat_note(view: &Value, fallback: bool) -> String {
             paid.push(format!("{what} by {}", names.join(", ")));
         }
     }
-    for (key, what) in [
-        ("combineWorstCaseUsd", "the combine"),
-        ("blowItUpWorstCaseUsd", "Blow it up"),
-        ("summaryWorstCaseUsd", "the debate summary"),
+    for (key, what, on_plan) in [
+        ("combineWorstCaseUsd", "the combine", leads),
+        ("blowItUpWorstCaseUsd", "Blow it up", blow_on_plans),
+        ("summaryWorstCaseUsd", "the debate summary", leads),
     ] {
-        if stages[key].as_f64().is_some_and(|usd| usd > 0.0) {
+        if !on_plan && stages[key].as_f64().is_some_and(|usd| usd > 0.0) {
             paid.push(what.to_owned());
         }
     }
@@ -583,6 +597,12 @@ impl Backend {
                 && p.seat.starts_with("member:")
                 && p.detail.contains("is not offered for this stage")
         });
+        // Gemini, Antigravity and Codex cannot lead: another seat or paid cover is the way on.
+        let cannot_lead = problems.iter().any(|p| {
+            p.outcome == CliOutcome::NotAdmitted
+                && p.seat == "leader"
+                && p.detail.contains("is not offered for this stage")
+        });
         // Engine details are written for interactive recovery lists. MCP clients get
         // stable factual outcomes and one action they can express in a tool call.
         let cause = if problems.iter().any(|p| p.outcome == CliOutcome::CallCap) {
@@ -596,6 +616,8 @@ impl Backend {
         };
         let next = if writer_only {
             "Next: call squad_quote with blow_it_up: false to omit the unsupported attack stage (stays on plan seats at $0), or with allow_openrouter_fallback: true to price it on OpenRouter."
+        } else if cannot_lead {
+            "Next: call squad_quote with allow_openrouter_fallback: true to price the Squad Leader's stages on OpenRouter, or set SQUAD_LEADER_SEAT to a Claude Code or Muse seat."
         } else if problems.iter().all(|p| p.outcome == CliOutcome::TooBig) {
             "Next: narrow the job (focus, or a shorter idea) and keep use_cli_seats: true with max_usd to stay on plan seats, or call squad_quote with use_cli_seats: false to price an OpenRouter run."
         } else {
@@ -1073,7 +1095,7 @@ impl Backend {
                 && !p.cfg.cli.off
                 && p.view["cliSeats"].as_array().is_some_and(|l| !l.is_empty())
             {
-                let note = plan_seat_note(&p.view, req.allow_openrouter_fallback);
+                let note = plan_seat_note(&p.view, req.allow_openrouter_fallback, &p.cfg);
                 p.view["notes"].as_array_mut().unwrap().push(json!(note));
             }
             if !self.opts.allow_cli {

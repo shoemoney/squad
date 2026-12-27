@@ -1244,6 +1244,89 @@ async fn plan_seat_note_names_the_paid_stages_of_a_mixed_roster() {
     );
 }
 
+#[tokio::test]
+async fn plan_seat_note_leaves_out_stages_that_only_carry_cover() {
+    let (_t, _server, mut b) = claude_fixture().await;
+    b.cfg.seats.remove("member:c");
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    a["allow_openrouter_fallback"] = json!(true);
+    let view = quote(&b, a).await;
+    let notes = view["notes"].to_string();
+    // c attacks on OpenRouter; the combine runs on the leader's plan.
+    assert!(notes.contains("writing by c; Blow it up"), "{view}");
+    assert!(!notes.contains("the combine;"), "{notes}");
+    assert!(notes.contains("the cover you allowed"), "{notes}");
+}
+
+#[tokio::test]
+async fn a_leader_seat_that_cannot_lead_names_the_ways_on() {
+    let (_t, server, mut b) = claude_fixture().await;
+    b.cfg.seats.insert("leader".into(), CliKind::Antigravity);
+    let error = b
+        .quote(crate::mcp::types::QuoteArgs {
+            tool: Tool::PlanIdea.name().into(),
+            args: args(),
+        })
+        .await
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("allow_openrouter_fallback: true"), "{error}");
+    assert!(error.contains("SQUAD_LEADER_SEAT"), "{error}");
+    assert!(!error.contains("use_cli_seats: false"), "{error}");
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+}
+
+#[tokio::test]
+async fn a_plan_repair_shows_the_prompt_its_seat_received() {
+    let (t, _server, b) = priced_repair_fixture().await;
+    let (draft, full) = draft_and_full();
+    std::fs::write(t.path().join("claude/answer"), &draft).unwrap();
+    std::fs::write(t.path().join("claude/repair-answer"), &full).unwrap();
+    std::fs::create_dir_all(t.path().join("output")).unwrap();
+    let (cmd, mut events) = engine::spawn_tuned(
+        b.cfg.clone(),
+        t.path().join("output"),
+        std::sync::Arc::new(std::sync::Mutex::new(crate::money::Ledger::in_memory())),
+        engine::Tuning {
+            retry_wait: Duration::ZERO,
+        },
+    )
+    .unwrap();
+    cmd.send(engine::Cmd::Submit("A scheduling app".into()))
+        .unwrap();
+    let mut shown = Vec::new();
+    let mut done = 0;
+    while done < 3 {
+        match tokio::time::timeout(Duration::from_secs(30), events.recv())
+            .await
+            .unwrap()
+            .unwrap()
+        {
+            engine::Ev::Quote { .. } => cmd.send(engine::Cmd::Approve).unwrap(),
+            engine::Ev::Member(_, engine::MemberEv::Prompt { label, user, .. })
+                if label.contains("Format repair") =>
+            {
+                shown.push(user.len() as u64)
+            }
+            engine::Ev::Member(_, engine::MemberEv::Done { .. }) => done += 1,
+            _ => {}
+        }
+    }
+    let mut received: Vec<u64> = std::fs::read_to_string(t.path().join("claude/repairs"))
+        .unwrap()
+        .lines()
+        .map(|line| {
+            serde_json::from_str::<Value>(line).unwrap()["bytes"]
+                .as_u64()
+                .unwrap()
+        })
+        .collect();
+    shown.sort_unstable();
+    received.sort_unstable();
+    assert_eq!(shown, received);
+}
+
 /// The Ultimate PRD fits the leader's seat, and the ruling prompt with three long finding
 /// lists does not.
 async fn oversize_ruling() -> (tempfile::TempDir, OfflineServer, Backend) {
