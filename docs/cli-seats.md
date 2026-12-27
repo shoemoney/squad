@@ -329,7 +329,13 @@ flags. Squad writes its own `config.toml` and model catalog into a private
 `CODEX_HOME`. The catalog is built at run time from the pinned binary's
 `codex debug models --bundled` output with the tool fields switched off; if a
 field Squad patches is missing, the seat refuses. No tools are offered to the
-model. Any tool event, any event type Squad has not surveyed, or a stream
+model.
+
+**Length.** The catalog also replaces Codex's coding-agent instructions, which
+tell the model to keep adding, with a short seat instruction: answer once, say
+each fact once, stay within 7,000 words and keep every required section and
+finding. Verbosity is already `low` for these models. Prompts sent by other
+seats and by OpenRouter are unchanged. Any tool event, any event type Squad has not surveyed, or a stream
 without a successful `turn.completed` fails the call.
 
 **Login.** Codex refresh tokens rotate, and `~/.codex/auth.json` may be in use
