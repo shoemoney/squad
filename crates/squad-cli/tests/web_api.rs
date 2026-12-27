@@ -513,6 +513,27 @@ async fn twenty_failed_logins_a_minute_lock_the_address_out() {
     web.stop().await;
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn login_headers_never_use_up_the_sign_in_tries_in_local_mode() {
+    let web = boot().await;
+    for _ in 0..25 {
+        let status = raw_status(
+            &web,
+            web.http
+                .get(format!("{}/api/state", web.base))
+                .header("authorization", "Basic c29tZW9uZTplbHNl"),
+        )
+        .await;
+        assert_eq!(status, 401);
+    }
+    let sign_in = web
+        .http
+        .post(format!("{}/api/session", web.base))
+        .json(&json!({ "token": "z".repeat(40) }));
+    assert_eq!(raw_status(&web, sign_in).await, 401, "not locked out");
+    web.stop().await;
+}
+
 // ---- path confinement ----
 
 #[tokio::test(flavor = "multi_thread")]
@@ -1500,6 +1521,38 @@ async fn all_mode_serves_tls_and_refuses_plain_http_and_foreign_hosts() {
             .unwrap();
         assert_eq!(r.status().as_u16(), expected);
     }
+    // Bad login headers lock the address out, but never a session that is already signed in.
+    let session = https
+        .post(format!("{origin}/api/session"))
+        .json(&json!({"token": secret}))
+        .send()
+        .await
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap()["session"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let mut last = 0;
+    for _ in 0..25 {
+        last = https
+            .get(format!("{origin}/api/state"))
+            .bearer_auth("nope".repeat(10))
+            .send()
+            .await
+            .unwrap()
+            .status()
+            .as_u16();
+    }
+    assert_eq!(last, 429);
+    let owner = https
+        .get(format!("{origin}/api/state"))
+        .header("x-squad-session", session)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(owner.status(), 200);
     running.shutdown().await;
 }
 
@@ -1595,32 +1648,6 @@ async fn signing_in_sets_no_cookie_and_the_session_only_works_in_its_header() {
         assert_eq!(response.status(), 200);
         assert!(!response.headers().contains_key("set-cookie"));
     }
-    web.stop().await;
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn bad_bearer_attempts_never_lock_out_a_valid_session() {
-    let web = boot().await;
-    for _ in 0..25 {
-        let status = raw_status(
-            &web,
-            reqwest::Client::new()
-                .get(format!("{}/api/state", web.base))
-                .header("authorization", "Bearer nope"),
-        )
-        .await;
-        assert!(status == 401 || status == 429);
-    }
-    let locked = raw_status(
-        &web,
-        reqwest::Client::new()
-            .get(format!("{}/api/state", web.base))
-            .header("authorization", "Bearer nope"),
-    )
-    .await;
-    assert_eq!(locked, 429);
-    // The owner, from the same address, with a live session, is still served.
-    assert_eq!(web.get("/api/state").send().await.unwrap().status(), 200);
     web.stop().await;
 }
 

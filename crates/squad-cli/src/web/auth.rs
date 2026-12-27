@@ -322,9 +322,12 @@ pub async fn guard(
     // the owner's address cannot lock the owner out.
     let headers = request.headers();
     let session = session_of(&auth, headers);
+    // Local mode never accepts a login header, so it must not count one: another program's
+    // headers would use up the tries the owner needs to sign in.
+    let login_header = auth.mode == WebBind::All && headers.contains_key(header::AUTHORIZATION);
     let authed = if session.is_some() {
         Authed { session }
-    } else if headers.contains_key(header::AUTHORIZATION) && auth.blocked(ip) {
+    } else if login_header && auth.blocked(ip) {
         return error(
             StatusCode::TOO_MANY_REQUESTS,
             "Too many failed attempts. Wait a minute.",
@@ -332,7 +335,7 @@ pub async fn guard(
     } else if auth.bearer_ok(headers) {
         Authed { session: None }
     } else {
-        if headers.contains_key(header::AUTHORIZATION) {
+        if login_header {
             auth.fail(ip);
         }
         let mut response = error(StatusCode::UNAUTHORIZED, "Sign in first.");
