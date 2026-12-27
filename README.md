@@ -435,7 +435,7 @@ codex mcp add squad -- /path/to/squad --env-file ~/.config/squad/.env mcp
 ```
 
 Money stays gated: with no `max_usd` a paid call only quotes; a run starts only if its complete worst case is
-at or below `max_usd`; above `SQUAD_CONFIRM_USD` (default $2) the server needs `--allow-self-confirm`;
+at or below `max_usd`; above `SQUAD_CONFIRM_USD` (default $2) the server needs `--allow-self-confirm`, and a receipt does not lift that;
 `SQUAD_DAILY_MAX_USD` always applies; MCP runs never use YOLO. `repo_path` is confined to `--allow-path`
 folders (default: where you start the server). Also serves Streamable HTTP on loopback with a bearer token.
 Details: [docs/mcp.md](docs/mcp.md), setups: [docs/mcp-clients.md](docs/mcp-clients.md).
