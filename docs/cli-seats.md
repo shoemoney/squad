@@ -3,8 +3,8 @@
 OpenRouter stays the default. **Muse Code** is the first admitted writer
 backend: **1.5.1 (1.5.1-R11278.1)** is the recommended release and 1.4.28
 (1.4.28-R10562.1) is still accepted. Keep it in a
-[private frozen folder](#pinned-muse-installation). Opt in through `seats.env`; the other writers,
-format repairs and Design Review stay on OpenRouter. Admitted Muse and Claude Code seats can argue and judge debates; summaries use the leader seat. The Squad Leader can combine, rule and revise on Muse.
+[private frozen folder](#pinned-muse-installation). Opt in through `seats.env`; the other writers
+and Design Review stay on OpenRouter; format repair follows the Squad Leader ([Format repair](#format-repair)). Admitted Muse and Claude Code seats can argue and judge debates; summaries use the leader seat. The Squad Leader can combine, rule and revise on Muse.
 **Codex CLI 0.180.0** is admitted on Linux as a tool-less, ChatGPT-plan **member seat** (see [Codex CLI 0.180.0](#codex-cli-01800-pinned-member-seat)).
 Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and **Gemini CLI 0.73.0** on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login (see [Phase 5](#phase-5-gemini-and-qwen)). Qwen Code 0.29.10 has an inherited Token Plan key mode that is implemented and proven without the plan; it stays **not admitted** until its live smoke passes. Antigravity CLI 1.5.30 is admitted on Linux for personal Google accounts, to write PRDs and attack in Blow it up (see Phase 5b below). Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
 yourself before configuring it. No synthetic-admission switch ships in the binary.
@@ -552,7 +552,7 @@ CLI lines are separate from OpenRouter money. Estimated saving and percentage
 use the net whole-quote reduction (baseline typical minus actual OpenRouter
 typical), including cache effects when nicknames share a model. The CLI seats’
 gross counterfactual is labelled separately. A missing catalogue baseline is
-unavailable, not zero. OpenRouter remains required for catalogue, format repair
+unavailable, not zero. OpenRouter remains required for the catalogue
 and explicitly priced choices. Failed CLI calls settle at zero OpenRouter dollars;
 the CLI count is never refunded. Only timeout and unknown exit are retried.
 `ask` and `fail` never continue into a paid generation chain. Configured automatic
@@ -734,7 +734,21 @@ paid bound to the quote's extra allowance, once per routed seat. Unpriceable or
 unfit requested paid fallbacks refuse the quote. Every paid attempt still takes
 its own dollar hold. Policy and own-model selection are frozen in the approved
 call plan; reloading settings cannot add paid permission to an in-flight quote.
-Format repair remains on OpenRouter under every policy.
+
+### Format repair
+
+A PRD that misses required sections is reorganised once. With the Squad Leader on a plan
+seat that may lead (Claude, or another admitted leader seat), that call runs on the
+leader's plan at low effort, with no code pack. It costs $0 on OpenRouter, counts against
+the daily CLI cap and the run's call budget, shows on the price screen as a possible plan
+call, and is saved in `run.json` like any leader call. If the seat cannot take the prompt
+or the call fails, Squad keeps the draft and reports the missing sections. Only
+`openrouter` or `fallbacks` (the allowed paid fallback) also price the OpenRouter repair
+and use it after the plan call.
+
+`SQUAD_FORMAT_MODEL` is the OpenRouter repair model. It is used when there are no seats,
+when the Squad Leader is on OpenRouter (including a Gemini, Antigravity or member-only
+leader seat, which cannot lead), and as that paid fallback.
 
 Each same-process Muse dispatch queues its inventory check before the shared
 counter lock. Checks run one at a time, even with concurrency four: the fourth

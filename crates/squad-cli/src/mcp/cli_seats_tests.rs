@@ -166,7 +166,16 @@ async fn missing_required_gate_routes_openrouter_and_all_three_run_fake_cli() {
 }
 #[tokio::test]
 async fn max_usd_below_remainder_refuses_above_remainder_below_baseline_starts() {
-    let (_t, _server, b) = fixture("ok", true).await;
+    let (_t, server, mut b) = fixture("ok", true).await;
+    // One cheap writer without a seat is what is left to pay for.
+    b.cfg.seats.remove("member:b");
+    b.cfg.members[1].model = "vendor/repair".into();
+    server.behave(
+        "vendor/repair",
+        Reply::Text(full_prd("Paid", 2600)),
+        0,
+        None,
+    );
     let q = quote(&b, args()).await;
     let remainder = q["worstCaseUsd"].as_f64().unwrap();
     let baseline = q["counterfactualUsd"].as_f64().unwrap();
@@ -1376,4 +1385,156 @@ async fn a_job_without_a_plan_seat_keeps_none_in_its_config() {
     b.cfg.seats.insert("debate_a".into(), CliKind::Claude);
     let req = b.parse(Tool::PlanIdea, args()).unwrap();
     assert!(b.call_config(&req).seats.is_empty());
+}
+
+/// Three writers and a leader on Claude plan seats, with a format model that costs money.
+async fn priced_repair_fixture() -> (tempfile::TempDir, OfflineServer, Backend) {
+    let (t, server, mut b) = claude_fixture().await;
+    server.set_listing(json!({"data":[
+        price_entry("vendor/own","0.000001","0.000004"),
+        price_entry("vendor/repair","0.000001","0.000004")
+    ]}));
+    b.cfg.cli.review_leader_effort = Some(cli_seats::Effort::High);
+    (t, server, b)
+}
+
+/// A PRD with its last section removed, and the whole one.
+fn draft_and_full() -> (String, String) {
+    let full = full_prd("Synthetic", 2600);
+    let draft = full.split("## 13.").next().unwrap().to_owned();
+    (draft, full)
+}
+
+#[tokio::test]
+async fn all_plan_seats_quote_zero_with_a_priced_format_model() {
+    let (t, server, b) = priced_repair_fixture().await;
+    let repo = t.path().join("repo");
+    std::fs::create_dir_all(&repo).unwrap();
+    std::fs::write(repo.join("main.rs"), "fn main() {}\n").unwrap();
+    for (tool, mut a) in [
+        (Tool::PlanIdea, json!({"idea":"A scheduling app"})),
+        (
+            Tool::PlanFeature,
+            json!({"repo_path":repo,"feature":"Add reminders"}),
+        ),
+        (Tool::CodeReview, json!({"repo_path":repo})),
+    ] {
+        a["use_cli_seats"] = json!(true);
+        a["max_usd"] = json!(100);
+        let view = b
+            .quote(crate::mcp::types::QuoteArgs {
+                tool: tool.name().into(),
+                args: a,
+            })
+            .await
+            .unwrap();
+        assert_eq!(view["worstCaseUsd"], json!(0.0), "{view}");
+        assert!(
+            view["notes"].to_string().contains("Possible plan call"),
+            "{view}"
+        );
+    }
+    assert!(server.chat_bodies().is_empty());
+}
+
+#[tokio::test]
+async fn a_missing_section_is_repaired_on_the_leader_plan_and_never_posts() {
+    let (t, server, b) = priced_repair_fixture().await;
+    let (draft, full) = draft_and_full();
+    std::fs::write(t.path().join("claude/answer"), &draft).unwrap();
+    std::fs::write(t.path().join("claude/repair-answer"), &full).unwrap();
+    let (_, run) = b.start(Tool::PlanIdea, args()).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    assert!(
+        server.chat_bodies().is_empty(),
+        "{:?}",
+        server.chat_bodies()
+    );
+    let repairs = std::fs::read_to_string(t.path().join("claude/repairs")).unwrap();
+    assert_eq!(repairs.lines().count(), 3, "{repairs}");
+    let result = b.run_result(&run.id).unwrap();
+    let folder = std::path::PathBuf::from(result["folder"].as_str().unwrap());
+    let record: Value =
+        serde_json::from_slice(&std::fs::read(folder.join("run.json")).unwrap()).unwrap();
+    assert_eq!(record["openrouterMicros"], 0, "{record}");
+    assert_eq!(record["cliCalls"], 7, "{record}");
+    assert_eq!(record["seatFallbacks"], 0, "{record}");
+    let turns = record["turns"].as_array().unwrap();
+    let leader: Vec<_> = turns.iter().filter(|t| t["seat"] == "leader").collect();
+    assert_eq!(leader.len(), 4, "{record}");
+    assert!(leader.iter().all(|t| t["effort"] == "low"), "{record}");
+    for nick in ["a", "b", "c"] {
+        let prd = std::fs::read_to_string(folder.join(format!(
+            "{}-{nick}.prd.md",
+            folder.file_name().unwrap().to_str().unwrap()
+        )))
+        .unwrap();
+        assert!(prd.contains("## 13."), "{prd}");
+    }
+}
+
+#[tokio::test]
+async fn a_failed_plan_repair_keeps_the_draft_unless_paid_cover_was_allowed() {
+    for allow in [false, true] {
+        let (t, server, b) = priced_repair_fixture().await;
+        let (draft, full) = draft_and_full();
+        std::fs::write(t.path().join("claude/answer"), &draft).unwrap();
+        std::fs::write(t.path().join("claude/repair-fail"), "").unwrap();
+        server.repair_with(Reply::Text(full));
+        let mut a = args();
+        a["allow_openrouter_fallback"] = json!(allow);
+        let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+        let run = run.unwrap();
+        terminal(&run).await;
+        assert_eq!(
+            server.chat_requests("vendor/repair"),
+            if allow { 3 } else { 0 }
+        );
+        let result = b.run_result(&run.id).unwrap();
+        assert_eq!(
+            result.to_string().contains("Missing sections"),
+            !allow,
+            "{result}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_review_repair_carries_no_code_pack_and_stays_at_low_effort() {
+    let (t, server, b) = priced_repair_fixture().await;
+    let repo = t.path().join("repo");
+    std::fs::create_dir_all(&repo).unwrap();
+    std::fs::write(
+        repo.join("main.rs"),
+        format!("fn main() {{}}\n{}", "// filler line\n".repeat(4000)),
+    )
+    .unwrap();
+    let a = json!({"repo_path":repo,"blow_it_up":false,"use_cli_seats":true,"max_usd":100});
+    let (view, run) = b.start(Tool::CodeReview, a).await.unwrap();
+    let run = run.unwrap_or_else(|| panic!("{view}"));
+    terminal(&run).await;
+    assert!(server.chat_bodies().is_empty());
+    let repairs = std::fs::read_to_string(t.path().join("claude/repairs")).unwrap();
+    assert_eq!(repairs.lines().count(), 3, "{repairs}");
+    for line in repairs.lines() {
+        let call: Value = serde_json::from_str(line).unwrap();
+        assert!(call["bytes"].as_u64().unwrap() < 40_000, "{call}");
+    }
+    let result = b.run_result(&run.id).unwrap();
+    let folder = std::path::PathBuf::from(result["folder"].as_str().unwrap());
+    let record: Value =
+        serde_json::from_slice(&std::fs::read(folder.join("run.json")).unwrap()).unwrap();
+    // The three writers carry the pack at low effort, the repairs carry none, and only the
+    // combine runs at the leader's high review effort.
+    let turns = record["turns"].as_array().unwrap();
+    let repairs: Vec<_> = turns.iter().filter(|t| t["pack"] == false).collect();
+    assert_eq!(repairs.len(), 3, "{record}");
+    assert!(
+        repairs
+            .iter()
+            .all(|t| t["seat"] == "leader" && t["effort"] == "low"),
+        "{record}"
+    );
+    assert!(turns.iter().any(|t| t["effort"] == "high"), "{record}");
 }

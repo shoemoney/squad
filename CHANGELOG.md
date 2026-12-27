@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Added
 
+- When the Squad Leader is on a plan seat, a PRD that misses sections is repaired on that plan at low effort, so an all-plan quote's worst case is $0. OpenRouter repairs it only when the leader is on OpenRouter or the paid fallback is allowed.
+
 - Antigravity (`agy`) seats now attack in Blow it up on the Google plan, so a Claude, Codex and agy roster runs for $0 on OpenRouter. Attack prompts may be up to 48,000 estimated tokens (writers stay at 32,000); a larger PRD makes that one attacker sit out with a note instead of asking for money. Combine, ruling, debate and design are still not offered on this seat, and Gemini CLI stays writer-only.
 - Open a merged Code Review with what to do first. The Squad Leader now sorts every finding by the harm it can cause and the evidence for it into **Fix first** (file, line, why it matters and the fix), **Small stuff** (one line each) and **Not checked**, all under the summary. Sections 3 to 7 become an index by topic and the fix plan covers Fix first, so the review is shorter without losing findings. Writers, Plan My Idea, Plan a New Feature, Blow it up and debates are unchanged.
 - Admit Codex CLI 0.180.0 on Linux as a ChatGPT-plan member seat (PRD writer and Blow it up attacker): exact release-folder pin, `gpt-6.3-astra` at low effort, no tools, a private login copy that cannot refresh or overwrite yours, and a 160,000-token prompt cap. Leading, combining, debate and design stay on OpenRouter for this seat.

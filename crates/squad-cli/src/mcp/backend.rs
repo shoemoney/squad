@@ -357,7 +357,7 @@ fn plan_seat_note(view: &Value, fallback: bool) -> String {
         .as_array()
         .is_some_and(|lines| !lines.is_empty())
     {
-        paid.push("format repair, only if a PRD misses a section".to_owned());
+        paid.push("format repair, only if a PRD misses a section and no plan seat repairs it".to_owned());
     }
     if fallback {
         paid.push("the cover you allowed, only if a plan seat fails".to_owned());

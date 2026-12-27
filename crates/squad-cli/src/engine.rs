@@ -2340,6 +2340,7 @@ impl Shared {
         )
         .await;
         let total = quote.base_total();
+        self.plan_repair_note();
         self.send_notes(self.cache_notes(
             &readers,
             quote.lines.iter().map(|l| l.micros).sum(),
@@ -2449,7 +2450,11 @@ impl Shared {
     }
 
     /// Worst case for a repair: a PRD that fills the whole output allowance, read back in.
+    /// None when the repair may not be paid for.
     fn repair_plan(&self, catalog: &Catalog) -> Option<CallPlan> {
+        if !self.paid_repair_allowed() {
+            return None;
+        }
         let repair_chars = openrouter::MAX_OUTPUT_TOKENS as usize * PRD_CHARS_PER_TOKEN + 4000;
         catalog
             .priced(&self.cfg.format_model)
@@ -2546,6 +2551,7 @@ impl Shared {
             typical,
         )
         .await;
+        self.plan_repair_note();
         let total = quote.base_total();
         Ok((
             quote,
@@ -2713,6 +2719,7 @@ impl Shared {
                 &user,
                 plan.max_tokens,
                 plan.cli_attack.as_deref(),
+                plan.prefix.is_some(),
             );
             let overflow = self
                 .cli_overflowed
@@ -3279,9 +3286,25 @@ impl Shared {
         }
         let mode = self.mode();
         let missing = prompts::missing_sections_for(mode, &text);
-        match (missing.is_empty(), run.repair) {
-            (true, _) => self.release(repair_hold),
-            (false, None) => {
+        if missing.is_empty() {
+            self.release(repair_hold);
+        } else {
+            let message = prompts::format_repair_message_for(mode, &text);
+            // The leader's plan first; OpenRouter only when its repair was priced and held.
+            let mut repair_steps: Vec<Step> =
+                self.plan_repair_step(&message).await.into_iter().collect();
+            if let Some(plan) = run.repair {
+                if !repair_steps.is_empty() {
+                    // A paid step after the plan call takes its own hold when it is sent.
+                    self.release(repair_hold);
+                }
+                repair_steps.push(Step {
+                    model: self.cfg.format_model.clone(),
+                    plan,
+                });
+                repair_steps.extend(self.fallback_steps(message.chars().count()).await);
+            }
+            if repair_steps.is_empty() {
                 warning = Some(join_warning(
                     warning,
                     format!(
@@ -3289,15 +3312,8 @@ impl Shared {
                         list(&missing)
                     ),
                 ));
-            }
-            (false, Some(plan)) => {
+            } else {
                 send(MemberEv::Repairing);
-                let message = prompts::format_repair_message_for(mode, &text);
-                let mut repair_steps = vec![Step {
-                    model: self.cfg.format_model.clone(),
-                    plan,
-                }];
-                repair_steps.extend(self.fallback_steps(message.chars().count()).await);
                 let chain = self
                     .run_chain_skippable(
                         &repair_steps,
@@ -4148,6 +4164,7 @@ impl Shared {
                             &seat_user,
                             openrouter::MAX_OUTPUT_TOKENS,
                             Some(&attack),
+                            true,
                         );
                         let reason = format!(
                             "Antigravity sits out this attack: the PRD is too large for its seat (about {} prompt tokens, limit {}). Nothing was sent to it and it costs nothing.",
