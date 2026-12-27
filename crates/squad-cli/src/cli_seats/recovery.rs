@@ -187,6 +187,51 @@ mod tests {
         );
     }
     #[test]
+    fn every_problem_has_one_recommended_choice_first_and_clean_doctor_text() {
+        use CliOutcome::*;
+        use RecoveryAction::{
+            Back, EnterPath, IsolationGuide, LoginGuide, OpenRouter, Recheck, Skip,
+        };
+        for (outcome, linux_actions) in [
+            (Missing, [OpenRouter, EnterPath]),
+            (NotAdmitted, [OpenRouter, IsolationGuide]),
+            (Unconfirmed, [OpenRouter, EnterPath]),
+            (Unproven, [OpenRouter, EnterPath]),
+            (LoggedOut, [LoginGuide, OpenRouter]),
+            (AuthUnknown, [LoginGuide, OpenRouter]),
+            (ApiBilling, [LoginGuide, OpenRouter]),
+            (ManagedSettings, [OpenRouter, IsolationGuide]),
+            (DoctorUnknown, [Recheck, OpenRouter]),
+        ] {
+            for linux in [true, false] {
+                assert!(specialized(&outcome, linux));
+                let text = cli_detail(&outcome, linux);
+                for app_only in [
+                    "Back",
+                    "show the guide",
+                    "confirm its binary path",
+                    ". run ",
+                ] {
+                    assert!(!text.contains(app_only), "{text}");
+                }
+                let list = choices(&outcome, linux, true);
+                let picks = list
+                    .iter()
+                    .filter(|o| o.label.contains("recommended"))
+                    .count();
+                assert_eq!(picks, 1, "{outcome:?}");
+                assert!(list[0].label.ends_with(" (recommended)"), "{outcome:?}");
+                let actions: Vec<_> = list.into_iter().map(|o| o.action).collect();
+                let first = if linux {
+                    linux_actions
+                } else {
+                    [OpenRouter, IsolationGuide]
+                };
+                assert_eq!(actions, [&first[..], &[Skip, Back]].concat(), "{outcome:?}");
+            }
+        }
+    }
+    #[test]
     fn inconclusive_retries_recommend_router_but_preserve_retry() {
         let text = detail(&CliOutcome::DoctorUnknown, true);
         assert!(text.contains("temporary check failure") && text.contains("Team/Enterprise"));

@@ -33,6 +33,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Tests now cover all nine Claude recovery problems: one recommended choice, listed first, the expected actions, and doctor text without app-only words.
 - The sign-in choice marks its recommendation the same way as every other, so moving the mark can no longer leave it saying "recommended" twice.
 - `squad doctor` no longer asks you to "confirm its binary path" when Claude is missing, and its retry advice starts with a capital letter.
 - The daily CLI call count also syncs its folder, so a power cut cannot bring back yesterday's smaller number.
