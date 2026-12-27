@@ -85,7 +85,7 @@ pub fn choices(outcome: &CliOutcome, linux: bool, skip: bool) -> Vec<RecoveryOpt
             }
             CliOutcome::LoggedOut | CliOutcome::AuthUnknown | CliOutcome::ApiBilling => vec![
                 RecoveryOption::new(
-                    "Sign in with your plan (show setup-token guide; recommended)",
+                    "Sign in with your plan (show setup-token guide) (recommended)",
                     RecoveryAction::LoginGuide,
                 ),
                 RecoveryOption::new(
@@ -198,6 +198,17 @@ mod tests {
         assert!(choices[0].contains("OpenRouter") && choices[0].contains("recommended"));
         assert!(choices.iter().any(|c| c == "Try again"));
         assert_eq!(choices.last().unwrap(), "Back");
+    }
+    #[test]
+    fn the_sign_in_mark_can_be_moved_like_every_other() {
+        let mut list = choices(&CliOutcome::LoggedOut, true, false);
+        repeated_choices(&mut list);
+        let marked: Vec<_> = list
+            .iter()
+            .filter(|o| o.label.contains("recommended"))
+            .collect();
+        assert_eq!(marked.len(), 1);
+        assert_eq!(marked[0].action, RecoveryAction::OpenRouter);
     }
     #[test]
     fn claude_recovery_text_and_options_follow_each_cause() {
