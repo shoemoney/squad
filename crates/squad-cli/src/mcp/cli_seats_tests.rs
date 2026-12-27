@@ -1180,6 +1180,25 @@ async fn a_held_job_that_only_lacks_max_usd_is_offered_whole_on_its_seats() {
 }
 
 #[tokio::test]
+async fn a_held_job_no_seat_applies_to_is_not_priced_whole_again() {
+    let (_t, server, mut b) = fixture("ok", true).await;
+    b.cfg.seats.clear();
+    b.opts.allow_self_confirm = false;
+    b.opts.confirm_usd = 0.01;
+    let mut a = args();
+    a.as_object_mut().unwrap().remove("max_usd");
+    a["blow_it_up"] = json!(true);
+    let mut listed = Vec::new();
+    for seats in [false, true] {
+        a["use_cli_seats"] = json!(seats);
+        let before = server.listing_requests();
+        quote(&b, a.clone()).await;
+        listed.push(server.listing_requests() - before);
+    }
+    assert_eq!(listed[0], listed[1]);
+}
+
+#[tokio::test]
 async fn with_seats_switched_off_the_smaller_offer_is_on_openrouter() {
     let (_t, server, mut b) = fixture("ok", true).await;
     b.cfg.cli.off = true;
