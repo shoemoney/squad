@@ -254,16 +254,25 @@ async fn command(State(app): State<Shared>, body: axum::body::Body) -> Response 
 
 async fn saved(State(app): State<Shared>) -> Json<Value> {
     let base = app.base.clone();
-    let rows = tokio::task::spawn_blocking(move || crate::start::scan(&base))
-        .await
-        .unwrap_or_default();
+    let rows = tokio::task::spawn_blocking(move || {
+        crate::start::scan(&base)
+            .into_iter()
+            .map(|r| {
+                let rel = r.path.strip_prefix(&base).map_or_else(
+                    |_| r.path.display().to_string(),
+                    |p| p.display().to_string(),
+                );
+                (rel, r)
+            })
+            // Never list a run the page would refuse to open, such as one behind a link.
+            .filter(|(rel, _)| paths::confine_artifact(&base, rel).is_ok())
+            .collect::<Vec<_>>()
+    })
+    .await
+    .unwrap_or_default();
     let rows: Vec<Value> = rows
         .iter()
-        .map(|r| {
-            let rel = r.path.strip_prefix(&app.base).map_or_else(
-                |_| r.path.display().to_string(),
-                |p| p.display().to_string(),
-            );
+        .map(|(rel, r)| {
             json!({
                 "name": r.name,
                 "path": rel,
@@ -426,10 +435,17 @@ pub fn render_markdown(markdown: &str) -> String {
     out
 }
 
+fn no_artifact(why: paths::NoArtifact) -> Response {
+    match why {
+        paths::NoArtifact::Missing(m) => auth::error(StatusCode::NOT_FOUND, &m),
+        paths::NoArtifact::Refused(m) => auth::error(StatusCode::FORBIDDEN, &m),
+    }
+}
+
 async fn doc(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
     let path = match paths::confine_artifact(&app.base, q.path.as_deref().unwrap_or_default()) {
         Ok(p) => p,
-        Err(m) => return auth::error(StatusCode::FORBIDDEN, &m),
+        Err(why) => return no_artifact(why),
     };
     let ok = std::fs::metadata(&path).is_ok_and(|m| m.is_file() && m.len() <= MAX_DOC_BYTES);
     let Some(markdown) = ok.then(|| std::fs::read_to_string(&path).ok()).flatten() else {
@@ -446,7 +462,7 @@ async fn handoff(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
     let plan = match paths::confine_artifact(&app.base, q.path.as_deref().unwrap_or_default()) {
         Ok(p) if p.is_file() => p,
         Ok(_) => return auth::error(StatusCode::BAD_REQUEST, "Name the plan file."),
-        Err(m) => return auth::error(StatusCode::FORBIDDEN, &m),
+        Err(why) => return no_artifact(why),
     };
     let slug = plan
         .parent()
@@ -484,7 +500,7 @@ async fn open_folder(State(app): State<Shared>, body: axum::body::Body) -> Respo
         Ok(p) => p
             .parent()
             .map_or_else(|| app.base.clone(), Path::to_path_buf),
-        Err(m) => return auth::error(StatusCode::FORBIDDEN, &m),
+        Err(why) => return no_artifact(why),
     };
     match crate::handoff::open_folder(&path) {
         Ok(m) => Json(json!({"ok": true, "message": m})).into_response(),

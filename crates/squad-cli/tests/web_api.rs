@@ -606,6 +606,36 @@ fn urlenc(text: &str) -> String {
         .collect()
 }
 
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_linked_artifact_folder_is_neither_listed_nor_opened() {
+    let web = boot().await;
+    let outside = tempfile::tempdir().unwrap();
+    std::fs::create_dir(outside.path().join("run")).unwrap();
+    std::fs::write(outside.path().join("run/run-ultimate.prd.md"), "secret").unwrap();
+    std::os::unix::fs::symlink(outside.path(), web.cwd.path().join("squad-prds")).unwrap();
+    let saved = web.get("/api/saved").send().await.unwrap();
+    assert_eq!(saved.json::<Value>().await.unwrap()["runs"], json!([]));
+    for route in ["doc", "handoff"] {
+        let path = format!("/api/{route}?path=squad-prds/run/run-ultimate.prd.md");
+        assert_eq!(
+            web.get(&path).send().await.unwrap().status(),
+            403,
+            "{route}"
+        );
+    }
+    let open = web
+        .http
+        .post(format!("{}/api/open-folder", web.base))
+        .header("x-squad-session", &web.session)
+        .json(&json!({"path": "squad-prds/run"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(open.status(), 403);
+    web.stop().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn an_extra_allowed_path_is_honoured() {
     let extra = tempfile::tempdir().unwrap();
