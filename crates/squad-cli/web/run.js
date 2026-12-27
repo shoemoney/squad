@@ -112,7 +112,7 @@ function folds(stage, target) {
     out.push(h('details', { class: 'fold', open: ui.prompt, ontoggle: (e) => { ui.prompt = e.target.open; } },
       h('summary', null, icon('eye'), `Prompt (${stage.prompts.length} call${stage.prompts.length === 1 ? '' : 's'})`),
       ...stage.prompts.map((p) => h('div', { class: 'prompt' },
-        h('p', { class: 'dim' }, `${p.label} to ${p.model.replace(/^~/, '')}`),
+        h('p', { class: 'dim' }, `${modeWords(p.label)} to ${p.model.replace(/^~/, '')}`),
         p.system ? h('details', { class: 'fold inner' }, h('summary', null, 'System message'), h('pre', { class: 'stream small' }, p.system)) : null,
         h('details', { class: 'fold inner' }, h('summary', null, 'Your message'), h('pre', { class: 'stream small' }, p.user))))));
   }

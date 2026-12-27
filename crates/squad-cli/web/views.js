@@ -642,7 +642,8 @@ function planFolders(fit) {
     const head = typed.slice(0, typed.lastIndexOf(',') + 1);
     return res.rows.map((r) => ({ value: head ? `${head} ${r.path}` : r.path, label: `${r.path}  ${r.size}${r.fits ? '  fits' : ''}` }));
   };
-  const paths = combobox({ id: 'fit-paths', label: 'Folders or files to read (comma separated)', source, openOnFocus: true, help: 'Pick from the list as you type.' });
+  const paths = combobox({ id: 'fit-paths', label: 'Folders or files to read (comma separated)', source, openOnFocus: true, help: 'Pick from the list as you type.',
+    onPick: (picked) => source(picked) });
   const use = button({ label: 'Use only these (recommended)', kind: 'primary', icon: 'check', onclick: () => {
     const picked = paths.input.value.split(',').map((p) => p.trim()).filter(Boolean);
     if (!picked.length) { toast('Type at least one folder or file.', 'error'); return; }
