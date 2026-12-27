@@ -273,7 +273,9 @@ environment wins over the file, and a flag wins over both). The `.env` in the fo
 `SQUAD_WEB_*`, because it may belong to a repository you do not trust, and `SQUAD_WEB_TOKEN` is accepted only from the
 shell environment (use `--web-token-file` for a file). The local link works once and expires after 10 minutes; a local
 session never idles out (it ends after 7 days), and `-w all` sessions end after 12 hours idle (an open tab keeps its
-session alive) or 7 days. The browser is opened through a private page under Squad's data folder
+session alive) or 7 days. You stay signed in after closing the browser. Squad sets no cookie: the page keeps the session in
+that browser's storage for this address and port, so if you put `-w all` behind a proxy, give Squad its own host name or
+port. The browser is opened through a private page under Squad's data folder
 (`~/.local/share/squad/run`), deleted when Squad stops, so the token never appears on a command line. `-w all` sends
 HSTS for one day, without `includeSubDomains`. Up to 256 connections are served at once (32 per client address), and a
 client must send its request within 15 seconds. Prices still come first: every price screen has a key, so a stale tab or a double click
@@ -433,7 +435,7 @@ codex mcp add squad -- /path/to/squad --env-file ~/.config/squad/.env mcp
 ```
 
 Money stays gated: with no `max_usd` a paid call only quotes; a run starts only if its complete worst case is
-at or below `max_usd`; above `SQUAD_CONFIRM_USD` (default $2) the server needs `--allow-self-confirm`;
+at or below `max_usd`; above `SQUAD_CONFIRM_USD` (default $2) the server needs `--allow-self-confirm`, and a receipt does not lift that;
 `SQUAD_DAILY_MAX_USD` always applies; MCP runs never use YOLO. `repo_path` is confined to `--allow-path`
 folders (default: where you start the server). Also serves Streamable HTTP on loopback with a bearer token.
 Details: [docs/mcp.md](docs/mcp.md), setups: [docs/mcp-clients.md](docs/mcp-clients.md).
@@ -444,7 +446,7 @@ Details: [docs/mcp.md](docs/mcp.md), setups: [docs/mcp-clients.md](docs/mcp-clie
 
 - `squad doctor [--online]`: show the configuration; with `--online`, check every model is listed with a price.
 - `squad setup`: enter your key and write the configuration file.
-- `squad theme list` / `squad theme new <name> --from dracula`, and `--theme <name>`: see [THEMES.md](THEMES.md).
+- `squad theme list` / `squad theme new <name> --from dracula`, and `--theme <name>`: see [THEMES.md](THEMES.md). If your theme cannot be loaded, Squad says why on the start screen and uses the default one.
 - `squad -y` / `squad --yolo`: start with YOLO on for this session (no price screens; the daily cap still applies). It beats `SET_YOLO`, is never written to `.env`, and Shift+Y still toggles in the app.
 - `squad --help`, `squad --version`.
 

@@ -19,7 +19,8 @@ VERSION="${SQUAD_VERSION:-}"
 INSTALL_DIR="${SQUAD_INSTALL_DIR:-}"
 BASE_URL="${SQUAD_BASE_URL:-}"
 ALLOW_INSECURE="${SQUAD_INSTALL_ALLOW_INSECURE:-0}"
-CURL_OPTIONS=(-q)
+# A transfer under 100 bytes a second for 30 seconds is stalled.
+CURL_OPTIONS=(-q --speed-limit 100 --speed-time 30)
 if [ "$ALLOW_INSECURE" != 1 ]; then CURL_OPTIONS+=(--proto '=https' --proto-redir '=https'); fi
 TMP=""
 STAGED=""
@@ -165,7 +166,9 @@ download() {
   local url="$1" headers line status location base authority origin
   require_download_url "$url"
   if [ "$FETCH" = curl ]; then
-    curl "${CURL_OPTIONS[@]}" -fsSL --retry 3 --connect-timeout 20 -o "$2" -- "$url"
+    # The curl in some macOS releases exits 0 when a download with --retry fails,
+    # so the file has to be there too.
+    curl "${CURL_OPTIONS[@]}" -fsSL --retry 3 --connect-timeout 20 -o "$2" -- "$url" && [ -s "$2" ]
   elif [ "$ALLOW_INSECURE" = 1 ]; then
     wget --no-config -q --tries=3 --timeout=30 -O "$2" -- "$url"
   else
@@ -242,48 +245,58 @@ detect_target() {
   unsupported "$os" "$arch"
 }
 
-unsupported() {
+# refuse <why> <recommended choice>: no release runs here. Says what to do and exits.
+refuse() {
   lines >&2 <<EOF
-Squad has no prebuilt release for $1 on $2.
+$1
 
 Prebuilt releases exist for:
   - macOS on Apple silicon (arm64)
   - Linux x86_64 with glibc $MIN_GLIBC or newer
 
-No supported installer exists for this platform. setup.sh supports only the platforms above.
-1. Recommended: use one of the supported machines above and rerun this installer.
-2. Review manual source-build prerequisites (support is not guaranteed):
-   https://github.com/$REPO/blob/main/README.md
-3. Exit; nothing was installed.
+Nothing was installed. What you can do:
+1. (recommended) $2
+2. Build from source. This needs Rust (https://rustup.rs) and is not tested here:
+     git clone https://github.com/$REPO && cd squad
+     cargo install --locked --path crates/squad-cli
+3. Stop here.
 This installer made no model call and created no model charge.
 EOF
   exit 1
 }
 
-check_linux_libc() {
-  local out ver="" major minor loader musl=0 rest version_pattern='[0-9]+\.[0-9]+'
-  for loader in /lib/ld-musl-*; do [ ! -e "$loader" ] || musl=1; done
-  if [ "$musl" = 0 ]; then
-    need ldd
-    out=$(ldd --version 2>&1 || true)
-    out=${out%%$'\n'*}
-    case "$out" in *musl*|*Musl*) musl=1 ;; esac
-  fi
-  if [ "$musl" = 1 ]; then
-    lines >&2 <<EOF
-This looks like a musl system (for example Alpine). The Squad release is built
-for glibc and will not run here, so it was not installed.
+unsupported() {
+  refuse "Squad has no prebuilt release for $1 on $2." "Use a supported machine and run this installer again."
+}
 
-Use a glibc distribution (Debian, Ubuntu, Fedora) or build from source:
-  git clone https://github.com/$REPO && cd squad && ./setup.sh
-EOF
-    exit 1
+check_linux_libc() {
+  local out="" line glibc="" ver="" major minor loader musl=0 rest version_pattern='[0-9]+\.[0-9]+'
+  # ldd belongs to the C library in use. Warnings can come before its answer, and
+  # only glibc's answer is a line that starts with "ldd ".
+  if have ldd; then
+    out=$(ldd --version 2>&1 || true)
+    while IFS= read -r line; do
+      case "$line" in "ldd "*) glibc=$line; break ;; esac
+    done <<<"$out"
+    if [ -z "$glibc" ]; then
+      case "$out" in *musl*|*Musl*) musl=1 ;; esac
+    fi
   fi
-  rest=$out
+  rest=$glibc
   while [[ $rest =~ $version_pattern ]]; do
     ver=${BASH_REMATCH[0]}
     rest=${rest#*"$ver"}
   done
+  # A musl loader on its own only means musl tools are installed, so it counts
+  # only when there is no glibc version to go by.
+  if [ -z "$ver" ]; then
+    for loader in /lib/ld-musl-*; do [ ! -e "$loader" ] || musl=1; done
+    [ "$musl" = 1 ] || have ldd || need ldd
+  fi
+  if [ "$musl" = 1 ]; then
+    refuse "This looks like a musl system (for example Alpine). The Squad release is built
+for glibc and will not run here." "Use a glibc system (Debian, Ubuntu, Fedora) and run this installer again."
+  fi
   if [ -z "$ver" ]; then
     warn "could not read the glibc version; continuing (Squad needs glibc $MIN_GLIBC or newer)."
     return 0
@@ -292,14 +305,8 @@ EOF
   minor=${ver#*.}
   if [ "$major" -lt "${MIN_GLIBC%%.*}" ] ||
     { [ "$major" -eq "${MIN_GLIBC%%.*}" ] && [ "$minor" -lt "${MIN_GLIBC#*.}" ]; }; then
-    lines >&2 <<EOF
-This system has glibc $ver, and the Squad release needs glibc $MIN_GLIBC or newer
-(Ubuntu 22.04, Debian 12, Fedora 36 or later). It was not installed.
-
-Upgrade the OS, or build from source:
-  git clone https://github.com/$REPO && cd squad && ./setup.sh
-EOF
-    exit 1
+    refuse "This system has glibc $ver, and the Squad release needs glibc $MIN_GLIBC or newer." \
+      "Upgrade to Ubuntu 22.04, Debian 12, Fedora 36 or later and run this installer again."
   fi
 }
 
@@ -311,7 +318,7 @@ resolve_latest() {
     tag=$(curl "${CURL_OPTIONS[@]}" -fsSLI --retry 2 --connect-timeout 20 -o /dev/null -w '%{url_effective}' "$url" 2>/dev/null || true)
     tag=${tag##*/}
   else
-    headers=$(wget --no-config -S --spider --max-redirect=0 "$url" 2>&1 || true)
+    headers=$(wget --no-config -S --spider --max-redirect=0 --tries=3 --timeout=30 "$url" 2>&1 || true)
     while read -r header value _rest; do
       case "$header" in [Ll]ocation:) tag=${value%$'\r'}; break ;; esac
     done <<< "$headers"
@@ -373,6 +380,19 @@ default_dir() {
   echo "$HOME/.local/bin"
 }
 
+# Prints the folder as a full path: a relative one on PATH would take commands
+# from whatever folder you happen to be in.
+full_dir() {
+  case "$1" in
+    "~"*) die "'$1' starts with a ~ that your shell did not expand. Nothing was changed.
+1. (recommended) Use --dir \"\$HOME/...\" instead.
+2. Type the full path, starting with /." ;;
+    /*) printf '%s\n' "$1" ;;
+    .) printf '%s\n' "$PWD" ;;
+    *) printf '%s\n' "${PWD%/}/${1#./}" ;;
+  esac
+}
+
 on_path() {
   local d="${1%/}" p IFS=:
   for p in ${PATH:-}; do
@@ -411,14 +431,15 @@ path_advice() {
       say "  $line"
       return 0
     fi
-    local existing present=0
-    while IFS= read -r existing || [ -n "$existing" ]; do
+    local existing present=0 ending=""
+    # The second test is true only for a last line that has no new line.
+    while IFS= read -r existing || { [ -n "$existing" ] && ending=$'\n'; }; do
       if [ "$existing" = "$line" ]; then present=1; break; fi
     done < "$rc"
     if [ "$present" = 1 ]; then
       say "$rc already has the PATH line."
     else
-      if ! printf '%s\n' "$line" >>"$rc"; then
+      if ! printf '%s%s\n' "$ending" "$line" >>"$rc"; then
         warn "Squad is installed, but could not append to $rc. Check free space and permissions; add this line manually:"
         say "  $line"
         return 0
@@ -450,7 +471,10 @@ do_uninstall() {
   out=$("$target" --version 2>/dev/null || true)
   case "$out" in
     squad*) ;;
-    *) die "$target does not look like Squad ('squad --version' printed '${out:-nothing}'). Left it alone." ;;
+    *) die "$target does not look like Squad ('squad --version' printed '${out:-nothing}'). Left it alone.
+1. (recommended) If it is a broken Squad, run this installer again to replace it, then --uninstall.
+2. If you are sure you do not need the file, delete it yourself: rm -- $(printf '%q' "$target")
+3. Stop here and keep it." ;;
   esac
   if [ "$DRY_RUN" = 1 ]; then
     say "[dry run] would remove $target ($out)"
@@ -468,6 +492,7 @@ main() {
   trap cleanup EXIT
   setup_colour
   parse_args "$@"
+  if [ -n "$INSTALL_DIR" ]; then INSTALL_DIR=$(full_dir "$INSTALL_DIR"); fi
 
   if [ "$UNINSTALL" = 1 ]; then
     need rm
@@ -494,6 +519,8 @@ main() {
     case "$VERSION" in v*) tag="$VERSION" ;; *) tag="v$VERSION" ;; esac
   elif [ -n "$BASE_URL" ]; then
     tag="(mirror)"
+  elif [ "$DRY_RUN" = 1 ]; then
+    tag="latest release"
   else
     tag=$(resolve_latest)
     say "Latest published stable release: $tag (development README features may be newer)."
@@ -501,6 +528,8 @@ main() {
 
   if [ -n "$BASE_URL" ]; then
     url="${BASE_URL%/}"
+  elif [ "$tag" = "latest release" ]; then
+    url="https://github.com/$REPO/releases/latest/download"
   else
     url="https://github.com/$REPO/releases/download/$tag"
   fi
@@ -548,10 +577,32 @@ main() {
   if [ "$(uname -s)" = Darwin ] && have xattr; then
     xattr -d com.apple.quarantine "$STAGED" 2>/dev/null || true
   fi
+  local started why=""
+  if ! started=$("$STAGED" --version 2>"$TMP/version.err") || [[ $started != "squad "* ]]; then
+    IFS= read -r why <"$TMP/version.err" || true
+    die "the downloaded squad did not start on this machine${why:+ ($why)}. Nothing was replaced; any existing copy was kept.
+1. (recommended) Install an earlier release: run again with --version <tag> from https://github.com/$REPO/releases
+2. If $dir does not allow programs to run, choose another with --dir <path>.
+3. Stop here."
+  fi
+  if [ -n "$VERSION" ]; then
+    local offered=${started#squad }
+    offered=${offered%% *}
+    local advice="1. (recommended) Choose another release: run again with --version <tag> from https://github.com/$REPO/releases
+2. Report the wrong release file at https://github.com/$REPO/issues
+3. Stop here."
+    if [ -n "$BASE_URL" ]; then
+      advice="1. (recommended) Point SQUAD_BASE_URL at a folder that holds ${tag#v}, or unset it to download from GitHub.
+2. To take what the mirror has, run again with --version $offered.
+3. Stop here."
+    fi
+    [ "$offered" = "${tag#v}" ] || die "you asked for squad ${tag#v}, but the download is squad $offered. Nothing was replaced; any existing copy was kept.
+$advice"
+  fi
   mv -f "$STAGED" "$dest" || die "cannot replace $dest. Check directory permissions, then retry. Any existing copy was kept."
   STAGED=""
 
-  ok "Installed $("$dest" --version 2>/dev/null || echo squad) to $dest"
+  ok "Installed $started to $dest"
   say "Run squad --version and squad --help for this version; read documentation at its release tag."
 
   if ! on_path "$dir"; then

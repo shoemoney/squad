@@ -113,11 +113,13 @@ pub async fn run_with_seats(
         );
         line("Data directory", None, cfg.data_dir.display().to_string());
     }
+    let mut seat_step = false;
     if seats
         && let Some(cfg) = cfg
         && let Some(action) = seat_checks(cfg, env, &mut line).await
     {
         next = action;
+        seat_step = true;
     }
     let presentation = squad_ui::accessibility::Presentation::detect();
     line(
@@ -148,13 +150,105 @@ pub async fn run_with_seats(
     });
     if seats {
         let action = if failed {
-            next.as_str()
+            next
         } else {
-            "Keep OpenRouter (recommended): run squad"
+            cfg.filter(|_| !seat_step)
+                .and_then(plans_ready_action)
+                .unwrap_or_else(|| "Keep OpenRouter (recommended): run squad".into())
         };
         text.push_str(&format!("Next: {action}. Inspect again: squad doctor --seats. Exit: this command has finished.\n"));
     }
     (text, u8::from(failed))
+}
+
+/// Seats that run on a plan when healthy. A Squad Leader of another kind stays on OpenRouter.
+fn plan_seats(cfg: &Config) -> usize {
+    use crate::cli_seats::CliKind;
+    if cfg.cli.off {
+        return 0;
+    }
+    let members = cfg.members.iter().filter(|m| {
+        cfg.seats
+            .get(&format!("member:{}", m.nick))
+            .is_some_and(|k| k.admitted())
+    });
+    let leader = cfg
+        .seats
+        .get("leader")
+        .is_some_and(|k| matches!(k, CliKind::Claude | CliKind::Muse) && k.admitted());
+    members.count() + usize::from(leader)
+}
+
+/// Every member and the Squad Leader on a plan, with no stage left on OpenRouter.
+fn all_on_plans(cfg: &Config) -> bool {
+    plan_seats(cfg) == cfg.members.len() + 1
+        && !cfg
+            .seats
+            .values()
+            .any(|k| *k == crate::cli_seats::CliKind::Gemini)
+}
+
+/// What to do next when nothing failed and at least one plan seat is ready.
+fn plans_ready_action(cfg: &Config) -> Option<String> {
+    let seats = match plan_seats(cfg) {
+        0 => return None,
+        1 => "1 plan seat is".to_owned(),
+        n => format!("{n} plan seats are"),
+    };
+    let rest = if all_on_plans(cfg) {
+        "$0 on OpenRouter"
+    } else {
+        "the rest uses OpenRouter, priced before anything is sent"
+    };
+    Some(format!(
+        "run squad (recommended). Your {seats} ready; {rest}"
+    ))
+}
+
+fn checks_text(flags_ok: bool, auth: &str, detail: &str) -> String {
+    let flags = if flags_ok { "verified" } else { "not verified" };
+    let mut text = format!("flags {flags}; auth {auth}");
+    if !detail.is_empty() {
+        text = format!("{text}; {detail}");
+    }
+    text
+}
+
+fn ready_seat_step(cfg: &Config) -> &'static str {
+    if all_on_plans(cfg) {
+        "no action needed; this plan seat is ready"
+    } else {
+        "start Squad to price the mixed roster"
+    }
+}
+
+fn leader_on_plan(cfg: &Config) -> bool {
+    use crate::cli_seats::CliKind;
+    !cfg.cli.off
+        && cfg
+            .seats
+            .get("leader")
+            .is_some_and(|k| matches!(k, CliKind::Claude | CliKind::Muse) && k.admitted())
+}
+
+fn antigravity_stages(cfg: &Config) -> &'static str {
+    let gemini = cfg
+        .seats
+        .values()
+        .any(|k| *k == crate::cli_seats::CliKind::Gemini);
+    if leader_on_plan(cfg) && !gemini {
+        "Antigravity (agy) seats write PRDs and attack in Blow it up. The Squad Leader's plan does the combine and ruling."
+    } else {
+        crate::cli_seats::antigravity::STAGE_POLICY
+    }
+}
+
+fn codex_stages(cfg: &Config) -> &'static str {
+    if leader_on_plan(cfg) {
+        "Codex is a member seat: it writes PRDs and attacks in Blow it up. The Squad Leader's plan does the combine and ruling. Debate and design use OpenRouter, with prices shown."
+    } else {
+        crate::cli_seats::codex::STAGE_POLICY
+    }
 }
 
 async fn online_checks(cfg: &Config, line: &mut impl FnMut(&str, Option<bool>, String)) {
@@ -511,11 +605,7 @@ async fn seat_checks(
         .values()
         .any(|k| *k == crate::cli_seats::CliKind::Antigravity)
     {
-        line(
-            "Antigravity stages",
-            None,
-            crate::cli_seats::antigravity::STAGE_POLICY.into(),
-        );
+        line("Antigravity stages", None, antigravity_stages(cfg).into());
         line("Antigravity quota", None, "Needs weekly and five-hour paid quota. Tested with a personal Ultra account; other account types have not been tested. AI credits off.".into());
     }
     if cfg
@@ -523,11 +613,7 @@ async fn seat_checks(
         .values()
         .any(|k| *k == crate::cli_seats::CliKind::Codex)
     {
-        line(
-            "Codex stages",
-            None,
-            crate::cli_seats::codex::STAGE_POLICY.into(),
-        );
+        line("Codex stages", None, codex_stages(cfg).into());
     }
     if cfg
         .seats
@@ -583,13 +669,8 @@ async fn seat_checks(
                 (
                     pin,
                     p.version.as_str(),
-                    format!(
-                        "flags {}; auth {}; {}",
-                        if h.flags_ok {
-                            "verified"
-                        } else {
-                            "not verified"
-                        },
+                    checks_text(
+                        h.flags_ok,
                         match h.auth {
                             health::Auth::Plan => "plan login",
                             health::Auth::ApiKey => "API key",
@@ -603,7 +684,7 @@ async fn seat_checks(
                                 | health::CliOutcome::Missing,
                             ) => "no probes run",
                             _ => &detail,
-                        }
+                        },
                     ),
                 )
             }
@@ -690,7 +771,7 @@ async fn seat_checks(
                         "confirm pins, plan health and version proof before use"
                     },
                     if ready && !recovery.starts_with("Warning:") {
-                        "start Squad to price the mixed roster"
+                        ready_seat_step(cfg)
                     } else {
                         &recovery
                     }
@@ -774,6 +855,110 @@ pub async fn run_with_proof(
 #[cfg(test)]
 mod seat_tests {
     use super::*;
+    fn seated(seats: &[(&str, crate::cli_seats::CliKind)]) -> Config {
+        let env = BTreeMap::from([
+            ("HOME".into(), "/nonexistent".into()),
+            ("OPENROUTER_API_KEY".into(), "synthetic".into()),
+        ]);
+        let mut cfg = config::from_entries(&[], &env, None).unwrap();
+        cfg.members.truncate(3);
+        for (member, nick) in cfg.members.iter_mut().zip(["opus", "gemini", "gpt"]) {
+            member.nick = nick.into();
+        }
+        cfg.seats = seats.iter().map(|(s, k)| ((*s).into(), *k)).collect();
+        cfg
+    }
+    #[test]
+    fn next_line_points_to_the_plans_when_seats_are_ready() {
+        use crate::cli_seats::CliKind;
+        let mut cfg = seated(&[
+            ("member:opus", CliKind::Claude),
+            ("member:gemini", CliKind::Antigravity),
+            ("member:gpt", CliKind::Codex),
+            ("leader", CliKind::Claude),
+        ]);
+        assert_eq!(
+            plans_ready_action(&cfg).unwrap(),
+            "run squad (recommended). Your 4 plan seats are ready; $0 on OpenRouter"
+        );
+        cfg.seats.remove("leader");
+        assert_eq!(
+            plans_ready_action(&cfg).unwrap(),
+            "run squad (recommended). Your 3 plan seats are ready; the rest uses OpenRouter, priced before anything is sent"
+        );
+        cfg.seats.clear();
+        assert_eq!(plans_ready_action(&cfg), None);
+    }
+    #[test]
+    fn a_roster_wholly_on_plans_is_not_called_mixed() {
+        use crate::cli_seats::CliKind;
+        let mut cfg = seated(&[
+            ("member:opus", CliKind::Claude),
+            ("member:gemini", CliKind::Antigravity),
+            ("member:gpt", CliKind::Codex),
+            ("leader", CliKind::Claude),
+        ]);
+        assert_eq!(
+            ready_seat_step(&cfg),
+            "no action needed; this plan seat is ready"
+        );
+        cfg.seats.remove("member:gpt");
+        assert_eq!(
+            ready_seat_step(&cfg),
+            "start Squad to price the mixed roster"
+        );
+    }
+    #[test]
+    fn checks_line_never_ends_with_an_empty_detail() {
+        assert_eq!(
+            checks_text(true, "plan login", ""),
+            "flags verified; auth plan login"
+        );
+        assert_eq!(
+            checks_text(false, "unknown", "why"),
+            "flags not verified; auth unknown; why"
+        );
+    }
+    #[tokio::test]
+    async fn stage_lines_follow_a_leader_on_a_plan() {
+        let t = tempfile::tempdir().unwrap();
+        let mut env: BTreeMap<String, String> = [
+            ("HOME".into(), t.path().join("home").display().to_string()),
+            (
+                "XDG_CONFIG_HOME".into(),
+                t.path().join("config").display().to_string(),
+            ),
+            (
+                "SQUAD_DATA_DIR".into(),
+                t.path().join("data").display().to_string(),
+            ),
+            ("OPENROUTER_API_KEY".into(), "synthetic".into()),
+            ("SQUAD_SEAT_GEMINI".into(), "agy".into()),
+            ("SQUAD_SEAT_GPT".into(), "codex".into()),
+            ("SQUAD_LEADER_SEAT".into(), "claude".into()),
+        ]
+        .into();
+        let options = LoadOptions {
+            working_dir: t.path().into(),
+            env_file: None,
+        };
+        let (text, _) = run_with_seats(&options, &env, false, true).await;
+        let stages: Vec<_> = text.lines().filter(|l| l.contains(" stages: ")).collect();
+        assert_eq!(stages.len(), 2, "{text}");
+        for line in stages {
+            assert!(
+                line.contains("Squad Leader's plan does the combine"),
+                "{line}"
+            );
+            assert!(!line.contains("Gemini CLI"), "{line}");
+        }
+        env.remove("SQUAD_LEADER_SEAT");
+        let (text, _) = run_with_seats(&options, &env, false, true).await;
+        assert!(
+            text.contains("use the configured OpenRouter models"),
+            "{text}"
+        );
+    }
     #[test]
     #[cfg(target_os = "linux")]
     fn admitted_muse_nonready_health_keeps_real_cause_and_recovery() {

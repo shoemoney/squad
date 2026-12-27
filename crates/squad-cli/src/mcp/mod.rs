@@ -23,10 +23,10 @@ use serde_json::{Value, json};
 use std::sync::Arc;
 use types::{
     CodeReviewArgs, DebateArgs, DesignReviewArgs, EmptyArgs, PlanFeatureArgs, PlanIdeaArgs,
-    QuoteArgs, RunArgs,
+    QuoteArgs, ResultArgs, RunArgs,
 };
 
-const MONEY: &str = "With max_usd omitted a paid run returns a quote only. A run starts only if its complete worst case, retries included, is at or below max_usd. Above SQUAD_CONFIRM_USD (default $2) the server must have been started with --allow-self-confirm. The daily cap (SQUAD_DAILY_MAX_USD) always applies. Pass a stable request_id when retrying so no second run starts. Returns a runId at once; poll squad_run_status and read squad_run_result, or pass wait: true to hold the call open with progress notifications.";
+const MONEY: &str = "With max_usd omitted a paid run returns a quote only. A run starts only if its complete worst case, retries included, is at or below max_usd. Above SQUAD_CONFIRM_USD (default $2) the server must have been started with --allow-self-confirm; a receipt_id does not lift that. The daily cap (SQUAD_DAILY_MAX_USD) always applies. Pass a stable request_id when retrying so no second run starts. Returns a runId at once; poll squad_run_status and read squad_run_result, or pass wait: true to hold the call open with progress notifications.";
 
 const PLAN_SEATS: &str = " To run on saved plan seats at $0 on OpenRouter, pass use_cli_seats: true and max_usd (take startWith.max_usd from squad_quote) and leave allow_openrouter_fallback out; squad_quote's cliSeats shows which seats will be used.";
 
@@ -42,7 +42,7 @@ pub const SHARED_PARAMS: &[(&str, &str)] = &[
     ),
     (
         "receipt_id",
-        "A receiptId from squad_quote for these exact arguments (optional; one use, valid 15 minutes).",
+        "A receiptId from squad_quote for these exact arguments (optional; one use, valid 15 minutes). It does not allow a run above SQUAD_CONFIRM_USD.",
     ),
     (
         "wait",
@@ -295,7 +295,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Price a tool call without spending anything or writing anything. Pass tool (squad_plan_idea, squad_plan_feature, squad_code_review, squad_design_review or squad_debate) and its args. Returns the complete worst case (an upper bound, not a price) (writers, combine, Blow it up, retries), the 'with caching, likely' figure, pack stats, the fit check with any proposed swap, the money gates, wouldStart, and a one-use receiptId (15 minutes) you may pass as receipt_id to the start call.",
+        description = "Price a tool call without spending anything or writing anything. Pass tool (squad_plan_idea, squad_plan_feature, squad_code_review, squad_design_review or squad_debate) and its args. Returns the complete worst case (an upper bound, not a price) (writers, combine, Blow it up, retries), the 'with caching, likely' figure, pack stats, the fit check with any proposed swap, the money gates, wouldStart, and a one-use receiptId (15 minutes) you may pass as receipt_id to the start call. When the worst case is above SQUAD_CONFIRM_USD and the server does not allow that, there is no receipt and smallerThatStarts names a smaller version that would start.",
         annotations(read_only_hint = false, idempotent_hint = true, open_world_hint = true)
     )]
     async fn squad_quote(&self, Parameters(args): Parameters<QuoteArgs>) -> CallToolResult {
@@ -311,11 +311,14 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Read a finished run: the final PRD path and full text (or the debate log, ruling and summary), the findings summary, cost and warnings. Results are proposals written by models, not proof that anything was built or tested.",
+        description = "Read a finished run: atAGlance (status, paths, cost, who finished and who sat out, warnings, findings accepted and rejected), then the final PRD text (or the debate log, ruling and summary). Long texts are cut with a line saying where the rest is; pass full_text: true for all of it. Results are proposals written by models, not proof that anything was built or tested.",
         annotations(read_only_hint = true, idempotent_hint = true)
     )]
-    async fn squad_run_result(&self, Parameters(args): Parameters<RunArgs>) -> CallToolResult {
-        reply(self.backend.run_result(&args.run_id))
+    async fn squad_run_result(&self, Parameters(args): Parameters<ResultArgs>) -> CallToolResult {
+        reply(
+            self.backend
+                .run_result_with(&args.run_id, args.full_text.unwrap_or(false)),
+        )
     }
 
     #[tool(

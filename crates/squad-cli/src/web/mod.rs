@@ -195,7 +195,7 @@ pub async fn start(mut p: Params) -> Result<Running, String> {
             )
         }
     };
-    let auth = auth::AuthState::new(web.bind, tls_config.is_some(), port, hosts, origins, secret);
+    let auth = auth::AuthState::new(web.bind, hosts, origins, secret);
     let router = routes::router(Arc::new(routes::RouteState {
         hub: hub.clone(),
         auth,
@@ -432,7 +432,7 @@ pub async fn run(config: Config, web: ValidatedWeb, open: Option<PathBuf>) -> Re
     eprintln!("Squad web: {url}");
     if local {
         eprintln!(
-            "Open that link in your browser. It works once; Squad keeps you signed in after that."
+            "Open that link in your browser within 10 minutes. It works once; Squad keeps you signed in after that."
         );
     } else {
         eprintln!(

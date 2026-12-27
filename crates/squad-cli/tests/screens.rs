@@ -3445,3 +3445,55 @@ fn the_assembled_next_row_is_complete_at_both_sizes() {
         );
     }
 }
+
+#[test]
+fn with_colour_off_no_screen_prints_colour_and_the_reader_keeps_its_cues() {
+    use ratatui::style::{Color, Modifier};
+    fn plain(app: &mut App) -> Buffer {
+        let area = Rect::new(0, 0, 80, 24);
+        let mut buf = Buffer::empty(area);
+        app.render(area, &mut buf);
+        for cell in &buf.content {
+            assert_eq!((cell.fg, cell.bg), (Color::Reset, Color::Reset), "{cell:?}");
+        }
+        buf
+    }
+    let (mut menu, _rx) = menu_app();
+    plain(&mut menu);
+    let (mut app, mut rx) = app();
+    to_results(&mut app, &mut rx);
+    let doc = "# Plan\n\nRun `squad` and read [the docs](https://x.test).\n\n> Keep it small.";
+    app.update(Msg::Engine(Ev::Member(0, MemberEv::Running)));
+    app.update(Msg::Engine(Ev::Member(0, done(doc))));
+    app.tab = 0;
+    plain(&mut app);
+    app.update(key(KeyCode::Char('o')));
+    assert_eq!(app.screen, Screen::Reader);
+    let buf = plain(&mut app);
+    let code = buf
+        .content
+        .windows(5)
+        .find(|w| w.iter().map(|c| c.symbol()).collect::<String>() == "squad")
+        .expect("the code word is on screen");
+    assert!(code[0].modifier.contains(Modifier::BOLD));
+}
+
+#[test]
+fn the_start_menu_says_why_the_chosen_theme_was_not_loaded() {
+    let why = "Theme not loaded: bad.toml:2: accnt: unknown theme role. Using dark. Fix it and \
+               start Squad again (recommended), or keep dark. Names: squad theme list";
+    for (w, h) in SIZES {
+        let mut look = Look::plain();
+        look.theme.notice = Some(why.into());
+        let mut app = App::new(look, Vec::new(), unbounded_channel().0);
+        let text = screen(&mut app, w, h);
+        let words = text.replace(['│', '║', '┃'], " ");
+        let words = words.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            words.contains("bad.toml:2: accnt: unknown theme role"),
+            "{text}"
+        );
+        assert!(words.contains("squad theme list"), "{text}");
+        assert!(text.contains("Quit"), "{text}");
+    }
+}

@@ -4137,7 +4137,9 @@ impl Shared {
                 }
                 // Its attack would be a paid call nobody allowed: the others go on.
                 writer_only.extend(problems);
-                skipped.push((member.nick.clone(), WRITER_ONLY_ATTACK_SKIPPED.to_owned()));
+                let reason = WRITER_ONLY_ATTACK_SKIPPED.to_owned();
+                sat_out.push((index, member.nick.clone(), reason.clone()));
+                skipped.push((member.nick.clone(), reason));
                 if estimate {
                     // An up-front estimate reports no skips, so the quote is told here.
                     let _ = self.tx.send(Ev::QuoteNote(vec![format!(
@@ -4676,13 +4678,16 @@ impl Shared {
                     patched,
                 );
                 let path = folder.blow_file();
+                let record_path = crate::files::sat_out_record(&path);
+                // An earlier round's record must not outlive a failed save of this one's.
+                let _ = std::fs::remove_file(&record_path);
                 let saved = folder.save(&path, &text).is_ok();
                 let record: std::collections::BTreeMap<&str, &str> = sat_out
                     .iter()
                     .map(|(_, nick, reason)| (nick.as_str(), reason.as_str()))
                     .collect();
                 if let Ok(json) = serde_json::to_string(&record) {
-                    let _ = folder.save(&crate::files::sat_out_record(&path), &json);
+                    let _ = folder.save(&record_path, &json);
                 }
                 Findings {
                     text,
@@ -4976,7 +4981,8 @@ fn findings_text(
     }
     if let Some(rulings) = rulings {
         text.push_str(&format!(
-            "\n## The leader's rulings\n\n{}\n",
+            "{}\n{}\n",
+            crate::files::LEADER_RULINGS,
             rulings.trim()
         ));
         if !patched.is_empty() {
@@ -4984,7 +4990,8 @@ fn findings_text(
         }
     } else if let Some(raw) = raw {
         text.push_str(&format!(
-            "\n## The leader's answer (could not be read as rulings plus changed sections)\n\n{}\n",
+            "{}\n{}\n",
+            crate::files::LEADER_UNREAD,
             raw.trim()
         ));
     }

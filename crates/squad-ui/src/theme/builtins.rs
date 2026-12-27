@@ -13,6 +13,6 @@ pub const BUILTINS: &[(&str, bool, &str)] = &[
     ("github-light", true, "#ffffff #f6f8fa #1f2328 #59636e #0969da #cf222e #9a6700 #1a7f37 #0969da #8250df #0550ae #bc4c00"),
     ("catppuccin-mocha", false, "#1e1e2e #313244 #cdd6f4 #a6adc8 #cba6f7 #f38ba8 #f9e2af #a6e3a1 #89b4fa #f5c2e7 #94e2d5 #fab387"),
     ("catppuccin-latte", true, "#eff1f5 #ccd0da #4c4f69 #6c6f85 #8839ef #d20f39 #df8e1d #40a02b #1e66f5 #ea76cb #179299 #fe640b"),
-    ("one-dark", false, "#282c34 #282c34 #abb2bf #828997 #61afef #e06c75 #e5c07b #98c379 #61afef #c678dd #56b6c2 #d19a66"),
+    ("one-dark", false, "#282c34 #3a3f4b #abb2bf #828997 #61afef #e06c75 #e5c07b #98c379 #61afef #c678dd #56b6c2 #d19a66"),
     ("monokai", false, "#272822 #414339 #f8f8f2 #99947c #f92672 #f44747 #e6db74 #a6e22e #66d9ef #ae81ff #66d9ef #fd971f"),
 ];

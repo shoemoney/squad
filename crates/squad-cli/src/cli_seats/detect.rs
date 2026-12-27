@@ -50,7 +50,10 @@ pub fn check_path(bin: &Path, launch: &Path) -> Result<PathBuf, String> {
     )?;
     let repo = launch
         .ancestors()
-        .find(|p| p.join(".git").exists())
+        .find(|p| {
+            let git = p.join(".git");
+            git.exists() && !workspace::empty_sandbox_folder(&git)
+        })
         .unwrap_or(&launch);
     if path.starts_with(&launch) || path.starts_with(repo) {
         return Err(
@@ -582,6 +585,18 @@ mod tests {
             ("PATH".into(), "/usr/bin:/bin".into()),
         ]
         .into()
+    }
+    #[test]
+    fn an_empty_git_folder_above_the_launch_folder_is_not_a_git_root() {
+        let t = workspace::test_dir();
+        let bin = binary(&t, "#!/bin/sh\n");
+        let launch = t.path().join("launch");
+        fs::create_dir(&launch).unwrap();
+        let git = t.path().join(".git");
+        fs::create_dir(&git).unwrap();
+        assert!(check_path(&bin, &launch).is_ok());
+        fs::write(git.join("HEAD"), "ref: refs/heads/main\n").unwrap();
+        assert!(check_path(&bin, &launch).is_err());
     }
     #[tokio::test]
     async fn unsafe_confirmation_root_has_one_recommended_option() {

@@ -20,12 +20,31 @@ pub fn setup_theme(background: Option<Background>) -> Theme {
 }
 
 /// The theme for already-resolved capabilities.
-pub fn theme_for(mut caps: TerminalCaps, background: Option<Background>) -> Theme {
+pub fn theme_for(caps: TerminalCaps, background: Option<Background>) -> Theme {
+    theme_in(caps, background, &crate::theme::data::config_dir())
+}
+
+/// [`theme_for`] with the folder that holds `themes/`. A chosen theme that cannot be loaded
+/// gives the default one, with the reason in `notice`.
+pub fn theme_in(
+    mut caps: TerminalCaps,
+    background: Option<Background>,
+    dir: &std::path::Path,
+) -> Theme {
     caps.apply_background(background);
-    caps.theme_name
-        .as_deref()
-        .and_then(|name| Theme::named(caps.color, name, &crate::theme::data::config_dir()).ok())
-        .unwrap_or_else(|| Theme::with_mode(caps.color, caps.theme))
+    let mut default = Theme::with_mode(caps.color, caps.theme);
+    let Some(name) = caps.theme_name.as_deref() else {
+        return default;
+    };
+    Theme::named(caps.color, name, dir).unwrap_or_else(|why| {
+        let used = default.name().to_owned();
+        default.notice = Some(format!(
+            "Theme not loaded: {}. Using {used}. Fix it and start Squad again (recommended), \
+             or keep {used}. Names: squad theme list",
+            why.trim_end_matches('.')
+        ));
+        default
+    })
 }
 
 /// One line of keys: each key in the accent, what it does beside it, dots between.
