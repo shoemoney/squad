@@ -927,6 +927,8 @@ struct PathPick {
 }
 
 const SHOWN: usize = 6;
+/// A choice up to this size is read to say how big it is, even when it is clearly too big.
+const MEASURED_BYTES: u64 = 512 * 1024;
 
 impl PathPick {
     fn new(root: Option<&Path>, rooms: &[(CliKind, u64)]) -> Self {
@@ -963,8 +965,8 @@ impl PathPick {
     }
 
     /// Characters and lines of what `wanted` names, once packed. The real files are measured,
-    /// so what is called fitting is not refused after all, but only when their bytes alone do
-    /// not rule them out.
+    /// so what is called fitting is not refused after all. Only a choice too big to read as
+    /// somebody types is estimated from its bytes, when those alone rule it out.
     fn size(&self, wanted: &[String]) -> (usize, usize) {
         let files = || {
             self.files
@@ -983,7 +985,7 @@ impl PathPick {
         let bytes = files().map(|f| f.1).sum();
         // The smallest seat decides, and none counts fewer than a token for four characters.
         let smallest = self.rooms.first().map_or(0, |r| r.1);
-        if bytes / 4 > smallest {
+        if bytes > MEASURED_BYTES && bytes / 4 > smallest {
             return (self.own + guess(bytes)).text();
         }
         let mut sizes = self.sizes.borrow_mut();
@@ -1453,7 +1455,15 @@ impl FitView {
         let r = &self.report;
         let width = usize::from(body.width.saturating_sub(2));
         let (title, size) = match &self.plans {
-            Some(plans) => ("The code is too big for your plans", plans.lines().to_vec()),
+            Some(plans) => {
+                let [code, room] = plans.lines();
+                // The open box says how big its own choice is: one figure at a time.
+                let size = match self.paths {
+                    Some(_) => vec![room],
+                    None => vec![code, room],
+                };
+                ("The code is too big for your plans", size)
+            }
             None => (
                 "The code is too big for some models",
                 vec![format!(
@@ -1683,6 +1693,23 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_choice_that_is_far_too_big_shows_its_real_size() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::write(root.join("app.rs"), "}\n".repeat(9_000)).unwrap();
+        let only = vec!["app.rs".to_owned()];
+        let options = codepack::PackOptions {
+            include_tests: true,
+            only: only.clone(),
+        };
+        let kind = CliKind::Antigravity;
+        let real = code_tokens(kind, codepack::build(root, &options).unwrap().text_size());
+        let pick = PathPick::new(Some(root), &[(kind, 1_000)]);
+        let said = code_tokens(kind, pick.size(&only));
+        assert!((real..real + 500).contains(&said), "{said} for {real}");
     }
 
     #[test]

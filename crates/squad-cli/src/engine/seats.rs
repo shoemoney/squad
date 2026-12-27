@@ -963,6 +963,7 @@ impl Shared {
             crate::codepack::fmt_tokens(room)
         )
     }
+    /// Over the seat's byte or token limit, or a size its provider already refused.
     fn over_limit(&self, seat: &str, size: &SeatSize) -> bool {
         let overflowed = self
             .cli_overflowed

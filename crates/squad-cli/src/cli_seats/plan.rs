@@ -117,7 +117,6 @@ pub fn code_tokens(kind: CliKind, (chars, lines): (usize, usize)) -> u64 {
     )
 }
 
-/// The most code each writer's plan seat takes in one call, smallest first.
 /// The writers' rooms for a mode before anything else is known. A review carries only Squad's
 /// own words, so its room is the one the run will have. A feature also carries a request nobody
 /// has typed yet, so it keeps room for a typical one.
@@ -156,6 +155,7 @@ pub fn besides(kind: CliKind, system: &str, user: &str) -> u64 {
     crate::money::input_tokens(chars) + fit_reserve(kind, crate::openrouter::MAX_OUTPUT_TOKENS)
 }
 
+/// The most code each writer's plan seat takes in one call, smallest first.
 pub fn writer_rooms<'a>(
     seats: &super::SeatMap,
     settings: &super::CliSettings,

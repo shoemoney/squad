@@ -31,6 +31,8 @@ All notable changes to Squad will be documented in this file, following
 - Document a private frozen folder for the pinned Muse, because a normal install updates itself and the seat then reports an unconfirmed pin.
 
 - See which folders fit before you choose. When code is too big for a plan seat, the folders and files box finds what you type anywhere in a path, lets you pick with the arrow keys and Enter, shows each size, marks what fits, and says how big your whole choice is. It measures the files as they will be sent, for the smallest plan that has to read them, and takes off your request and an attached review. In the browser too, for Code Review and Plan a New Feature.
+- The folders box comes back with what you typed, so you can cut it down instead of typing it again. A long list of paths shows its end, where you are typing.
+- When your choice is too big, the first Enter says so and what to do; press Enter again for the other ways.
 - The price screen and `squad_quote` name the files that are not read although you chose them, or although they are code, and why (for example a possible secret).
 - MCP: `squad_run_status` can wait. Pass `wait_seconds` (up to 600) and it answers as soon as the run ends; cancelling that wait does not cancel the run. The answer says what to call next, and shows how many words are written while the Squad Leader is writing.
 - MCP: a job too big for your plan seats is refused with `CLI_PROMPT_TOO_BIG`, its size, what the smallest seat takes and, for code, the folders that would fit.
@@ -42,6 +44,7 @@ All notable changes to Squad will be documented in this file, following
 - The price screen of a run that is all on plans says in a few lines that it is free, what will run and what to press. Estimated prices show whole cents.
 - Code Review and Design Review call their documents reviews, not PRDs, on every screen and in every warning, and a Code Review says 3 to 7 minutes instead of 1 to 4.
 - The repository screen shows one token figure, the same in the terminal and the browser.
+- When code is too big for a plan, every screen says how big the code is and what your plan takes, in plain words and with the same numbers. The smallest plan comes first.
 - A review no longer puts a problem at the top when it depends on code the models never saw; it goes under **Not checked**.
 - Blow it up counts duplicate findings as merged instead of as extra accepted ones.
 - Plans and reviews write their acceptance checks as "Done when:", so a saved plan no longer reads as if the work were finished.

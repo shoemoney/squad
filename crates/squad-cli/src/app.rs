@@ -3286,7 +3286,6 @@ impl App {
         self.debate.as_ref()
     }
 
-    /// Where the working folder is, so the saved-plan picker can find `./squad-prds/`.
     pub fn set_feature_rooms(&mut self, rooms: Vec<(crate::cli_seats::CliKind, u64)>) {
         self.feature_rooms = Some(rooms);
     }
@@ -3304,6 +3303,7 @@ impl App {
         self.plan_rooms = rooms;
     }
 
+    /// Where the working folder is, so the saved-plan picker can find `./squad-prds/`.
     pub fn set_base(&mut self, base: PathBuf) {
         self.base = base;
     }
