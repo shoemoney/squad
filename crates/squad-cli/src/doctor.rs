@@ -213,6 +213,13 @@ fn codex_action(cfg: &Config, outcome: &crate::cli_seats::health::CliOutcome) ->
             "Trim the request or included files to the 160,000-token prompt cap before retrying".into()
         }
         O::Cancelled => "Run squad doctor --seats again when ready".into(),
+        O::CallCap => {
+            "Wait for the local midnight call-count reset, then run squad doctor --seats".into()
+        }
+        O::CallsOff => "Set SQUAD_CLI_DAILY_MAX_CALLS above zero, restart Squad, then run squad doctor --seats".into(),
+        O::LocalFailure => {
+            "Check private-directory permissions and free disk space, then run squad doctor --seats".into()
+        }
         O::BadFlags if unlisted_model => format!(
             "Set SQUAD_CLI_CODEX_MODEL to one of {} or remove it, then run squad doctor --seats",
             crate::cli_seats::codex::MODELS.join(", ")
