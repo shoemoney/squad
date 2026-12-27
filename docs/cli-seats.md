@@ -338,11 +338,12 @@ without a successful `turn.completed` fails the call. A reconnect notice is
 forgiven only when the turn then completes and the framed answer arrived once,
 whole.
 
-**Length.** The catalog also replaces Codex's coding-agent instructions, which
-tell the model to keep adding, with a short seat instruction: answer once, say
-each fact once, stay within 7,000 words and keep every required section and
-finding. Verbosity is already `low` for these models. Prompts sent by other
-seats and by OpenRouter are unchanged.
+**Length.** Left alone, `gpt-6.3-astra` wrote an idea PRD of about 17,600 words
+where Opus wrote 5,000. Verbosity was already `low`. The seat therefore ends
+its own stdin prompt with a length limit (aim for 5,000 words, never above
+6,500, keep every section and finding), and the catalog replaces Codex's
+coding-agent instructions with one sentence. A limit in that sentence alone was
+ignored. Prompts sent by other seats and by OpenRouter are unchanged.
 
 **Login.** Codex refresh tokens rotate, and `~/.codex/auth.json` may be in use
 by your own sessions. The seat gets a copy with the refresh token removed and

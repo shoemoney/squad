@@ -1559,10 +1559,14 @@ async fn supervise(
                         if let Some(mut stdin) = stdin {
                             stdin
                                 .write_all(
-                                    if ws.kind == super::CliKind::Antigravity {
-                                        super::antigravity::input(input.unwrap_or_default())
-                                    } else {
-                                        input.unwrap_or_default().to_owned()
+                                    match ws.kind {
+                                        super::CliKind::Antigravity => {
+                                            super::antigravity::input(input.unwrap_or_default())
+                                        }
+                                        super::CliKind::Codex => {
+                                            super::codex::input(input.unwrap_or_default())
+                                        }
+                                        _ => input.unwrap_or_default().to_owned(),
                                     }
                                     .as_bytes(),
                                 )
