@@ -7869,8 +7869,8 @@ async fn codex_size_counts_the_length_limit_it_adds_to_the_prompt() {
     let cfg = config(t.path(), "http://localhost/", "success");
     let (s, _rx) = shared_fixture(cfg, t.path());
     let (system, user) = ("system", "x".repeat(3000));
-    let size = s.seat_size_for(CliKind::Codex, system, &user, 16_000, None);
-    let plain = s.seat_size_for(CliKind::Claude, system, &user, 16_000, None);
+    let size = s.seat_size_for(CliKind::Codex, system, &user, 16_000, None, true);
+    let plain = s.seat_size_for(CliKind::Claude, system, &user, 16_000, None, true);
     let added = cli_seats::codex::input("").len();
     assert_eq!(added, cli_seats::codex::SUFFIX_CHARS);
     assert_eq!(size.bytes, plain.bytes + added);
