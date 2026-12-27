@@ -8106,10 +8106,20 @@ async fn writer_only_attacker_stops_a_fail_policy_unless_mcp_withheld_the_fallba
     assert_eq!(problems[0].kind, CliKind::Gemini);
     cfg.cli.skip_paid_attackers = true;
     let (s, _rx) = shared_fixture(cfg, t.path());
-    let Ok((_, skipped, _)) = s.quote_blow("idea", "Ultimate", false).await else {
+    let Ok((_, skipped, pending)) = s.quote_blow("idea", "Ultimate", false).await else {
         panic!("expected the other writers to go on")
     };
     assert_eq!(skipped[0].0, "google");
+    // A reopened run still says why it did not attack.
+    let folder = OutputDir::create(t.path(), "writer-only").unwrap();
+    s.run_blow(pending, folder.clone()).await;
+    let findings = std::fs::read_to_string(folder.blow_file()).unwrap();
+    let why = crate::files::sat_out(&findings, Some(&folder.blow_file()), "google");
+    assert_eq!(
+        why.as_deref(),
+        Some(WRITER_ONLY_ATTACK_SKIPPED),
+        "{findings}"
+    );
 }
 
 /// A model with a 200,000-token window and a dearer long-prompt tier: a ceiling-sized prompt

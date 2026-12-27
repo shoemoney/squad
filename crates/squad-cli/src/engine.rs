@@ -4113,7 +4113,9 @@ impl Shared {
                 }
                 // Its attack would be a paid call nobody allowed: the others go on.
                 writer_only.extend(problems);
-                skipped.push((member.nick.clone(), WRITER_ONLY_ATTACK_SKIPPED.to_owned()));
+                let reason = WRITER_ONLY_ATTACK_SKIPPED.to_owned();
+                sat_out.push((index, member.nick.clone(), reason.clone()));
+                skipped.push((member.nick.clone(), reason));
                 if estimate {
                     // An up-front estimate reports no skips, so the quote is told here.
                     let _ = self.tx.send(Ev::QuoteNote(vec![format!(
