@@ -606,6 +606,7 @@ struct Inner {
     /// What each writer's plan takes per run, smallest first; the second without the writers
     /// left out of this run.
     plan_rooms: Vec<(CliKind, u64)>,
+    feature_rooms: Vec<(CliKind, u64)>,
     run_rooms: Option<Vec<(CliKind, u64)>>,
     /// The paths the run was narrowed to, so the folders box opens with them.
     code_only: Vec<String>,
@@ -737,6 +738,7 @@ impl WebHub {
                 code_info: None,
                 repo: None,
                 plan_rooms: Vec::new(),
+                feature_rooms: Vec::new(),
                 run_rooms: None,
                 code_only: Vec::new(),
                 code_size: (0, 0),
@@ -1717,7 +1719,13 @@ impl Inner {
     }
 
     fn rooms(&self) -> &[(CliKind, u64)] {
-        self.run_rooms.as_deref().unwrap_or(&self.plan_rooms)
+        self.run_rooms.as_deref().unwrap_or({
+            if self.state.mode == Mode::Feature.key() {
+                &self.feature_rooms
+            } else {
+                &self.plan_rooms
+            }
+        })
     }
 
     /// What the folders box plans for, as the terminal does: the smallest room among the
@@ -2277,8 +2285,9 @@ impl Inner {
             Ev::QuoteNote(lines) => self.notes_pending.extend(lines),
             Ev::Fit(report) => self.fit(report),
             Ev::PlanRooms(rooms) => self.plan_rooms = rooms,
+            Ev::FeatureRooms(rooms) => self.feature_rooms = rooms,
             Ev::RunRooms(rooms) => self.run_rooms = Some(rooms),
-            Ev::Estimate { .. } | Ev::FeatureRooms(_) | Ev::SeatBusy(_) | Ev::LeaveTestsOut(_) => {}
+            Ev::Estimate { .. } | Ev::SeatBusy(_) | Ev::LeaveTestsOut(_) => {}
         }
         self.save_costs();
         self.milestones();
@@ -3819,6 +3828,21 @@ mod seat_review_tests {
         let said = format!("about {about} tokens.");
         assert!(notes.contains(&said), "{said}: {notes}");
         assert_eq!(now["pack"]["tokens_about"], about.as_str());
+    }
+
+    #[tokio::test]
+    async fn the_folders_box_plans_for_the_room_of_its_own_mode() {
+        let (hub, _commands) = yolo_quote_hub();
+        let (review, feature) = (
+            vec![(CliKind::Claude, 100_000)],
+            vec![(CliKind::Claude, 99_000)],
+        );
+        hub.apply(Ev::PlanRooms(review.clone()));
+        hub.apply(Ev::FeatureRooms(feature.clone()));
+        for (mode, rooms) in [(Mode::Review, review), (Mode::Feature, feature)] {
+            hub.lock().state.mode = mode.key().into();
+            assert_eq!(hub.run_rooms(), rooms, "{}", mode.key());
+        }
     }
 
     #[tokio::test]

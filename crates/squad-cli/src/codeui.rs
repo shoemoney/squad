@@ -1856,6 +1856,7 @@ mod tests {
         assert_eq!(cut, "…本語abc");
         assert_eq!(keep_end("日本語", 6), "日本語");
         assert_eq!(keep_end("日本語a", 6), "…本語a");
+        assert_eq!(keep_end("abcdef", 5), "…cdef");
     }
 
     #[test]
