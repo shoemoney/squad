@@ -32,6 +32,8 @@ All notable changes to Squad will be documented in this file, following
 ### Fixed
 
 - MCP can quote and run plan, feature and code review jobs on plan seats whenever the terminal app can: it gates a seat on the expected PRD size, not the writers' maximum, instead of refusing with `CLI_UNHEALTHY`. A real prompt that is too big stops the run with `CLI_PROMPT_TOO_BIG` (or moves that stage to OpenRouter with `allow_openrouter_fallback: true`), and without that consent a Gemini or Antigravity writer is left out of Blow it up instead of refusing the run.
+- A price given before the PRDs exist is no longer below what the stage can cost when a model's window leaves a long prompt less room to answer, or a long-prompt price tier applies. Some up-front estimates and plan-seat cover prices go up.
+- A plan seat moved to OpenRouter by MCP uses only that seat's own model, for that stage only; typical costs no longer count an attacker that sits out.
 - MCP no longer fails a healthy run whose plan seat stays silent for more than 10 minutes (the Codex seat answers only when done): with seats on, the silence limit follows the seat time limit.
 - Keep a complete Muse answer when Muse restarts it mid-stream (its stream guard does this for some Chinese or Japanese text). The abandoned draft is no longer glued in front of the finished answer and rejected as badly framed.
 
