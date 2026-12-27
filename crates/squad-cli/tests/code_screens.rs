@@ -566,7 +566,7 @@ fn the_price_screen_names_the_pack_and_what_caching_changes() {
     for (w, h) in SIZES {
         let text = screen(&mut app, w, h);
         assert!(text.contains("Code pack: 5 files"), "{w}x{h}\n{text}");
-        assert!(text.contains("Typical cost: about $0.0100"), "{text}");
+        assert!(text.contains("Typical cost: about $0.01 ("), "{text}");
         assert!(text.contains("Worst-case total"), "{text}");
         clean(&text, "price screen");
     }
@@ -609,7 +609,7 @@ fn saved_code_runs_are_tagged_and_reopen_with_their_mode() {
         assert!(text.contains("demo-code-"), "{text}");
         assert!(text.contains("🔍"), "{w}x{h} the mode mark\n{text}");
         assert!(
-            text.contains("review 2 PRDs"),
+            text.contains("review 2 reviews"),
             "the final file is not a writer\n{text}"
         );
         clean(&text, "picker");
@@ -1120,9 +1120,11 @@ fn a_skipped_writer_is_not_counted_in_the_price_heading_or_blamed_for_failed_att
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ");
-        assert!(!flat.contains("Three PRDs"), "{w}x{h}\n{text}");
+        // A Code Review calls them reviews, not PRDs.
+        assert!(!flat.contains("PRD"), "{w}x{h}\n{text}");
+        assert!(!flat.contains("Three reviews"), "{w}x{h}\n{text}");
         assert!(
-            flat.contains("Two PRDs written at the same time"),
+            flat.contains("Two reviews written at the same time"),
             "{w}x{h}\n{text}"
         );
         assert!(

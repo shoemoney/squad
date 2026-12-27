@@ -81,7 +81,7 @@ An OpenRouter key is still required. After the key screen, `squad setup` offers:
 Later, press **Shift+S** on the terminal start menu or in **local web**
 (`squad -w local`). The eight start-menu options remain unchanged. Finish or
 cancel the current quote/run before changing seats in web. Remote web (`-w all`)
-cannot open seat setup, complete host paths or show host shadow lines. Local stdio MCP may use saved seats with --allow-cli, per-call use_cli_seats: true and max_usd; HTTP cannot enable seats. `SQUAD_SEATS_OFF=1` prevents CLI probes and assignments for this launch; reviewing, disabling and saving OpenRouter choices remain available for the next normal launch.
+cannot open seat setup, complete host paths or show host shadow lines. Local stdio MCP may use saved seats with --allow-cli, per-call use_cli_seats: true (a start also needs max_usd; a quote does not); HTTP cannot enable seats. `SQUAD_SEATS_OFF=1` prevents CLI probes and assignments for this launch; reviewing, disabling and saving OpenRouter choices remain available for the next normal launch.
 
 1. **Pick a seat.** The list shows every configured writer and the Squad Leader,
    with its current backend. Debate A, B and Judge are assignable to admitted Muse and Claude Code. Disable all covers these roles. Type to filter known choices; use arrows and Enter
@@ -493,7 +493,12 @@ and incomplete launcher-bundle inventories continue to bar admission.
 
 Every probe owns a process group; exit, timeout, cancellation and dropped futures
 kill the group. The shared credential substrate serializes copying through cleanup
-and atomic refresh write-back, with conflict detection. Ordinary seats copy
+and atomic refresh write-back, with conflict detection. The private copy goes back to
+your login file only if the CLI changed it, it is still a whole login (the same format,
+with its main access and refresh token, or its key, there and not empty; side entries such
+as the logins of connected tools may come and go) and your file did not change meanwhile;
+otherwise your file stays as it was. A copy left by a killed Squad lies in a private folder and
+is removed at the next start. Ordinary seats copy
 credentials for admitted Muse, or an inherited plan token for admitted Linux Claude; held kinds remain barred.
 Explicit admission proofs use the same locked copy/write-back path. All offline credential tests use
 synthetic homes and fake files. No real login is touched by Phase 1 diagnostics.
@@ -586,6 +591,7 @@ expand the shipped record. Other kinds retain their own record requirements.
 - Arrow keys select; Enter acts; Esc returns without sending anything.
 - Binary paths offer filesystem type-ahead; Tab completes and Enter confirms through the trust checks.
 - Oversized code prompts offer priced OpenRouter, leaving out tests, limiting folders/files with type-ahead, and Back.
+- The folders box matches anywhere in a path, ↑/↓ and Enter pick a match, and it says about how many tokens the typed paths are and whether every plan seat takes them.
 - OpenRouter choices always open a new price before approval in the terminal and local web front end, including with YOLO. This includes Gemini attacks, combine and ruling, and CLI failure fallback policies.
 - Leave this seat out appears only for members before writers start.
 - API billing offers plan sign-in instructions, priced OpenRouter, and Back.

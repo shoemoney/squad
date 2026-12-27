@@ -6,6 +6,7 @@
 pub mod backend;
 pub mod http;
 pub mod runs;
+mod too_big;
 pub mod types;
 
 use backend::{Backend, McpError, Tool};
@@ -21,14 +22,17 @@ use rmcp::{
 use runs::RunHandle;
 use serde_json::{Value, json};
 use std::sync::Arc;
+use std::time::Duration;
 use types::{
     CodeReviewArgs, DebateArgs, DesignReviewArgs, EmptyArgs, PlanFeatureArgs, PlanIdeaArgs,
-    QuoteArgs, ResultArgs, RunArgs,
+    QuoteArgs, ResultArgs, RunArgs, StatusArgs,
 };
 
-const MONEY: &str = "With max_usd omitted a paid run returns a quote only. A run starts only if its complete worst case, retries included, is at or below max_usd. Above SQUAD_CONFIRM_USD (default $2) the server must have been started with --allow-self-confirm; a receipt_id does not lift that. The daily cap (SQUAD_DAILY_MAX_USD) always applies. Pass a stable request_id when retrying so no second run starts. Returns a runId at once; poll squad_run_status and read squad_run_result, or pass wait: true to hold the call open with progress notifications.";
+/// The longest one squad_run_status call waits.
+const MAX_WAIT_SECONDS: u64 = 600;
+const MONEY: &str = "With max_usd omitted a paid run returns a quote only. A run starts only if its complete worst case, retries included, is at or below max_usd. Above SQUAD_CONFIRM_USD (default $2) the server must have been started with --allow-self-confirm; a receipt_id does not lift that. The daily cap (SQUAD_DAILY_MAX_USD) always applies. Pass a stable request_id when retrying so no second run starts. Returns a runId at once; call squad_run_status with wait_seconds until the run ends and then squad_run_result, or pass wait: true to hold the call open with progress notifications.";
 
-const PLAN_SEATS: &str = " To run on saved plan seats at $0 on OpenRouter, pass use_cli_seats: true and max_usd (take startWith.max_usd from squad_quote) and leave allow_openrouter_fallback out; squad_quote's cliSeats shows which seats will be used.";
+const PLAN_SEATS: &str = " To run on saved plan seats at $0 on OpenRouter, quote with use_cli_seats: true (no max_usd needed), then start with use_cli_seats: true and max_usd (take startWith.max_usd from squad_quote, 0 when all is on plans) and leave allow_openrouter_fallback out; squad_quote's cliSeats shows which seats will be used.";
 
 /// The description of each parameter that every start tool shares, defined once.
 pub const SHARED_PARAMS: &[(&str, &str)] = &[
@@ -139,6 +143,49 @@ impl SquadMcp {
         }
     }
 
+    /// Send each progress line after the first `seen`, until the run ends.
+    async fn report(run: &RunHandle, ctx: &RequestContext<RoleServer>, mut seen: usize) {
+        let mut changes = run.subscribe();
+        loop {
+            let (lines, over) = run.log_since(seen);
+            for line in lines {
+                seen = line.n;
+                Self::progress(ctx, line.n, format!("[{}] {}", line.phase, line.message)).await;
+            }
+            if over || changes.changed().await.is_err() {
+                break;
+            }
+        }
+    }
+
+    /// The status of a run, after waiting up to `wait_seconds` for it to end. Giving up on
+    /// this call leaves the run alone.
+    async fn status(
+        &self,
+        args: StatusArgs,
+        ctx: RequestContext<RoleServer>,
+    ) -> Result<Value, McpError> {
+        let asked = args.wait_seconds.unwrap_or(0);
+        if asked > 0
+            && let Some(run) = self.backend.find_run(&args.run_id)
+            && !run.is_terminal()
+        {
+            let seen = run.progress_count();
+            tokio::select! {
+                () = ctx.ct.cancelled() => {}
+                () = Self::report(&run, &ctx, seen) => {}
+                () = tokio::time::sleep(Duration::from_secs(asked.min(MAX_WAIT_SECONDS))) => {}
+            }
+        }
+        let mut status = self.backend.run_status(&args.run_id)?;
+        if asked > MAX_WAIT_SECONDS {
+            status["waitNote"] = json!(format!(
+                "wait_seconds was cut to {MAX_WAIT_SECONDS}, the most one call can wait."
+            ));
+        }
+        Ok(status)
+    }
+
     /// Hold the call open until the run ends, one progress notification per phase step. A client
     /// cancellation cancels the run.
     async fn follow(
@@ -146,29 +193,12 @@ impl SquadMcp {
         run: Arc<RunHandle>,
         ctx: &RequestContext<RoleServer>,
     ) -> Result<Value, McpError> {
-        let mut changes = run.subscribe();
-        let mut seen = 0usize;
-        loop {
-            let (lines, over) = run.log_since(seen);
-            for line in lines {
-                seen = line.n;
-                Self::progress(ctx, line.n, format!("[{}] {}", line.phase, line.message)).await;
+        tokio::select! {
+            biased;
+            () = ctx.ct.cancelled() => {
+                let _ = self.backend.run_cancel(&run.id).await;
             }
-            if over {
-                break;
-            }
-            tokio::select! {
-                biased;
-                () = ctx.ct.cancelled() => {
-                    let _ = self.backend.run_cancel(&run.id).await;
-                    break;
-                }
-                changed = changes.changed() => {
-                    if changed.is_err() {
-                        break;
-                    }
-                }
-            }
+            () = Self::report(&run, ctx, 0) => {}
         }
         let mut result = self.backend.run_result(&run.id)?;
         result["runId"] = json!(run.id);
@@ -295,7 +325,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Price a tool call without spending anything or writing anything. Pass tool (squad_plan_idea, squad_plan_feature, squad_code_review, squad_design_review or squad_debate) and its args. Returns the complete worst case (an upper bound, not a price) (writers, combine, Blow it up, retries), the 'with caching, likely' figure, pack stats, the fit check with any proposed swap, the money gates, wouldStart, and a one-use receiptId (15 minutes) you may pass as receipt_id to the start call. When the worst case is above SQUAD_CONFIRM_USD and the server does not allow that, there is no receipt and smallerThatStarts names a smaller version that would start.",
+        description = "Price a tool call without spending anything or writing anything. Pass tool (squad_plan_idea, squad_plan_feature, squad_code_review, squad_design_review or squad_debate) and its args. Returns the complete worst case (an upper bound, not a price) (writers, combine, Blow it up, retries), the 'with caching, likely' figure, pack stats, the fit check with any proposed swap, the money gates, wouldStart, and a one-use receiptId (15 minutes) you may pass as receipt_id to the start call. With use_cli_seats: true it prices the plan seats even without max_usd. A job too big for a seat fails with CLI_PROMPT_TOO_BIG, giving the sizes and, for code, a focus that fits. When the worst case is above SQUAD_CONFIRM_USD and the server does not allow that, there is no receipt and smallerThatStarts names a smaller version that would start.",
         annotations(read_only_hint = false, idempotent_hint = true, open_world_hint = true)
     )]
     async fn squad_quote(&self, Parameters(args): Parameters<QuoteArgs>) -> CallToolResult {
@@ -303,11 +333,15 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Read a run's phase, per-model progress, spend so far and recent progress lines by runId.",
+        description = "Read a run's phase, per-model progress, spend so far and recent progress lines by runId. To wait for a run, pass wait_seconds instead of sleeping and polling: the call answers as soon as the run ends, else after that time. Use 240 in Claude Code, and 50 where the client cuts calls after a minute (Codex does by default). Cancelling this call leaves the run running.",
         annotations(read_only_hint = true, idempotent_hint = true)
     )]
-    async fn squad_run_status(&self, Parameters(args): Parameters<RunArgs>) -> CallToolResult {
-        reply(self.backend.run_status(&args.run_id))
+    async fn squad_run_status(
+        &self,
+        Parameters(args): Parameters<StatusArgs>,
+        ctx: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        reply(self.status(args, ctx).await)
     }
 
     #[tool(

@@ -140,14 +140,13 @@ impl Pack {
                 lines -= 1;
             }
         }
-        // Leaving tests out adds the list of their names: allow for all of it. The list has one
-        // line a test file, none under 10 bytes (`- e2e/a.c`), plus four of its own.
+        // Leaving tests out adds the list of their names: allow for all of it.
         let skipped = self
             .skipped
             .iter()
             .filter(|s| classify(&s.path) == Class::Test);
-        let entries = (tests + skipped.count()).min(TEST_INDEX_BYTES / 10);
-        Some((chars + TEST_INDEX_BYTES, lines + entries + 4))
+        let listed = test_index_lines(tests + skipped.count());
+        Some((chars + TEST_INDEX_BYTES, lines + listed))
     }
     /// Test files the size limit cut before they could be read. Tests come last, so a big
     /// repo can lose all of them; leaving tests out then changes nothing.
@@ -1074,7 +1073,7 @@ fn glob(pattern: &str, text: &str) -> bool {
     go(pattern.as_bytes(), text.as_bytes())
 }
 
-fn under_only(path: &str, only: &[String]) -> bool {
+pub fn under_only(path: &str, only: &[String]) -> bool {
     only.is_empty()
         || only.iter().any(|o| {
             let o = o.trim().trim_start_matches("./").trim_end_matches('/');
@@ -1087,6 +1086,78 @@ const TEST_INDEX_BYTES: usize = 8 * 1024;
 const TEST_INDEX_LINE_BYTES: usize = TEST_INDEX_BYTES / 3;
 /// Names stop here, so the rest of the list still has room for the paths of more files.
 const TEST_INDEX_NAMED_BYTES: usize = TEST_INDEX_BYTES * 3 / 4;
+
+/// What some of the code takes in a pack.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PackedSize {
+    pub chars: usize,
+    pub lines: usize,
+    pub bytes: usize,
+}
+impl PackedSize {
+    pub fn text(self) -> (usize, usize) {
+        (self.chars, self.lines)
+    }
+}
+impl std::ops::Add for PackedSize {
+    type Output = Self;
+    fn add(self, more: Self) -> Self {
+        Self {
+            chars: self.chars + more.chars,
+            lines: self.lines + more.lines,
+            bytes: self.bytes + more.bytes,
+        }
+    }
+}
+
+/// What one of [`readable_files`] takes in a pack: its header, its numbered lines and the empty
+/// line after them. None when it cannot be read, or has come to lie outside `root`.
+pub fn packed_size(root: &Path, path: &str) -> Option<PackedSize> {
+    let full = root.join(path);
+    if !full
+        .canonicalize()
+        .ok()?
+        .starts_with(root.canonicalize().ok()?)
+    {
+        return None;
+    }
+    let meta = std::fs::symlink_metadata(&full).ok()?;
+    let bytes = read_pinned(&full, &meta, MAX_SOURCE_BYTES)?;
+    let text = String::from_utf8_lossy(&bytes);
+    let lines = text.lines().count();
+    let numbers = lines * 7 + 2;
+    Some(PackedSize {
+        chars: path.chars().count() + 30 + text.chars().count() + numbers,
+        lines: lines + 2,
+        bytes: path.len() + 30 + text.len() + numbers,
+    })
+}
+
+/// The most a pack of some of `files` holds besides their numbered lines: its opening and, when
+/// the repository has tests, the list of those left out. `files` is the whole repository.
+pub fn own_size(files: &[(String, u64)]) -> PackedSize {
+    let tests = files
+        .iter()
+        .filter(|(path, _)| classify(path) == Class::Test && is_code(path))
+        .count();
+    let mut own = PackedSize {
+        chars: 1024,
+        lines: 10,
+        bytes: 1024,
+    };
+    if tests > 0 {
+        own.chars += TEST_INDEX_BYTES;
+        own.bytes += TEST_INDEX_BYTES;
+        own.lines += test_index_lines(tests);
+    }
+    own
+}
+
+/// The most lines the list of left-out tests has: one a test file, none under 10 bytes
+/// (`- e2e/a.c`), and four of its own.
+fn test_index_lines(tests: usize) -> usize {
+    tests.min(TEST_INDEX_BYTES / 10) + 4
+}
 
 const CANCELLED: &str = "Reading the repo was cancelled.";
 
@@ -1731,10 +1802,19 @@ pub fn readable_files(root: &Path) -> Vec<(String, u64)> {
         .collect()
 }
 
-/// Type-ahead inside a repo: the folders and files that continue what was typed, out of
-/// [`readable_files`]. Folders come first; each group has the most code first.
-pub fn suggest_paths(files: &[(String, u64)], input: &str) -> Vec<(String, u64)> {
-    let input = input.trim_start_matches("./");
+/// What [`suggest_paths`] found.
+#[derive(Debug, Default)]
+pub struct Suggestions {
+    pub paths: Vec<(String, u64)>,
+    /// How many of `paths`, from the front, continue what was typed.
+    pub continuing: usize,
+}
+
+/// Type-ahead inside a repo, out of [`readable_files`], without case. First what continues the
+/// typed text (folders, then files), then anything with that text elsewhere in its path: folders
+/// whose own name has it, files, other folders. Each group has the most code first.
+pub fn suggest_paths(files: &[(String, u64)], input: &str) -> Suggestions {
+    let input = input.trim_start_matches("./").trim_end();
     let (dir, prefix) = match input.rfind('/') {
         Some(i) => (&input[..=i], &input[i + 1..]),
         None => ("", input),
@@ -1742,17 +1822,66 @@ pub fn suggest_paths(files: &[(String, u64)], input: &str) -> Vec<(String, u64)>
     let prefix = prefix.to_lowercase();
     let mut sizes = std::collections::BTreeMap::<String, u64>::new();
     for (path, bytes) in files {
-        let Some(rest) = path.strip_prefix(dir) else {
+        let Some((real, rest)) = path
+            .split_at_checked(dir.len())
+            .filter(|(real, _)| real.eq_ignore_ascii_case(dir))
+        else {
             continue;
         };
         let name = rest.find('/').map_or(rest, |i| &rest[..=i]);
         if name.to_lowercase().starts_with(&prefix) {
-            *sizes.entry(format!("{dir}{name}")).or_default() += bytes;
+            *sizes.entry(format!("{real}{name}")).or_default() += bytes;
         }
     }
     let mut found: Vec<_> = sizes.into_iter().collect();
     found.sort_by_key(|(name, bytes)| (!name.ends_with('/'), std::cmp::Reverse(*bytes)));
+    let continuing = found.len();
+    if !input.is_empty() {
+        let typed: std::collections::HashSet<String> = found.iter().map(|f| f.0.clone()).collect();
+        found.extend(paths_containing(files, &input.to_lowercase(), &typed));
+    }
+    Suggestions {
+        paths: found,
+        continuing,
+    }
+}
+
+/// Folders and files with `needle` anywhere in their path, but not the needle itself.
+fn paths_containing(
+    files: &[(String, u64)],
+    needle: &str,
+    skip: &std::collections::HashSet<String>,
+) -> Vec<(String, u64)> {
+    let mut sizes = std::collections::BTreeMap::<&str, u64>::new();
+    for (path, bytes) in files {
+        for (end, _) in path.match_indices('/') {
+            *sizes.entry(&path[..=end]).or_default() += bytes;
+        }
+        *sizes.entry(path).or_default() += bytes;
+    }
+    let mut found: Vec<(u8, u64, &str)> = sizes
+        .into_iter()
+        .filter(|(path, _)| !skip.contains(*path))
+        .filter_map(|(path, bytes)| {
+            let low = path.to_lowercase();
+            let at = low.rfind(needle)?;
+            if low == needle {
+                return None;
+            }
+            let group = match low.strip_suffix('/') {
+                None => 1,
+                // The match reaches into the folder's own name, not only its parents'.
+                Some(folder) if at + needle.len() > folder.rfind('/').map_or(0, |i| i + 1) => 0,
+                Some(_) => 2,
+            };
+            Some((group, bytes, path))
+        })
+        .collect();
+    found.sort_by_key(|(group, bytes, _)| (*group, std::cmp::Reverse(*bytes)));
     found
+        .into_iter()
+        .map(|(_, bytes, path)| (path.to_owned(), bytes))
+        .collect()
 }
 
 /// `~` and `~/x` to the home folder.
@@ -2186,12 +2315,57 @@ mod tests {
             std::fs::write(root.join(path), text).unwrap();
         }
         let files = readable_files(root);
-        let names: Vec<_> = suggest_paths(&files, "")
-            .into_iter()
-            .map(|(name, _)| name)
-            .collect();
-        assert_eq!(names, ["big/", "small/", "main.rs"]);
-        assert_eq!(suggest_paths(&files, "big/"), [("big/b.rs".to_owned(), 45)]);
+        let names = |input: &str| -> Vec<String> {
+            let found = suggest_paths(&files, input);
+            found.paths.into_iter().map(|(name, _)| name).collect()
+        };
+        assert_eq!(names(""), ["big/", "small/", "main.rs"]);
+        assert_eq!(
+            suggest_paths(&files, "big/").paths,
+            [("big/b.rs".to_owned(), 45)]
+        );
+    }
+
+    #[test]
+    fn path_suggestions_match_the_middle_of_a_path_too() {
+        let files: Vec<(String, u64)> = [
+            ("crates/cli/src/web/static/app.js", 40),
+            ("crates/cli/src/web/mod.rs", 10),
+            ("crates/cli/src/webby.rs", 30),
+            ("docs/Web.md", 90),
+            ("webroot/x.rs", 1),
+        ]
+        .map(|(path, bytes)| (path.to_owned(), bytes))
+        .into();
+        let found = suggest_paths(&files, "WEB");
+        assert_eq!(found.continuing, 1);
+        let names: Vec<&str> = found.paths.iter().map(|p| p.0.as_str()).collect();
+        assert_eq!(
+            names,
+            [
+                // Continues what was typed, then folders by their own name, files, the rest.
+                "webroot/",
+                "crates/cli/src/web/",
+                "docs/Web.md",
+                "crates/cli/src/web/static/app.js",
+                "crates/cli/src/webby.rs",
+                "crates/cli/src/web/mod.rs",
+                "webroot/x.rs",
+                "crates/cli/src/web/static/",
+            ]
+        );
+        // Without case in the folders too, but answered in the real one.
+        let found = suggest_paths(&files, "CRATES/cli/SRC/web");
+        assert_eq!(found.continuing, 2);
+        assert_eq!(found.paths[0].0, "crates/cli/src/web/");
+        let found = suggest_paths(&files, "cli/src/web");
+        assert_eq!(found.continuing, 0);
+        assert_eq!(
+            found.paths[0],
+            ("crates/cli/src/web/".to_owned(), 50),
+            "{found:?}"
+        );
+        assert!(suggest_paths(&files, "nothing").paths.is_empty());
     }
 
     #[test]
@@ -2547,6 +2721,20 @@ mod tests {
             read_pinned(&full, &fresh, 100).as_deref(),
             Some(&b"replaced"[..])
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_file_behind_a_folder_swapped_for_a_link_is_not_measured() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        write(dir.path(), "src/a.rs", "fn a() {}\n");
+        write(outside.path(), "a.rs", "fn other() {}\n");
+        assert!(packed_size(dir.path(), "src/a.rs").is_some());
+        std::fs::remove_dir_all(dir.path().join("src")).unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("src")).unwrap();
+        assert_eq!(packed_size(dir.path(), "src/a.rs"), None);
+        assert_eq!(packed_size(dir.path(), "../a.rs"), None);
     }
 
     #[cfg(unix)]

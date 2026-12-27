@@ -1672,6 +1672,387 @@ async fn stdio_conformance_initialize_list_call_progress_and_cancel() {
     assert!(status.success(), "{status:?}");
 }
 
+/// A stdio server on an offline provider whose writers take `delay_ms`, ready for calls.
+async fn waiting_rig(delay_ms: u64) -> (OfflineServer, tempfile::TempDir, PathBuf, Stdio_) {
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |_, _| {});
+    plan_server(&server, delay_ms);
+    let dir = tempfile::tempdir().unwrap();
+    let env_file = write_env(dir.path(), &server);
+    let mut c = Stdio_::start(dir.path(), &env_file).await;
+    c.open().await;
+    (server, dir, env_file, c)
+}
+
+fn tool_call(id: u64, name: &str, arguments: Value) -> Value {
+    rpc(
+        id,
+        "tools/call",
+        json!({"name": name, "arguments": arguments, "_meta": {"progressToken": format!("t{id}")}}),
+    )
+}
+
+impl Stdio_ {
+    /// A tool call that must answer within 20 seconds; its structured content.
+    async fn tool(&mut self, id: u64, name: &str, arguments: Value) -> Value {
+        self.send(tool_call(id, name, arguments)).await;
+        self.answer(id).await
+    }
+    async fn answer(&mut self, id: u64) -> Value {
+        let message = tokio::time::timeout(Duration::from_secs(20), self.response(id))
+            .await
+            .unwrap_or_else(|_| panic!("no answer to request {id}"));
+        message["result"]["structuredContent"].clone()
+    }
+    async fn start_idea(&mut self, id: u64) -> String {
+        let started = self
+            .tool(
+                id,
+                "squad_plan_idea",
+                json!({"idea": "A habit tracker", "max_usd": 100}),
+            )
+            .await;
+        let next = started["next"].as_str().unwrap();
+        assert!(next.contains("wait_seconds"), "{started}");
+        started["runId"].as_str().unwrap().to_owned()
+    }
+}
+
+#[tokio::test]
+async fn a_status_wait_answers_as_soon_as_the_run_ends() {
+    let (_server, dir, env_file, mut c) = waiting_rig(1500).await;
+    let run = c.start_idea(2).await;
+    let now = c.tool(3, "squad_run_status", json!({"run_id": run})).await;
+    assert_eq!(now["status"], "running", "no wait_seconds answers at once");
+    assert!(
+        now["next"].as_str().unwrap().contains("wait_seconds"),
+        "{now}"
+    );
+    assert!(now.get("waitNote").is_none(), "{now}");
+
+    let done = c
+        .tool(
+            4,
+            "squad_run_status",
+            json!({"run_id": run, "wait_seconds": 600}),
+        )
+        .await;
+    assert_eq!(done["status"], "completed", "{done}");
+    assert_eq!(
+        done["next"],
+        format!("Call squad_run_result with run_id \"{run}\". (recommended)")
+    );
+    assert!(
+        c.progress
+            .iter()
+            .any(|m| m["params"]["progressToken"] == "t4"),
+        "the wait reports progress"
+    );
+
+    // An ended run answers at once, and a longer wait than allowed is cut and said.
+    let again = c
+        .tool(
+            5,
+            "squad_run_status",
+            json!({"run_id": run, "wait_seconds": 6000}),
+        )
+        .await;
+    assert_eq!(again["status"], "completed", "{again}");
+    assert!(
+        again["waitNote"].as_str().unwrap().contains("cut to 600"),
+        "{again}"
+    );
+
+    // So does a run saved by an earlier server.
+    let mut later = Stdio_::start(dir.path(), &env_file).await;
+    later.open().await;
+    let folder = PathBuf::from(done["folder"].as_str().unwrap());
+    let id = format!(
+        "saved:prds/{}",
+        folder.file_name().unwrap().to_string_lossy()
+    );
+    let saved = later
+        .tool(
+            2,
+            "squad_run_status",
+            json!({"run_id": id, "wait_seconds": 600}),
+        )
+        .await;
+    assert_eq!(saved["status"], "saved", "{saved}");
+    assert!(
+        saved["next"].as_str().unwrap().contains("squad_run_result"),
+        "{saved}"
+    );
+}
+
+#[tokio::test]
+async fn a_cancelled_status_wait_stops_sending_progress() {
+    let (_server, _dir, _env_file, mut c) = waiting_rig(1500).await;
+    let run = c.start_idea(2).await;
+    c.send(tool_call(
+        3,
+        "squad_run_status",
+        json!({"run_id": run, "wait_seconds": 600}),
+    ))
+    .await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    c.send(json!({"jsonrpc": "2.0", "method": "notifications/cancelled", "params": {"requestId": 3, "reason": "test"}})).await;
+    let done = c
+        .tool(
+            4,
+            "squad_run_status",
+            json!({"run_id": run, "wait_seconds": 600}),
+        )
+        .await;
+    assert_eq!(done["status"], "completed", "{done}");
+    let tokens: Vec<&str> = c
+        .progress
+        .iter()
+        .filter_map(|m| m["params"]["progressToken"].as_str())
+        .collect();
+    assert!(tokens.contains(&"t4"), "{tokens:?}");
+    assert!(!tokens.contains(&"t3"), "{tokens:?}");
+}
+
+#[tokio::test]
+async fn a_status_wait_ends_on_time_and_cancelling_it_leaves_the_run_alone() {
+    let (_server, _dir, _env_file, mut c) = waiting_rig(120_000).await;
+    let run = c.start_idea(2).await;
+    let began = std::time::Instant::now();
+    let held = c
+        .tool(
+            3,
+            "squad_run_status",
+            json!({"run_id": run, "wait_seconds": 1}),
+        )
+        .await;
+    let waited = began.elapsed();
+    assert!(waited >= Duration::from_secs(1), "{held}");
+    // Room for a slow machine, but well short of a wait ten times as long.
+    assert!(waited < Duration::from_secs(6), "{waited:?} {held}");
+    assert_eq!(held["status"], "running", "{held}");
+
+    c.send(tool_call(
+        4,
+        "squad_run_status",
+        json!({"run_id": run, "wait_seconds": 600}),
+    ))
+    .await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    c.send(json!({"jsonrpc": "2.0", "method": "notifications/cancelled", "params": {"requestId": 4, "reason": "test"}})).await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let after = c.tool(5, "squad_run_status", json!({"run_id": run})).await;
+    assert_eq!(after["status"], "running", "{after}");
+
+    let not_ready = c.tool(6, "squad_run_result", json!({"run_id": run})).await;
+    assert_eq!(not_ready["code"], "NOT_READY", "{not_ready}");
+    assert!(
+        not_ready["message"]
+            .as_str()
+            .unwrap()
+            .contains("wait_seconds"),
+        "{not_ready}"
+    );
+
+    // Many waits at once do not block other calls, and one cancel of the run answers them all.
+    for id in 100..140 {
+        c.send(tool_call(
+            id,
+            "squad_run_status",
+            json!({"run_id": run, "wait_seconds": 600}),
+        ))
+        .await;
+    }
+    c.send(tool_call(7, "squad_run_cancel", json!({"run_id": run})))
+        .await;
+    let mut waits = 0;
+    tokio::time::timeout(Duration::from_secs(30), async {
+        while waits < 40 {
+            let message = c.read().await;
+            if message["id"].as_u64().is_some_and(|id| id >= 100) {
+                let status = &message["result"]["structuredContent"];
+                assert_eq!(status["status"], "cancelled", "{message}");
+                waits += 1;
+            }
+        }
+    })
+    .await
+    .expect("every wait answers");
+}
+
+/// Ask a process this test started to stop, and give it ten seconds.
+async fn stops(child: &mut Child, how: &str) {
+    let status = tokio::time::timeout(Duration::from_secs(10), child.wait())
+        .await
+        .unwrap_or_else(|_| panic!("the server did not stop: {how}"))
+        .unwrap();
+    assert!(status.success(), "{how}: {status:?}");
+}
+
+async fn terminate(child: &mut Child) {
+    let pid = child.id().unwrap().to_string();
+    let sent = tokio::process::Command::new("kill")
+        .args(["-TERM", &pid])
+        .status()
+        .await
+        .unwrap();
+    assert!(sent.success());
+    stops(child, "SIGTERM").await;
+}
+
+#[tokio::test]
+async fn the_server_stops_while_status_calls_are_waiting() {
+    for sigterm in [false, true] {
+        let (_server, _dir, _env_file, mut c) = waiting_rig(120_000).await;
+        let run = c.start_idea(2).await;
+        for id in 100..110 {
+            c.send(tool_call(
+                id,
+                "squad_run_status",
+                json!({"run_id": run, "wait_seconds": 600}),
+            ))
+            .await;
+        }
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        if sigterm {
+            terminate(&mut c.child).await;
+        } else {
+            drop(c.stdin);
+            stops(&mut c.child, "stdin closed").await;
+        }
+    }
+
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |_, _| {});
+    plan_server(&server, 120_000);
+    let dir = tempfile::tempdir().unwrap();
+    let env_file = write_env(dir.path(), &server);
+    let (mut child, url, _token) = http_server(dir.path(), &env_file, 0o600).await;
+    let mut h = Http {
+        client: reqwest::Client::new(),
+        url,
+        token: "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4".into(),
+        session: None,
+    };
+    h.call(1, "initialize", init_params()).await;
+    h.post(
+        json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+        true,
+    )
+    .await;
+    let (started, _) = h
+        .call(2, "tools/call", json!({"name": "squad_debate", "arguments": {"question": "Tabs or spaces?", "rounds": 1, "max_usd": 50}}))
+        .await;
+    let run = started["result"]["structuredContent"]["runId"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{started}"))
+        .to_owned();
+    let request = h
+        .client
+        .post(&h.url)
+        .bearer_auth(&h.token)
+        .header("content-type", "application/json")
+        .header("accept", "application/json, text/event-stream")
+        .header("mcp-protocol-version", PROTOCOL)
+        .header("mcp-session-id", h.session.clone().unwrap())
+        .body(
+            tool_call(
+                3,
+                "squad_run_status",
+                json!({"run_id": run, "wait_seconds": 600}),
+            )
+            .to_string(),
+        );
+    // The answer's headers come at once and its body when the wait ends.
+    let response = tokio::time::timeout(Duration::from_secs(10), request.send())
+        .await
+        .expect("the wait opens")
+        .unwrap();
+    assert!(response.status().is_success(), "{response:?}");
+    let waiting = tokio::spawn(response.text());
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(!waiting.is_finished(), "the wait ended before the stop");
+    terminate(&mut child).await;
+    // A cut connection is as good an end as an answer: the request just must not hang.
+    let _ = tokio::time::timeout(Duration::from_secs(5), waiting)
+        .await
+        .expect("the waiting request ends")
+        .unwrap();
+}
+
+/// Start an idea run whose leader goes quiet mid-answer and read the status until it counts.
+async fn live_line(rig: &Rig) {
+    let (view, _) = rig
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "A habit tracker", "max_usd": 100}),
+        )
+        .await
+        .unwrap();
+    let run = view["runId"].as_str().unwrap();
+    let mut status = Value::Null;
+    for _ in 0..200 {
+        status = rig.backend.run_status(run).unwrap();
+        if status.get("live").is_some() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert_eq!(
+        status["live"], "The Squad Leader has written about 4 words so far.",
+        "{status}"
+    );
+    let progress = status["recentProgress"].to_string();
+    assert!(!progress.contains("words so far"), "{progress}");
+    rig.backend.run_cancel(run).await.unwrap();
+}
+
+#[tokio::test]
+async fn the_combine_stage_says_how_many_words_are_written() {
+    let rig = rig().await;
+    plan_server(&rig.server, 0);
+    rig.server
+        .behave(LEADER, Reply::Stall("one two three fo".into()), 0, None);
+    live_line(&rig).await;
+}
+
+#[tokio::test]
+async fn the_ruling_stage_says_how_many_words_are_written() {
+    let server = OfflineServer::start(&ids()).await;
+    priced_listing(&server, |_, _| {});
+    // Rules are matched in the order they were added, so this one goes before the plan's.
+    server.answer_when(
+        None,
+        "followed by the findings that independent reviewers made",
+        Reply::Stall("one two three fo".into()),
+        None,
+    );
+    plan_server(&server, 0);
+    live_line(&rig_on(server, &[], |_| {})).await;
+}
+
+#[tokio::test]
+async fn the_status_of_a_full_run_stays_small() {
+    let rig = rig().await;
+    plan_server(&rig.server, 0);
+    let (view, _) = rig
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "A habit tracker", "max_usd": 100}),
+        )
+        .await
+        .unwrap();
+    let run = view["runId"].as_str().unwrap();
+    rig.finished(run).await;
+    let status = rig.backend.run_status(run).unwrap();
+    let size = status.to_string().len();
+    eprintln!(
+        "status size {size}, {} lines: {status}",
+        status["progressCount"]
+    );
+    assert!(size < 2200, "{size}: {status}");
+}
+
 struct Http {
     client: reqwest::Client,
     url: String,

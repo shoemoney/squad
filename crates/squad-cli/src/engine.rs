@@ -390,6 +390,8 @@ pub enum Ev {
     PlanRooms(Vec<(cli_seats::CliKind, u64)>),
     /// Whether leaving out the tests brings every refused writer under its limits.
     LeaveTestsOut(bool),
+    /// Sent with a too-big refusal: the rooms of the writers still in the run.
+    RunRooms(Vec<(cli_seats::CliKind, u64)>),
     /// The price check is waiting for a seat another Squad run holds; None when it has it.
     SeatBusy(Option<cli_seats::CliKind>),
     Seats(cli_seats::plan::SeatQuote),
@@ -2102,10 +2104,15 @@ impl Shared {
         let system = self.system_for();
         let user = self.member_user(idea);
         // Size needs no seat, so a too-big request is refused without waiting for one.
-        let too_big = self.oversized_writers(&system, &user).await;
+        let mut too_big = self.oversized_writers(&system, &user).await;
         if !too_big.is_empty() {
             let fits = self.leaving_tests_out_fits(&system, &user, &too_big);
             let _ = self.tx.send(Ev::LeaveTestsOut(fits));
+            self.send_run_rooms(&system, &user);
+            if self.seats.read().unwrap().settings.refused_sizes.is_some() {
+                let others = self.other_seat_problems(&system, &user, &too_big).await;
+                too_big.extend(others);
+            }
             return Err(QuoteErr::Seat(too_big));
         }
         // Validate every routed seat before catalogue/window errors can hide one.
@@ -2793,8 +2800,8 @@ impl Shared {
                 let result = Err(CallError {
                     cli: Some(cli_seats::health::CliOutcome::TooBig),
                     message: format!(
-                        "CLI prompt: {} bytes (cap {}), about {} tokens including answer (limit {}). Nothing was sent. Next: use priced OpenRouter or Back.",
-                        size.bytes, size.cap_bytes, size.est_tokens, size.limit_tokens
+                        "CLI prompt: {}. Nothing was sent. Next: use priced OpenRouter or Back.",
+                        size.facts("tokens including answer")
                     ),
                     sent: Sent::No,
                     usage: None,

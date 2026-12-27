@@ -15,7 +15,7 @@ use crate::{
     handoff,
     modes::Mode,
     money::{Cost, Micros, Quote, fmt_usd},
-    plain, start,
+    plain, price_words, start,
     stream::{self, Progress, Transcript, ViewState, ViewStyles},
 };
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
@@ -523,6 +523,8 @@ pub struct App {
     fit: Option<FitView>,
     /// What each writer's plan seat takes, smallest first.
     plan_rooms: Vec<(crate::cli_seats::CliKind, u64)>,
+    /// The same for the writers still in the run, once a price check found one too small.
+    run_rooms: Option<Vec<(crate::cli_seats::CliKind, u64)>>,
     /// Leaving out the tests would get the code past every writer that refused it.
     leaving_tests_out_fits: bool,
     /// The pack's characters and lines, and its path when it is one file.
@@ -534,6 +536,8 @@ pub struct App {
     code_info: Option<crate::files::CodeInfo>,
     /// Lines about the pack and caching that arrived just before a quote.
     pending_notes: Vec<String>,
+    pending_seats: Option<crate::cli_seats::plan::SeatQuote>,
+    quote_seats: Option<crate::cli_seats::plan::SeatQuote>,
     /// The notes shown under the price on screen.
     quote_notes: Vec<String>,
     /// Plan a New Feature: an earlier code review of this repo exists, and whether to include it.
@@ -629,6 +633,7 @@ impl App {
             seat_issue: None,
             seats_view: None,
             plan_rooms: Vec::new(),
+            run_rooms: None,
             leaving_tests_out_fits: false,
             code_size: (0, 0),
             code_only_file: None,
@@ -643,6 +648,8 @@ impl App {
             seat_path: None,
             code_info: None,
             pending_notes: Vec::new(),
+            pending_seats: None,
+            quote_seats: None,
             quote_notes: Vec::new(),
             review_prd: None,
             use_review: false,
@@ -698,7 +705,7 @@ impl App {
         )
     }
 
-    /// "⏱ 1m 12s · spent $0.031 of up to $0.42" while an approved phase is running; the same
+    /// "⏱ 1m 12s · spent $0.031 of up to $0.42" ("free" on plans) while a phase runs; the same
     /// line on writers, combine and Blow it up.
     fn live_status(&self) -> Option<String> {
         let run = self.phase_run?;
@@ -720,13 +727,17 @@ impl App {
             return None;
         }
         let secs = self.clock.saturating_sub(run.since).as_secs();
-        Some(format!(
-            "⏱ {}m {:02}s · spent {} of up to {}",
-            secs / 60,
-            secs % 60,
-            fmt_spent(self.spent().saturating_sub(run.base)),
-            fmt_usd(run.ceiling)
-        ))
+        let spent = self.spent().saturating_sub(run.base);
+        let money = if run.ceiling == 0 && spent == 0 {
+            "free: $0 on OpenRouter".to_owned()
+        } else {
+            format!(
+                "spent {} of up to {}",
+                fmt_spent(spent),
+                fmt_usd(run.ceiling)
+            )
+        };
+        Some(format!("⏱ {}m {:02}s · {money}", secs / 60, secs % 60))
     }
 
     /// The cost line of the footer: one run's total, or a reopened plan's earlier and new money.
@@ -825,6 +836,11 @@ impl App {
     /// The repo worker has finished and the screen has not shown that result yet.
     pub fn repo_result_waiting(&self) -> bool {
         self.repo.as_ref().is_some_and(|r| r.result_waiting())
+    }
+
+    /// What the screens call the documents in this mode.
+    fn say(&self, text: &str) -> String {
+        price_words::words(self.mode, text)
     }
 
     pub fn update(&mut self, msg: Msg) {
@@ -946,6 +962,8 @@ impl App {
 
     /// Run an engine event or a key, then start the effect for every milestone it crossed.
     fn with_fx(&mut self, step: impl FnOnce(&mut Self)) {
+        let reviews = matches!(self.mode, Mode::Review | Mode::Design);
+        (self.battle.reviews, self.fx.reviews) = (reviews, reviews);
         step(self);
         let now = self.reached();
         for milestone in self.seen.crossed(&now) {
@@ -1421,7 +1439,8 @@ impl App {
 
     // ---- engine events ----
 
-    fn engine(&mut self, ev: Ev) {
+    fn engine(&mut self, mut ev: Ev) {
+        price_words::event(self.mode, &mut ev);
         match ev {
             Ev::SeatsConfig(view) => {
                 self.seats_cursor.reset();
@@ -1444,11 +1463,13 @@ impl App {
                 }
             }
             Ev::PlanRooms(rooms) => self.plan_rooms = rooms,
+            Ev::RunRooms(rooms) => self.run_rooms = Some(rooms),
             Ev::LeaveTestsOut(fits) => self.leaving_tests_out_fits = fits,
             Ev::SeatBusy(kind) => self.seat_busy = kind.map(|kind| (kind, self.clock)),
             Ev::Pricing(kind) => {
                 self.seat_busy = None;
                 self.pending_notes.clear();
+                self.pending_seats = None;
                 match kind {
                     Kind::Combine => self.combine = CombineState::Pricing,
                     Kind::Blow => self.blow = BlowState::Pricing,
@@ -1463,6 +1484,7 @@ impl App {
             }
             Ev::Pack(info) => {
                 self.leaving_tests_out_fits = false;
+                self.run_rooms = None;
                 self.code_size = info.size;
                 self.code_only_file = info.only_file.clone();
                 self.code_info = Some(crate::files::CodeInfo {
@@ -1475,12 +1497,13 @@ impl App {
                     tokens: info.tokens,
                 });
             }
-            Ev::Seats(seats) => self.pending_notes.extend(seats.notes()),
+            Ev::Seats(seats) => self.pending_seats = Some(seats),
             Ev::PricingCancelled(kind) => {
                 self.seat_busy = None;
                 self.clear_yolo_run();
                 self.seat_proving = false;
                 self.pending_notes.clear();
+                self.pending_seats = None;
                 self.quote = None;
                 match kind {
                     Kind::Combine => {
@@ -1548,6 +1571,7 @@ impl App {
                 self.inconclusive_retries.retain(|_, phase| *phase != kind);
                 self.seat_problems.retain(|(phase, _)| *phase != kind);
                 self.quote_notes = std::mem::take(&mut self.pending_notes);
+                self.quote_seats = self.pending_seats.take();
                 if kind == Kind::Members {
                     self.prices = quote
                         .lines
@@ -2125,8 +2149,13 @@ impl App {
                     pane.transcript.note(false, w);
                 }
                 if let Some(why) = &kept_v1 {
-                    pane.transcript
-                        .note(false, &format!("v1 stays the Ultimate PRD. {why}"));
+                    pane.transcript.note(
+                        false,
+                        &price_words::words(
+                            self.mode,
+                            &format!("v1 stays the Ultimate PRD. {why}"),
+                        ),
+                    );
                 }
                 self.v2 = v2.map(|(text, path)| Saved {
                     text,
@@ -2216,6 +2245,12 @@ impl App {
     /// Show a result folder loaded from disk (`squad --open`): no model is called.
     pub fn load(&mut self, run: &SavedRun) {
         self.reset_members();
+        // The mode first: it decides the words.
+        self.code_info = run.costs.as_ref().and_then(|c| c.code.clone());
+        self.mode = self
+            .code_info
+            .as_ref()
+            .map_or(Mode::Plan, |c| Mode::from_key(&c.mode));
         self.submitted = run.idea.clone();
         self.folder = Some(run.dir.path.clone());
         // Costs a run.json recorded; folders without one say "not recorded".
@@ -2237,7 +2272,10 @@ impl App {
                     path: Some(file.path.clone()),
                 },
                 None => State::Failed {
-                    reason: "No saved PRD for this member in the folder.".into(),
+                    reason: price_words::words(
+                        self.mode,
+                        "No saved PRD for this member in the folder.",
+                    ),
                     cost: run
                         .costs
                         .as_ref()
@@ -2293,11 +2331,6 @@ impl App {
             };
         }
         self.from_disk = true;
-        self.code_info = run.costs.as_ref().and_then(|c| c.code.clone());
-        self.mode = self
-            .code_info
-            .as_ref()
-            .map_or(Mode::Plan, |c| Mode::from_key(&c.mode));
         // Keep every stored duration so the next save does not blank them.
         self.stage_secs = run
             .costs
@@ -2372,7 +2405,10 @@ impl App {
         self.code_info = None;
         self.seat_problems.clear();
         self.pending_notes.clear();
+        self.pending_seats = None;
+        self.run_rooms = None;
         self.quote_notes.clear();
+        self.quote_seats = None;
         self.from_disk = false;
         self.stage_secs.clear();
         self.earlier_secs = None;
@@ -3643,7 +3679,7 @@ impl App {
                 opt("Cancel the combine", NextAct::CancelCombine),
             ];
             if any_done {
-                v.push(opt("Read a PRD", NextAct::ReadPrd));
+                v.push(opt(&self.say("Read a PRD"), NextAct::ReadPrd));
             }
             v.push(opt("Quit", NextAct::Quit));
             return v;
@@ -3804,14 +3840,16 @@ impl App {
                 NextAct::RetryCombine,
             )];
             if any_done {
-                v.push(opt("Read a PRD", NextAct::ReadPrd));
+                v.push(opt(&self.say("Read a PRD"), NextAct::ReadPrd));
             }
             v.push(opt("Quit", NextAct::Quit));
             return v;
         }
         if self.combine_unlocked() {
             let mut v = vec![opt(
-                &format!("{combine_glyph} Combine into the Ultimate PRD (price shown first)"),
+                &self.say(&format!(
+                    "{combine_glyph} Combine into the Ultimate PRD (price shown first)"
+                )),
                 NextAct::Combine,
             )];
             for (i, m) in self.members.iter().enumerate() {
@@ -3822,13 +3860,13 @@ impl App {
                     ));
                 }
             }
-            v.push(opt("Read a PRD", NextAct::ReadPrd));
+            v.push(opt(&self.say("Read a PRD"), NextAct::ReadPrd));
             v.push(opt("Quit", NextAct::Quit));
             return v;
         }
         let mut v = vec![opt("Look at another writer", NextAct::WatchOther)];
         if any_done {
-            v.push(opt("Open a finished PRD", NextAct::ReadPrd));
+            v.push(opt(&self.say("Open a finished PRD"), NextAct::ReadPrd));
         }
         v.push(opt("Quit", NextAct::Quit));
         v
@@ -3882,7 +3920,7 @@ impl App {
             }
             NextAct::ReadPrd => match self.first_done() {
                 Some(i) => self.open_reader(Doc::Member(i)),
-                None => self.notice = Some("No PRD has finished yet.".into()),
+                None => self.notice = Some(self.say("No PRD has finished yet.")),
             },
             NextAct::Combine | NextAct::RetryCombine => self.combine_by_hand(),
             NextAct::Answer => self.screen = Screen::Ask,
@@ -4151,7 +4189,7 @@ impl App {
         self.chrome().logo(buf, logo_area, self.clock, &[]);
         let y = logo_area.bottom() + 1;
         let tagline = Line::styled(
-            "Every model on your squad writes a PRD. The Squad Leader combines them.",
+            self.say("Every model on your squad writes a PRD. The Squad Leader combines them."),
             theme.quiet_chrome(),
         )
         .centered();
@@ -4262,6 +4300,31 @@ impl App {
             *kind == refused && crate::cli_seats::plan::code_tokens(*kind, self.code_size) > *room
         });
         self.code_only_file.as_deref().filter(|_| over)
+    }
+    /// What the folder screen plans for: the smallest room among the writers still in the
+    /// run that refused this code or would refuse it. A seat the code fits is never named.
+    fn plan_size(&self, refused: crate::cli_seats::CliKind) -> PlanSize {
+        use crate::cli_seats::{health::CliOutcome, plan::code_tokens};
+        let rooms = self.run_rooms.as_ref().unwrap_or(&self.plan_rooms);
+        let too_small: Vec<_> = rooms
+            .iter()
+            .filter(|(kind, room)| {
+                *kind == refused
+                    || code_tokens(*kind, self.code_size) > *room
+                    || self
+                        .seat_problems
+                        .iter()
+                        .any(|(_, p)| p.kind == *kind && p.outcome == CliOutcome::TooBig)
+            })
+            .copied()
+            .collect();
+        let seat = too_small.iter().min_by_key(|(_, room)| *room).copied();
+        PlanSize {
+            code_tokens: code_tokens(seat.map_or(refused, |s| s.0), self.code_size),
+            seat,
+            smallest: too_small.len() > 1,
+            rooms: rooms.clone(),
+        }
     }
     /// A new pricing screen starts with no wait of an earlier one on it.
     fn show_pricing(&mut self, kind: Kind) {
@@ -4402,18 +4465,8 @@ impl App {
                             has_tests: false,
                             tests_cut: 0,
                         };
-                        // Count and room of the seat that refused, not of another writer.
-                        let mut view = FitView::new(report, root.as_deref()).for_plans(PlanSize {
-                            code_tokens: crate::cli_seats::plan::code_tokens(
-                                p.kind,
-                                self.code_size,
-                            ),
-                            seat: self
-                                .plan_rooms
-                                .iter()
-                                .find(|(kind, _)| *kind == p.kind)
-                                .copied(),
-                        });
+                        let mut view =
+                            FitView::new(report, root.as_deref()).for_plans(self.plan_size(p.kind));
                         view.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
                         self.fit = Some(view);
                         self.seat_issue = None;
@@ -4903,19 +4956,27 @@ impl App {
                 &[("Enter", "Approve and start"), ("Esc", "Cancel")]
             },
         );
-        let title = quote.title.clone();
         let total = quote.total();
-        let free_on_plans = total == 0
-            && self
-                .quote_notes
-                .iter()
-                .any(|n| n.contains("on your plans · $0 OpenRouter"));
+        let mode = self.mode;
+        let seats = self.quote_seats.as_ref();
+        let free_line = price_words::free_line(seats, total);
+        let free_on_plans = free_line.is_some();
+        let notes = price_words::notes(
+            seats,
+            &self.quote_notes,
+            free_on_plans,
+            mode,
+            codeui::plan_tokens(&self.plan_rooms, self.code_size),
+        );
         let mut lines: Vec<Line> = vec![
-            Line::styled(title, theme.chrome()),
-            Line::styled(
-                worst_case_text(&self.quote_notes, free_on_plans, body.height < 26),
-                theme.quiet_chrome(),
-            ),
+            Line::styled(price_words::words(mode, &quote.title), theme.chrome()),
+            match free_line {
+                Some(free) => Line::styled(free, theme.success()),
+                None => Line::styled(
+                    worst_case_text(&self.quote_notes, body.height < 26),
+                    theme.quiet_chrome(),
+                ),
+            },
             Line::raw(""),
         ];
         let name_width = quote
@@ -4932,22 +4993,25 @@ impl App {
                 Span::styled(line.model.clone(), theme.quiet_chrome()),
             ]));
         }
-        if !quote.contingent.is_empty() {
+        if !quote.contingent.is_empty() && !free_on_plans {
             let repair: Micros = quote.contingent.iter().map(|l| l.micros).sum();
             lines.push(Line::from(vec![
                 Span::styled(format!("{:<name_width$}  ", "repairs"), theme.accent()),
                 Span::raw(format!("{:>9}  ", money_or_free(repair))),
                 Span::styled(
-                    if body.height < 26 {
-                        "only if a PRD needs repair"
-                    } else {
-                        "only if a PRD is missing sections; one cheap-model repair each"
-                    },
+                    price_words::words(
+                        mode,
+                        if body.height < 26 {
+                            "only if a PRD needs repair"
+                        } else {
+                            "only if a PRD is missing sections; one cheap-model repair each"
+                        },
+                    ),
                     theme.quiet_chrome(),
                 ),
             ]));
         }
-        if let Some(extra) = &quote.extra {
+        if let Some(extra) = quote.extra.as_ref().filter(|_| !free_on_plans) {
             lines.push(Line::from(vec![
                 Span::styled(extra.label.clone(), theme.accent()),
                 Span::raw(format!(
@@ -4968,20 +5032,19 @@ impl App {
                 Span::raw(format!("skipped: {reason}")),
             ]));
         }
-        for note in &self.quote_notes {
-            if free_on_plans && note.starts_with("Typical cost:") {
-                continue;
-            }
-            // The total is pinned under the notes on this screen.
-            let note = note.replace("the worst case above", "the worst-case total below");
+        for note in notes {
             lines.push(Line::styled(note, theme.quiet_chrome()));
         }
         // The total and the choices are fixed at the bottom; the detail above them gives way.
         let width = usize::from(body.width.max(1));
-        let mut footer: Vec<Line> = vec![Line::from(vec![
-            Span::styled("Worst-case total, retries included  ", theme.chrome()),
-            Span::styled(money_or_free(total), theme.chrome()),
-        ])];
+        // The money line already says $0 when nothing here can cost anything.
+        let mut footer: Vec<Line> = Vec::new();
+        if !free_on_plans {
+            footer.push(Line::from(vec![
+                Span::styled("Worst-case total, retries included  ", theme.chrome()),
+                Span::styled(money_or_free(total), theme.chrome()),
+            ]));
+        }
         let any_agy_seat = self
             .quote_notes
             .iter()
@@ -5002,22 +5065,8 @@ impl App {
                 footer.push(Line::styled(row, theme.chrome()));
             }
         }
-        let after = match kind {
-            Kind::Members => {
-                "After you approve: writers usually finish in 1-4 min; then you can combine them."
-            }
-            Kind::Combine if asks => {
-                "After you approve: the leader takes about 30 seconds to find where the writers disagreed, then asks up to 5 questions. Then it combines (usually 3-10 min)."
-            }
-            Kind::Combine => {
-                "After you approve: the combine usually takes 3-10 min; then you choose Blow it up, build it, read it or exit."
-            }
-            Kind::Blow => {
-                "After you approve: Blow it up usually takes 5-10 min; then your plan is ready to build."
-            }
-            Kind::Retry(_) => "After you approve: the retry usually takes 1-4 min.",
-        };
-        for row in wrap_words(after, width) {
+        let after = price_words::after(kind, asks, mode, seats);
+        for row in wrap_words(&after, width) {
             footer.push(Line::styled(row, theme.quiet_chrome()));
         }
         // The preselected choice is the same inverse-video bar every other menu uses.
@@ -5083,7 +5132,7 @@ impl App {
         }
         if index == self.combine_tab() {
             if self.ask.view().is_some() {
-                return ("? Combine → Ultimate PRD".to_owned(), theme.warning());
+                return (self.say("? Combine → Ultimate PRD"), theme.warning());
             }
             let (glyph, style) = match &self.combine {
                 CombineState::Done { .. } if self.battle_live() => ("✓", theme.quiet_chrome()),
@@ -5098,7 +5147,7 @@ impl App {
             } else {
                 glyph
             };
-            return (format!("{glyph} Combine → Ultimate PRD"), style);
+            return (self.say(&format!("{glyph} Combine → Ultimate PRD")), style);
         }
         let view = &self.members[index];
         if self.battle_live() {
@@ -5331,7 +5380,7 @@ impl App {
             CombineState::Done { .. } => "Ultimate ready".to_owned(),
             CombineState::Failed { .. } => "The combine failed".to_owned(),
             CombineState::Idle if self.combine_unlocked() => {
-                format!("Drafts ready · {done} PRDs written{failed_note}")
+                self.say(&format!("Drafts ready · {done} PRDs written{failed_note}"))
             }
             CombineState::Idle => {
                 let settled = self
@@ -5339,9 +5388,16 @@ impl App {
                     .iter()
                     .all(|m| matches!(m.state, State::Done { .. } | State::Failed { .. }));
                 if settled {
-                    format!("Writing stopped · only {done} of {total} PRDs ready{failed_note}")
+                    self.say(&format!(
+                        "Writing stopped · only {done} of {total} PRDs ready{failed_note}"
+                    ))
                 } else {
-                    format!("Writing… {done} of {total} ready{failed_note} · usually 1-4 min")
+                    let usually = if self.mode == Mode::Review {
+                        "3-7"
+                    } else {
+                        "1-4"
+                    };
+                    format!("Writing… {done} of {total} ready{failed_note} · usually {usually} min")
                 }
             }
         }
@@ -5838,7 +5894,7 @@ impl App {
         if self.tab == self.blow_tab() {
             let (status, hint) = self.blow_status(&mut last);
             lines.push(status);
-            lines.push(Line::styled(hint, theme.chrome()));
+            lines.push(Line::styled(self.say(&hint), theme.chrome()));
         } else if self.tab == self.combine_tab() {
             let (status, hint) = match &self.combine {
                 CombineState::Idle | CombineState::Pricing => (
@@ -5873,7 +5929,7 @@ impl App {
                     }
                     (
                         Line::from(vec![
-                            Span::styled("✓ Ultimate PRD written", theme.success()),
+                            Span::styled(self.say("✓ Ultimate PRD written"), theme.success()),
                             Span::raw(format!(
                                 " · cost {} · saved {}",
                                 cost_text(cost),
@@ -5911,7 +5967,7 @@ impl App {
                 ),
             };
             lines.push(status);
-            lines.push(Line::styled(hint, theme.chrome()));
+            lines.push(Line::styled(self.say(hint), theme.chrome()));
         } else {
             let view = &self.members[self.tab];
             // Narrow: name, state, elapsed and cost come first; the model name goes before them.
@@ -5942,7 +5998,8 @@ impl App {
                     Line::from(vec![
                         Span::styled(spinner.text, spinner.style),
                         Span::raw(format!(
-                            " writing its PRD · {} · {}",
+                            " writing its {} · {} · {}",
+                            self.say("PRD"),
                             elapsed(*since),
                             if narrow {
                                 compact_progress(progress)
@@ -5983,7 +6040,7 @@ impl App {
                         .unwrap_or_default();
                     (
                         Line::from(vec![
-                            Span::styled("✓ PRD ready", theme.success()),
+                            Span::styled(self.say("✓ PRD ready"), theme.success()),
                             Span::raw(format!(
                                 " · {} words · cost {}{saved}",
                                 crate::prompts::word_count(text),
@@ -6026,7 +6083,8 @@ impl App {
                     Line::from(vec![
                         Span::styled(attack_spinner.text, attack_spinner.style),
                         Span::raw(format!(
-                            " attacking the Ultimate PRD · {} · {}",
+                            " attacking the Ultimate {} · {} · {}",
+                            self.say("PRD"),
                             elapsed(*since),
                             short_progress(progress)
                         )),
@@ -6061,6 +6119,7 @@ impl App {
                     reason.clone(),
                 ),
             };
+            let hint = self.say(&hint);
             lines.push(who(status));
             if matches!(view.attack, Attack::SatOut { .. }) {
                 // The reason is the whole news here: wrapped, never clipped.
@@ -6205,7 +6264,10 @@ impl App {
             if self.on_assembled_summary() {
                 return self.assembled_lines(width);
             }
-            lines.push(Line::styled("★ Combine → Ultimate PRD", theme.chrome()));
+            lines.push(Line::styled(
+                self.say("★ Combine → Ultimate PRD"),
+                theme.chrome(),
+            ));
             lines.push(Line::raw(""));
             match &self.ask.phase {
                 askui::Phase::Finding { since, note } => {
@@ -6265,9 +6327,9 @@ impl App {
                         .count();
                     lines.push(Line::styled("Locked.", theme.warning()));
                     lines.push(Line::raw(if waiting > 0 {
-                            format!("It unlocks when every member has finished or failed and at least 2 PRDs exist. Still waiting on {waiting}; {done} PRD(s) so far.")
+                            self.say(&format!("It unlocks when every member has finished or failed and at least 2 PRDs exist. Still waiting on {waiting}; {done} PRD(s) so far."))
                         } else {
-                            format!("Only {done} PRD(s) finished; it needs at least 2.")
+                            self.say(&format!("Only {done} PRD(s) finished; it needs at least 2."))
                         }));
                 }
                 CombineState::Pricing => lines.push(Line::raw("Pricing the combine…")),
@@ -6291,7 +6353,10 @@ impl App {
                     path,
                     ..
                 } => {
-                    lines.push(Line::styled("✓ Ultimate PRD written", theme.success()));
+                    lines.push(Line::styled(
+                        self.say("✓ Ultimate PRD written"),
+                        theme.success(),
+                    ));
                     lines.push(Line::raw(format!("Cost: {}", cost_text(cost))));
                     lines.extend(path_lines("Saved: ", &display_path(path), width));
                     if let Some(w) = warning {
@@ -6340,7 +6405,7 @@ impl App {
                     .thinking(self.clock);
                 lines.push(Line::from(vec![
                     Span::styled(spinner.text, spinner.style),
-                    Span::raw(format!(" writing its PRD · {}", elapsed(*since))),
+                    Span::raw(self.say(&format!(" writing its PRD · {}", elapsed(*since)))),
                 ]));
                 lines.push(Line::styled(progress_text(progress), theme.quiet_chrome()));
             }
@@ -6353,7 +6418,7 @@ impl App {
                 cost,
                 path,
             } => {
-                lines.push(Line::styled("✓ PRD ready", theme.success()));
+                lines.push(Line::styled(self.say("✓ PRD ready"), theme.success()));
                 lines.push(Line::raw(format!(
                     "{} words · cost {}",
                     crate::prompts::word_count(text),
@@ -6427,12 +6492,12 @@ impl App {
             .thinking(self.clock);
         match &self.blow {
             BlowState::Idle if !self.blow_unlocked() => (
-                Line::raw("Locked until the Ultimate PRD exists."),
+                Line::raw(self.say("Locked until the Ultimate PRD exists.")),
                 "Pick the Combine tab first.".to_owned(),
             ),
             BlowState::Idle => (
                 Line::raw(
-                    "Ready: every member attacks the Ultimate PRD, then the leader rules and writes v2.",
+                    self.say("Ready: every member attacks the Ultimate PRD, then the leader rules and writes v2."),
                 ),
                 "Enter prices it and blows it up (nothing is sent until you approve).".to_owned(),
             ),
@@ -6486,7 +6551,7 @@ impl App {
                         Span::raw(format!(" · cost {}", cost_text(cost))),
                     ]),
                     Some(why) => Line::from(vec![
-                        Span::styled("v1 stays the Ultimate PRD", theme.warning()),
+                        Span::styled(self.say("v1 stays the Ultimate PRD"), theme.warning()),
                         Span::raw(format!(" · {why}")),
                     ]),
                 };
@@ -6520,7 +6585,7 @@ impl App {
         match &self.blow {
             BlowState::Idle if self.blow_unlocked() => {
                 lines.push(Line::raw(""));
-                lines.push(Line::raw("Every member reads the Ultimate PRD at the same time and lists its most serious defects. The Squad Leader then gets all of them (reviewer letters in random order, no model names), rules ACCEPT or REJECT on each, and writes Ultimate v2. v1 is never overwritten."));
+                lines.push(Line::raw(self.say("Every member reads the Ultimate PRD at the same time and lists its most serious defects. The Squad Leader then gets all of them (reviewer letters in random order, no model names), rules ACCEPT or REJECT on each, and writes Ultimate v2. v1 is never overwritten.")));
                 lines.push(Line::raw(""));
                 lines.push(Line::styled(
                     "Pick it from the Next list below; the price is shown first.",
@@ -6738,10 +6803,10 @@ impl App {
                 glyph("🏆")
             )
         } else {
-            format!(
+            self.say(&format!(
                 "{}The Squad Leader has spoken: your Ultimate PRD is ready.",
                 glyph("★")
-            )
+            ))
         };
         let mut lines: Vec<Line<'static>> = Vec::new();
         let blank = |lines: &mut Vec<Line<'static>>, on: bool| {
@@ -6767,8 +6832,16 @@ impl App {
             };
             let cost = fmt_spent(self.spent());
             let mut facts = vec![
-                format!("{} writers drafted plans.", count(writers)),
-                "The Squad Leader combined them into one Ultimate PRD.".to_owned(),
+                format!(
+                    "{} writers {}.",
+                    count(writers),
+                    if matches!(self.mode, Mode::Review | Mode::Design) {
+                        "wrote reviews"
+                    } else {
+                        "drafted plans"
+                    }
+                ),
+                self.say("The Squad Leader combined them into one Ultimate PRD."),
             ];
             match (self.rule_stats, doc) {
                 (Some(st), Doc::V2) => {
@@ -7059,6 +7132,7 @@ impl App {
         let plain_look = self.look.no_color;
         let v2 = doc == Doc::V2;
         let what = if v2 { "v2" } else { "The Ultimate PRD" };
+        let what = &self.say(what);
         let path = display_path(&self.decide_path(doc));
         let range = if items.len() == 4 { "1-4" } else { "1-3" };
         let footer: &[(&str, &str)] = &[
@@ -7087,10 +7161,10 @@ impl App {
                 if plain_look { "" } else { "★ " }
             )
         } else {
-            format!(
+            self.say(&format!(
                 "{}The Squad Leader has spoken: your Ultimate PRD is ready and already saved.",
                 if plain_look { "" } else { "★ " }
-            )
+            ))
         };
         let _ = what;
         put(
@@ -7174,7 +7248,7 @@ impl App {
             if body.height >= 12 {
                 put(
                     Line::styled(
-                        plain::ellipsize(&format!("      {hint}"), width),
+                        plain::ellipsize(&self.say(&format!("      {hint}")), width),
                         theme.quiet_chrome(),
                     ),
                     &mut y,
@@ -7267,6 +7341,7 @@ impl App {
         } else {
             "the Ultimate PRD"
         };
+        let version = &price_words::words(self.mode, version);
         let body = frame(
             &theme,
             area,
@@ -7402,6 +7477,7 @@ impl App {
             Doc::Findings => "Blow it up: defects and rulings".to_owned(),
             Doc::Member(tab) => format!("{} PRD", self.members[tab].member.nick),
         };
+        let name = self.say(&name);
         let source = self.reader_text(doc);
         let back = self.back_screen();
         let tab_hint =
@@ -7765,11 +7841,9 @@ fn wrap_words(text: &str, width: usize) -> Vec<String> {
 }
 
 /// The sentence under the price screen's title: what the worst case below it counts.
-fn worst_case_text(notes: &[String], free_on_plans: bool, short: bool) -> &'static str {
+fn worst_case_text(notes: &[String], short: bool) -> &'static str {
     let pack = |prefix: &str| notes.iter().any(|n| n.starts_with(prefix));
-    if free_on_plans {
-        "Runs on your plans: $0 on OpenRouter. It uses plan quota."
-    } else if short {
+    if short {
         "Worst case at the listed prices; you are usually charged far less."
     } else if pack("Code pack:") {
         "Worst case: the whole code pack and the prompt for every call, plus every allowed output token, at the listed prices (no caching assumed). You are usually charged far less."
@@ -7877,6 +7951,154 @@ mod review_tests {
             },
         );
         assert_eq!(chars(&app), 0);
+    }
+}
+
+#[cfg(test)]
+mod words_tests {
+    use super::*;
+
+    fn app(mode: Mode) -> App {
+        let members = ["opus", "gpt"]
+            .map(|n| Member {
+                nick: n.into(),
+                model: format!("v/{n}"),
+            })
+            .to_vec();
+        let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), members, tx);
+        app.mode = mode;
+        app.screen = Screen::Results;
+        app
+    }
+
+    fn screen(app: &mut App, w: u16, h: u16) -> String {
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(w, h)).unwrap();
+        terminal
+            .draw(|f| app.render(f.area(), f.buffer_mut()))
+            .unwrap();
+        terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect()
+    }
+
+    /// Every screen after the price, from the first writer to the finished result.
+    fn walk(mode: Mode) -> String {
+        let mut app = app(mode);
+        let cost = Cost::default();
+        let done = || MemberEv::Done {
+            text: "# A\n\nbody".into(),
+            warning: Some("The model hit its output limit, so this PRD may be cut off.".into()),
+            cost: Cost::default(),
+        };
+        let mut seen = String::new();
+        let mut look = |app: &mut App| {
+            for tab in 0..=app.blow_tab() {
+                app.tab = tab;
+                for details in [false, true] {
+                    app.show_details = details;
+                    seen.push_str(&screen(app, 100, 40));
+                }
+            }
+            app.show_details = false;
+        };
+        look(&mut app);
+        app.engine(Ev::Member(0, MemberEv::Running));
+        look(&mut app);
+        app.engine(Ev::Member(0, done()));
+        look(&mut app);
+        app.engine(Ev::Member(1, done()));
+        look(&mut app);
+        app.engine(Ev::Failed {
+            kind: Kind::Combine,
+            message: "Combine needs at least two finished PRDs.".into(),
+        });
+        look(&mut app);
+        app.engine(Ev::Combine(CombineEv::Done {
+            text: "# U\n\nbody".into(),
+            warning: None,
+            cost,
+            path: "/tmp/x/x-ultimate.prd.md".into(),
+        }));
+        look(&mut app);
+        for doc in [Doc::Member(0), Doc::Ultimate] {
+            app.open_reader(doc);
+            seen.push_str(&screen(&mut app, 100, 40));
+            app.screen = Screen::Results;
+            app.reader = None;
+        }
+        app.open_finale(Doc::Ultimate);
+        app.clock += Duration::from_secs(10);
+        seen.push_str(&screen(&mut app, 100, 40));
+        app.open_handoff(Doc::Ultimate);
+        seen.push_str(&screen(&mut app, 100, 40));
+        // The narration of the fight and the cues drawn over the screen.
+        app.handoff = None;
+        app.with_fx(|_| {});
+        app.battle.begin(Duration::ZERO);
+        app.battle
+            .deflected(Duration::ZERO, "quote not found in the PRD: x");
+        app.battle.kept_v1(Duration::ZERO, "no v2 was written");
+        seen.extend(app.battle.lines().iter().map(|l| l.text.as_str()));
+        app.fx = MilestoneFx::default();
+        app.with_fx(|_| {});
+        app.fx.trigger(Milestone::UltimateDone);
+        for at in [0, 1500] {
+            app.clock = Duration::from_millis(at);
+            seen.push_str(&screen(&mut app, 100, 40));
+        }
+        seen
+    }
+
+    #[test]
+    fn review_screens_after_the_price_never_say_prd() {
+        for mode in [Mode::Review, Mode::Design] {
+            let text = walk(mode).replace(".prd.md", "").replace("squad-prds", "");
+            let at = text.find("PRD").map(|i| {
+                let from = text[..i].char_indices().rev().nth(90).map_or(0, |c| c.0);
+                text[from..].chars().take(160).collect::<String>()
+            });
+            assert_eq!(at, None, "{mode:?}");
+            assert!(!text.contains("drafted plans"), "{mode:?}");
+            for want in [
+                "reviews written",
+                "Ultimate review written",
+                "review ready",
+                "writers wrote reviews",
+            ] {
+                assert!(text.contains(want), "{mode:?}: {want}");
+            }
+        }
+        // Reviewers read the whole code at high effort: three runs took 3 to 7 minutes.
+        assert!(walk(Mode::Review).contains("usually 3-7 min"));
+        for mode in [Mode::Plan, Mode::Feature] {
+            let text = walk(mode);
+            assert!(text.contains("usually 1-4 min"), "{mode:?}");
+            assert!(text.contains("PRDs written"), "{mode:?}");
+            assert!(text.contains("Ultimate PRD written"), "{mode:?}");
+        }
+    }
+
+    #[test]
+    fn the_review_hand_off_and_saved_list_say_review() {
+        use std::path::Path;
+        let plan = Path::new("/r/squad-prds/x/x-ultimate.prd.md");
+        for (mode, repo) in [
+            (Mode::Review, "/r"),
+            (Mode::Design, "/r"),
+            (Mode::Design, "https://example.com"),
+        ] {
+            let text = handoff::code_prompt(mode, Path::new(repo), plan).replace(".prd.md", "");
+            let text = text.replace("squad-prds", "");
+            assert!(text.contains("The final review is"), "{text}");
+            assert!(!text.contains("PRD"), "{text}");
+        }
+        assert!(handoff::code_prompt(Mode::Feature, Path::new("/r"), plan).contains("final PRD"));
     }
 }
 
@@ -8709,9 +8931,11 @@ mod seat_tests {
             assert!(text.contains("[Esc]   Back; nothing sent."));
         }
     }
-    fn price_screen(notes: &[&str], micros: u64) -> String {
-        let (tx, _) = tokio::sync::mpsc::unbounded_channel();
-        let mut app = App::new(Look::plain(), vec![], tx);
+    fn price_screen(app: &mut App, notes: &[&str], micros: u64) -> String {
+        price_screen_at(app, notes, micros, (100, 40))
+    }
+
+    fn price_screen_at(app: &mut App, notes: &[&str], micros: u64, size: (u16, u16)) -> String {
         app.engine(Ev::QuoteNote(
             notes.iter().map(|n| (*n).to_owned()).collect(),
         ));
@@ -8719,18 +8943,21 @@ mod seat_tests {
             requires_price_approval: false,
             kind: Kind::Members,
             quote: crate::money::Quote {
-                title: "Three PRDs".into(),
-                lines: vec![crate::money::QuoteLine {
-                    label: "gpt".into(),
-                    model: "m".into(),
-                    micros,
-                }],
+                title: "Three PRDs written at the same time".into(),
+                lines: (micros > 0)
+                    .then(|| crate::money::QuoteLine {
+                        label: "gpt".into(),
+                        model: "m".into(),
+                        micros,
+                    })
+                    .into_iter()
+                    .collect(),
                 ..Default::default()
             },
             skipped: vec![],
         });
         let mut terminal =
-            ratatui::Terminal::new(ratatui::backend::TestBackend::new(100, 40)).unwrap();
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
         terminal
             .draw(|f| app.render(f.area(), f.buffer_mut()))
             .unwrap();
@@ -8747,32 +8974,84 @@ mod seat_tests {
             .join(" ")
     }
 
+    fn new_app() -> App {
+        let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+        App::new(Look::plain(), vec![], tx)
+    }
+
     const TYPICAL: &str = "Typical cost: about $0.00 (most runs land near this; the worst case above is the most it can cost).";
 
     #[test]
-    fn a_free_plan_price_screen_is_one_short_line() {
+    fn calls_left_stays_on_a_short_price_screen() {
+        const CALLS: &str = "CLI calls: about 3 for this step · 0 of 200 used today · 200 left (SQUAD_CLI_DAILY_MAX_CALLS)";
+        let pack = "Code pack: 3 files, 1040 lines, about 25.7k tokens at most (the repo screen shows the likely size, which is smaller; the price uses this upper bound); read by 3 calls in this step, sent first so it can be cached.";
+        let repair = "Possible plan call: a PRD missing sections is repaired on the Squad Leader's plan (claude, low effort) · $0 OpenRouter; if that fails, the priced repair on OpenRouter";
+        for micros in [0, 500_000] {
+            let mut app = new_app();
+            app.mode = Mode::Review;
+            app.code_size = (60_000, 1040);
+            app.engine(Ev::Seats(crate::price_words::tests::seats("high")));
+            let text = price_screen_at(&mut app, &[pack, TYPICAL, CALLS, repair], micros, (80, 24));
+            assert_eq!(text.matches("200 left").count(), 1, "{micros}\n{text}");
+        }
+    }
+
+    #[test]
+    fn a_free_review_price_screen_says_each_thing_once() {
+        let mut app = new_app();
+        app.mode = Mode::Review;
+        app.plan_rooms = vec![(crate::cli_seats::CliKind::Claude, 1_000_000)];
+        app.code_size = (60_000, 1040);
+        app.engine(Ev::Seats(crate::price_words::tests::seats("high")));
         let text = price_screen(
+            &mut app,
             &[
-                "3 seats on your plans · $0 OpenRouter · spends plan quota",
+                "Code pack: 3 files, 1040 lines, about 25.7k tokens at most (x); read by 3 calls in this step, sent first so it can be cached.",
                 TYPICAL,
             ],
             0,
         );
-        assert!(
-            text.contains("Runs on your plans: $0 on OpenRouter. It uses plan quota."),
-            "{text}"
+        let shown = crate::codeui::plan_tokens(&app.plan_rooms, app.code_size).unwrap();
+        let code = format!(
+            "Code read: 3 files, 1040 lines, about {} tokens.",
+            codepack::fmt_tokens(shown)
         );
-        assert!(!text.contains("Worst case:"), "{text}");
-        assert!(!text.contains("Typical cost"), "{text}");
+        for want in [
+            "Three reviews written at the same time",
+            "Free: $0 on OpenRouter. 3 seats on your plans; uses plan quota.",
+            "On OpenRouter these seats would be about $1.07.",
+            "Opus: Claude plan, claude-opus-5-6, high effort",
+            "A whole review takes about 20 to 25 minutes.",
+            "[Enter] Start (free) (recommended)",
+            code.as_str(),
+        ] {
+            assert!(text.contains(want), "{want}\n{text}");
+        }
+        for gone in [
+            "PRD",
+            "Worst",
+            "worst",
+            "Typical cost",
+            "spends plan quota",
+            "saving",
+            "2.1.346",
+            "cached",
+        ] {
+            assert!(!text.contains(gone), "{gone}\n{text}");
+        }
     }
 
     #[test]
     fn a_paid_price_screen_names_only_a_pack_it_has_and_points_below() {
-        let text = price_screen(&[TYPICAL], 500_000);
+        let text = price_screen(&mut new_app(), &[TYPICAL], 500_000);
         assert!(!text.contains("code pack"), "{text}");
         assert!(text.contains("the worst-case total below"), "{text}");
         assert!(!text.contains("the worst case above"), "{text}");
-        let text = price_screen(&["Code pack: 1 files"], 500_000);
+        assert!(
+            text.contains("Worst-case total, retries included"),
+            "{text}"
+        );
+        let text = price_screen(&mut new_app(), &["Code pack: 1 files"], 500_000);
         assert!(text.contains("the whole code pack"), "{text}");
     }
 
@@ -8961,7 +9240,7 @@ mod phase2_seat_choices {
         // About 2.27M tokens on the Claude seat.
         app.code_size = (7_945_000, 0);
         app.set_plan_rooms(vec![
-            (CliKind::Antigravity, 32_000),
+            (CliKind::Antigravity, 3_000_000),
             (CliKind::Claude, 116_000),
         ]);
         app.seat_issue = Some((
@@ -8997,6 +9276,58 @@ mod phase2_seat_choices {
             assert!(text.contains(expected), "{text}");
         }
         assert!(!text.contains("about 0 tokens"), "{text}");
+    }
+
+    #[test]
+    fn the_folder_screen_plans_for_the_smallest_seat_too_small_for_the_code() {
+        use crate::cli_seats::{CliKind, health::CliOutcome};
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.code_size = (600_000, 0);
+        app.set_plan_rooms(vec![
+            (CliKind::Antigravity, 29_000),
+            (CliKind::Claude, 101_000),
+        ]);
+        // Gemini would refuse it too, though only Claude's refusal is on screen.
+        let plan = app.plan_size(CliKind::Claude);
+        assert_eq!(plan.seat, Some((CliKind::Antigravity, 29_000)));
+        assert!(plan.smallest);
+        assert_eq!(
+            plan.code_tokens,
+            crate::cli_seats::plan::code_tokens(CliKind::Antigravity, (600_000, 0))
+        );
+        // A seat the code fits is never named.
+        app.code_size = (60_000, 0);
+        let plan = app.plan_size(CliKind::Claude);
+        assert_eq!(plan.seat, Some((CliKind::Claude, 101_000)));
+        assert!(!plan.smallest);
+        // A seat that refused counts, whatever the estimate says.
+        app.seat_problems = vec![(
+            Kind::Members,
+            crate::engine::SeatProblem {
+                leader_capacity_writers: None,
+                during_run: false,
+                out_of_credits: false,
+                proof: false,
+                seat: "member:neon".into(),
+                who: "neon".into(),
+                kind: CliKind::Antigravity,
+                outcome: CliOutcome::TooBig,
+                detail: "too big".into(),
+                candidate: None,
+                openrouter_model: String::new(),
+            },
+        )];
+        assert_eq!(
+            app.plan_size(CliKind::Claude).seat,
+            Some((CliKind::Antigravity, 29_000))
+        );
+        // Unless that writer has left the run.
+        app.engine(Ev::RunRooms(vec![(CliKind::Claude, 101_000)]));
+        app.code_size = (600_000, 0);
+        let plan = app.plan_size(CliKind::Claude);
+        assert_eq!(plan.seat, Some((CliKind::Claude, 101_000)));
+        assert_eq!(plan.rooms, [(CliKind::Claude, 101_000)]);
     }
 
     #[test]
@@ -9200,6 +9531,8 @@ mod phase2_seat_choices {
             "{screen}"
         );
         assert!(!screen.contains("Read this repo (recommended)"), "{screen}");
+        // One number for one thing: the one compared with the limit.
+        assert_eq!(screen.matches(" tokens").count(), 1, "{screen}");
 
         let key =
             |app: &mut App, code| app.update(Msg::Key(KeyEvent::new(code, KeyModifiers::NONE)));
@@ -9211,6 +9544,18 @@ mod phase2_seat_choices {
         let screen = repo_screen(&mut app);
         assert!(screen.contains("Only         small/"), "{screen}");
         assert!(!screen.contains("Too big"), "{screen}");
+        let size = codepack::build(
+            t.path(),
+            &codepack::PackOptions {
+                only: vec!["small/".into()],
+                ..Default::default()
+            },
+        )
+        .unwrap()
+        .text_size();
+        let counted = crate::codeui::plan_tokens(&[(CliKind::Claude, 700)], size).unwrap();
+        let shown = format!("lines, about {} tokens", codepack::fmt_tokens(counted));
+        assert!(screen.contains(&shown), "{shown}\n{screen}");
         assert!(rx.try_recv().is_err(), "choosing folders sends nothing");
         key(&mut app, KeyCode::Enter);
         assert!(

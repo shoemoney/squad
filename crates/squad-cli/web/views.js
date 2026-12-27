@@ -1,6 +1,6 @@
 // The screens before and around a run: start menu, idea, repository, design, saved picker, debate setup,
 // and the two money screens (fit check, price) that the run and debate views reuse.
-import { store, ui, api, act, go, leave, openReader } from './core.js';
+import { store, ui, api, act, go, leave, openReader, modeWords } from './core.js';
 import { h, button, optionList, combobox, toast, money, when, display, spinner, relPath, fieldError } from './ui.js';
 import { icon } from './icons.js';
 
@@ -226,7 +226,7 @@ function repo() {
           h('div', null, h('dt', null, 'Files read'), h('dd', null, d.files.toLocaleString())),
           h('div', null, h('dt', null, 'Skipped'), h('dd', null, d.skipped.toLocaleString())),
           h('div', null, h('dt', null, 'Lines'), h('dd', null, d.lines.toLocaleString())),
-          h('div', null, h('dt', null, 'Tokens, at most'), h('dd', null, d.tokens.toLocaleString()))),
+          h('div', null, h('dt', null, 'Tokens, about'), h('dd', null, d.tokens_about))),
         tiny ? h('p', { class: 'warn', role: 'status' }, `Only ${d.files} text file${d.files === 1 ? '' : 's'} here. This is probably the wrong folder.`) : null,
         d.skipped > 0 ? h('div', null, button({ label: 'See what was skipped', icon: 'list', onclick: () => { skippedBox.hidden = !skippedBox.hidden; if (!skippedBox.hidden) showSkipped(); } }), skippedBox) : null));
       const readLabel = d.git ? 'Read this repo (recommended)' : tiny ? 'Read this folder anyway' : 'Read this folder anyway (recommended)';
@@ -363,7 +363,7 @@ function saved() {
         h('button', { type: 'button', class: 'row-btn' + (i === at ? ' on' : ''), onclick: () => openRow(r), tabindex: i === at ? '0' : '-1' },
           icon(r.debate ? 'debate' : 'file'),
           h('span', { class: 'row-main' }, h('strong', null, r.name),
-            h('span', { class: 'dim' }, r.debate ? `${when(r.modified)}  debate  summary ${r.summary ? 'yes' : 'no'}` : `${when(r.modified)}  ${r.mode !== 'plan' ? r.mode + '  ' : ''}${r.writers} writer PRDs  Ultimate ${r.ultimate ? 'yes' : 'no'}  v2 ${r.v2 ? 'yes' : 'no'}`))))));
+            h('span', { class: 'dim' }, r.debate ? `${when(r.modified)}  debate  summary ${r.summary ? 'yes' : 'no'}` : `${when(r.modified)}  ${r.mode !== 'plan' ? r.mode + '  ' : ''}${r.writers} ${modeWords('writer PRDs', r.mode)}  Ultimate ${r.ultimate ? 'yes' : 'no'}  v2 ${r.v2 ? 'yes' : 'no'}`))))));
     listBox.replaceChildren(ul, h('p', { class: 'fine' }, h('kbd', null, 'Enter'), ' opens the highlighted one (recommended). ', h('kbd', null, 'Esc'), ' goes back to the menu.'));
     const on = ul.querySelector('.on');
     if (on) on.scrollIntoView({ block: 'nearest' });
@@ -469,10 +469,6 @@ export function pricingPanel() {
 }
 
 const AFTER = {
-  members: 'After you approve: writers usually finish in 1 to 4 minutes; then you can combine them.',
-  combine: 'After you approve: the combine usually takes 3 to 10 minutes; then you choose Blow it up, build it, read it or exit.',
-  blow: 'After you approve: Blow it up usually takes 5 to 10 minutes; then your plan is ready to build.',
-  retry: 'After you approve: the retry usually takes 1 to 4 minutes.',
   debate: 'After you approve: the debaters take turns, then the judge scores it. This usually takes a few minutes.',
   summary: 'After you approve: the summary usually takes under a minute, then you can save it.',
 };
@@ -481,15 +477,9 @@ const TITLES = {
   blow: 'Before Blow it up is spent', debate: 'Before the debate is spent', summary: 'Before the summary is spent',
 };
 
-/** Review modes write reviews, not PRDs: the engine's quote text says PRD, so the page words it per mode. */
-function modeWords(text) {
-  const mode = store.state && store.state.mode;
-  if (mode !== 'review' && mode !== 'design') return text;
-  return text.replace(/\bPRDs\b/g, 'reviews').replace(/\bPRD\b/g, 'review');
-}
-
 /** The headline typical cost: two decimals ("$0.43"); the table keeps its finer figures. */
 function typicalText(t) {
+  if (/^less than /.test(t)) return 'under $0.01';
   const n = parseFloat(String(t).replace(/[^0-9.]/g, ''));
   if (!Number.isFinite(n)) return t;
   return n > 0 && n < 0.005 ? 'under $0.01' : '$' + n.toFixed(2);
@@ -511,9 +501,11 @@ export function consentPanel(q) {
   const approveType = scope === 'debate' ? 'debate_approve' : 'approve';
   const declineType = scope === 'debate' ? 'debate_decline' : 'decline';
   const review = store.state && (store.state.mode === 'review' || store.state.mode === 'design') && scope !== 'debate';
-  const rows = q.lines.map((l) => h('tr', null, h('th', { scope: 'row' }, l.label), h('td', { class: 'num' }, l.micros ? l.usd : 'free'), h('td', { class: 'dim model' }, l.model)));
+  // Shown on plans too: a free OpenRouter model among them is a writer that is not on a plan.
+  const lines = q.money ? q.lines.filter((l) => !/ plan$/.test(l.model)) : q.lines;
+  const rows = lines.map((l) => h('tr', null, h('th', { scope: 'row' }, l.label), h('td', { class: 'num' }, l.micros ? l.usd : 'free'), h('td', { class: 'dim model' }, l.model)));
   const repairs = (q.contingent || []).reduce((sum, l) => sum + l.micros, 0);
-  if (q.contingent && q.contingent.length) rows.push(h('tr', null, h('th', { scope: 'row' }, 'repairs'), h('td', { class: 'num' }, money(repairs)), h('td', { class: 'dim' }, `only if ${review ? 'a review' : 'a PRD'} is missing sections; one cheap-model repair each`)));
+  if (q.contingent && q.contingent.length && !q.money) rows.push(h('tr', null, h('th', { scope: 'row' }, 'repairs'), h('td', { class: 'num' }, money(repairs)), h('td', { class: 'dim' }, `only if ${review ? 'a review' : 'a PRD'} is missing sections; one cheap-model repair each`)));
   let sending = false;
   const approve = async () => {
     if (approveBtn.disabled || sending) return;
@@ -550,22 +542,25 @@ export function consentPanel(q) {
     if (!a || a === document.body || a === heading) approveBtn.focus();
   }, 700);
   const detail = h('div', { class: 'price-detail' },
-    h('h3', null, 'What each call can cost at most'),
-    h('table', { class: 'prices' }, h('caption', { class: 'sr-only' }, 'What each call can cost at most'), h('thead', null, h('tr', null, h('th', null, 'Call'), h('th', { class: 'num' }, 'Up to'), h('th', null, 'Model'))), h('tbody', null, ...rows)),
-    q.extra ? h('p', null, h('strong', null, q.extra.label), `: ${q.extra.micros ? q.extra.usd : 'free'} extra, included in this price. Each extra try is held against your daily cap as it happens; Squad stops if the cap would be passed.`) : null,
+    rows.length ? h('h3', null, 'What each call can cost at most') : null,
+    !rows.length ? null : h('table', { class: 'prices' }, h('caption', { class: 'sr-only' }, 'What each call can cost at most'), h('thead', null, h('tr', null, h('th', null, 'Call'), h('th', { class: 'num' }, 'Up to'), h('th', null, 'Model'))), h('tbody', null, ...rows)),
+    q.extra && !q.money ? h('p', null, h('strong', null, q.extra.label), `: ${q.extra.micros ? q.extra.usd : 'free'} extra, included in this price. Each extra try is held against your daily cap as it happens; Squad stops if the cap would be passed.`) : null,
     ...(q.notes || []).map((t) => h('p', { class: 'help' }, t)));
-  const after = asking ? 'After you approve: the questions arrive in about 30 seconds. Once you answer, the combine usually takes 3 to 10 minutes.' : review && kind === 'members' ? 'After you approve: the reviewers usually finish in 1 to 4 minutes; then you can combine them into one review.' : (AFTER[kind] || AFTER.members);
+  // Plan flows get their sentence from the server, which knows the mode and the seats.
+  const after = q.after || AFTER[kind] || AFTER.debate;
+  // All on plans: one money line says it, so the totals and the worst-case words go.
+  const onPlans = q.money;
   const el = h('section', { class: 'card panel consent', 'aria-labelledby': 'consent-title' },
     heading,
     h('p', { class: 'lead' }, modeWords(q.title)),
     ...(q.skipped || []).map(([nick, why]) => h('p', { class: 'warn' }, h('strong', null, display(nick)), ` skipped: ${why}`)),
-    h('div', { class: 'totals' },
+    onPlans ? h('p', { class: 'lead' }, onPlans) : h('div', { class: 'totals' },
       h('div', null, h('span', { class: 'dim' }, 'Worst-case total, retries included'), h('strong', { class: 'big' }, q.free ? 'free' : q.total)),
       q.typical ? h('div', null, h('span', { class: 'dim' }, 'Typical cost, about'), h('strong', { class: 'big soft' }, typicalText(q.typical))) : null),
     capLine(q),
     asking ? h('p', { class: 'ask-first' }, 'The Squad Leader takes about 30 seconds to find where the writers disagreed, then asks you up to 5 questions.') : null,
     list,
-    h('p', { class: 'help' }, 'Worst case: the prompt plus every allowed output token at the listed prices. You are usually charged far less.'),
+    onPlans ? null : h('p', { class: 'help' }, 'Worst case: the prompt plus every allowed output token at the listed prices. You are usually charged far less.'),
     h('p', { class: 'after' }, after),
     detail);
   return {
@@ -581,6 +576,7 @@ export function consentPanel(q) {
 
 /** The fit check: some models cannot hold the code. */
 export function fitPanel(fit) {
+  if (fit.plans) return planFolders(fit);
   const swap = (fit.swap_to || []).length > 0;
   // `swap_to` names the writer by model id; the table beside it knows the nickname.
   const nickOf = (who) => {
@@ -631,6 +627,58 @@ export function fitPanel(fit) {
     list, pathsBox,
     h('p', { class: 'help' }, 'Nothing has been sent. After you choose, Squad checks again and shows the price.'));
   return { el, focus: firstFocus, onKey(e) { if (/^[1-9]$/.test(e.key)) { list.pick(+e.key - 1); return true; } return false; } };
+}
+
+/** A plan seat refused the code: the terminal's folders box, with its sizes and "fits" marks. */
+function planFolders(fit) {
+  const line = h('p', { id: 'fit-line', role: 'status' });
+  const legend = h('p', { class: 'help', hidden: true }, 'fits = small enough by itself to read in one run');
+  let mine = 0;
+  const source = async (typed, listed = true) => {
+    const seq = ++mine;
+    // What the line says belongs to the choice before this one.
+    line.textContent = '';
+    // Each answer reads the repository: ask once the typing pauses.
+    await new Promise((done) => setTimeout(done, 120));
+    if (seq !== mine) return [];
+    const root = (store.state.pack && store.state.pack.repo) || ui.form.repo;
+    let res;
+    try {
+      res = await api(`/api/repo/paths?path=${encodeURIComponent(root)}&typed=${encodeURIComponent(typed || '')}`);
+    } catch (e) {
+      if (seq === mine) {
+        line.textContent = 'Squad could not check this choice. Change a letter to try again (recommended), or use it as it is: it is checked again before the price.';
+        line.className = 'warn';
+      }
+      throw e;
+    }
+    if (seq !== mine) return [];
+    line.textContent = res.line ? res.line.text : '';
+    line.className = res.line && !res.line.fits ? 'warn' : '';
+    const rows = res.rows.slice(0, 12); // as many as the box shows
+    legend.hidden = !listed || !rows.some((r) => r.fits);
+    const head = typed.slice(0, typed.lastIndexOf(',') + 1);
+    return rows.map((r) => ({ value: head ? `${head} ${r.path}` : r.path, label: `${r.path}  ${r.size}${r.fits ? '  fits' : ''}` }));
+  };
+  const paths = combobox({ id: 'fit-paths', label: 'Folders or files to read (comma separated)', source: (typed) => source(typed), openOnFocus: true, help: 'Pick from the list as you type.',
+    // A folder opens on what is inside it, as in the terminal; a file only updates the line.
+    onPick: (picked) => {
+      if (picked.endsWith('/')) paths.input.dispatchEvent(new Event('input'));
+      else source(picked, false).catch(() => {});
+    } });
+  const use = button({ label: 'Use only these (recommended)', kind: 'primary', icon: 'check', onclick: () => {
+    const picked = paths.input.value.split(',').map((p) => p.trim()).filter(Boolean);
+    if (!picked.length) { toast('Type at least one folder or file.', 'error'); return; }
+    act({ type: 'fit_paths', paths: picked }).catch(() => {});
+  } });
+  const cancel = button({ label: 'Cancel. Nothing is sent.', icon: 'x', onclick: async () => { try { await act({ type: 'reset' }); go('menu'); } catch { /* shown */ } } });
+  const el = h('section', { class: 'card panel', 'aria-labelledby': 'fit-title' },
+    h('h2', { id: 'fit-title' }, 'The code is too big for your plans'),
+    ...fit.plans.map((text) => h('p', { class: 'lead' }, text)),
+    paths, line, legend,
+    h('div', { class: 'row' }, use, cancel),
+    h('p', { class: 'help' }, 'Nothing has been sent. After you choose, Squad checks again and shows the price.'));
+  return { el, focus: () => paths.input.focus(), onKey: () => false };
 }
 
 // ---------------------------------------------------------------- registry

@@ -40,7 +40,7 @@ pub struct PlanIdeaArgs {
     #[serde(default, deserialize_with = "amount")]
     #[schemars(with = "Option<f64>")]
     pub max_usd: Option<f64>,
-    /// Spend configured local plan quota for this call (requires stdio --allow-cli and max_usd).
+    /// Spend configured local plan quota for this call (requires stdio --allow-cli; a start also needs max_usd).
     pub use_cli_seats: Option<bool>,
     /// Consent to priced OpenRouter fallback if a CLI seat fails (default false).
     pub allow_openrouter_fallback: Option<bool>,
@@ -71,7 +71,7 @@ pub struct PlanFeatureArgs {
     #[serde(default, deserialize_with = "amount")]
     #[schemars(with = "Option<f64>")]
     pub max_usd: Option<f64>,
-    /// Spend configured local plan quota for this call (requires stdio --allow-cli and max_usd).
+    /// Spend configured local plan quota for this call (requires stdio --allow-cli; a start also needs max_usd).
     pub use_cli_seats: Option<bool>,
     /// Consent to priced OpenRouter fallback if a CLI seat fails (default false).
     pub allow_openrouter_fallback: Option<bool>,
@@ -94,7 +94,7 @@ pub struct CodeReviewArgs {
     #[serde(default, deserialize_with = "amount")]
     #[schemars(with = "Option<f64>")]
     pub max_usd: Option<f64>,
-    /// Spend configured local plan quota for this call (requires stdio --allow-cli and max_usd).
+    /// Spend configured local plan quota for this call (requires stdio --allow-cli; a start also needs max_usd).
     pub use_cli_seats: Option<bool>,
     /// Consent to priced OpenRouter fallback if a CLI seat fails (default false).
     pub allow_openrouter_fallback: Option<bool>,
@@ -117,7 +117,7 @@ pub struct DesignReviewArgs {
     #[serde(default, deserialize_with = "amount")]
     #[schemars(with = "Option<f64>")]
     pub max_usd: Option<f64>,
-    /// Spend configured local plan quota for this call (requires stdio --allow-cli and max_usd).
+    /// Spend configured local plan quota for this call (requires stdio --allow-cli; a start also needs max_usd).
     pub use_cli_seats: Option<bool>,
     /// Consent to priced OpenRouter fallback if a CLI seat fails (default false).
     pub allow_openrouter_fallback: Option<bool>,
@@ -144,7 +144,7 @@ pub struct DebateArgs {
     #[serde(default, deserialize_with = "amount")]
     #[schemars(with = "Option<f64>")]
     pub max_usd: Option<f64>,
-    /// Spend configured local plan quota for this call (requires stdio --allow-cli and max_usd).
+    /// Spend configured local plan quota for this call (requires stdio --allow-cli; a start also needs max_usd).
     pub use_cli_seats: Option<bool>,
     /// Consent to priced OpenRouter fallback if a CLI seat fails (default false).
     pub allow_openrouter_fallback: Option<bool>,
@@ -157,7 +157,7 @@ pub struct DebateArgs {
 pub struct QuoteArgs {
     /// Which tool to price: squad_plan_idea, squad_plan_feature, squad_code_review, squad_design_review or squad_debate.
     pub tool: String,
-    /// That tool's arguments (max_usd is optional here; it only changes `wouldStart`).
+    /// That tool's arguments (max_usd is optional here; it only changes `wouldStart`, plan seats are priced without it).
     pub args: serde_json::Value,
 }
 
@@ -165,6 +165,14 @@ pub struct QuoteArgs {
 pub struct RunArgs {
     /// The runId a start call returned.
     pub run_id: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StatusArgs {
+    /// The runId a start call returned.
+    pub run_id: String,
+    /// Keep the call open until the run ends, for at most this many seconds (0 to 600; default 0 answers at once).
+    pub wait_seconds: Option<u64>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]

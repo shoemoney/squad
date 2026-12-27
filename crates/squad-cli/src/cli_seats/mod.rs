@@ -143,18 +143,20 @@ pub fn sent_effort(kind: CliKind, model: Option<&str>, effort: Option<Effort>) -
 pub fn writer_only(kind: CliKind) -> bool {
     kind == CliKind::Gemini
 }
+/// Whether the Squad Leader stays on this kind of seat. The others are sent to OpenRouter.
+pub fn can_lead(settings: &CliSettings, kind: CliKind) -> bool {
+    !writer_only(kind) && kind != CliKind::Antigravity && !settings.member_only(kind)
+}
 /// Doctor's Code Review effort, for the stages this seat can really run.
 /// None for seats that take no part in a Code Review.
 pub fn review_stages(settings: &CliSettings, seat: &str, kind: CliKind) -> Option<String> {
     let label = || effort_label(settings, Mode::Review, seat, kind);
     if seat == LEADER {
-        Some(
-            if writer_only(kind) || kind == CliKind::Antigravity || settings.member_only(kind) {
-                "no CLI stage (combine and ruling use OpenRouter)".into()
-            } else {
-                format!("{} (combine and ruling)", label())
-            },
-        )
+        Some(if !can_lead(settings, kind) {
+            "no CLI stage (combine and ruling use OpenRouter)".into()
+        } else {
+            format!("{} (combine and ruling)", label())
+        })
     } else if !seat.starts_with("member:") {
         None
     } else if writer_only(kind) {
@@ -181,6 +183,9 @@ pub fn effort_label(settings: &CliSettings, mode: Mode, seat: &str, kind: CliKin
         fixed.into()
     }
 }
+/// By seat, the sizes that were compared when it was refused as too small.
+pub(crate) type RefusedSizes =
+    std::sync::Arc<std::sync::Mutex<std::collections::HashMap<String, crate::engine::SeatSize>>>;
 #[derive(Clone, Debug)]
 pub struct CliSettings {
     /// Code Review effort for writers and attackers.
@@ -208,6 +213,10 @@ pub struct CliSettings {
     /// Set only by the MCP server for a call without paid fallback consent: a seat that cannot
     /// attack sits out of Blow it up instead of stopping it. Never configured from env.
     pub(crate) skip_paid_attackers: bool,
+    /// Set only by the MCP server, which has no screen to show refusals on one at a time: the
+    /// engine leaves the sizes of too-small seats here and also names the other seats that
+    /// cannot run.
+    pub(crate) refused_sizes: Option<RefusedSizes>,
     #[cfg(test)]
     pub fake: bool,
     #[cfg(test)]
@@ -268,6 +277,7 @@ impl Default for CliSettings {
             keep_workspace: false,
             off: false,
             skip_paid_attackers: false,
+            refused_sizes: None,
             #[cfg(test)]
             fake: false,
             #[cfg(test)]

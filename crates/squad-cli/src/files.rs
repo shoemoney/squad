@@ -362,8 +362,13 @@ pub fn load_run(folder: &Path, nicks: &[String], idea: Option<&str>) -> Result<S
     let plans: Vec<Option<SavedFile>> = nicks.iter().map(|n| read_member(&dir, n)).collect();
     let ultimate = read(dir.ultimate_file());
     if ultimate.is_none() && plans.iter().flatten().count() < 2 {
+        let mode = read_code_info(&dir.path).map_or(crate::modes::Mode::Plan, |c| {
+            crate::modes::Mode::from_key(&c.mode)
+        });
+        let missing =
+            crate::price_words::words(mode, "has no Ultimate PRD and fewer than two member PRDs");
         return Err(format!(
-            "{} has no Ultimate PRD and fewer than two member PRDs (looked for {name}-<member>.prd.md and {name}-ultimate.prd.md).",
+            "{} {missing} (looked for {name}-<member>.prd.md and {name}-ultimate.prd.md).",
             dir.path.display()
         ));
     }

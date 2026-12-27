@@ -6,17 +6,21 @@
 //! an approval for it (or YOLO, started per run), and the daily cap enforced by the engine.
 use crate::{
     ask::{Answer, CUSTOM_CHARS, Question},
+    cli_seats::{CliKind, health::CliOutcome, plan::code_tokens},
+    codeui::PlanSize,
     config::Member,
     debate::{
         rules::{self, Turn},
         runner::{DebateCmd, DebateEv, Decision, ModelRow, Setup, SummaryJob, TurnEv},
     },
     engine::{
-        AskEv, Cmd, CodeJob, CombineEv, Ev, FitReport, Kind, MemberEv, PackInfo, Restore, RuleEv,
+        AskEv, Cmd, CodeJob, CombineEv, Ev, FitReport, Kind, MemberEv, PackInfo, RecoveryAction,
+        RecoveryOption, Restore, RuleEv, SeatProblem,
     },
     files::{self, CodeInfo, RunCosts, StageCost},
     modes::Mode,
     money::{Cost, Micros, Quote, SharedLedger, fmt_usd},
+    price_words,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -337,6 +341,12 @@ pub struct QuoteView {
     pub total_micros: Micros,
     pub total: String,
     pub free: bool,
+    /// The one money line of a quote that is $0 because it runs on plans.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub money: Option<String>,
+    /// What happens after approval, for the plan flows.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub after: Option<String>,
     pub skipped: Vec<(String, String)>,
     pub notes: Vec<String>,
 }
@@ -473,6 +483,19 @@ fn line_json(l: &crate::money::QuoteLine) -> Value {
     json!({"label": l.label, "model": l.model, "micros": l.micros, "usd": fmt_usd(l.micros)})
 }
 
+/// The typical cost has its own place on the page: take its line out of the notes.
+fn take_typical(notes: &mut Vec<String>) -> Option<String> {
+    let at = notes.iter().position(|n| {
+        n.starts_with("Typical cost: about ") || n.starts_with("Typical cost: less than ")
+    })?;
+    let note = notes.remove(at);
+    let said = note.strip_prefix("Typical cost: ")?;
+    Some(match said.strip_prefix("about ") {
+        Some(rest) => rest.split_whitespace().next()?.to_owned(),
+        None => "less than $0.01".to_owned(),
+    })
+}
+
 #[allow(clippy::too_many_arguments)]
 fn quote_view(
     key: QuoteKey,
@@ -485,14 +508,7 @@ fn quote_view(
     notes: Vec<String>,
 ) -> QuoteView {
     let mut notes = notes;
-    let typical = notes
-        .iter()
-        .position(|n| n.starts_with("Typical cost: about "))
-        .map(|i| notes.remove(i))
-        .and_then(|n| {
-            n.strip_prefix("Typical cost: about ")
-                .and_then(|r| r.split_whitespace().next().map(str::to_owned))
-        });
+    let typical = take_typical(&mut notes);
     QuoteView {
         key,
         typical,
@@ -508,6 +524,8 @@ fn quote_view(
         total_micros: quote.total(),
         total: fmt_usd(quote.total()),
         free: quote.is_free(),
+        money: None,
+        after: None,
         skipped,
         notes,
     }
@@ -566,6 +584,7 @@ struct Inner {
     cmd: UnboundedSender<Cmd>,
     requests: VecDeque<(String, Value)>,
     notes_pending: Vec<String>,
+    seats_pending: Option<crate::cli_seats::plan::SeatQuote>,
     seat_problems: Vec<(Kind, crate::engine::SeatProblem)>,
     answered_seats: std::collections::BTreeSet<String>,
     // YOLO bookkeeping, as in the terminal app.
@@ -584,6 +603,13 @@ struct Inner {
     saved_costs: RunCosts,
     code_info: Option<CodeInfo>,
     repo: Option<PathBuf>,
+    /// What each writer's plan takes per run, smallest first; the second without the writers
+    /// left out of this run.
+    plan_rooms: Vec<(CliKind, u64)>,
+    run_rooms: Option<Vec<(CliKind, u64)>>,
+    /// Characters and lines of the code just read, and its path when it is one file.
+    code_size: (usize, usize),
+    code_only_file: Option<String>,
     progress: Progress,
     // debate
     transcript: Vec<Turn>,
@@ -694,6 +720,7 @@ impl WebHub {
                 cmd,
                 requests: VecDeque::new(),
                 notes_pending: Vec::new(),
+                seats_pending: None,
                 seat_problems: Vec::new(),
                 answered_seats: Default::default(),
                 yolo_combine_sent: false,
@@ -707,6 +734,10 @@ impl WebHub {
                 saved_costs: RunCosts::default(),
                 code_info: None,
                 repo: None,
+                plan_rooms: Vec::new(),
+                run_rooms: None,
+                code_size: (0, 0),
+                code_only_file: None,
                 progress,
                 transcript: Vec::new(),
                 verdict: None,
@@ -736,6 +767,16 @@ impl WebHub {
             }
         });
         hub
+    }
+
+    /// What the writers' plans take per run, smallest first.
+    pub fn plan_rooms(&self) -> Vec<(CliKind, u64)> {
+        self.lock().plan_rooms.clone()
+    }
+
+    /// The same for the run being priced now.
+    pub fn run_rooms(&self) -> Vec<(CliKind, u64)> {
+        self.lock().rooms().to_vec()
     }
 
     fn lock(&self) -> MutexGuard<'_, Inner> {
@@ -926,7 +967,7 @@ impl WebHub {
                             "This seat no longer needs attention. Look again.".into(),
                         )
                     })?;
-                let choices = problem.stage_choices(phase, phase == Kind::Members);
+                let choices = s.choices(phase, &problem);
                 if !choices.iter().any(|o| o.action == action) {
                     return Err(HubError::Bad(
                         "That recovery choice is unavailable. Choose one shown, or Back.".into(),
@@ -957,9 +998,7 @@ impl WebHub {
                         }));
                     }
                     RecoveryResolution::LimitPaths => {
-                        s.state.notice =
-                            Some("Choose folders in the prompt-size controls, or Back.".into());
-                        s.emit_state_changed("seat_paths");
+                        s.open_folders(problem.kind);
                         return ok();
                     }
                     RecoveryResolution::Back => {}
@@ -1235,8 +1274,13 @@ impl WebHub {
                 let rel = Path::new(&folder)
                     .strip_prefix(&self.cfg.base)
                     .map_or_else(|_| folder.clone(), |p| p.display().to_string());
-                let path = super::paths::confine_artifact(&self.cfg.base, &rel)
-                    .map_err(HubError::Forbidden)?;
+                let path =
+                    super::paths::confine_artifact(&self.cfg.base, &rel).map_err(
+                        |why| match why {
+                            super::paths::NoArtifact::Missing(m)
+                            | super::paths::NoArtifact::Refused(m) => HubError::Forbidden(m),
+                        },
+                    )?;
                 let nicks: Vec<String> = self.cfg.members.iter().map(|m| m.nick.clone()).collect();
                 let run = files::load_run(&path, &nicks, None).map_err(HubError::Bad)?;
                 s.open_saved(&self.cfg, run);
@@ -1405,11 +1449,13 @@ impl WebHub {
 
     // ---- engine events ----
 
-    pub fn apply(&self, ev: Ev) {
+    pub fn apply(&self, mut ev: Ev) {
         if !self.persist_yolo && matches!(&ev, Ev::SeatsConfig(_)) {
             return;
         }
         let mut s = self.lock();
+        // The engine says PRD; the terminal rewords it in the review modes, so does this.
+        price_words::event(Mode::from_key(&s.state.mode), &mut ev);
         s.apply(&self.cfg, ev);
         let spent = s.spent();
         s.state.session_micros = spent;
@@ -1631,6 +1677,87 @@ impl Inner {
         Ok(())
     }
 
+    // ---- too big for a plan seat ----
+
+    /// A seat's ways out, with the terminal's folders choice when a writer refused the code
+    /// before the run started, so reading less of it can help.
+    fn choices(&self, phase: Kind, p: &SeatProblem) -> Vec<RecoveryOption> {
+        let mut options = p.stage_choices(phase, phase == Kind::Members);
+        let trim = p.outcome == CliOutcome::TooBig
+            && p.seat != "leader"
+            && phase == Kind::Members
+            && self.state.folder.is_none()
+            && (self.state.mode == Mode::Review.key() || self.state.mode == Mode::Feature.key());
+        if !trim {
+            return options;
+        }
+        // The one file in the pack is over that seat's room by itself.
+        let alone = self.code_only_file.is_some()
+            && self
+                .plan_rooms
+                .iter()
+                .any(|(kind, room)| *kind == p.kind && code_tokens(*kind, self.code_size) > *room);
+        let label = if alone {
+            "Choose other files (type-ahead)"
+        } else {
+            "Limit to some folders or files (type-ahead)"
+        };
+        options.retain(|o| o.action != RecoveryAction::Back);
+        options.iter_mut().for_each(|o| o.recommended = false);
+        options.insert(
+            0,
+            RecoveryOption::suggested(label, RecoveryAction::LimitPaths),
+        );
+        options.push(RecoveryOption::new("Back", RecoveryAction::Back));
+        options
+    }
+
+    fn rooms(&self) -> &[(CliKind, u64)] {
+        self.run_rooms.as_deref().unwrap_or(&self.plan_rooms)
+    }
+
+    /// What the folders box plans for, as the terminal does: the smallest room among the
+    /// writers that refused this code or would refuse it.
+    fn plan_size(&self, refused: CliKind) -> PlanSize {
+        let rooms = self.rooms();
+        let too_small: Vec<_> = rooms
+            .iter()
+            .filter(|(kind, room)| {
+                *kind == refused
+                    || code_tokens(*kind, self.code_size) > *room
+                    || self
+                        .seat_problems
+                        .iter()
+                        .any(|(_, p)| p.kind == *kind && p.outcome == CliOutcome::TooBig)
+            })
+            .copied()
+            .collect();
+        let seat = too_small.iter().min_by_key(|(_, room)| *room).copied();
+        PlanSize {
+            code_tokens: code_tokens(seat.map_or(refused, |s| s.0), self.code_size),
+            seat,
+            smallest: too_small.len() > 1,
+            rooms: rooms.to_vec(),
+        }
+    }
+
+    /// Swap the seat's choices for the folders box.
+    fn open_folders(&mut self, refused: CliKind) {
+        let lines = self.plan_size(refused).lines();
+        self.seat_problems.clear();
+        self.state.seat_recovery.clear();
+        self.state.pricing = None;
+        self.state.notice = None;
+        let view = json!({
+            "plans": lines, "can_trim": true, "has_tests": false, "tests_cut": 0,
+            "needed": 0, "pack_tokens": 0, "too_small": [], "swap_to": [],
+        });
+        self.state.fit = Some(view);
+        // Where the fit check is drawn.
+        self.state.screen = "run".into();
+        self.emit_state_changed("seat_paths");
+    }
+
     // ---- run lifecycle ----
 
     fn clear_yolo_run(&mut self) {
@@ -1675,12 +1802,14 @@ impl Inner {
         self.saved_costs = RunCosts::default();
         self.code_info = None;
         self.repo = None;
+        self.run_rooms = None;
         self.skip_pending = false;
         self.yolo_last_fit = None;
         self.seat_problems.clear();
         self.answered_seats.clear();
         self.state.seat_recovery.clear();
         self.notes_pending.clear();
+        self.seats_pending = None;
         self.progress = Progress {
             writers: vec![false; cfg.members.len()],
             ..Progress::default()
@@ -1979,6 +2108,7 @@ impl Inner {
         match ev {
             Ev::Pricing(kind) => {
                 self.notes_pending.clear();
+                self.seats_pending = None;
                 if kind == Kind::Members {
                     // Retain pending recovery until Quote resolves it. New runs
                     // and cancellation clear it explicitly.
@@ -2104,7 +2234,7 @@ impl Inner {
                         })
                     })
                     .collect();
-                self.notes_pending.extend(seats.notes());
+                self.seats_pending = Some(seats);
             }
             Ev::SeatIssue { kind, problems } => {
                 for problem in problems {
@@ -2119,7 +2249,7 @@ impl Inner {
                     .map(|(phase, p)| {
                         json!({
                             "seat": p.seat, "who": p.who, "detail": if matches!(p.outcome, crate::cli_seats::health::CliOutcome::LoggedOut | crate::cli_seats::health::CliOutcome::AuthUnknown) { format!("{} {}", p.detail, p.kind.login_guidance()) } else { p.detail.clone() },
-                            "options": p.stage_choices(*phase, *phase == Kind::Members),
+                            "options": self.choices(*phase, p),
                         })
                     })
                     .collect();
@@ -2148,7 +2278,9 @@ impl Inner {
             }
             Ev::QuoteNote(lines) => self.notes_pending.extend(lines),
             Ev::Fit(report) => self.fit(report),
-            Ev::Estimate { .. } | Ev::SeatBusy(_) | Ev::PlanRooms(_) | Ev::LeaveTestsOut(_) => {}
+            Ev::PlanRooms(rooms) => self.plan_rooms = rooms,
+            Ev::RunRooms(rooms) => self.run_rooms = Some(rooms),
+            Ev::Estimate { .. } | Ev::SeatBusy(_) | Ev::LeaveTestsOut(_) => {}
         }
         self.save_costs();
         self.milestones();
@@ -2157,6 +2289,9 @@ impl Inner {
     }
 
     fn pack(&mut self, info: PackInfo) {
+        self.run_rooms = None;
+        self.code_size = info.size;
+        self.code_only_file = info.only_file.clone();
         self.code_info = Some(CodeInfo {
             mode: info.mode.key().to_owned(),
             repo: info.repo.display().to_string(),
@@ -2166,7 +2301,11 @@ impl Inner {
             skipped: info.skipped,
             tokens: info.tokens,
         });
+        // The number the terminal shows for this code, not the price's ceiling.
+        let about = crate::codeui::plan_tokens(&self.plan_rooms, info.size);
+        let about = crate::codepack::fmt_tokens(about.unwrap_or(info.est_tokens));
         let pack = json!({
+            "tokens_about": about,
             "mode": info.mode.key(), "name": info.name, "repo": path_text(&info.repo),
             "files": info.files, "skipped": info.skipped, "lines": info.lines,
             "tokens": info.tokens, "bytes": info.bytes, "hash": info.hash,
@@ -2238,14 +2377,27 @@ impl Inner {
     ) {
         let key = self.next_key();
         let (name, retry) = kind_name(kind);
-        let notes = std::mem::take(&mut self.notes_pending);
-        let mut view = quote_view(key, "run", name, retry, false, &quote, skipped, notes);
-        view.asking = kind == Kind::Combine
+        let asking = kind == Kind::Combine
             && self.asking_requested
             && quote
                 .lines
                 .iter()
                 .any(|l| l.label == crate::ask::QUOTE_LABEL);
+        let mode = Mode::from_key(&self.state.mode);
+        let seats = self.seats_pending.take();
+        let money = price_words::free_line(seats.as_ref(), quote.total());
+        let tokens = crate::codeui::plan_tokens(&self.plan_rooms, self.code_size);
+        let notes = price_words::notes(
+            seats.as_ref(),
+            &std::mem::take(&mut self.notes_pending),
+            money.is_some(),
+            mode,
+            tokens,
+        );
+        let mut view = quote_view(key, "run", name, retry, false, &quote, skipped, notes);
+        view.asking = asking;
+        view.money = money;
+        view.after = Some(price_words::after(kind, asking, mode, seats.as_ref()));
         self.state.pricing = None;
         let auto = self.auto_approves(kind) && !requires_price_approval;
         self.push("quote", json!({"quote": view, "auto": auto}));
@@ -2944,6 +3096,27 @@ impl StageEv {
 }
 
 #[cfg(test)]
+mod typical_tests {
+    #[test]
+    fn a_typical_cost_under_a_cent_leaves_the_notes_too() {
+        for (note, price) in [
+            (
+                "Typical cost: about $0.14 (most runs land near this).",
+                "$0.14",
+            ),
+            (
+                "Typical cost: less than $0.01 (most runs land near this).",
+                "less than $0.01",
+            ),
+        ] {
+            let mut notes = vec!["Code read: 3 files.".to_owned(), note.to_owned()];
+            assert_eq!(super::take_typical(&mut notes).as_deref(), Some(price));
+            assert_eq!(notes, ["Code read: 3 files."]);
+        }
+    }
+}
+
+#[cfg(test)]
 mod seat_review_tests {
     use super::*;
     use crate::{
@@ -3575,6 +3748,105 @@ mod seat_review_tests {
     }
 
     #[tokio::test]
+    async fn a_review_never_says_prd_in_what_the_engine_reports() {
+        let (hub, _commands) = yolo_quote_hub();
+        hub.lock().state.mode = "review".into();
+        hub.apply(Ev::Combine(CombineEv::Done {
+            text: "The PRD the model wrote.".into(),
+            warning: Some("The PRD is missing a section.".into()),
+            cost: Cost::default(),
+            path: PathBuf::from("x.md"),
+        }));
+        let combine = hub.snapshot()["combine"].to_string();
+        assert!(combine.contains("The review is missing"), "{combine}");
+        assert!(combine.contains("The PRD the model wrote."), "{combine}");
+        hub.apply(Ev::Combine(CombineEv::Failed {
+            reason: "No PRD came back.".into(),
+            cost: Cost::default(),
+        }));
+        let combine = hub.snapshot()["combine"].to_string();
+        assert!(combine.contains("No review came back."), "{combine}");
+        hub.apply(Ev::Rule(RuleEv::Done {
+            rulings: String::new(),
+            v2: None,
+            kept_v1: Some("The first PRD stays.".into()),
+            warning: None,
+            cost: Cost::default(),
+            findings: crate::engine::Findings {
+                text: String::new(),
+                path: None,
+            },
+        }));
+        let blow = hub.snapshot()["blow"].to_string();
+        assert!(blow.contains("The first review stays."), "{blow}");
+    }
+
+    #[tokio::test]
+    async fn the_quote_counts_the_code_as_the_terminal_does() {
+        let (hub, _commands) = yolo_quote_hub();
+        hub.lock().state.yolo.on = false;
+        hub.lock().state.mode = "review".into();
+        let rooms = vec![(CliKind::Claude, 100_000)];
+        hub.apply(Ev::PlanRooms(rooms.clone()));
+        let size = (80_000, 2_000);
+        hub.apply(Ev::Pack(PackInfo {
+            mode: Mode::Review,
+            name: "demo".into(),
+            repo: "demo".into(),
+            files: 1,
+            skipped: 0,
+            lines: size.1,
+            tokens: 70_000,
+            est_tokens: 50_000,
+            size,
+            only_file: None,
+            bytes: 80_000,
+            hash: "h".into(),
+        }));
+        hub.apply(Ev::Seats(crate::price_words::tests::seats("high")));
+        hub.apply(Ev::QuoteNote(vec![
+            "Code pack: 1 files, 2000 lines, about 70000 tokens.".into(),
+        ]));
+        hub.apply(Ev::Quote {
+            requires_price_approval: false,
+            kind: Kind::Members,
+            quote: Default::default(),
+            skipped: vec![],
+        });
+        let about = crate::codeui::plan_tokens(&rooms, size).unwrap();
+        let about = crate::codepack::fmt_tokens(about);
+        let now = hub.snapshot();
+        let notes = now["quote"]["notes"].to_string();
+        let said = format!("about {about} tokens.");
+        assert!(notes.contains(&said), "{said}: {notes}");
+        assert_eq!(now["pack"]["tokens_about"], about.as_str());
+    }
+
+    #[tokio::test]
+    async fn web_words_a_free_quote_like_the_terminal() {
+        let (hub, _commands) = yolo_quote_hub();
+        hub.lock().state.yolo.on = false;
+        hub.lock().state.mode = "review".into();
+        hub.apply(Ev::Seats(crate::price_words::tests::seats("high")));
+        hub.apply(Ev::Quote {
+            requires_price_approval: false,
+            kind: Kind::Members,
+            quote: Default::default(),
+            skipped: vec![],
+        });
+        let quote = hub.snapshot()["quote"].clone();
+        assert_eq!(
+            quote["money"],
+            "Free: $0 on OpenRouter. 3 seats on your plans; uses plan quota."
+        );
+        let after = quote["after"].as_str().unwrap();
+        assert!(after.contains("about 20 to 25 minutes"), "{after}");
+        let notes = quote["notes"].to_string();
+        assert!(notes.contains("Opus: Claude plan"), "{notes}");
+        assert!(!notes.contains("2.1.346"), "{notes}");
+    }
+
+    #[tokio::test]
     async fn web_keeps_note_batches_and_reports_every_seat_in_plain_words() {
         let t = tempfile::tempdir().unwrap();
         let cfg = HubConfig {
@@ -3623,7 +3895,7 @@ mod seat_review_tests {
             "pack note",
             "2 calls left",
             "1 seat on your plans",
-            "about $0.0136 typical",
+            "would be about $0.01",
         ] {
             assert!(snapshot.contains(expected), "{snapshot}");
         }
@@ -3726,6 +3998,66 @@ mod seat_review_tests {
 #[cfg(test)]
 mod seats_overlay_tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_writer_too_big_for_its_plan_offers_the_folders_box_in_a_code_mode() {
+        for (mode, offered) in [("review", true), ("feature", true), ("plan", false)] {
+            let (cmd, _commands) = tokio::sync::mpsc::unbounded_channel();
+            let (_, events) = tokio::sync::mpsc::unbounded_channel();
+            let cfg = HubConfig {
+                members: vec![],
+                base: PathBuf::new(),
+                cap_usd: 3.,
+                yolo_file: None,
+                env_file: None,
+                allow: vec![],
+            };
+            let ledger = Arc::new(Mutex::new(crate::money::Ledger::in_memory()));
+            let hub = WebHub::start(cfg, cmd, events, ledger, false, false);
+            hub.lock().state.mode = mode.into();
+            hub.apply(Ev::RunRooms(vec![(CliKind::Claude, 1_000)]));
+            let problem = SeatProblem {
+                leader_capacity_writers: None,
+                during_run: false,
+                out_of_credits: false,
+                proof: false,
+                seat: "member:writer".into(),
+                who: "writer".into(),
+                kind: CliKind::Claude,
+                outcome: CliOutcome::TooBig,
+                detail: "too big".into(),
+                candidate: None,
+                openrouter_model: "v/m".into(),
+            };
+            hub.apply(Ev::SeatIssue {
+                kind: Kind::Members,
+                problems: vec![problem],
+            });
+            let options = hub.snapshot()["seat_recovery"][0]["options"].to_string();
+            assert_eq!(
+                options.contains("Limit to some folders or files (type-ahead) (recommended)"),
+                offered,
+                "{mode}: {options}"
+            );
+            if !offered {
+                continue;
+            }
+            hub.dispatch(ActionRequest {
+                request_id: None,
+                expected_revision: None,
+                action: WebAction::SeatRecover {
+                    seat: "member:writer".into(),
+                    action: RecoveryAction::LimitPaths,
+                    path: None,
+                },
+            })
+            .unwrap();
+            let now = hub.snapshot();
+            assert!(now["seat_recovery"].as_array().is_none_or(Vec::is_empty));
+            let said = now["fit"]["plans"].to_string();
+            assert!(said.contains("takes up to about 1.0k per run"), "{said}");
+        }
+    }
     #[tokio::test]
     async fn remote_seat_actions_never_reach_engine_or_expose_shadow_views() {
         let (cmd, mut commands) = tokio::sync::mpsc::unbounded_channel();

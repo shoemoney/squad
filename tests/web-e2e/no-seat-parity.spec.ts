@@ -18,8 +18,10 @@ test('no-seat full asset baseline: menu, idea, repo, design, custom debate and f
   for (const p of [page, baseline]) await p.addInitScript(() => { Date.now = () => 1800000000000; localStorage.setItem('squad-effects','off'); });
   const same = async () => {
     await expect.poll(async () => {
-      const html = await page.locator('#view').innerHTML();
-      const old = await baseline.locator('#view').innerHTML();
+      // The one intended change: the repository screen counts the code as the terminal does.
+      const view = async (p: Page) => (await p.locator('#view').innerHTML()).replace(/<dt>Tokens, (at most|about)<\/dt><dd>[^<]*<\/dd>/, '');
+      const html = await view(page);
+      const old = await view(baseline);
       if(process.env.SQUAD_P6_EVIDENCE) {writeFileSync(process.env.SQUAD_P6_EVIDENCE+'/parity-current.html',html); writeFileSync(process.env.SQUAD_P6_EVIDENCE+'/parity-main.html',old);}
       return old === html;
     }, {message:'entire #view DOM matches main assets byte for byte'}).toBe(true);

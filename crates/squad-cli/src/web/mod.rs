@@ -222,6 +222,7 @@ pub async fn start(mut p: Params) -> Result<Running, String> {
         base: cwd,
         allow,
         local,
+        files: Default::default(),
     }));
     let stop = CancellationToken::new();
     let acceptor = tls_config.map(tls::acceptor);
@@ -471,6 +472,13 @@ pub async fn run(config: Config, web: ValidatedWeb, open: Option<PathBuf>) -> Re
                 .or_else(|| config::default_env_file(&env))
         })
         .flatten();
+    if let Some(warning) = web
+        .tls
+        .as_ref()
+        .and_then(|f| opts::loose_key_warning(&f.key))
+    {
+        eprintln!("{warning}");
+    }
     let cap = config.daily_max_usd;
     let local = web.bind == WebBind::Local;
     let no_open = web.no_open;

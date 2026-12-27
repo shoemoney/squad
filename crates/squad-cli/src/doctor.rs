@@ -1,8 +1,9 @@
 //! `squad doctor`: what Squad would use, and (online) whether each model can be priced.
 use crate::{
     config::{self, Config, LoadOptions},
+    modes::Mode,
     money::{fmt_usd, usd_up},
-    openrouter,
+    openrouter, price_words,
 };
 use std::collections::BTreeMap;
 
@@ -90,6 +91,8 @@ async fn report(
             None
         }
     };
+    // Seats change what a plain doctor says. `--seats` reports them in full further down.
+    let routed = cfg.filter(|c| !seats && !c.seats.is_empty());
     if let Some(cfg) = cfg {
         line(
             "OPENROUTER_API_KEY",
@@ -97,14 +100,24 @@ async fn report(
             format!("set ({} characters)", cfg.api_key.expose().chars().count()),
         );
         for member in &cfg.members {
-            line(
-                &format!("Member {}", member.nick),
-                None,
-                member.model.clone(),
-            );
+            let detail = if routed.is_some() {
+                let seat = crate::cli_seats::member_seat(&member.nick);
+                route(cfg, &seat, &member.model)
+            } else {
+                member.model.clone()
+            };
+            line(&format!("Member {}", member.nick), None, detail);
         }
-        line("Squad Leader", None, cfg.leader.clone());
-        line("Format repair model", None, cfg.format_model.clone());
+        let (leader, repair) = if routed.is_some() {
+            (
+                route(cfg, crate::cli_seats::LEADER, &cfg.leader),
+                repair_route(cfg),
+            )
+        } else {
+            (cfg.leader.clone(), cfg.format_model.clone())
+        };
+        line("Squad Leader", None, leader);
+        line("Format repair model", None, repair);
         line(
             "Fallback models",
             None,
@@ -131,6 +144,14 @@ async fn report(
     {
         next = action;
         seat_step = true;
+    }
+    if let Some(cfg) = routed {
+        if !cfg.cli.off
+            && let Some(action) = calls_line(cfg, &mut line).await
+        {
+            next = action;
+        }
+        line("Seat checks", None, "not run (use --seats)".into());
     }
     let presentation = squad_ui::accessibility::Presentation::detect();
     line(
@@ -167,8 +188,161 @@ async fn report(
                 .unwrap_or_else(|| "Keep OpenRouter (recommended): run squad".into())
         };
         text.push_str(&format!("Next: {action}. Inspect again: squad doctor --seats. Exit: this command has finished.\n"));
+    } else if let Some(cfg) = routed {
+        let action = if failed { next } else { plain_step(cfg) };
+        text.push_str(&format!("Next: {action}.\n"));
     }
     (text, u8::from(failed))
+}
+
+/// What one member or the Squad Leader runs on, from the settings alone: nothing is started.
+fn route(cfg: &Config, seat: &str, model: &str) -> String {
+    use crate::cli_seats::{self, CliKind};
+    let Some(&kind) = cfg.seats.get(seat) else {
+        return format!("OpenRouter, {model}");
+    };
+    let plan = kind.seat_name();
+    if cfg.cli.off {
+        return format!(
+            "OpenRouter, {model} ({plan} plan seat is switched off by SQUAD_SEATS_OFF)"
+        );
+    }
+    let paid = paid_takeover(cfg);
+    let asks = if paid {
+        ""
+    } else {
+        "; Squad asks before using it"
+    };
+    let leader = seat == cli_seats::LEADER;
+    if leader && !cli_seats::can_lead(&cfg.cli, kind) {
+        return format!(
+            "OpenRouter, {model} ({plan} plan seat is not offered as Squad Leader{asks})"
+        );
+    }
+    let fallback = if paid {
+        format!("; if the plan call fails: OpenRouter {model}")
+    } else {
+        String::new()
+    };
+    if !kind.admitted() {
+        return format!(
+            "{plan} plan seat ({}), not admitted here, so it cannot run{fallback}",
+            kind.bin_name()
+        );
+    }
+    let (chosen, _) = cli_seats::seat_effort(&cfg.cli, Mode::Plan, seat, kind);
+    let name = chosen.as_deref().unwrap_or(match kind {
+        CliKind::Antigravity => cli_seats::antigravity::DEFAULT_MODEL,
+        CliKind::Codex => cli_seats::codex::DEFAULT_MODEL,
+        _ => "CLI default model",
+    });
+    let effort = cli_seats::effort_label(&cfg.cli, Mode::Plan, seat, kind);
+    let mut text = price_words::seat_words(kind, name, &effort);
+    if let (_, Some(review)) = cli_seats::seat_effort(&cfg.cli, Mode::Review, seat, kind)
+        && review.as_str() != effort
+    {
+        text.push_str(&format!(" (Code Review: {})", review.as_str()));
+    }
+    if !cfg.cli.pins.contains_key(&kind) {
+        text.push_str("; no CLI path confirmed yet, so it cannot run");
+    }
+    if cli_seats::writer_only(kind) {
+        text.push_str(&format!(
+            "; writes only, attacks use OpenRouter {model}{asks}"
+        ));
+    }
+    text + &fallback
+}
+
+/// Where an incomplete answer is reformatted: the Squad Leader's plan when it leads on one.
+/// Like the engine, pays OpenRouter for such a leader only when it may take over unasked.
+fn repair_route(cfg: &Config) -> String {
+    use crate::cli_seats;
+    let model = &cfg.format_model;
+    let Some(&kind) = cfg
+        .seats
+        .get(cli_seats::LEADER)
+        .filter(|k| !cfg.cli.off && cli_seats::can_lead(&cfg.cli, **k))
+    else {
+        return format!("OpenRouter, {model}");
+    };
+    let plan = kind.seat_name();
+    let paid = paid_takeover(cfg);
+    if !kind.admitted() {
+        return if paid {
+            format!("OpenRouter, {model} (the Squad Leader's {plan} seat is not admitted here)")
+        } else {
+            format!("cannot run: the Squad Leader's {plan} seat is not admitted here")
+        };
+    }
+    if !cfg.cli.pins.contains_key(&kind) {
+        return if paid {
+            format!("OpenRouter, {model} (the Squad Leader's {plan} CLI path is not confirmed)")
+        } else {
+            format!("cannot run until the Squad Leader's {plan} CLI path is confirmed")
+        };
+    }
+    let mut text = format!("{plan} plan (the Squad Leader's), low effort, $0");
+    if paid {
+        text.push_str(&format!("; if that fails: OpenRouter {model}"));
+    }
+    text
+}
+
+/// The last line of a plain doctor when seats are configured.
+fn plain_step(cfg: &Config) -> String {
+    if cfg.cli.off {
+        "run squad (recommended): every seat uses OpenRouter. To use your plans, unset SQUAD_SEATS_OFF".into()
+    } else {
+        "run squad doctor --seats (recommended) to check your plan seats, then run squad".into()
+    }
+}
+
+/// Whether OpenRouter takes over a failed plan call without asking first.
+fn paid_takeover(cfg: &Config) -> bool {
+    matches!(
+        cfg.cli.on_failure,
+        crate::cli_seats::FailurePolicy::OpenRouter | crate::cli_seats::FailurePolicy::Fallbacks
+    )
+}
+
+/// Today's plan calls against the daily limit. Returns the fix when the record is unreadable.
+async fn calls_line(
+    cfg: &Config,
+    line: &mut impl FnMut(&str, Option<bool>, String),
+) -> Option<String> {
+    use crate::cli_seats::calls::CallCounter;
+    match CallCounter::open(&cfg.data_dir)
+        .today(&tokio_util::sync::CancellationToken::new())
+        .await
+    {
+        Ok(n) => {
+            line(
+                "CLI calls today",
+                None,
+                format!(
+                    "{n} of {} (SQUAD_CLI_DAILY_MAX_CALLS)",
+                    cfg.cli.daily_max_calls
+                ),
+            );
+            None
+        }
+        Err(_) => {
+            let path = cfg.data_dir.join("cli-calls.json");
+            let action = format!(
+                "Reset today's CLI count (recommended): delete {}",
+                path.display()
+            );
+            line(
+                "CLI calls today",
+                Some(false),
+                format!(
+                    "record unreadable; CLI work is refused. {action}; keep OpenRouter; or exit."
+                ),
+            );
+            Some(action)
+        }
+    }
 }
 
 /// Seats that run on a plan when healthy. A Squad Leader of another kind stays on OpenRouter.
@@ -208,11 +382,7 @@ fn plans_ready_action(cfg: &Config) -> Option<String> {
         1 => "1 plan seat is".to_owned(),
         n => format!("{n} plan seats are"),
     };
-    let paid_takeover = matches!(
-        cfg.cli.on_failure,
-        crate::cli_seats::FailurePolicy::OpenRouter | crate::cli_seats::FailurePolicy::Fallbacks
-    );
-    let rest = if all_on_plans(cfg) && paid_takeover {
+    let rest = if all_on_plans(cfg) && paid_takeover(cfg) {
         "$0 on OpenRouter unless a plan call fails and OpenRouter takes over; that price is shown before you approve"
     } else if all_on_plans(cfg) {
         "$0 on OpenRouter"
@@ -598,7 +768,7 @@ async fn seat_checks(
     env: &BTreeMap<String, String>,
     line: &mut impl FnMut(&str, Option<bool>, String),
 ) -> Option<String> {
-    use crate::cli_seats::{calls::CallCounter, detect, health};
+    use crate::cli_seats::{detect, health};
     for note in &cfg.seat_notes {
         line("Seat configuration", None, note.clone());
     }
@@ -808,35 +978,7 @@ async fn seat_checks(
     {
         next_step = Some(step);
     }
-    match CallCounter::open(&cfg.data_dir)
-        .today(&tokio_util::sync::CancellationToken::new())
-        .await
-    {
-        Ok(n) => line(
-            "CLI calls today",
-            None,
-            format!(
-                "{n} of {} (SQUAD_CLI_DAILY_MAX_CALLS)",
-                cfg.cli.daily_max_calls
-            ),
-        ),
-        Err(_) => {
-            let path = cfg.data_dir.join("cli-calls.json");
-            let action = format!(
-                "Reset today's CLI count (recommended): delete {}",
-                path.display()
-            );
-            line(
-                "CLI calls today",
-                Some(false),
-                format!(
-                    "record unreadable; CLI work is refused. {action}; keep OpenRouter; or exit."
-                ),
-            );
-            return Some(action);
-        }
-    }
-    next_step
+    calls_line(cfg, line).await.or(next_step)
 }
 
 /// Explicit, consented re-proof using the complete shared D7 suite.
@@ -968,6 +1110,283 @@ mod seat_tests {
         assert!(antigravity_stages(&cfg).contains("Squad Leader's plan"));
         cfg.seats.insert("member:gemini".into(), CliKind::Gemini);
         assert!(!all_on_plans(&cfg));
+    }
+    /// A roster on seats with a CLI path saved for each. The plain doctor starts none of them.
+    fn plain_config(env: &BTreeMap<String, String>, seats: &[(&str, &str)]) -> Config {
+        let mut cfg = config::from_entries(&[], env, None).unwrap();
+        cfg.fallback_models.clear();
+        cfg.members.truncate(3);
+        for (member, nick) in cfg.members.iter_mut().zip(["opus", "gemini", "gpt"]) {
+            member.nick = nick.into();
+            member.model = format!("vendor/{nick}");
+        }
+        cfg.leader = "vendor/leader".into();
+        cfg.format_model = "vendor/format".into();
+        cfg.seats = seats
+            .iter()
+            .map(|(s, k)| ((*s).into(), crate::cli_seats::CliKind::parse(k).unwrap()))
+            .collect();
+        for kind in cfg.seats.values() {
+            cfg.cli.pins.insert(
+                *kind,
+                crate::cli_seats::Pin {
+                    bin: "/must-not-execute".into(),
+                    sha256: String::new(),
+                    version: "test".into(),
+                    runtime_sha256: None,
+                    interp: None,
+                    interp_sha256: None,
+                },
+            );
+        }
+        cfg
+    }
+    async fn plain(t: &std::path::Path, env: &BTreeMap<String, String>, cfg: Config) -> String {
+        let options = LoadOptions {
+            working_dir: t.into(),
+            env_file: None,
+        };
+        report(&options, env, false, false, Ok(cfg)).await.0
+    }
+    fn plain_env(t: &std::path::Path) -> BTreeMap<String, String> {
+        BTreeMap::from([
+            ("HOME".into(), t.join("home").display().to_string()),
+            (
+                "SQUAD_DATA_DIR".into(),
+                t.join("data").display().to_string(),
+            ),
+            ("OPENROUTER_API_KEY".into(), "synthetic".into()),
+        ])
+    }
+    fn has_line(text: &str, line: &str) {
+        assert!(text.lines().any(|l| l == line), "missing: {line}\n{text}");
+    }
+    #[tokio::test]
+    async fn plain_doctor_without_seats_is_unchanged() {
+        let t = tempfile::tempdir().unwrap();
+        let env = plain_env(t.path());
+        let text = plain(t.path(), &env, plain_config(&env, &[])).await;
+        let terminal = text.lines().find(|l| l.contains("Terminal:")).unwrap();
+        let data = t.path().join("data");
+        assert_eq!(
+            text,
+            format!(
+                "Squad doctor\n\
+                 info Env file: none found (using the process environment and defaults); `squad setup` creates one\n\
+                 OK   OPENROUTER_API_KEY: set (9 characters)\n\
+                 info Member opus: vendor/opus\n\
+                 info Member gemini: vendor/gemini\n\
+                 info Member gpt: vendor/gpt\n\
+                 info Squad Leader: vendor/leader\n\
+                 info Format repair model: vendor/format\n\
+                 info Fallback models: none (SQUAD_FALLBACK_MODELS)\n\
+                 info Daily cap: $150.00 (SQUAD_DAILY_MAX_USD)\n\
+                 info Data directory: {}\n\
+                 {terminal}\n\
+                 info Online checks: not run (use --online)\n\
+                 Overall: PASS\n",
+                data.display()
+            )
+        );
+    }
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn plain_doctor_says_what_each_plan_seat_runs() {
+        let t = tempfile::tempdir().unwrap();
+        let env = plain_env(t.path());
+        let mut cfg = plain_config(
+            &env,
+            &[
+                ("member:opus", "claude"),
+                ("member:gemini", "agy"),
+                ("member:gpt", "codex"),
+                ("leader", "claude"),
+            ],
+        );
+        cfg.cli
+            .models
+            .insert(crate::cli_seats::CliKind::Claude, "claude-opus-5-6".into());
+        cfg.cli.review_effort = Some(crate::cli_seats::Effort::High);
+        cfg.cli.review_leader_effort = Some(crate::cli_seats::Effort::High);
+        cfg.cli.daily_max_calls = 7;
+        let text = plain(t.path(), &env, cfg).await;
+        for line in [
+            "info Member opus: Claude plan, claude-opus-5-6, low effort (Code Review: high)",
+            "info Member gemini: Gemini plan, gemini-4-neon-medium, medium effort (Code Review: high)",
+            "info Member gpt: ChatGPT plan, gpt-6.3-astra, low effort (Code Review: high)",
+            "info Squad Leader: Claude plan, claude-opus-5-6, low effort (Code Review: high)",
+            "info Format repair model: Claude plan (the Squad Leader's), low effort, $0",
+            "info CLI calls today: 0 of 7 (SQUAD_CLI_DAILY_MAX_CALLS)",
+            "info Seat checks: not run (use --seats)",
+        ] {
+            has_line(&text, line);
+        }
+        assert!(!text.contains("vendor/"), "{text}");
+        assert_eq!(
+            text.lines().last().unwrap(),
+            "Next: run squad doctor --seats (recommended) to check your plan seats, then run squad."
+        );
+        assert!(!t.path().join("data").exists(), "doctor wrote something");
+    }
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn plain_doctor_names_openrouter_where_it_is_the_route_or_the_fallback() {
+        use crate::cli_seats::FailurePolicy;
+        let t = tempfile::tempdir().unwrap();
+        let env = plain_env(t.path());
+        let mut cfg = plain_config(
+            &env,
+            &[
+                ("member:opus", "claude"),
+                ("member:gemini", "gemini"),
+                ("leader", "agy"),
+            ],
+        );
+        let text = plain(t.path(), &env, cfg.clone()).await;
+        for line in [
+            "info Member opus: Claude plan, CLI default model, low effort",
+            "info Member gemini: Gemini plan, CLI default model, effort CLI default; writes only, attacks use OpenRouter vendor/gemini; Squad asks before using it",
+            "info Member gpt: OpenRouter, vendor/gpt",
+            "info Squad Leader: OpenRouter, vendor/leader (Gemini plan seat is not offered as Squad Leader; Squad asks before using it)",
+            "info Format repair model: OpenRouter, vendor/format",
+        ] {
+            has_line(&text, line);
+        }
+        cfg.cli.on_failure = FailurePolicy::OpenRouter;
+        cfg.cli.pins.remove(&crate::cli_seats::CliKind::Claude);
+        let text = plain(t.path(), &env, cfg.clone()).await;
+        has_line(
+            &text,
+            "info Member opus: Claude plan, CLI default model, low effort; no CLI path confirmed yet, so it cannot run; if the plan call fails: OpenRouter vendor/opus",
+        );
+        let mut led = plain_config(&env, &[("leader", "claude")]);
+        led.cli.on_failure = FailurePolicy::Fallbacks;
+        let text = plain(t.path(), &env, led).await;
+        has_line(
+            &text,
+            "info Format repair model: Claude plan (the Squad Leader's), low effort, $0; if that fails: OpenRouter vendor/format",
+        );
+    }
+    #[tokio::test]
+    async fn plain_doctor_does_not_pass_off_a_seat_that_cannot_run() {
+        let t = tempfile::tempdir().unwrap();
+        let env = plain_env(t.path());
+        let cfg = plain_config(&env, &[("member:gpt", "grok")]);
+        let text = plain(t.path(), &env, cfg).await;
+        has_line(
+            &text,
+            "info Member gpt: Grok plan seat (grok), not admitted here, so it cannot run",
+        );
+        has_line(&text, "info Member opus: OpenRouter, vendor/opus");
+        let mut off = plain_config(&env, &[("member:opus", "claude"), ("leader", "claude")]);
+        off.cli.off = true;
+        let text = plain(t.path(), &env, off).await;
+        for line in [
+            "info Member opus: OpenRouter, vendor/opus (Claude plan seat is switched off by SQUAD_SEATS_OFF)",
+            "info Squad Leader: OpenRouter, vendor/leader (Claude plan seat is switched off by SQUAD_SEATS_OFF)",
+            "info Format repair model: OpenRouter, vendor/format",
+            "info Seat checks: not run (use --seats)",
+            "Next: run squad (recommended): every seat uses OpenRouter. To use your plans, unset SQUAD_SEATS_OFF.",
+        ] {
+            has_line(&text, line);
+        }
+        assert!(!text.contains("CLI calls today"), "{text}");
+    }
+    #[tokio::test]
+    async fn plain_doctor_keeps_a_leader_the_engine_keeps() {
+        use crate::cli_seats::FailurePolicy;
+        let t = tempfile::tempdir().unwrap();
+        let env = plain_env(t.path());
+        let mut cfg = plain_config(&env, &[("leader", "grok")]);
+        let text = plain(t.path(), &env, cfg.clone()).await;
+        has_line(
+            &text,
+            "info Squad Leader: Grok plan seat (grok), not admitted here, so it cannot run",
+        );
+        cfg.cli.on_failure = FailurePolicy::OpenRouter;
+        let text = plain(t.path(), &env, cfg).await;
+        has_line(
+            &text,
+            "info Squad Leader: Grok plan seat (grok), not admitted here, so it cannot run; if the plan call fails: OpenRouter vendor/leader",
+        );
+        // A kind that only writes and attacks is sent to OpenRouter.
+        let mut codex = plain_config(&env, &[("leader", "codex")]);
+        codex.cli.fake_real_codex = true;
+        let text = plain(t.path(), &env, codex).await;
+        for line in [
+            "info Squad Leader: OpenRouter, vendor/leader (ChatGPT plan seat is not offered as Squad Leader; Squad asks before using it)",
+            "info Format repair model: OpenRouter, vendor/format",
+        ] {
+            has_line(&text, line);
+        }
+    }
+    #[tokio::test]
+    async fn plain_doctor_names_no_repair_for_a_leader_that_is_not_admitted() {
+        use crate::cli_seats::FailurePolicy;
+        let t = tempfile::tempdir().unwrap();
+        let env = plain_env(t.path());
+        let mut cfg = plain_config(&env, &[("leader", "grok")]);
+        let text = plain(t.path(), &env, cfg.clone()).await;
+        has_line(
+            &text,
+            "info Format repair model: cannot run: the Squad Leader's Grok seat is not admitted here",
+        );
+        cfg.cli.on_failure = FailurePolicy::OpenRouter;
+        let text = plain(t.path(), &env, cfg).await;
+        has_line(
+            &text,
+            "info Format repair model: OpenRouter, vendor/format (the Squad Leader's Grok seat is not admitted here)",
+        );
+    }
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn plain_doctor_does_not_promise_a_repair_the_engine_will_not_pay_for() {
+        use crate::cli_seats::FailurePolicy;
+        let t = tempfile::tempdir().unwrap();
+        let env = plain_env(t.path());
+        let mut cfg = plain_config(&env, &[("leader", "claude")]);
+        cfg.cli.pins.clear();
+        for policy in [FailurePolicy::Ask, FailurePolicy::Fail] {
+            cfg.cli.on_failure = policy;
+            let text = plain(t.path(), &env, cfg.clone()).await;
+            has_line(
+                &text,
+                "info Format repair model: cannot run until the Squad Leader's Claude CLI path is confirmed",
+            );
+        }
+        for policy in [FailurePolicy::OpenRouter, FailurePolicy::Fallbacks] {
+            cfg.cli.on_failure = policy;
+            let text = plain(t.path(), &env, cfg.clone()).await;
+            has_line(
+                &text,
+                "info Format repair model: OpenRouter, vendor/format (the Squad Leader's Claude CLI path is not confirmed)",
+            );
+        }
+    }
+    #[tokio::test]
+    async fn plain_doctor_reports_an_unreadable_call_count_and_seats_report_is_not_doubled() {
+        let t = tempfile::tempdir().unwrap();
+        let env = plain_env(t.path());
+        std::fs::create_dir_all(t.path().join("data")).unwrap();
+        std::fs::write(t.path().join("data/cli-calls.json"), "bad").unwrap();
+        let cfg = plain_config(&env, &[("member:gpt", "grok")]);
+        let text = plain(t.path(), &env, cfg.clone()).await;
+        assert!(
+            text.contains("FAIL CLI calls today: record unreadable"),
+            "{text}"
+        );
+        assert!(
+            text.contains("Overall: FAIL\nNext: Reset today's CLI count (recommended): delete "),
+            "{text}"
+        );
+        let options = LoadOptions {
+            working_dir: t.path().into(),
+            env_file: None,
+        };
+        let (text, _) = report(&options, &env, false, true, Ok(cfg)).await;
+        assert_eq!(text.matches("CLI calls today").count(), 1, "{text}");
+        assert!(!text.contains("Seat checks"), "{text}");
+        has_line(&text, "info Member gpt: vendor/gpt");
     }
     #[test]
     fn checks_line_never_ends_with_an_empty_detail() {

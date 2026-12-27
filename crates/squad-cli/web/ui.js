@@ -156,17 +156,17 @@ export function combobox({ id, label, value = '', placeholder = '', source, onIn
   let explicit = false;
   const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); at = -1; };
   const paint = () => {
-    list.replaceChildren(...items.map((text, i) => h('li', {
+    list.replaceChildren(...items.map((item, i) => h('li', {
       role: 'option', id: `${id}-o${i}`, 'aria-selected': i === at ? 'true' : 'false',
       onmousedown: (e) => { e.preventDefault(); take(i); },
-    }, text)));
+    }, item.label ?? item)));
     list.hidden = items.length === 0;
     input.setAttribute('aria-expanded', String(items.length > 0));
     if (at >= 0) input.setAttribute('aria-activedescendant', `${id}-o${at}`);
     else input.removeAttribute('aria-activedescendant');
   };
   const take = (i) => {
-    input.value = items[i];
+    input.value = items[i].value ?? items[i];
     close();
     onInput && onInput(input.value);
     onPick && onPick(input.value);

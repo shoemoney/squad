@@ -2,6 +2,7 @@
 //! and report on it. The protocol layer (`mod.rs`) only translates; every rule lives here.
 use super::{
     runs::{self, DebateDrive, Lane, PrdDrive, RunHandle, Session, usd},
+    too_big,
     types::*,
 };
 use crate::{
@@ -117,7 +118,7 @@ pub fn default_next_step(code: &str) -> Option<&'static str> {
             "wait for a run to end (squad_runs_list), or cancel one with squad_run_cancel."
         }
         "NOT_READY" => {
-            "poll squad_run_status until the phase is done, then call squad_run_result again."
+            "call squad_run_status with this runId and wait_seconds (240 in Claude Code; 50 where the client cuts calls after a minute, as Codex does by default). It answers as soon as the run ends; then call squad_run_result again. (recommended)"
         }
         "INTERNAL" => "retry once; if it repeats, read the server log and report it.",
         _ => return None,
@@ -258,6 +259,8 @@ pub struct Req {
     request_id: Option<String>,
     receipt_id: Option<String>,
     pub wait: bool,
+    /// A `squad_quote`: it starts nothing, so it prices plan seats without `max_usd` too.
+    quoting: bool,
 }
 impl Req {
     fn fit(&self) -> FitChoice {
@@ -542,9 +545,11 @@ impl Backend {
         let mut cfg = self.cfg.clone();
         cfg.cli.off |= !self.opts.allow_cli
             || !req.use_cli_seats
-            || req.max_usd.is_none()
+            || (req.max_usd.is_none() && !req.quoting)
             || matches!(req.spec, Spec::Design { .. });
         cfg.cli.skip_paid_attackers = !req.allow_openrouter_fallback;
+        // One refusal names every seat that cannot run, not only those too small.
+        cfg.cli.refused_sizes = Some(Default::default());
         // Only the seats this job can use, so a run without one keeps the short silence limit.
         cfg.seats
             .retain(|seat, _| Self::uses_seat(req, &self.cfg, seat));
@@ -556,10 +561,14 @@ impl Backend {
         cfg
     }
 
-    /// Plan seats were asked for and would apply, but without max_usd they are not priced.
+    /// A start without max_usd leaves the plan seats out of its price.
     fn seats_left_unpriced(&self, req: &Req) -> bool {
+        !req.quoting && req.max_usd.is_none() && self.plan_seats_asked(req)
+    }
+
+    /// Plan seats were asked for and would apply to this call.
+    fn plan_seats_asked(&self, req: &Req) -> bool {
         req.use_cli_seats
-            && req.max_usd.is_none()
             && !self.cfg.cli.off
             && !matches!(req.spec, Spec::Design { .. })
             && self
@@ -623,7 +632,9 @@ impl Backend {
 
     pub(super) fn seat_error(problems: &[engine::SeatProblem]) -> McpError {
         use crate::cli_seats::health::CliOutcome;
-        let code = if problems
+        let code = if problems.iter().all(|p| p.outcome == CliOutcome::TooBig) {
+            "CLI_PROMPT_TOO_BIG"
+        } else if problems
             .iter()
             .any(|p| matches!(p.outcome, CliOutcome::Quota | CliOutcome::CallCap))
         {
@@ -673,6 +684,36 @@ impl Backend {
                     .collect::<Vec<_>>()
                     .join("; ")
             ),
+        )
+    }
+
+    /// [`Self::seat_error`], with the sizes when a seat is too small for this call.
+    fn seat_refusal(
+        req: &Req,
+        pack: Option<&PackInfo>,
+        cfg: &Config,
+        problems: &[engine::SeatProblem],
+    ) -> McpError {
+        let job = match (&req.spec, pack) {
+            (Spec::Idea { idea, .. }, _) => too_big::Job::Text {
+                noun: "idea",
+                text: idea,
+            },
+            (Spec::Debate { setup, .. }, _) => too_big::Job::Text {
+                noun: "question",
+                text: &setup.prompt,
+            },
+            (Spec::Feature { focus, .. } | Spec::Review { focus, .. }, Some(pack)) => {
+                too_big::Job::Code { pack, focus }
+            }
+            _ => return Self::seat_error(problems),
+        };
+        let sizes = cfg.cli.refused_sizes.as_ref().map(|s| lock(s).clone());
+        too_big::explain(
+            Self::seat_error(problems),
+            problems,
+            &sizes.unwrap_or_default(),
+            &job,
         )
     }
 
@@ -864,6 +905,7 @@ impl Backend {
                 let (max_usd, request_id) = Self::common(a.max_usd, a.request_id)?;
                 Ok(Req {
                     tool,
+                    quoting: false,
                     spec: Spec::Idea {
                         idea: Self::nonempty(
                             &Self::need(a.idea, "idea", "what to plan, in plain words")?,
@@ -884,6 +926,7 @@ impl Backend {
                 let (max_usd, request_id) = Self::common(a.max_usd, a.request_id)?;
                 Ok(Req {
                     tool,
+                    quoting: false,
                     spec: Spec::Feature {
                         repo: self.confine(&self.need_repo(a.repo_path)?)?,
                         feature: Self::nonempty(
@@ -912,6 +955,7 @@ impl Backend {
                 let (max_usd, request_id) = Self::common(a.max_usd, a.request_id)?;
                 Ok(Req {
                     tool,
+                    quoting: false,
                     spec: Spec::Review {
                         repo: self.confine(&self.need_repo(a.repo_path)?)?,
                         focus: self.focus(a.focus)?,
@@ -943,6 +987,7 @@ impl Backend {
                 };
                 Ok(Req {
                     tool,
+                    quoting: false,
                     spec: Spec::Design {
                         url,
                         repo,
@@ -992,6 +1037,7 @@ impl Backend {
                 }
                 Ok(Req {
                     tool,
+                    quoting: false,
                     spec: Spec::Debate {
                         setup,
                         summarize: a.summarize.unwrap_or(true),
@@ -1326,7 +1372,9 @@ impl Backend {
                 .await
                 .map_err(|e| McpError::new("PRICING_FAILED", e))?
             {
-                Ev::SeatIssue { problems, .. } => return Err(Self::seat_error(&problems)),
+                Ev::SeatIssue { problems, .. } => {
+                    return Err(Self::seat_refusal(req, pack.as_ref(), &cfg, &problems));
+                }
                 Ev::QuoteNote(n) => notes.extend(n),
                 Ev::Seats(seats) => {
                     cli_lines = Self::seat_lines(&seats);
@@ -1383,7 +1431,9 @@ impl Backend {
                 .await
                 .map_err(|e| McpError::new("PRICING_FAILED", e))?
             {
-                Ev::SeatIssue { problems, .. } => return Err(Self::seat_error(&problems)),
+                Ev::SeatIssue { problems, .. } => {
+                    return Err(Self::seat_refusal(req, pack.as_ref(), &cfg, &problems));
+                }
                 Ev::QuoteNote(more) => {
                     for note in more {
                         if !notes.contains(&note) {
@@ -1503,7 +1553,7 @@ impl Backend {
                     Self::merge_seat_notes(&mut notes, &cli_lines, &seats);
                 }
                 Ev::Debate(DebateEv::SeatIssue { problems, .. }) => {
-                    return Err(Self::seat_error(&problems));
+                    return Err(Self::seat_refusal(req, None, &cfg, &problems));
                 }
                 Ev::Debate(DebateEv::Quote {
                     quote,
@@ -1534,7 +1584,7 @@ impl Backend {
                         Self::merge_seat_notes(&mut notes, &cli_lines, &seats);
                     }
                     Ev::Debate(DebateEv::SeatIssue { problems, .. }) => {
-                        return Err(Self::seat_error(&problems));
+                        return Err(Self::seat_refusal(req, None, &cfg, &problems));
                     }
                     Ev::Debate(DebateEv::Quote {
                         quote,
@@ -1603,8 +1653,10 @@ impl Backend {
                 ),
             ));
         }
+        // Plan seats start only with a ceiling, even one of $0.
+        let seats_need_one = req.quoting && self.opts.allow_cli && self.plan_seats_asked(req);
         match max {
-            None if worst > 0 => out.push((
+            None if worst > 0 || seats_need_one => out.push((
                 "MAX_USD_REQUIRED",
                 format!(
                     "No max_usd was given, so this is a quote only. The complete worst case is {}; {}",
@@ -1881,7 +1933,8 @@ impl Backend {
                 "tool must be one of squad_plan_idea, squad_plan_feature, squad_code_review, squad_design_review, squad_debate.",
             )
         })?;
-        let req = self.parse(tool, args.args)?;
+        let mut req = self.parse(tool, args.args)?;
+        req.quoting = true;
         match self.price(&req).await? {
             Err(view) => Ok(view),
             Ok(priced) => {
@@ -1896,7 +1949,7 @@ impl Backend {
                 let only_ceiling = blockers.iter().all(|(c, _)| *c == "MAX_USD_REQUIRED");
                 view["wouldStart"] = json!(blockers.is_empty());
                 let held = self.over_confirm_line(worst);
-                view["startWith"] = json!({"max_usd": usd(worst), "needsSelfConfirm": held, "onlyMissingCeiling": only_ceiling && worst > 0});
+                view["startWith"] = json!({"max_usd": usd(worst), "needsSelfConfirm": held, "onlyMissingCeiling": only_ceiling && !blockers.is_empty()});
                 view["receiptNote"] = if held {
                     json!(
                         "No receipt: this server refuses a run this large, and a receipt would not change that."
@@ -2099,7 +2152,7 @@ impl Backend {
         view["runId"] = json!(run_id);
         view["status"] = json!("running");
         view["next"] = json!(
-            "Poll squad_run_status, then read squad_run_result. Pass wait: true to hold the call open with progress notifications instead."
+            "Call squad_run_status with this runId and wait_seconds (240 in Claude Code; 50 where the client cuts calls after a minute, as Codex does by default) until the run ends, then read squad_run_result. wait: true on the start call also works, if the client keeps a call open for the whole run."
         );
         Ok((view, Some(handle)))
     }
@@ -2135,7 +2188,7 @@ impl Backend {
                 None => Err(McpError::new(
                     "NOT_READY",
                     format!(
-                        "Run {id} is still {}. Poll squad_run_status or call with wait.",
+                        "Run {id} is still {}.",
                         run.status_json(false)["phase"]
                             .as_str()
                             .unwrap_or("running")
@@ -2389,7 +2442,7 @@ fn saved_list(base: &Path) -> Vec<Value> {
 fn saved_status(base: &Path, id: &str) -> Result<Value, McpError> {
     let (debate, dir) = saved_dir(base, id)?;
     Ok(
-        json!({"runId": id, "status": "saved", "mode": if debate { "debate" } else { "prd" }, "folder": dir.display().to_string(), "modifiedAt": modified(&dir), "note": "Saved by an earlier server process; read it with squad_run_result."}),
+        json!({"runId": id, "status": "saved", "mode": if debate { "debate" } else { "prd" }, "folder": dir.display().to_string(), "modifiedAt": modified(&dir), "note": "Saved by an earlier server process; read it with squad_run_result.", "next": format!("Call squad_run_result with run_id \"{id}\". (recommended)")}),
     )
 }
 
@@ -2552,6 +2605,7 @@ mod cli_seat_gate_tests {
             request_id: None,
             receipt_id: None,
             wait: false,
+            quoting: false,
         };
         let priced = tokio::time::timeout(
             Duration::from_secs(10),

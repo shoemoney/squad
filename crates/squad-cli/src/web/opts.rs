@@ -18,8 +18,17 @@ pub enum WebBind {
 pub const DEFAULT_LOCAL_PORT: u16 = 8787;
 pub const DEFAULT_ALL_PORT: u16 = 8443;
 
+/// Stands in for a secret in `Debug` output.
+pub(super) struct Hidden;
+
+impl std::fmt::Debug for Hidden {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("[hidden]")
+    }
+}
+
 /// What the command line and environment asked for, unchecked.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct WebOptions {
     pub bind: WebBind,
     pub port: Option<u16>,
@@ -32,6 +41,23 @@ pub struct WebOptions {
     pub yolo: bool,
 }
 
+impl std::fmt::Debug for WebOptions {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("WebOptions")
+            .field("bind", &self.bind)
+            .field("port", &self.port)
+            .field("allow_paths", &self.allow_paths)
+            .field("cert", &self.cert)
+            .field("key", &self.key)
+            // Unchecked: it may hold a password.
+            .field("origin", &self.origin.as_ref().map(|_| Hidden))
+            .field("token_file", &self.token_file)
+            .field("no_open", &self.no_open)
+            .field("yolo", &self.yolo)
+            .finish()
+    }
+}
+
 /// The TLS files of a checked `-w all` start.
 #[derive(Clone, Debug)]
 pub struct TlsFiles {
@@ -40,7 +66,7 @@ pub struct TlsFiles {
 }
 
 /// Options that passed every check; nothing has been bound yet.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct ValidatedWeb {
     pub bind: WebBind,
     pub port: u16,
@@ -52,6 +78,21 @@ pub struct ValidatedWeb {
     pub token: Option<Vec<u8>>,
     pub no_open: bool,
     pub yolo: bool,
+}
+
+impl std::fmt::Debug for ValidatedWeb {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ValidatedWeb")
+            .field("bind", &self.bind)
+            .field("port", &self.port)
+            .field("allow_paths", &self.allow_paths)
+            .field("tls", &self.tls)
+            .field("origin", &self.origin)
+            .field("token", &self.token.as_ref().map(|_| Hidden))
+            .field("no_open", &self.no_open)
+            .field("yolo", &self.yolo)
+            .finish()
+    }
 }
 
 impl ValidatedWeb {
@@ -153,7 +194,24 @@ pub fn validate_options(
                 "PRIVATE KEY-----",
                 &mut problems,
             );
+            // Parse each file, then try the pair, so every fault is in this one refusal.
+            let certs_ok = cert.as_deref().is_some_and(|path| {
+                super::tls::load_certs(path)
+                    .map_err(|why| problems.push(format!("--tls-cert: {why}.")))
+                    .is_ok()
+            });
+            let key_ok = key.as_deref().is_some_and(|path| {
+                super::tls::load_key(path)
+                    .map_err(|why| problems.push(format!("--tls-key: {why}.")))
+                    .is_ok()
+            });
             if let (Some(cert), Some(key)) = (cert, key) {
+                if certs_ok
+                    && key_ok
+                    && let Err(why) = super::tls::load_tls_config(&cert, &key)
+                {
+                    problems.push(format!("--tls-cert and --tls-key: {why}."));
+                }
                 tls = Some(TlsFiles { cert, key });
             }
 
@@ -164,7 +222,8 @@ pub fn validate_options(
                 ),
                 Some(raw) => match parse_origin(&raw) {
                     Ok(url) => origin = Some(url),
-                    Err(why) => problems.push(format!("--public-origin {raw} {why}")),
+                    // Never the value: it is refused for things such as holding a password.
+                    Err(why) => problems.push(format!("--public-origin {why}")),
                 },
             }
 
@@ -272,9 +331,21 @@ pub fn origin_string(url: &reqwest::Url) -> String {
     }
 }
 
-/// True when `path` is a regular readable file (used by tests and the TLS loader).
-pub fn readable(path: &Path) -> bool {
-    std::fs::File::open(path).is_ok()
+/// A private key that everyone on the computer can read starts anyway, with this warning.
+pub(super) fn loose_key_warning(key: &Path) -> Option<String> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(key).ok()?.permissions().mode();
+        if mode & 0o007 != 0 {
+            return Some(format!(
+                "Warning: everyone on this computer can read the private key {0}. Run: chmod 600 {0} (recommended).",
+                key.display()
+            ));
+        }
+    }
+    let _ = key;
+    None
 }
 
 /// The process environment plus the `SQUAD_WEB_*` lines of a file that is trusted for them:
@@ -303,4 +374,68 @@ pub fn web_env(
         }
     }
     merged
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn debug_output_never_shows_a_secret() {
+        let options = |origin: &str| {
+            let origin = Some(origin.to_owned());
+            format!(
+                "{:?}",
+                WebOptions {
+                    origin,
+                    ..WebOptions::default()
+                }
+            )
+        };
+        let valid = |token: &str| {
+            let mut web = ValidatedWeb::local(1);
+            web.token = Some(token.as_bytes().to_vec());
+            format!("{web:?}")
+        };
+        for shown in [options, valid] {
+            assert_eq!(shown("https://u:one@h"), shown("https://u:two@h"));
+            assert!(shown("one").contains("[hidden]"), "{}", shown("one"));
+        }
+    }
+
+    #[test]
+    fn a_refused_origin_is_never_printed() {
+        for origin in [
+            "https://u:SECRETMARK@host",
+            "https://host/?key=SECRETMARK",
+            "https://host/#SECRETMARK",
+            "https://SECRETMARK host",
+        ] {
+            let options = WebOptions {
+                bind: WebBind::All,
+                origin: Some(origin.to_owned()),
+                ..WebOptions::default()
+            };
+            let problems = validate_options(&options, &BTreeMap::new()).unwrap_err();
+            let said = problems.join(" ");
+            assert!(said.contains("--public-origin"), "{said}");
+            assert!(!said.contains("SECRETMARK"), "{said}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_key_everyone_can_read_is_warned_about() {
+        use std::os::unix::fs::PermissionsExt;
+        let t = tempfile::tempdir().unwrap();
+        let key = t.path().join("key.pem");
+        std::fs::write(&key, "k").unwrap();
+        let mode = |m| std::fs::set_permissions(&key, std::fs::Permissions::from_mode(m)).unwrap();
+        mode(0o644);
+        assert!(loose_key_warning(&key).unwrap().contains("chmod 600"));
+        for private in [0o640, 0o600] {
+            mode(private);
+            assert_eq!(loose_key_warning(&key), None);
+        }
+    }
 }

@@ -399,31 +399,112 @@ struct Credential {
     before: Vec<u8>,
     write_back: bool,
 }
-/// String values under keys that name a credential, anywhere in a JSON login file.
-pub(super) fn collect_secrets(bytes: &[u8], out: &mut std::collections::BTreeSet<String>) {
-    fn walk(value: &serde_json::Value, out: &mut std::collections::BTreeSet<String>) {
-        match value {
-            serde_json::Value::Object(map) => {
-                for (key, value) in map {
-                    let key = key.to_ascii_lowercase();
-                    let named = ["token", "secret", "key", "password"]
-                        .iter()
-                        .any(|word| key.contains(word));
-                    match value {
-                        serde_json::Value::String(text) if named && text.len() >= 16 => {
-                            out.insert(text.clone());
-                        }
-                        _ => walk(value, out),
-                    }
+/// String values under keys that name a credential, anywhere in a JSON login file, each with
+/// its JSON pointer.
+fn credential_strings<'a>(
+    value: &'a serde_json::Value,
+    at: &str,
+    out: &mut Vec<(String, &'a str)>,
+) {
+    match value {
+        serde_json::Value::Object(map) => {
+            for (key, value) in map {
+                let path = format!("{at}/{}", key.replace('~', "~0").replace('/', "~1"));
+                let key = key.to_ascii_lowercase();
+                let named = ["token", "secret", "key", "password"]
+                    .iter()
+                    .any(|word| key.contains(word));
+                match value {
+                    serde_json::Value::String(text) if named => out.push((path, text)),
+                    _ => credential_strings(value, &path, out),
                 }
             }
-            serde_json::Value::Array(items) => items.iter().for_each(|item| walk(item, out)),
-            _ => {}
         }
+        serde_json::Value::Array(items) => {
+            for (i, item) in items.iter().enumerate() {
+                credential_strings(item, &format!("{at}/{i}"), out);
+            }
+        }
+        _ => {}
     }
-    if let Ok(value) = serde_json::from_slice(bytes) {
-        walk(&value, out);
+}
+/// The credential values long enough to redact.
+pub(super) fn collect_secrets(bytes: &[u8], out: &mut std::collections::BTreeSet<String>) {
+    let Ok(value) = serde_json::from_slice(bytes) else {
+        return;
+    };
+    let mut found = Vec::new();
+    credential_strings(&value, "", &mut found);
+    out.extend(
+        found
+            .into_iter()
+            .filter(|(_, text)| text.len() >= 16)
+            .map(|(_, text)| text.to_owned()),
+    );
+}
+/// The values a renewed login cannot do without: the main login's access and refresh token, or
+/// the kind's own credential. Side entries (id_token, token_type, the logins of connected tools)
+/// may come and go: refusing a renewed file over one would keep a refresh token that is dead.
+fn main_credentials<'a>(kind: CliKind, found: Vec<(String, &'a str)>) -> Vec<(String, &'a str)> {
+    let plain = |key: &str| key.to_ascii_lowercase().replace(['_', '-'], "");
+    let pick = |wanted: &dyn Fn(&str) -> bool| -> Vec<(String, &'a str)> {
+        found
+            .iter()
+            .filter(|(path, _)| {
+                !path.split('/').any(|key| plain(key).contains("mcp"))
+                    && wanted(&plain(path.rsplit('/').next().unwrap_or_default()))
+            })
+            .cloned()
+            .collect()
+    };
+    let tokens = pick(&|key| {
+        key.ends_with("accesstoken")
+            || key.ends_with("refreshtoken")
+            // Grok calls its access token just "key".
+            || (kind == CliKind::Grok && key == "key")
+    });
+    if !tokens.is_empty() {
+        return tokens;
     }
+    // Only a fallback: a Muse OAuth login may drop its API key.
+    let own = pick(&|key| kind == CliKind::Muse && key == "apikey");
+    if own.is_empty() { found } else { own }
+}
+/// Whether `after` can still sign in the way `before` did. A CLI killed while writing, or one
+/// that cleared its login after an error, must not replace a working login.
+fn still_a_login(kind: CliKind, before: &[u8], after: &[u8]) -> bool {
+    use serde_json::Value;
+    if after.iter().all(u8::is_ascii_whitespace) {
+        return false;
+    }
+    let Ok(before) = serde_json::from_slice::<Value>(before) else {
+        // Not JSON, so its parts are unknown: text must stay text, and a file less than half
+        // as long was most likely cut while it was written.
+        return after.len() * 2 >= before.len()
+            && (std::str::from_utf8(before).is_err() || std::str::from_utf8(after).is_ok());
+    };
+    let Ok(after) = serde_json::from_slice::<Value>(after) else {
+        return false;
+    };
+    let emptied = |value: &Value| {
+        value.as_object().is_some_and(serde_json::Map::is_empty)
+            || value.as_array().is_some_and(Vec::is_empty)
+    };
+    // A file with no named credential has nothing else to be checked by.
+    if emptied(&after) && !emptied(&before) {
+        return false;
+    }
+    let mut had = Vec::new();
+    credential_strings(&before, "", &mut had);
+    had.retain(|(_, old)| !old.is_empty());
+    let had = main_credentials(kind, had);
+    std::mem::discriminant(&before) == std::mem::discriminant(&after)
+        && had.iter().all(|(path, _)| {
+            after
+                .pointer(path)
+                .and_then(Value::as_str)
+                .is_some_and(|new| !new.is_empty())
+        })
 }
 fn inert_claude_limits(value: &serde_json::Value) -> bool {
     // Restrictions remove abilities. Defaults require their own narrow contract.
@@ -1021,26 +1102,38 @@ impl Workspace {
         self.inherited_key = None;
         let mut result = Ok(());
         let mut scrub_failed = false;
-        for c in &self.credentials {
-            // A copy that is never written back is only deleted: the CLI may have
-            // removed it itself, which must not replace the real failure.
-            if c.write_back {
-                let after = fs::read(&c.private).map_err(|_| login_error());
-                match after {
-                    Ok(after) if c.write_back && after != c.before => {
-                        if fs::read(&c.real).ok().as_deref() != Some(c.before.as_slice()) {
-                            result = Err(Error::new(
-                                CliOutcome::Unconfirmed,
-                                "CLI login changed elsewhere; sign in again",
-                            ));
-                        } else if write_bytes(&c.real, &after).is_err() {
-                            result = Err(login_error());
-                        }
+        // A copy that is never written back is only deleted: the CLI may have removed it
+        // itself, which must not replace the real failure.
+        let mut compare = Vec::new();
+        let mut hold_back = false;
+        for c in self.credentials.iter().filter(|c| c.write_back) {
+            match fs::read(&c.private) {
+                Ok(after) if after == c.before => {}
+                Ok(after) if still_a_login(self.kind, &c.before, &after) => {
+                    compare.push((c, Some(after)));
+                }
+                Ok(after) => {
+                    hold_back = true;
+                    // Text that is only much shorter may still be a login, so a change to
+                    // the real file is still reported.
+                    if !after.iter().all(u8::is_ascii_whitespace)
+                        && serde_json::from_slice::<serde_json::Value>(&c.before).is_err()
+                    {
+                        compare.push((c, None));
                     }
-                    Err(e) => result = Err(e),
-                    _ => {}
+                }
+                // Removed by the CLI: nothing to copy back, and no reason to hold the others.
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(_) => {
+                    hold_back = true;
+                    result = Err(login_error());
                 }
             }
+        }
+        if let Err(e) = copy_back(&self.credentials, &compare, hold_back, || {}) {
+            result = Err(e);
+        }
+        for c in &self.credentials {
             if fs::remove_file(&c.private).is_err() && c.private.exists() {
                 scrub_failed = true;
                 result = Err(login_error());
@@ -1105,7 +1198,53 @@ impl Drop for Workspace {
     }
 }
 
-fn write_bytes(p: &Path, bytes: &[u8]) -> Result<(), Error> {
+/// Replace each real login with its renewed bytes: all of them, or none when a file of this
+/// login changed elsewhere or `hold_back` says one is not fit to copy. `staged` runs once any new
+/// files are on disk, which is where a test writes as the person's own CLI would. `changed` holds
+/// the files the CLI changed; an entry without bytes is only compared.
+fn copy_back(
+    credentials: &[Credential],
+    changed: &[(&Credential, Option<Vec<u8>>)],
+    hold_back: bool,
+    staged: impl FnOnce(),
+) -> Result<(), Error> {
+    // Written and synced first: the last look at the real files is then just before the renames.
+    let files: Vec<_> = changed
+        .iter()
+        .filter(|_| !hold_back)
+        .filter_map(|(c, after)| after.as_ref().map(|after| (c, stage(&c.real, after))))
+        .collect();
+    staged();
+    // A link put there since is a change too, and is not followed.
+    let unchanged = |c: &Credential| {
+        fs::symlink_metadata(&c.real).is_ok_and(|m| m.is_file())
+            && fs::read(&c.real).ok().as_deref() == Some(c.before.as_slice())
+    };
+    // Writing one file needs all of them as they were copied, or the login is a mix of two. With
+    // nothing to write, only a file the CLI itself changed can be in conflict.
+    let same = if files.is_empty() {
+        changed.iter().all(|(c, _)| unchanged(c))
+    } else {
+        credentials.iter().filter(|c| c.write_back).all(unchanged)
+    };
+    if !same {
+        return Err(Error::new(
+            CliOutcome::Unconfirmed,
+            "CLI login changed elsewhere; sign in again",
+        ));
+    }
+    let files = files
+        .into_iter()
+        .map(|(c, file)| file.map(|file| (c, file)))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|_| login_error())?;
+    for (c, file) in files {
+        file.persist(&c.real).map_err(|_| login_error())?;
+    }
+    Ok(())
+}
+/// `bytes` in an owner-only file beside `p`, synced and ready to be renamed over it.
+fn stage(p: &Path, bytes: &[u8]) -> Result<tempfile::NamedTempFile, Error> {
     use std::io::Write;
     let dir = p
         .parent()
@@ -1113,7 +1252,12 @@ fn write_bytes(p: &Path, bytes: &[u8]) -> Result<(), Error> {
     let mut f = tempfile::NamedTempFile::new_in(dir).map_err(|e| Error::io_at(dir, e))?;
     f.write_all(bytes).map_err(|e| Error::io_at(p, e))?;
     f.as_file().sync_all().map_err(|e| Error::io_at(p, e))?;
-    f.persist(p).map_err(|e| Error::io_at(p, e.error))?;
+    Ok(f)
+}
+fn write_bytes(p: &Path, bytes: &[u8]) -> Result<(), Error> {
+    stage(p, bytes)?
+        .persist(p)
+        .map_err(|e| Error::io_at(p, e.error))?;
     Ok(())
 }
 pub fn child_env(
@@ -1888,6 +2032,381 @@ mod tests {
         second.finish().unwrap();
         assert_eq!(fs::read(&credential).unwrap(), b"token-3");
     }
+    /// A workspace holding a copy of `login`, and where the real one is.
+    async fn copied(kind: CliKind, login: &str) -> (tempfile::TempDir, Workspace, PathBuf) {
+        let (t, mut w) = fixture(kind);
+        let env: BTreeMap<String, String> = [(
+            "HOME".into(),
+            t.path().join("fake-home").display().to_string(),
+        )]
+        .into();
+        let real = kind
+            .login_paths(&env, &child_env(&w, None, &BTreeMap::new()))
+            .remove(0)
+            .0;
+        fs::create_dir_all(real.parent().unwrap()).unwrap();
+        crate::config::write_private(&real, login).unwrap();
+        w.copy_login(&env, &t.path().join("data"), &CancellationToken::new())
+            .await
+            .unwrap();
+        (t, w, real)
+    }
+    #[tokio::test]
+    async fn only_a_whole_login_is_copied_back() {
+        // Made-up logins in the shape each kind stores. {R} is the token a case takes away.
+        let shapes = [
+            (
+                CliKind::Claude,
+                r#"{"claudeAiOauth":{"accessToken":"{A}","refreshToken":"{R}","expiresAt":1}}"#,
+            ),
+            (
+                CliKind::Gemini,
+                r#"{"access_token":"{A}","refresh_token":"{R}","expiry_date":1}"#,
+            ),
+            (
+                CliKind::Antigravity,
+                r#"{"token":{"access_token":"{A}","refresh_token":"{R}"}}"#,
+            ),
+            (
+                CliKind::Grok,
+                r#"{"https://auth.example/a":{"key":"{A}","refresh_token":"{R}"}}"#,
+            ),
+            (
+                CliKind::Kimi,
+                r#"{"access_token":"{A}","refresh_token":"{R}"}"#,
+            ),
+            // Muse has no refresh token: its access token is the one a case takes away.
+            (
+                CliKind::Muse,
+                r#"{"providers":{"meta":{"mechanism":"oauth","access_token":"{R}","api_key":"{A}"}}}"#,
+            ),
+        ];
+        for (kind, shape) in shapes {
+            if kind == CliKind::Gemini && !cfg!(target_os = "linux") {
+                continue;
+            }
+            let login = |a: &str, r: &str| shape.replace("{A}", a).replace("{R}", r);
+            let old = login("made-up-access-1", "made-up-refresh-1");
+            let new = login("made-up-access-2", "made-up-refresh-2");
+            let without = new.replace("made-up-refresh-2", "");
+            let mut dropped: serde_json::Value = serde_json::from_str(&new).unwrap();
+            let mut had = Vec::new();
+            credential_strings(&dropped, "", &mut had);
+            let path = had
+                .iter()
+                .find(|(_, v)| *v == "made-up-refresh-2")
+                .map(|(p, _)| p.clone())
+                .unwrap();
+            let (parent, key) = path.rsplit_once('/').unwrap();
+            dropped
+                .pointer_mut(parent)
+                .and_then(serde_json::Value::as_object_mut)
+                .unwrap()
+                .remove(&key.replace("~1", "/").replace("~0", "~"));
+            let cases = [
+                ("renewed", Some(new.clone()), true),
+                ("truncated", Some(new[..new.len() / 2].to_owned()), false),
+                ("emptied", Some(String::new()), false),
+                ("cleared", Some("{}".to_owned()), false),
+                ("empty token", Some(without), false),
+                ("no refresh token", Some(dropped.to_string()), false),
+                ("removed", None, false),
+            ];
+            for (name, after, copied_back) in cases {
+                let (_t, mut w, real) = copied(kind, &old).await;
+                let private = w.credentials[0].private.clone();
+                match &after {
+                    Some(after) => fs::write(&private, after).unwrap(),
+                    None => fs::remove_file(&private).unwrap(),
+                }
+                // A refusal is not an error, so the call keeps its answer.
+                w.finish().unwrap();
+                let expected = if copied_back { &new } else { &old };
+                assert_eq!(
+                    &fs::read_to_string(&real).unwrap(),
+                    expected,
+                    "{kind:?} {name}"
+                );
+                let mode = fs::metadata(&real).unwrap().permissions().mode() & 0o777;
+                assert_eq!(mode, 0o600, "{kind:?} {name}");
+                assert!(!private.exists(), "{kind:?} {name}");
+            }
+        }
+    }
+    #[tokio::test]
+    async fn a_renewed_login_may_lose_side_entries_but_not_its_main_tokens() {
+        const CLAUDE: &str = r#"{"claudeAiOauth":{"accessToken":"a1","refreshToken":"r1"},"mcpOAuth":{"tool":{"accessToken":"m1","refreshToken":"m2"}}}"#;
+        let cases = [
+            (
+                "mcpOAuth server dropped",
+                CliKind::Claude,
+                CLAUDE,
+                r#"{"claudeAiOauth":{"accessToken":"a2","refreshToken":"r2"}}"#,
+                true,
+            ),
+            (
+                "mcpOAuth refresh token emptied",
+                CliKind::Claude,
+                CLAUDE,
+                r#"{"claudeAiOauth":{"accessToken":"a2","refreshToken":"r2"},"mcpOAuth":{"tool":{"accessToken":"m1","refreshToken":""}}}"#,
+                true,
+            ),
+            (
+                "main refresh token emptied",
+                CliKind::Claude,
+                CLAUDE,
+                r#"{"claudeAiOauth":{"accessToken":"a2","refreshToken":""},"mcpOAuth":{"tool":{"accessToken":"m1","refreshToken":"m2"}}}"#,
+                false,
+            ),
+            (
+                "id_token and token_type dropped",
+                CliKind::Kimi,
+                r#"{"access_token":"a1","refresh_token":"r1","id_token":"i1","token_type":"Bearer"}"#,
+                r#"{"access_token":"a2","refresh_token":"r2"}"#,
+                true,
+            ),
+            (
+                "Grok key alone, side secret dropped",
+                CliKind::Grok,
+                r#"{"account":{"key":"k1","client_secret":"s1"}}"#,
+                r#"{"account":{"key":"k2"}}"#,
+                true,
+            ),
+            (
+                "Grok key alone, emptied",
+                CliKind::Grok,
+                r#"{"account":{"key":"k1","client_secret":"s1"}}"#,
+                r#"{"account":{"key":"","client_secret":"s1"}}"#,
+                false,
+            ),
+            (
+                "Grok key emptied beside a refresh token",
+                CliKind::Grok,
+                r#"{"account":{"key":"k1","refresh_token":"r1"}}"#,
+                r#"{"account":{"key":"","refresh_token":"r1"}}"#,
+                false,
+            ),
+            (
+                "Grok key dropped beside a refresh token",
+                CliKind::Grok,
+                r#"{"account":{"key":"k1","refresh_token":"r1"}}"#,
+                r#"{"account":{"refresh_token":"r2"}}"#,
+                false,
+            ),
+            (
+                "no credential names, emptied to an empty object",
+                CliKind::Kimi,
+                r#"{"active":"someone","old":[]}"#,
+                "{}",
+                false,
+            ),
+            (
+                "no credential names, emptied to an empty list",
+                CliKind::Kimi,
+                r#"["someone"]"#,
+                "[]",
+                false,
+            ),
+            (
+                "no credential names, changed",
+                CliKind::Kimi,
+                r#"{"active":"someone","old":[]}"#,
+                r#"{"active":null,"old":["someone"]}"#,
+                true,
+            ),
+            (
+                "not JSON, cut short",
+                CliKind::Kimi,
+                "made-up-opaque-login-1",
+                "made-up-op",
+                false,
+            ),
+            (
+                "not JSON, renewed a little shorter",
+                CliKind::Kimi,
+                "made-up-opaque-login-1",
+                "made-up-login-2",
+                true,
+            ),
+            (
+                "Muse API key alone, emptied",
+                CliKind::Muse,
+                r#"{"providers":{"meta":{"api_key":"k1"}}}"#,
+                r#"{"providers":{"meta":{"api_key":""}}}"#,
+                false,
+            ),
+        ];
+        for (name, kind, old, new, copied_back) in cases {
+            let (_t, mut w, real) = copied(kind, old).await;
+            fs::write(&w.credentials[0].private, new).unwrap();
+            w.finish().unwrap();
+            let expected = if copied_back { new } else { old };
+            assert_eq!(fs::read_to_string(&real).unwrap(), expected, "{name}");
+        }
+    }
+    #[tokio::test]
+    async fn a_login_in_two_files_is_copied_back_whole_or_not_at_all() {
+        const OLD: [&str; 2] = [
+            r#"{"access_token":"a1","refresh_token":"r1"}"#,
+            r#"{"session_token":"s1"}"#,
+        ];
+        const NEW: [&str; 2] = [
+            r#"{"access_token":"a2","refresh_token":"r2"}"#,
+            r#"{"session_token":"s2"}"#,
+        ];
+        const CUT: &str = r#"{"session_"#;
+        // What the CLI leaves in each copy (None: removed), which real file the person's own CLI
+        // writes, what the real files then hold, and whether that is an error.
+        type Case = (
+            &'static str,
+            [Option<&'static str>; 2],
+            Option<usize>,
+            [&'static str; 2],
+            bool,
+        );
+        let cases: [Case; 12] = [
+            (
+                "both renewed",
+                [Some(NEW[0]), Some(NEW[1])],
+                None,
+                NEW,
+                false,
+            ),
+            (
+                "first renewed alone",
+                [Some(NEW[0]), Some(OLD[1])],
+                None,
+                [NEW[0], OLD[1]],
+                false,
+            ),
+            (
+                "second renewed alone",
+                [Some(OLD[0]), Some(NEW[1])],
+                None,
+                [OLD[0], NEW[1]],
+                false,
+            ),
+            (
+                "second removed",
+                [Some(NEW[0]), None],
+                None,
+                [NEW[0], OLD[1]],
+                false,
+            ),
+            ("second cut", [Some(NEW[0]), Some(CUT)], None, OLD, false),
+            ("first cut", [Some(CUT), Some(NEW[1])], None, OLD, false),
+            (
+                "second changed elsewhere",
+                [Some(NEW[0]), Some(NEW[1])],
+                Some(1),
+                [OLD[0], "theirs"],
+                true,
+            ),
+            (
+                "first renewed alone, second changed elsewhere",
+                [Some(NEW[0]), Some(OLD[1])],
+                Some(1),
+                [OLD[0], "theirs"],
+                true,
+            ),
+            (
+                "second renewed alone, first changed elsewhere",
+                [Some(OLD[0]), Some(NEW[1])],
+                Some(0),
+                ["theirs", OLD[1]],
+                true,
+            ),
+            (
+                "second removed and changed elsewhere",
+                [Some(NEW[0]), None],
+                Some(1),
+                [OLD[0], "theirs"],
+                true,
+            ),
+            (
+                "first removed and changed elsewhere",
+                [None, Some(NEW[1])],
+                Some(0),
+                ["theirs", OLD[1]],
+                true,
+            ),
+            (
+                "nothing renewed, signed in elsewhere",
+                [Some(OLD[0]), Some(OLD[1])],
+                Some(1),
+                [OLD[0], "theirs"],
+                false,
+            ),
+        ];
+        for (name, left, theirs, expected, error) in cases {
+            let (t, mut w) = fixture(CliKind::Antigravity);
+            let env: BTreeMap<String, String> = [(
+                "HOME".into(),
+                t.path().join("fake-home").display().to_string(),
+            )]
+            .into();
+            let reals: Vec<PathBuf> = CliKind::Antigravity
+                .login_paths(&env, &child_env(&w, None, &BTreeMap::new()))
+                .into_iter()
+                .map(|(real, _)| real)
+                .collect();
+            for (real, old) in reals.iter().zip(OLD) {
+                fs::create_dir_all(real.parent().unwrap()).unwrap();
+                crate::config::write_private(real, old).unwrap();
+            }
+            w.copy_login(&env, &t.path().join("data"), &CancellationToken::new())
+                .await
+                .unwrap();
+            for (c, left) in w.credentials.iter().zip(left) {
+                match left {
+                    Some(left) => fs::write(&c.private, left).unwrap(),
+                    None => fs::remove_file(&c.private).unwrap(),
+                }
+            }
+            if let Some(i) = theirs {
+                fs::write(&reals[i], "theirs").unwrap();
+            }
+            assert_eq!(w.finish().is_err(), error, "{name}");
+            for (real, expected) in reals.iter().zip(expected) {
+                assert_eq!(fs::read_to_string(real).unwrap(), expected, "{name}");
+                // No staged file is left beside the login.
+                let beside = fs::read_dir(real.parent().unwrap()).unwrap().count();
+                assert_eq!(beside, 2, "{name}");
+            }
+        }
+    }
+    #[tokio::test]
+    async fn a_login_written_while_ours_was_staged_is_not_overwritten() {
+        let (_t, w, real) = copied(CliKind::Kimi, "token-1").await;
+        let renewed = [(&w.credentials[0], Some(b"token-2".to_vec()))];
+        let theirs = || fs::write(&real, "theirs").unwrap();
+        let e = copy_back(&w.credentials, &renewed, false, theirs).unwrap_err();
+        assert_eq!(e.outcome, CliOutcome::Unconfirmed);
+        assert_eq!(fs::read(&real).unwrap(), b"theirs");
+    }
+    #[tokio::test]
+    async fn a_held_back_login_stages_nothing_beside_the_real_file() {
+        let (_t, w, real) = copied(CliKind::Kimi, "token-1").await;
+        let renewed = [(&w.credentials[0], Some(b"token-2".to_vec()))];
+        let dir = real.parent().unwrap();
+        let mut beside = 0;
+        let count = || beside = fs::read_dir(dir).unwrap().count();
+        copy_back(&w.credentials, &renewed, true, count).unwrap();
+        assert_eq!(beside, 1);
+        assert_eq!(fs::read(&real).unwrap(), b"token-1");
+    }
+    #[tokio::test]
+    async fn a_link_put_where_the_login_was_is_left_alone() {
+        let (t, mut w, real) = copied(CliKind::Kimi, "token-1").await;
+        let elsewhere = t.path().join("elsewhere");
+        fs::write(&elsewhere, "token-1").unwrap();
+        fs::remove_file(&real).unwrap();
+        std::os::unix::fs::symlink(&elsewhere, &real).unwrap();
+        fs::write(&w.credentials[0].private, "token-2").unwrap();
+        assert_eq!(w.finish().unwrap_err().outcome, CliOutcome::Unconfirmed);
+        assert!(fs::symlink_metadata(&real).unwrap().is_symlink());
+        assert_eq!(fs::read(&elsewhere).unwrap(), b"token-1");
+    }
     #[tokio::test]
     async fn writeback_conflict_preserves_real_login() {
         let (t, mut w) = fixture(CliKind::Codex);
@@ -2215,7 +2734,9 @@ mod process_tests {
             .await
             .unwrap();
             if failure == "read" {
-                fs::remove_file(&w.credentials[0].private).unwrap();
+                use std::os::unix::fs::PermissionsExt;
+                fs::set_permissions(&w.credentials[0].private, fs::Permissions::from_mode(0o000))
+                    .unwrap();
             } else {
                 use std::os::unix::fs::PermissionsExt;
                 fs::write(&w.credentials[0].private, "refresh").unwrap();

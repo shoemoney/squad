@@ -50,6 +50,12 @@ window.addEventListener('storage', (e) => {
   if ((e.key === SESSION_KEY || e.key === null) && stored() !== session) location.reload();
 });
 
+/** Review modes write reviews, not PRDs: words that say PRD are reworded per mode. */
+export function modeWords(text, mode = store.state && store.state.mode) {
+  if (mode !== 'review' && mode !== 'design') return text;
+  return text.replace(/\bPRDs\b/g, 'reviews').replace(/\bPRD\b/g, 'review');
+}
+
 export class ApiError extends Error {
   constructor(message, status) { super(message); this.status = status; }
 }
@@ -76,7 +82,7 @@ export async function act(action, { quiet = false } = {}) {
   try {
     return await api('/api/cmd', { method: 'POST', body: { request_id, action } });
   } catch (e) {
-    if (!quiet) toast(e.message, 'error');
+    if (!quiet) toast(modeWords(e.message), 'error');
     throw e;
   }
 }
