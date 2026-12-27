@@ -1078,12 +1078,14 @@ async fn oversize_real_combine_stops_typed_and_never_pays() {
 #[tokio::test]
 async fn oversize_real_combine_moves_to_openrouter_only_with_consent() {
     let (_t, server, b) = oversize().await;
-    server.set(
+    server.behave(
         "vendor/own",
         Reply::Text(format!(
             "# Analysis\nAgreed.\n# Master PRD\n{}\n# Audit\nComplete.",
             full_prd("Ultimate", 200)
         )),
+        0,
+        None,
     );
     let mut a = args();
     a["allow_openrouter_fallback"] = json!(true);
