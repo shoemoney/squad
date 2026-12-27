@@ -1528,7 +1528,10 @@ impl App {
                 self.screen = Screen::SeatIssue;
             }
             Ev::QuoteNote(lines) => self.pending_notes.extend(lines),
-            Ev::Fit(report) => self.fit_asked(report),
+            Ev::Fit(report) => {
+                self.seat_busy = None;
+                self.fit_asked(report);
+            }
             // Only the MCP server asks for an estimate.
             Ev::Estimate { .. } => {}
             Ev::Quote {
@@ -4355,15 +4358,13 @@ impl App {
                             matches!(&cmd, Cmd::Seat(crate::engine::SeatCommand::Prove { .. }));
                         self.seat_issue = None;
                         self.send(cmd);
-                        self.screen = if action == RecoveryAction::Cancel {
-                            if self.folder.is_some() {
-                                Screen::Results
-                            } else {
-                                self.input_screen()
-                            }
+                        if action != RecoveryAction::Cancel {
+                            self.show_pricing(kind);
+                        } else if self.folder.is_some() {
+                            self.screen = Screen::Results;
                         } else {
-                            Screen::Pricing(kind)
-                        };
+                            self.screen = self.input_screen();
+                        }
                     }
                     RecoveryResolution::Back => {
                         self.seat_issue = None;
@@ -9184,8 +9185,39 @@ mod phase2_seat_choices {
             app.engine(end);
             assert!(app.seat_busy.is_none());
         }
+        // The fit question ends a price check too.
+        app.engine(Ev::SeatBusy(Some(CliKind::Codex)));
+        app.engine(Ev::Fit(crate::engine::FitReport {
+            kind: Kind::Members,
+            too_small: vec![],
+            needed: 0,
+            pack_tokens: 0,
+            swap_to: vec![],
+            can_trim: true,
+            has_tests: false,
+            tests_cut: 0,
+        }));
+        assert!(app.seat_busy.is_none());
+        // A recovery choice that prices again opens a clean screen.
+        app.engine(Ev::SeatIssue {
+            kind: Kind::Members,
+            problems: vec![crate::engine::SeatProblem {
+                leader_capacity_writers: None,
+                during_run: false,
+                out_of_credits: false,
+                proof: false,
+                seat: "member:gemini".into(),
+                who: "gemini".into(),
+                kind: CliKind::Antigravity,
+                outcome: crate::cli_seats::health::CliOutcome::ApiBilling,
+                detail: "billing".into(),
+                candidate: None,
+                openrouter_model: "vendor/own".into(),
+            }],
+        });
         app.seat_busy = Some((CliKind::Codex, app.clock));
-        app.show_pricing(Kind::Members);
+        app.key_seat(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert_eq!(app.screen, Screen::Pricing(Kind::Members));
         assert!(app.seat_busy.is_none());
     }
 
