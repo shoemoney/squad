@@ -3894,8 +3894,8 @@ mod ask_tests {
         (hub, commands)
     }
 
-    #[test]
-    fn a_sat_out_attacker_stays_visible_and_is_not_a_failure() {
+    #[tokio::test]
+    async fn a_sat_out_attacker_stays_visible_and_is_not_a_failure() {
         let (hub, _commands) = hub(false);
         hub.apply(Ev::Attack(0, MemberEv::SatOut("too large".into())));
         {

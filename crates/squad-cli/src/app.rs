@@ -7773,6 +7773,7 @@ mod seat_tests {
             .to_vec();
         let mut app = App::new(Look::plain(), members, tx);
         app.start_blow_view();
+        app.screen = Screen::Results;
         app.engine(Ev::Attack(0, MemberEv::SatOut("too large".into())));
         app.engine(Ev::Attack(1, MemberEv::Running));
         assert!(matches!(app.members[0].attack, Attack::SatOut { .. }));

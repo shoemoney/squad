@@ -4300,8 +4300,7 @@ impl Shared {
                 let text = findings_text(
                     &idea,
                     &reviewers,
-                    &unanswered,
-                    &sat_out,
+                    (&unanswered, &sat_out),
                     outcome,
                     rulings,
                     raw,
@@ -4530,8 +4529,7 @@ fn too_big_why(size: &seats::SeatSize) -> String {
 fn findings_text(
     idea: &str,
     reviewers: &[Reviewer],
-    unanswered: &[(String, String)],
-    sat_out: &[(usize, String, String)],
+    (unanswered, sat_out): (&[(String, String)], &[(usize, String, String)]),
     outcome: &str,
     rulings: Option<&str>,
     raw: Option<&str>,
