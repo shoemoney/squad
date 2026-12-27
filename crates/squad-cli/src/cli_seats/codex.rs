@@ -16,7 +16,7 @@ pub const STAGE_POLICY: &str = "Codex is a member seat: it writes PRDs and attac
 const BASE_INSTRUCTIONS: &str = "You have no tools. Give your whole answer in one reply, in the structure the request asks for.";
 /// Ends every Codex seat prompt. Without it an idea PRD ran to about 17,600
 /// words, and a limit placed only in the developer message was ignored.
-const LENGTH_LIMIT: &str = "LENGTH LIMIT for the reply requested above. It overrides any wording there that asks for more detail. Aim for 5,000 words and never exceed 6,500, counting tables and code blocks. Give each section its share of that before writing, and stop adding rows, examples and sub-cases once the share is used. State each fact once and refer to it by number. Keep every required section and every real finding: shorten their text instead of dropping any.";
+const LENGTH_LIMIT: &str = "LENGTH LIMIT for the reply requested above. It overrides any wording there that asks for more detail. Aim for 4,000 words and never exceed 5,000, counting tables and code blocks. Give each section its share of that before writing, and stop adding rows, examples and sub-cases once the share is used. State each fact once and refer to it by number. Keep every required section and every real finding: shorten their text instead of dropping any.";
 /// A copied login must outlive the longest call, because it cannot be refreshed.
 const LOGIN_MARGIN_SECS: i64 = 3600;
 const BUNDLED: [&str; 3] = ["debug", "models", "--bundled"];

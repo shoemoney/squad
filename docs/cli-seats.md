@@ -333,10 +333,10 @@ model.
 
 **Length.** Left alone, `gpt-6.3-astra` wrote an idea PRD of about 17,600 words
 where Opus wrote 5,000. Verbosity was already `low`. The seat therefore ends
-its own stdin prompt with a length limit (aim for 5,000 words, never above
-6,500, keep every section and finding), and the catalog replaces Codex's
+its own stdin prompt with a length limit (aim for 4,000 words, never above
+5,000, keep every section and finding; the model overshoots it), and the catalog replaces Codex's
 coding-agent instructions with one sentence. A limit in that sentence alone was
-ignored. Prompts sent by other seats and by OpenRouter are unchanged.
+ignored, and an aim of 5,000 still produced 8,500. Prompts sent by other seats and by OpenRouter are unchanged.
 
 **Login.** Codex refresh tokens rotate, and `~/.codex/auth.json` may be in use
 by your own sessions. The seat gets a copy with the refresh token removed and
