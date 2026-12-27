@@ -1652,12 +1652,20 @@ pub fn complete_dirs(input: &str, limit: usize) -> Vec<String> {
 /// (contents are not opened). The pack's total size limit is left out on purpose: these are
 /// what the user can narrow the pack to.
 pub fn readable_files(root: &Path) -> Vec<(String, u64)> {
+    let Ok(canon_root) = root.canonicalize() else {
+        return Vec::new();
+    };
     list_with_git(root)
         .unwrap_or_else(|| list_with_walk(root))
         .into_iter()
         .filter(|path| path_reason(path).is_none())
         .filter_map(|path| {
-            let meta = std::fs::symlink_metadata(root.join(&path)).ok()?;
+            let full = root.join(&path);
+            // A folder link must not lead the list outside, as in the pack itself.
+            if !full.canonicalize().ok()?.starts_with(&canon_root) {
+                return None;
+            }
+            let meta = std::fs::symlink_metadata(&full).ok()?;
             let limit = if matches!(classify(&path), Class::Source | Class::Test) && is_code(&path)
             {
                 MAX_SOURCE_BYTES
@@ -2179,6 +2187,32 @@ mod tests {
         }
         assert!(kept.contains(&"real.rs") && kept.contains(&"src/lib.rs"));
         assert!(why(&pack, "config").contains("symbolic link"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_picker_never_names_a_file_behind_a_folder_link_that_leads_outside() {
+        let outer = tempfile::tempdir().unwrap();
+        write(outer.path(), "d/a.rs", "fn leaked() {}\n");
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "keep.rs", "fn a() {}\n");
+        write(r, "sub/a.rs", "fn a() {}\n");
+        if !git_init(r) {
+            return;
+        }
+        let add = Command::new("git")
+            .arg("-C")
+            .arg(r)
+            .args(["add", "-A"])
+            .output()
+            .unwrap();
+        assert!(add.status.success());
+        // The tracked folder is swapped for a link to one outside.
+        std::fs::remove_dir_all(r.join("sub")).unwrap();
+        std::os::unix::fs::symlink(outer.path().join("d"), r.join("sub")).unwrap();
+        let names: Vec<_> = readable_files(r).into_iter().map(|f| f.0).collect();
+        assert_eq!(names, ["keep.rs"]);
     }
 
     #[cfg(unix)]
