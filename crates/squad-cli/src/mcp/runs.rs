@@ -1490,7 +1490,11 @@ mod cover_tests {
         let Some(Stop::Failed(said)) = after_unsent_cover(Some(unsent), Some(stop)) else {
             panic!("a message")
         };
-        assert_eq!(said.matches(engine::RULING_COVER_NOT_SENT).count(), 1, "{said}");
+        assert_eq!(
+            said.matches(engine::RULING_COVER_NOT_SENT).count(),
+            1,
+            "{said}"
+        );
         assert!(!said.contains("price Blow it up again"), "{said}");
     }
 }
