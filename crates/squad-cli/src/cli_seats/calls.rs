@@ -288,6 +288,21 @@ mod tests {
         let reached = CallRefusal::Cap { used: 7, cap: 7 }.to_string();
         assert!(reached.contains("Used 7 of 7") && reached.contains("00:00 local time tomorrow"));
     }
+    #[tokio::test(start_paused = true)]
+    async fn a_held_lock_times_out_without_counting() {
+        let t = crate::cli_seats::workspace::test_dir();
+        let stop = CancellationToken::new();
+        let counter = CallCounter::open(t.path());
+        let _held = counter
+            .spawn_guard(&stop)
+            .await
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(
+            counter.count_spawn(200, &stop).await,
+            Err(CallRefusal::Timeout)
+        );
+        assert!(!t.path().join("cli-calls.json").exists());
+    }
     #[tokio::test]
     async fn cancelling_a_counter_lock_wait_never_counts() {
         let t = crate::cli_seats::workspace::test_dir();

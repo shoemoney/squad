@@ -33,6 +33,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- A test now proves that giving up on a busy call counter counts nothing.
 - An empty or malformed answer code is refused instead of accepted.
 - Counting a plan call now requires holding the counter lock, so a later change cannot count without it.
 - Longer terminal codes are removed whole from answers, so they no longer leave a stray letter such as the B in "PRDB".
