@@ -65,10 +65,6 @@ pub fn model_args(model: Option<&str>) -> Result<Vec<String>, String> {
     args.extend(["--no-subagents".into(), "-".into()]);
     Ok(args)
 }
-pub(super) fn bundled_args(args: &[&str]) -> bool {
-    args == BUNDLED
-}
-
 pub fn reinstall_guidance() -> String {
     let digest = super::admission::codex()
         .ok()
