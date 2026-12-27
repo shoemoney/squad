@@ -1,7 +1,7 @@
 //! The screens only the code modes have: picking the repository, and the fit check's choices.
 //! Both are plain state machines like the rest of the app: keys in, an `Act` out, `draw` into a buffer.
 use crate::{
-    cli_seats::CliKind,
+    cli_seats::{CliKind, plan::code_tokens},
     codepack::{self, Class, Pack},
     engine::FitReport,
     modes::Mode,
@@ -16,7 +16,12 @@ use ratatui::{
     widgets::{Paragraph, Widget},
 };
 use squad_ui::theme::Theme;
-use std::{path::Path, time::Duration};
+use std::{
+    cell::RefCell,
+    collections::HashMap,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 /// Example feature requests that fade in and out in the empty feature box.
 pub const FEATURE_HINTS: [&str; 5] = [
@@ -174,7 +179,7 @@ impl RepoView {
     fn too_big_for(&self) -> Option<(crate::cli_seats::CliKind, u64, u64)> {
         let size = self.pack()?.text_size();
         self.rooms.iter().find_map(|&(kind, room)| {
-            let counted = crate::cli_seats::plan::code_tokens(kind, size);
+            let counted = code_tokens(kind, size);
             (counted > room).then_some((kind, room, counted))
         })
     }
@@ -742,9 +747,7 @@ pub fn plan_tokens(
     rooms: &[(crate::cli_seats::CliKind, u64)],
     size: (usize, usize),
 ) -> Option<u64> {
-    rooms
-        .first()
-        .map(|&(kind, _)| crate::cli_seats::plan::code_tokens(kind, size))
+    rooms.first().map(|&(kind, _)| code_tokens(kind, size))
 }
 
 fn wrap(text: &str, width: usize) -> Vec<String> {
@@ -848,22 +851,26 @@ pub struct FoldersBox {
 }
 
 /// [`PathPick`]'s answers, for a screen that draws the box itself (the web page).
-pub fn folders_box(files: Vec<(String, u64)>, rooms: &[(CliKind, u64)], typed: &str) -> FoldersBox {
-    let mut pick = PathPick {
-        typed: typed.to_owned(),
-        files,
-        found: codepack::Suggestions::default(),
-        mark: None,
-        rooms: rooms.to_vec(),
-        own: 0,
-    };
+pub fn folders_box(
+    root: &Path,
+    files: Vec<(String, u64)>,
+    rooms: &[(CliKind, u64)],
+    typed: &str,
+) -> FoldersBox {
+    let mut pick = PathPick::of(Some(root), files, rooms);
+    pick.typed = typed.to_owned();
     pick.refresh();
     let line = pick.fit_line();
     let rows = std::mem::take(&mut pick.found.paths);
     FoldersBox {
         rows: rows
             .into_iter()
-            .map(|(path, bytes)| (path, bytes, pick.fits(bytes)))
+            // As many as the page lists.
+            .take(12)
+            .map(|(path, bytes)| {
+                let fits = pick.fits(&path);
+                (path, bytes, fits)
+            })
             .collect(),
         line,
     }
@@ -900,30 +907,62 @@ struct PathPick {
     rooms: Vec<(CliKind, u64)>,
     /// Characters Squad's own words add to a pack of some of `files`.
     own: usize,
+    root: Option<PathBuf>,
+    /// Characters and lines in a pack, of the files measured so far.
+    sizes: RefCell<HashMap<String, (usize, usize)>>,
 }
 
 const SHOWN: usize = 6;
 
-/// About what `bytes` of files count as on a seat, once packed with line numbers.
-/// `own` is what Squad's words around the code add: a choice called fitting must not be refused.
-fn counted(kind: CliKind, bytes: u64, own: usize) -> u64 {
-    let bytes = bytes as usize;
-    let lines = bytes / 35;
-    crate::cli_seats::plan::code_tokens(kind, (bytes + lines * 7 + own, lines))
-}
-
 impl PathPick {
     fn new(root: Option<&Path>, rooms: &[(CliKind, u64)]) -> Self {
+        let files = root.map(codepack::readable_files).unwrap_or_default();
+        Self::of(root, files, rooms)
+    }
+
+    fn of(root: Option<&Path>, files: Vec<(String, u64)>, rooms: &[(CliKind, u64)]) -> Self {
         let mut pick = Self {
             typed: String::new(),
-            files: root.map(codepack::readable_files).unwrap_or_default(),
+            files,
             found: codepack::Suggestions::default(),
             mark: None,
             rooms: rooms.to_vec(),
             own: 0,
+            root: root.map(Path::to_path_buf),
+            sizes: RefCell::default(),
         };
         pick.refresh();
         pick
+    }
+
+    /// Characters and lines of what `wanted` names, once packed. The real files are measured,
+    /// so what is called fitting is not refused after all, but only when their bytes alone do
+    /// not rule them out.
+    fn size(&self, wanted: &[String]) -> (usize, usize) {
+        let files = || {
+            self.files
+                .iter()
+                .filter(|f| codepack::under_only(&f.0, wanted))
+        };
+        let guess = |bytes: u64| {
+            let lines = bytes as usize / 35;
+            (bytes as usize + lines * 7, lines)
+        };
+        let bytes = files().map(|f| f.1).sum();
+        let largest = self.rooms.last().map_or(0, |r| r.1);
+        // No seat counts fewer than a token for four characters.
+        if bytes / 4 > largest {
+            return guess(bytes);
+        }
+        let mut sizes = self.sizes.borrow_mut();
+        files().fold((self.own, 0), |total, (path, bytes)| {
+            let (chars, lines) = *sizes.entry(path.clone()).or_insert_with(|| {
+                let root = self.root.as_deref();
+                root.and_then(|root| codepack::packed_size(root, path))
+                    .unwrap_or_else(|| guess(*bytes))
+            });
+            (total.0 + chars, total.1 + lines)
+        })
     }
 
     fn last(&self) -> &str {
@@ -1013,13 +1052,15 @@ impl PathPick {
             .map(|m| m.0.clone())
             .collect();
         let target = codepack::common_prefix(&names);
-        if target.len() > self.last().len() {
+        if target.len() > self.last().trim_start_matches("./").len() {
             self.replace_last(&target);
         }
     }
 
     fn hints(&self) -> &'static [(&'static str, &'static str)] {
-        if self.mark.is_none() && self.found.paths.is_empty() {
+        if self.found.paths.is_empty() && self.chosen().is_empty() {
+            &[("Esc", "Back")]
+        } else if self.mark.is_none() && self.found.paths.is_empty() {
             &[("Enter", "Use typed"), ("Esc", "Back")]
         } else if self.mark.is_none() && self.chosen().is_empty() {
             &[("↑/↓", "Mark"), ("Tab", "Complete"), ("Esc", "Back")]
@@ -1053,17 +1094,12 @@ impl PathPick {
         if chosen.is_empty() || !chosen.iter().all(named) {
             return None;
         }
-        let bytes = self
-            .files
-            .iter()
-            .filter(|f| codepack::under_only(&f.0, &chosen))
-            .map(|f| f.1)
-            .sum();
-        let over = |&&(kind, room): &&(CliKind, u64)| counted(kind, bytes, self.own) > room;
+        let size = self.size(&chosen);
+        let over = |&&(kind, room): &&(CliKind, u64)| code_tokens(kind, size) > room;
         // Smallest first, so the first seat it does not fit is the one that decides.
         let refusing = self.rooms.iter().find(over);
         let &(kind, room) = refusing.or_else(|| self.rooms.first())?;
-        let about = codepack::fmt_tokens(counted(kind, bytes, self.own));
+        let about = codepack::fmt_tokens(code_tokens(kind, size));
         Some(match refusing {
             Some(_) => (
                 format!(
@@ -1077,12 +1113,13 @@ impl PathPick {
         })
     }
 
-    fn fits(&self, bytes: u64) -> bool {
+    fn fits(&self, path: &str) -> bool {
+        let size = self.size(&[path.to_owned()]);
         !self.rooms.is_empty()
             && self
                 .rooms
                 .iter()
-                .all(|&(kind, room)| counted(kind, bytes, self.own) <= room)
+                .all(|&(kind, room)| code_tokens(kind, size) <= room)
     }
 
     fn draw(&self, theme: &Theme, body: Rect, buf: &mut Buffer, mut y: u16) {
@@ -1135,7 +1172,7 @@ impl PathPick {
         let from = self.mark.map_or(0, |m| m.saturating_sub(SHOWN - 1));
         let mut any_fits = false;
         for (i, (name, bytes)) in self.found.paths.iter().enumerate().skip(from).take(SHOWN) {
-            let fits = self.fits(*bytes);
+            let fits = self.fits(name);
             any_fits |= fits;
             let marked = self.mark == Some(i);
             let pointer = if marked { "> " } else { "  " };
@@ -1512,6 +1549,12 @@ mod tests {
         press(&mut pick, KeyCode::Tab);
         assert_eq!(pick.typed, "app.rs, crates/cli/src/web/");
         assert!(pick.hints().contains(&("Tab", "Complete")));
+        // The way a shell writes a path is no obstacle.
+        pick.typed = "./crates/cli/src/w".into();
+        pick.refresh();
+        press(&mut pick, KeyCode::Tab);
+        assert_eq!(pick.typed, "crates/cli/src/web/");
+        assert_eq!(PathPick::new(None, &[]).hints(), &[("Esc", "Back")]);
     }
 
     #[test]
@@ -1520,8 +1563,6 @@ mod tests {
         let root = dir.path();
         std::fs::create_dir_all(root.join("src")).unwrap();
         std::fs::create_dir_all(root.join("tests")).unwrap();
-        let line = "    let renamed_total = add(first);\n";
-        std::fs::write(root.join("src/app.rs"), line.repeat(400)).unwrap();
         for file in 0..40 {
             let test = |n| format!("#[test]\nfn renamed_total_{file}_{n}_adds_up() {{}}\n");
             let tests: String = (0..30).map(test).collect();
@@ -1531,16 +1572,26 @@ mod tests {
             include_tests: true,
             only: vec!["src/app.rs".to_owned()],
         };
-        let pack = codepack::build(root, &options).unwrap();
-        for kind in [CliKind::Antigravity, CliKind::Claude, CliKind::Codex] {
-            let real = crate::cli_seats::plan::code_tokens(kind, pack.text_size());
-            let mut pick = PathPick::new(Some(root), &[(kind, real - 1)]);
-            assert!(
-                !pick.fits(pack.bytes),
-                "{kind:?}: {real} is one over the room"
-            );
-            pick.paste("src/app.rs");
-            assert!(seen(&pick).contains("too big for"), "{}", seen(&pick));
+        // Usual lines, and lines so short that their numbers weigh more than they do.
+        for (line, count) in [
+            ("    let renamed_total = add(first);\n", 400),
+            ("}\n", 9_000),
+        ] {
+            std::fs::write(root.join("src/app.rs"), line.repeat(count)).unwrap();
+            let pack = codepack::build(root, &options).unwrap();
+            for kind in [CliKind::Antigravity, CliKind::Claude, CliKind::Codex] {
+                let real = code_tokens(kind, pack.text_size());
+                let mut pick = PathPick::new(Some(root), &[(kind, real - 1)]);
+                assert!(!pick.fits("src/app.rs"), "{kind:?}: one over {real}");
+                pick.paste("src/app.rs");
+                assert!(seen(&pick).contains("too big for"), "{}", seen(&pick));
+                // Nor far bigger: the list of left-out tests is all that is guessed.
+                let pick = PathPick::new(Some(root), &[(kind, real + 6_000)]);
+                assert!(
+                    pick.fits("src/app.rs"),
+                    "{kind:?}: {real} and room to spare"
+                );
+            }
         }
     }
 

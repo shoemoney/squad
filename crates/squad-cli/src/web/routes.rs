@@ -426,7 +426,7 @@ async fn repo_paths(State(app): State<Shared>, Query(q): Query<Typed>) -> Respon
     let typed = q.typed.unwrap_or_default();
     let found = tokio::task::spawn_blocking(move || {
         let files = crate::codepack::readable_files(&root);
-        crate::codeui::folders_box(files, &rooms, &typed)
+        crate::codeui::folders_box(&root, files, &rooms, &typed)
     })
     .await;
     let Ok(found) = found else {
