@@ -27,6 +27,9 @@ test('no-seat full asset baseline: menu, idea, repo, design, custom debate and f
   const back = async () => {for (const p of [page,baseline]) await p.keyboard.press('Escape'); await expect(menuHeading(page)).toBeVisible(); await expect(menuHeading(baseline)).toBeVisible();};
   try {
     await page.goto(stack.url); await expect(menuHeading(page)).toBeVisible();
+    // The old assets predate the session header: add it to their requests.
+    const session = await page.evaluate(() => localStorage.getItem('squad-session')!);
+    await baseline.route('**/api/**', route => route.continue({headers: {...route.request().headers(), 'x-squad-session': session}}));
     await baseline.goto(stack.origin); await expect(menuHeading(baseline)).toBeVisible(); await same();
     for(const p of [page,baseline]) await openPlan(p); await same(); await back();
     for(const p of [page,baseline]) await menuOption(p,2).click();

@@ -120,28 +120,36 @@ pub struct Health {
 }
 /// Process-local quota-free health cache. Integrity and workspace checks still
 /// run at use time; configuration reload, recheck and call failure clear entries.
+/// One entry per kind and model: the answer for one model says nothing about another.
 #[derive(Default)]
-pub(crate) struct Cache(BTreeMap<CliKind, (Pin, std::time::Instant, Health)>);
+pub(crate) struct Cache(BTreeMap<(CliKind, Option<String>), (Pin, std::time::Instant, Health)>);
 impl Cache {
-    pub(crate) fn get(&self, kind: CliKind, pin: &Pin) -> Option<Health> {
-        self.get_at(kind, pin, std::time::Instant::now())
+    pub(crate) fn get(&self, kind: CliKind, pin: &Pin, model: Option<&str>) -> Option<Health> {
+        self.get_at(kind, pin, model, std::time::Instant::now())
     }
-    fn get_at(&self, kind: CliKind, pin: &Pin, now: std::time::Instant) -> Option<Health> {
+    fn get_at(
+        &self,
+        kind: CliKind,
+        pin: &Pin,
+        model: Option<&str>,
+        now: std::time::Instant,
+    ) -> Option<Health> {
         self.0
-            .get(&kind)
+            .get(&(kind, model.map(str::to_owned)))
             .filter(|(p, at, _)| {
                 p == pin && now.saturating_duration_since(*at) < Duration::from_secs(300)
             })
             .map(|(_, _, h)| h.clone())
     }
-    pub(crate) fn insert(&mut self, kind: CliKind, pin: Pin, h: Health) {
-        self.0.insert(kind, (pin, std::time::Instant::now(), h));
+    pub(crate) fn insert(&mut self, kind: CliKind, pin: Pin, model: Option<String>, h: Health) {
+        self.0
+            .insert((kind, model), (pin, std::time::Instant::now(), h));
     }
     pub(crate) fn clear(&mut self) {
         self.0.clear();
     }
     pub(crate) fn remove(&mut self, kind: &CliKind) {
-        self.0.remove(kind);
+        self.0.retain(|(k, _), _| k != kind);
     }
 }
 pub fn retryable(o: &CliOutcome) -> bool {
@@ -686,16 +694,16 @@ mod tests {
             outcome: None,
         };
         let mut cache = Cache::default();
-        cache.insert(CliKind::Muse, pin.clone(), h);
-        let at = cache.0[&CliKind::Muse].1;
+        cache.insert(CliKind::Muse, pin.clone(), None, h);
+        let at = cache.0[&(CliKind::Muse, None)].1;
         assert!(
             cache
-                .get_at(CliKind::Muse, &pin, at + Duration::from_secs(299))
+                .get_at(CliKind::Muse, &pin, None, at + Duration::from_secs(299))
                 .is_some()
         );
         assert!(
             cache
-                .get_at(CliKind::Muse, &pin, at + Duration::from_secs(300))
+                .get_at(CliKind::Muse, &pin, None, at + Duration::from_secs(300))
                 .is_none()
         );
         for field in 0..4 {
@@ -706,10 +714,18 @@ mod tests {
                 2 => changed.runtime_sha256 = Some("changed".into()),
                 _ => changed.interp_sha256 = Some("changed".into()),
             };
-            assert!(cache.get(CliKind::Muse, &changed).is_none());
+            assert!(cache.get(CliKind::Muse, &changed, None).is_none());
         }
+        // What was learned about one model says nothing about another.
+        let h = cache.get(CliKind::Muse, &pin, None).unwrap();
+        cache.insert(CliKind::Muse, pin.clone(), Some("a".into()), h);
+        assert!(cache.get(CliKind::Muse, &pin, Some("a")).is_some());
+        assert!(cache.get(CliKind::Muse, &pin, Some("b")).is_none());
+        cache.remove(&CliKind::Muse);
+        assert!(cache.get(CliKind::Muse, &pin, None).is_none());
+        assert!(cache.get(CliKind::Muse, &pin, Some("a")).is_none());
         cache.clear();
-        assert!(cache.get(CliKind::Muse, &pin).is_none());
+        assert!(cache.get(CliKind::Muse, &pin, None).is_none());
     }
     #[test]
     fn codex_recorded_wording_classifies_auth_and_synthetic_quota() {

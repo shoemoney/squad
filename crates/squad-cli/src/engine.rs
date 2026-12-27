@@ -174,6 +174,12 @@ pub struct PackInfo {
     pub skipped: usize,
     pub lines: usize,
     pub tokens: u64,
+    /// The realistic count, for showing the size against a plan seat's limit.
+    pub est_tokens: u64,
+    /// Characters and lines of the pack's text.
+    pub size: (usize, usize),
+    /// The file's path, when the pack is one file.
+    pub only_file: Option<String>,
     pub bytes: u64,
     pub hash: String,
 }
@@ -380,6 +386,12 @@ pub enum Ev {
     SeatsConfig(Option<cli_seats::walkthrough::View>),
     /// Pricing was cancelled by the user; no recovery decision is needed.
     PricingCancelled(Kind),
+    /// The seats changed: what each writer's plan now takes, smallest first.
+    PlanRooms(Vec<(cli_seats::CliKind, u64)>),
+    /// Whether leaving out the tests brings every refused writer under its limits.
+    LeaveTestsOut(bool),
+    /// The price check is waiting for a seat another Squad run holds; None when it has it.
+    SeatBusy(Option<cli_seats::CliKind>),
     Seats(cli_seats::plan::SeatQuote),
     SeatIssue {
         kind: Kind,
@@ -737,6 +749,7 @@ pub fn spawn_tuned(
                             if shared.configure_seats(cli_seats::walkthrough::Action::Save, &mut seats_draft, &cancel).await {
                                 // Only a successful save invalidates previous routing.
                                 pending = None; combine = None; retry = None; blow = None;
+                                shared.send_plan_rooms();
                             }
                             continue;
                         }
@@ -1228,7 +1241,10 @@ impl Shared {
                     .await
             }
             SeatCommand::Reload => match shared.reload_seats() {
-                Ok(()) => shared.announce_members(idea, pending, fit).await,
+                Ok(()) => {
+                    shared.send_plan_rooms();
+                    shared.announce_members(idea, pending, fit).await
+                }
                 Err(message) => {
                     let _ = shared.tx.send(Ev::Failed {
                         kind: Kind::Members,
@@ -1452,6 +1468,9 @@ impl Shared {
             skipped: pack.skipped.len(),
             lines: pack.lines(),
             tokens: pack.tokens,
+            est_tokens: pack.est_tokens,
+            size: pack.text_size(),
+            only_file: pack.only_file().map(str::to_owned),
             bytes: pack.bytes,
             hash: pack.hash.clone(),
         };
@@ -2082,6 +2101,13 @@ impl Shared {
     ) -> Result<(Quote, Vec<(String, String)>, PendingMembers), QuoteErr> {
         let system = self.system_for();
         let user = self.member_user(idea);
+        // Size needs no seat, so a too-big request is refused without waiting for one.
+        let too_big = self.oversized_writers(&system, &user).await;
+        if !too_big.is_empty() {
+            let fits = self.leaving_tests_out_fits(&system, &user, &too_big);
+            let _ = self.tx.send(Ev::LeaveTestsOut(fits));
+            return Err(QuoteErr::Seat(too_big));
+        }
         // Validate every routed seat before catalogue/window errors can hide one.
         let mut seat_plans = std::collections::HashMap::new();
         let mut problems = Vec::new();
@@ -4113,7 +4139,9 @@ impl Shared {
                 }
                 // Its attack would be a paid call nobody allowed: the others go on.
                 writer_only.extend(problems);
-                skipped.push((member.nick.clone(), WRITER_ONLY_ATTACK_SKIPPED.to_owned()));
+                let reason = WRITER_ONLY_ATTACK_SKIPPED.to_owned();
+                sat_out.push((index, member.nick.clone(), reason.clone()));
+                skipped.push((member.nick.clone(), reason));
                 if estimate {
                     // An up-front estimate reports no skips, so the quote is told here.
                     let _ = self.tx.send(Ev::QuoteNote(vec![format!(
@@ -4652,13 +4680,16 @@ impl Shared {
                     patched,
                 );
                 let path = folder.blow_file();
+                let record_path = crate::files::sat_out_record(&path);
+                // An earlier round's record must not outlive a failed save of this one's.
+                let _ = std::fs::remove_file(&record_path);
                 let saved = folder.save(&path, &text).is_ok();
                 let record: std::collections::BTreeMap<&str, &str> = sat_out
                     .iter()
                     .map(|(_, nick, reason)| (nick.as_str(), reason.as_str()))
                     .collect();
                 if let Ok(json) = serde_json::to_string(&record) {
-                    let _ = folder.save(&crate::files::sat_out_record(&path), &json);
+                    let _ = folder.save(&record_path, &json);
                 }
                 Findings {
                     text,
@@ -4952,7 +4983,8 @@ fn findings_text(
     }
     if let Some(rulings) = rulings {
         text.push_str(&format!(
-            "\n## The leader's rulings\n\n{}\n",
+            "{}\n{}\n",
+            crate::files::LEADER_RULINGS,
             rulings.trim()
         ));
         if !patched.is_empty() {
@@ -4960,7 +4992,8 @@ fn findings_text(
         }
     } else if let Some(raw) = raw {
         text.push_str(&format!(
-            "\n## The leader's answer (could not be read as rulings plus changed sections)\n\n{}\n",
+            "{}\n{}\n",
+            crate::files::LEADER_UNREAD,
             raw.trim()
         ));
     }

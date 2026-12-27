@@ -47,7 +47,7 @@ Each start tool returns `runId`. Results use camelCase; arguments are snake_case
 | `squad_debate` | `question`, `model_a`, `model_b`, `judge`, `rounds` (1 to 10), `summarize` (default true), `max_usd`, `request_id`, `receipt_id`, `wait` |
 | `squad_quote` | `tool` (one of the five above), `args` (that tool's arguments). Read-only. |
 | `squad_run_status` | `run_id` |
-| `squad_run_result` | `run_id` |
+| `squad_run_result` | `run_id`, `full_text` (default false) |
 | `squad_run_cancel` | `run_id` |
 | `squad_runs_list` | none |
 | `squad_roster` | none |
@@ -85,7 +85,13 @@ Prices a call without sending anything or writing anything. It returns:
 - `fit`: whether every model's window holds the pack; if not, who is too small, the proposed swap and the
   choices.
 - `confirm`, `dailyCap`, `blockers`, `wouldStart`: the money gates for this call.
-- `receiptId`: one use, 15 minutes, bound to these exact arguments.
+- `receiptId`: one use, 15 minutes, bound to these exact arguments. Left out when the run is above
+  `SQUAD_CONFIRM_USD` and the server does not allow that, because no receipt can start it.
+- `smallerThatStarts`: present only in that case. `args` holds the arguments to add to or replace in yours,
+  `max_usd` included, with the worst case they lead to, or it is `null` when nothing smaller is enough.
+  When you asked for plan seats and left `max_usd` out, the seats were not priced: if the whole job starts
+  once it is passed, `args` is only `max_usd`. Otherwise it changes `rounds` and `summarize` (a debate) or
+  `blow_it_up` (the others), and sets `use_cli_seats: false` when the operator has switched seats off.
 
 ### The fit check
 
@@ -97,7 +103,9 @@ When a model cannot hold the pack, `squad_quote` reports the problem and the pro
 - `"no_tests"`: leave the tests out of the pack, price again, and start.
 
 Pass `fit` to `squad_quote` too to see the price after the choice. To read less, use `focus` (both
-`squad_plan_feature` and `squad_code_review` take it): only the files and folders you name are read.
+`squad_plan_feature` and `squad_code_review` take it): only the code of the files and folders you name is sent.
+Test files elsewhere in the repo are still read to list them (at most 8 KB of paths and test names, never
+their contents, under `TESTS LEFT OUT OF THIS PACK`), so the models do not report tested code as untested.
 
 Squad reads at most 6 MB of code, and tests are read last, so in a big repo the size limit can cut every test
 before it is read. `fit.testsCutBySize` counts them; `fit.choices.no_tests` then says why leaving tests out
@@ -121,8 +129,9 @@ reservations that had not been used. A call already in flight finishes and is bi
 
 These are the rules the old server proved, applied to the new engine.
 
-1. **No `max_usd` means a quote.** A paid start call without `max_usd` returns the quote and a `receiptId`,
-   `started: false`, and sends nothing. (A run whose worst case is $0 starts.)
+1. **No `max_usd` means a quote.** A paid start call without `max_usd` sends nothing. It returns the quote and
+   a `receiptId` with `started: false`, except above `SQUAD_CONFIRM_USD` without `--allow-self-confirm`, where
+   it fails with `NEEDS_SELF_CONFIRM`, the quote and no receipt (rule 3). (A run whose worst case is $0 starts.)
 2. **A run starts only if its complete worst case is at or below `max_usd`.** The worst case covers the
    writers with their retries, the combine and Blow it up (or the debate turns, ruling and summary).
    The combine and Blow it up cannot be priced before their inputs exist, so before the run they are bounded
@@ -133,8 +142,8 @@ These are the rules the old server proved, applied to the new engine.
    (the run ends `failed`, and everything written so far is saved). Without `--allow-self-confirm` the run's ceiling is also never above `SQUAD_CONFIRM_USD`. A run therefore never spends more than
    `max_usd`. A cancelled run reads the engine's last events, so what its in-flight calls cost is counted.
 3. **Above `SQUAD_CONFIRM_USD` (default $2)** a run needs the server flag `--allow-self-confirm`.
-   Without it the call fails with `NEEDS_SELF_CONFIRM` and the quote. Squad does not offer human
-   approval of a receipt in the TUI over MCP: a client either may start large runs or it may not.
+   Without it the call fails with `NEEDS_SELF_CONFIRM` and the quote. Neither a `receipt_id` nor a higher
+   `max_usd` changes that: a client either may start large runs or it may not.
 4. **`SQUAD_DAILY_MAX_USD` always applies** (`DAILY_CAP`), counting everything already spent today.
    Daily spend lives in `spend.json` under an exclusive lock, so the TUI and every MCP server share one cap
    (a corrupt or unwritable file refuses paid work). A run holds its whole worst case at the start and
@@ -151,7 +160,7 @@ Error codes: `INVALID_ARGUMENT`, `MISSING_ARGUMENT` (a required field was left o
 `CLI_NOT_ALLOWED`, `CLI_UNHEALTHY`, `CLI_QUOTA`, `CLI_CONSENT_REQUIRED`, `PRICE_CHANGED`, `OVER_MAX_USD`, `NEEDS_SELF_CONFIRM`, `DAILY_CAP`, `RECEIPT_INVALID`, `REQUEST_ID_REUSED`,
 `REQUEST_IN_PROGRESS`, `TOO_MANY_RUNS` (8 at once), `NOT_READY`. A refusal is a tool result with
 `isError: true`, `code`, `message` and, where useful, the quote. Every `message` ends with `Next: ...`, the step that
-fixes it. `NEEDS_SELF_CONFIRM` says whether lowering `max_usd` can help (only when the worst case already fits under `SQUAD_CONFIRM_USD`); otherwise it asks for a human confirmation or `--allow-self-confirm` and a smaller scope. In `squad_quote`, the notes label the writers' typical cost ("Writers: typical about $X") and give the whole run's ("Total typical ...", the same as `typicalUsd`). After `squad_run_cancel`, `squad_run_status` shows `cancelling` until the drain ends, then `cancelled` (for a missing or bad `repo_path`, the allowed folders; for an unknown run id, `squad_runs_list`).
+fixes it. `NEEDS_SELF_CONFIRM` names the smaller version that would start when there is one; otherwise it asks for a smaller scope or `--allow-self-confirm`. In `squad_quote`, the notes label the writers' typical cost ("Writers: typical about $X") and give the whole run's ("Total typical ...", the same as `typicalUsd`). After `squad_run_cancel`, `squad_run_status` shows `cancelling` until the drain ends, then `cancelled` (for a missing or bad `repo_path`, the allowed folders; for an unknown run id, `squad_runs_list`).
 
 The start parameters `max_usd`, `request_id`, `receipt_id`, `wait` and `fit` have the same description in the
 schema of every start tool.
@@ -177,6 +186,11 @@ newest accepted version: for code runs `<folder>.prd.md`, else v2 when Blow it u
 PRD), `ultimatePath`, `v2Path`, `findingsPath`, `findings` (found, accepted, rejected, merged, other,
 patched sections, kept version), `members` (path, failure and cost of each writer), `costUsd`, `warnings`.
 For a debate: `winner`, `scores`, `reason`, `ruling`, `logPath`, `logText`, `summaryPath`, `summaryText`.
+
+`atAGlance` comes first and holds the short facts: status, paths, cost, who finished, who sat out and why,
+warnings, and the findings accepted and rejected. The long texts share a budget of 40,000 characters: a text
+over it ends with a line naming the file that has the rest, and the answer carries `textCut: true`. Pass
+`full_text: true` to get everything.
 Plans, reviews and debates saved by earlier processes are listed by `squad_runs_list` as `saved:...` ids
 and readable the same way.
 
@@ -247,7 +261,7 @@ For example, call `squad_quote` with:
 
 With `--allow-cli`, inspect `cliSeats` (who, kind, model and pinned version), `worstCaseUsd` (the
 OpenRouter remainder), `counterfactualUsd` (all-OpenRouter typical estimate for PRD/review runs and worst-case estimate for debates, null
-when unavailable), and the existing blockers. Without `--allow-cli`, quote/start and roster replies retain their original fields. Quote inspection does not start a
+when unavailable; the OpenRouter money notes are worked out from it, and do not count the paid cover bought for a failed seat as money spent), and the existing blockers. Without `--allow-cli`, quote/start and roster replies retain their original fields. Quote inspection does not start a
 model call. Plan quota is separate from USD. Muse notices disclose its
 Contributor-mode limitation before use. Start with the same arguments and the
 returned `receiptId` as `receipt_id`. Receipts are one-use, expire after 15
@@ -268,8 +282,8 @@ installation pins/integrity for the roster in use; unrelated installed pins do n
 
 When `max_usd` is missing and configured seats could run, CLI seats are not priced and the quote uses OpenRouter.
 Adding the ceiling with `use_cli_seats: true` enables configured seats: request a
-fresh quote, inspect its seat plan and notices, and start with its new receipt.
-The earlier receipt cannot authorize the changed arguments. Design Review always
+fresh quote, inspect its seat plan and notices, and start with its new receipt, if it has one.
+An earlier receipt cannot authorize the changed arguments. Design Review always
 uses OpenRouter, regardless of saved seats or per-call CLI consent; an explicit CLI request includes a note explaining this. Routed debate logs retain each turn’s successful backend and results identify the actual judge backend.
 
 Every CLI error includes one client-actionable `Next:` step. Unconfirmed/changed binaries cannot be pinned

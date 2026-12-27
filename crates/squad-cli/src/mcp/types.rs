@@ -60,7 +60,7 @@ pub struct PlanFeatureArgs {
     /// The feature to plan, in plain words.
     #[schemars(with = "String", required)]
     pub feature: Option<String>,
-    /// Optional repo-relative files or folders; only these are read.
+    /// Optional repo-relative files or folders; only their code is sent. Tests elsewhere are listed by path and test name.
     pub focus: Option<Vec<String>>,
     /// Offer the writers the newest earlier code review of this repo as context (default false).
     pub include_review: Option<bool>,
@@ -85,7 +85,7 @@ pub struct CodeReviewArgs {
     /// The repository folder (inside the server's allowed paths).
     #[schemars(with = "String", required)]
     pub repo_path: Option<String>,
-    /// Optional repo-relative files or folders; only these are read.
+    /// Optional repo-relative files or folders; only their code is sent. Tests elsewhere are listed by path and test name.
     pub focus: Option<Vec<String>>,
     /// Check the merged review against the code (default true).
     pub blow_it_up: Option<bool>,
@@ -165,6 +165,14 @@ pub struct QuoteArgs {
 pub struct RunArgs {
     /// The runId a start call returned.
     pub run_id: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ResultArgs {
+    /// The runId a start call returned.
+    pub run_id: String,
+    /// Return long texts whole instead of cutting them (default false).
+    pub full_text: Option<bool>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]

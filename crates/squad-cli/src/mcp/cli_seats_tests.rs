@@ -1053,6 +1053,207 @@ async fn paid_cover_for_a_seat_leader_is_still_priced_on_the_ceiling() {
     );
 }
 
+/// The dollar amounts in the two OpenRouter money notes.
+fn money_notes(view: &Value) -> Vec<String> {
+    view["notes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|n| n.as_str())
+        .filter(|n| n.contains("OpenRouter:") || n.contains("OpenRouter saving:"))
+        .map(|n| n.split_once(": ").unwrap().1.to_owned())
+        .collect()
+}
+
+#[tokio::test]
+async fn money_notes_agree_with_the_fields_beside_them() {
+    let (_t, _server, b) = claude_fixture().await;
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    let view = quote(&b, a).await;
+    let all = crate::money::fmt_usd(crate::money::usd_up(
+        view["counterfactualUsd"].as_f64().unwrap(),
+    ));
+    assert_eq!(
+        money_notes(&view),
+        [format!("about {all} typical"), format!("{all} (100%)")],
+        "{view}"
+    );
+
+    let (_t, _server, b) = fixture("ok", true).await;
+    let a = json!({"question":"Tabs or spaces?","model_a":"vendor/own","model_b":"vendor/repair","judge":"vendor/own","rounds":1,"use_cli_seats":true,"max_usd":1});
+    let view = b
+        .quote(crate::mcp::types::QuoteArgs {
+            tool: Tool::Debate.name().into(),
+            args: a,
+        })
+        .await
+        .unwrap();
+    let all = crate::money::fmt_usd(crate::money::usd_up(
+        view["counterfactualUsd"].as_f64().unwrap(),
+    ));
+    assert_eq!(
+        money_notes(&view),
+        [format!("at most {all}"), format!("up to {all} (100%)")],
+        "{view}"
+    );
+}
+
+#[tokio::test]
+async fn a_free_quote_says_zero_and_a_start_with_zero_runs() {
+    let (_t, server, b) = claude_fixture().await;
+    let mut a = args();
+    let view = quote(&b, a.clone()).await;
+    assert_eq!(view["startWith"]["max_usd"], json!(0.0), "{view}");
+    let notes = view["notes"].to_string();
+    assert!(!notes.contains("Writers: typical"), "{notes}");
+    assert!(notes.contains("spends plan quota"), "{notes}");
+    a["max_usd"] = view["startWith"]["max_usd"].clone();
+    a["receipt_id"] = view["receiptId"].clone();
+    let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    assert_eq!(
+        run.status().word(),
+        "completed",
+        "{}",
+        run.status_json(false)["error"]
+    );
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+}
+
+/// What a caller does with an offer: its own arguments with the offered ones on top.
+async fn take_offer(b: &Backend, mut args: Value, offer: &Value) -> Value {
+    for (k, v) in offer.as_object().unwrap() {
+        args[k] = v.clone();
+    }
+    let q = quote(b, args.clone()).await;
+    assert_eq!(q["wouldStart"], true, "{q}");
+    let (_, run) = b.start(Tool::PlanIdea, args).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    assert_eq!(
+        run.status().word(),
+        "completed",
+        "{}",
+        run.status_json(false)["error"]
+    );
+    b.run_result(&run.id).unwrap()
+}
+
+#[tokio::test]
+async fn a_held_job_that_only_lacks_max_usd_is_offered_whole_on_its_seats() {
+    let (_t, server, mut b) = claude_fixture().await;
+    b.opts.allow_self_confirm = false;
+    b.opts.confirm_usd = 0.01;
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    a.as_object_mut().unwrap().remove("max_usd");
+    let q = quote(&b, a.clone()).await;
+    assert_eq!(
+        q["smallerThatStarts"]["args"],
+        json!({"max_usd": 0.0}),
+        "{q}"
+    );
+    let blockers = q["blockers"].to_string();
+    assert!(blockers.contains("the whole job would start"), "{q}");
+    assert!(!blockers.contains("alone will not start"), "{q}");
+    // No receipt was issued, so no note may speak of one.
+    assert!(q.get("receiptId").is_none(), "{q}");
+    let notes = q["notes"].to_string();
+    assert!(
+        notes.contains("not priced because max_usd is missing"),
+        "{notes}"
+    );
+    assert!(!notes.contains("receipt"), "{notes}");
+    // The whole job, Blow it up included: the attackers need a finding to report.
+    std::fs::write(
+        _t.path().join("claude/attacker-answer"),
+        "### D1. Clarify scope\n- Type: CLARIFY\n- Section: 3\n- Quote: \"Synthetic section 3 body.\"\n- Problem: The scope is vague.\n- Fix: say it is offline.\n",
+    )
+    .unwrap();
+    let result = take_offer(&b, a, &q["smallerThatStarts"]["args"]).await;
+    let attackers = result["attackers"].as_array().unwrap();
+    assert_eq!(attackers.len(), 3, "{result}");
+    assert!(attackers.iter().all(|a| a["state"] == "done"), "{result}");
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+}
+
+#[tokio::test]
+async fn a_held_job_no_seat_applies_to_is_not_priced_whole_again() {
+    let (_t, server, mut b) = fixture("ok", true).await;
+    b.cfg.seats.clear();
+    b.opts.allow_self_confirm = false;
+    b.opts.confirm_usd = 0.01;
+    let mut a = args();
+    a.as_object_mut().unwrap().remove("max_usd");
+    a["blow_it_up"] = json!(true);
+    let mut listed = Vec::new();
+    for seats in [false, true] {
+        a["use_cli_seats"] = json!(seats);
+        let before = server.listing_requests();
+        quote(&b, a.clone()).await;
+        listed.push(server.listing_requests() - before);
+    }
+    assert_eq!(listed[0], listed[1]);
+}
+
+#[tokio::test]
+async fn with_seats_switched_off_the_smaller_offer_is_on_openrouter() {
+    let (_t, server, mut b) = fixture("ok", true).await;
+    b.cfg.cli.off = true;
+    server.behave("vendor/own", Reply::Text(full_prd("Paid", 2600)), 0, None);
+    let mut a = args();
+    a.as_object_mut().unwrap().remove("max_usd");
+    b.opts.confirm_usd = quote(&b, a.clone()).await["worstCaseUsd"].as_f64().unwrap();
+    b.opts.allow_self_confirm = false;
+    a["blow_it_up"] = json!(true);
+    let q = quote(&b, a.clone()).await;
+    let offer = &q["smallerThatStarts"]["args"];
+    assert_eq!(offer["blow_it_up"], false, "{q}");
+    assert_eq!(offer["use_cli_seats"], false, "{q}");
+    assert!(offer["max_usd"].as_f64().unwrap() > 0.0, "{q}");
+    take_offer(&b, a, offer).await;
+}
+
+#[tokio::test]
+async fn paid_cover_for_a_debate_is_not_counted_as_money_spent() {
+    let (_t, _server, b) = fixture("ok", true).await;
+    let a = json!({"question":"Tabs or spaces?","model_a":"vendor/own","model_b":"vendor/repair","judge":"vendor/own","rounds":2,"use_cli_seats":true,"allow_openrouter_fallback":true,"max_usd":100});
+    let view = b
+        .quote(crate::mcp::types::QuoteArgs {
+            tool: Tool::Debate.name().into(),
+            args: a,
+        })
+        .await
+        .unwrap();
+    assert!(view["worstCaseUsd"].as_f64().unwrap() > 0.0, "{view}");
+    let all = crate::money::fmt_usd(crate::money::usd_up(
+        view["counterfactualUsd"].as_f64().unwrap(),
+    ));
+    assert_eq!(
+        money_notes(&view),
+        [format!("at most {all}"), format!("up to {all} (100%)")],
+        "{view}"
+    );
+}
+
+/// 4.03 dollars read back from the JSON number rounds up to 4.04.
+#[test]
+fn money_notes_use_the_micros_not_the_json_number() {
+    let all = 4_030_000;
+    let mut view = json!({
+        "tool": "squad_plan_idea", "cliSeats": [{}], "notes": [],
+        "counterfactualUsd": crate::mcp::runs::usd(all), "typicalUsd": 0.0,
+    });
+    Backend::money_notes(&mut view, Some(all), 0);
+    assert_eq!(
+        money_notes(&view),
+        ["about $4.03 typical", "$4.03 (100%)"],
+        "{view}"
+    );
+}
+
 /// The writers answer with PRDs far past the expected size, and the seat cap admits the
 /// expected combine but not the real one.
 async fn oversize() -> (tempfile::TempDir, OfflineServer, Backend) {

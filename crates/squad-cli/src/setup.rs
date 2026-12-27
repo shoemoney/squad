@@ -240,7 +240,7 @@ fn render_key_screen(
             theme.quiet_chrome(),
         ),
     ];
-    if let Some(p) = problem {
+    if let Some(p) = problem.or(theme.notice.as_deref()) {
         lines.push(Line::raw(""));
         lines.push(Line::styled(p.to_owned(), theme.warning()));
     }
@@ -496,6 +496,17 @@ mod tests {
             text,
             include_str!("../tests/fixtures/key-screen-main.txt").trim_end_matches('\n')
         );
+    }
+
+    #[test]
+    fn key_screen_says_why_the_chosen_theme_was_not_loaded() {
+        let area = Rect::new(0, 0, 80, 24);
+        let mut buf = ratatui::buffer::Buffer::empty(area);
+        let mut theme = squad_ui::theme::Theme::new(squad_ui::fx::ColorTier::NoColor);
+        theme.notice = Some("Theme not loaded: no theme named \"drcula\".".into());
+        render_key_screen(&theme, area, &mut buf, std::path::Path::new("x"), "", None);
+        let text: String = buf.content.iter().map(|c| c.symbol()).collect();
+        assert!(text.contains("no theme named \"drcula\""), "{text}");
     }
 
     #[test]

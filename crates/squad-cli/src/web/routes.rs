@@ -7,7 +7,7 @@ use super::{
 };
 use axum::{
     Extension, Json, Router,
-    extract::{DefaultBodyLimit, Query, Request, State},
+    extract::{Query, Request, State},
     http::{HeaderMap, HeaderValue, StatusCode, header},
     middleware::{self, Next},
     response::{
@@ -48,6 +48,7 @@ const ASSETS: &[(&str, &str, &str)] = &[
     ),
 ];
 const MAX_DOC_BYTES: u64 = 8 * 1024 * 1024;
+const MAX_BODY_BYTES: usize = 1024 * 1024;
 
 pub struct RouteState {
     pub hub: Arc<WebHub>,
@@ -90,7 +91,6 @@ pub fn router(state: Shared) -> Router {
         .route("/api/open-folder", post(open_folder))
         .route("/api/themes", get(themes))
         .route("/api/info", get(info))
-        .layer(DefaultBodyLimit::max(1024 * 1024))
         .layer(middleware::from_fn_with_state(auth, auth::guard))
         .layer(middleware::from_fn(move |request, next| {
             security_headers(request, next, hsts)
@@ -170,21 +170,16 @@ async fn events(
         .get("last-event-id")
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.trim().parse::<u64>().ok());
-    // An open stream is a tab in use: keep its session from idling out (`-w all`).
-    let keep = authed.and_then(|Extension(a)| a.session).map(|id| {
-        let stop = tokio_util::sync::CancellationToken::new();
-        let (auth, watch) = (app.auth.clone(), stop.clone());
-        tokio::spawn(async move {
-            loop {
-                auth.touch(&id);
-                tokio::select! {
-                    () = watch.cancelled() => break,
-                    () = tokio::time::sleep(Duration::from_secs(60)) => {}
-                }
-            }
-        });
-        stop.drop_guard()
-    });
+    // The stream stops when the session does; until then it keeps the session from idling out.
+    let session = authed.and_then(|Extension(a)| a.session);
+    let auth = app.auth.clone();
+    let ended = async move {
+        match session {
+            Some(id) => auth.ended(id).await,
+            // A login header, not a session: nothing to sign out of.
+            None => std::future::pending().await,
+        }
+    };
     let sub = app.hub.subscribe(last);
     let hub = app.hub.clone();
     let first = stream::iter(sub.first);
@@ -207,15 +202,15 @@ async fn events(
             }
             std::future::ready(fresh)
         })
-        .map(move |event| {
-            let _ = &keep;
+        .map(|event| {
             Ok::<_, Infallible>(
                 Event::default()
                     .id(event.id.to_string())
                     .event(event.name)
                     .data(event.data.to_string()),
             )
-        });
+        })
+        .take_until(ended);
     let boxed: std::pin::Pin<Box<dyn Stream<Item = Result<Event, Infallible>> + Send>> =
         Box::pin(body);
     let sse = Sse::new(boxed).keep_alive(
@@ -237,7 +232,11 @@ fn hub_error(error: HubError) -> Response {
     }
 }
 
-async fn command(State(app): State<Shared>, body: axum::body::Bytes) -> Response {
+async fn command(State(app): State<Shared>, body: axum::body::Body) -> Response {
+    let body = match auth::read_body(body, MAX_BODY_BYTES).await {
+        Ok(body) => body,
+        Err(response) => return response,
+    };
     let request: ActionRequest = match serde_json::from_slice(&body) {
         Ok(request) => request,
         Err(e) => {
@@ -465,7 +464,11 @@ async fn handoff(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
     Json(json!({"prompt": prompt, "title": crate::handoff::TITLE, "slug": slug})).into_response()
 }
 
-async fn open_folder(State(app): State<Shared>, body: axum::body::Bytes) -> Response {
+async fn open_folder(State(app): State<Shared>, body: axum::body::Body) -> Response {
+    let body = match auth::read_body(body, MAX_BODY_BYTES).await {
+        Ok(body) => body,
+        Err(response) => return response,
+    };
     if !app.local {
         return auth::error(
             StatusCode::FORBIDDEN,

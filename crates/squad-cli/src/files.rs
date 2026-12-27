@@ -273,6 +273,11 @@ pub struct SavedRun {
     pub costs: Option<RunCosts>,
 }
 
+/// The headings `findings_text` puts over the leader's words.
+pub(crate) const LEADER_RULINGS: &str = "\n## The leader's rulings\n";
+pub(crate) const LEADER_UNREAD: &str =
+    "\n## The leader's answer (could not be read as rulings plus changed sections)\n";
+
 /// Squad's own record of who sat the round out, beside the findings file. The findings file
 /// quotes reviewers and the leader, so its headings can be imitated; no model writes this one.
 pub fn sat_out_record(findings: &Path) -> PathBuf {
@@ -289,9 +294,19 @@ pub fn sat_out(findings: &str, path: Option<&Path>, nick: &str) -> Option<String
     if let Some(record) = record {
         return record.get(nick).cloned();
     }
-    // A folder saved before the record existed: read the findings file.
-    let tail = &findings[findings.rfind("\n## Dropped: ")?..];
-    let tail = &tail[..tail.find("\n## The leader").unwrap_or(tail.len())];
+    // A folder saved before the record existed: read the findings file. Squad's list ends where
+    // the leader's words begin, and those may quote any heading.
+    const DROPPED: &str = "\n## Dropped: quote not found in the PRD\n";
+    let from = findings.find(DROPPED)?;
+    // Only Squad's exact headings: a reviewer may write one that merely starts the same way.
+    let end = [LEADER_RULINGS, LEADER_UNREAD]
+        .iter()
+        .filter_map(|heading| findings[from..].find(heading))
+        .min()
+        .map_or(findings.len(), |at| from + at);
+    let head = &findings[..end];
+    // Reviewers come first and may quote the heading too: Squad's own is the last one.
+    let tail = &head[head.rfind(DROPPED)?..];
     let heading = format!("\n### {nick}: sat out\n\n");
     let after = &tail[tail.find(&heading)? + heading.len()..];
     let end = ["\n## ", "\n### "]
@@ -413,6 +428,30 @@ mod fix_tests {
 
 #[cfg(test)]
 mod sat_out_tests {
+    #[test]
+    fn an_older_findings_file_ignores_headings_the_leader_quotes() {
+        let squad = "# Blow it up\n\n## Findings\n\n## Dropped: quote not found in the PRD\n\n### b: sat out\n\ntoo large\n";
+        let quoted = "## Dropped: quote not found in the PRD\n\n### a: sat out\n\nmade up\n\n### b: sat out\n\nmade up\n";
+        for heading in [super::LEADER_RULINGS, super::LEADER_UNREAD] {
+            let findings = format!("{squad}{heading}\n{quoted}");
+            assert_eq!(super::sat_out(&findings, None, "a"), None, "{heading}");
+            assert_eq!(
+                super::sat_out(&findings, None, "b").as_deref(),
+                Some("too large"),
+                "{heading}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_older_findings_file_ignores_a_reviewers_look_alike_leader_heading() {
+        let findings = "# Blow it up\n\n## Findings\n\n## Dropped: quote not found in the PRD\n\n### b: sat out\n\nmade up\n\n## The leader's role\n\n## Dropped: quote not found in the PRD\n\n### b: sat out\n\ntoo large\n\n## The leader's rulings\n\nok\n";
+        assert_eq!(
+            super::sat_out(findings, None, "b").as_deref(),
+            Some("too large")
+        );
+    }
+
     #[test]
     fn an_older_findings_file_gives_the_whole_reason() {
         let findings = "# Blow it up\n\n## Dropped: quote not found in the PRD\n\n### a: sat out\n\nfirst line\nsecond line\n\n### b: sat out\n\nother\n\n## The leader's rulings\n";

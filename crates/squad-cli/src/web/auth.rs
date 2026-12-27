@@ -1,9 +1,12 @@
 //! Who may talk to the web front end: Host and Origin checks, a one-use bootstrap token
-//! (local) or a login token (remote), session cookies, a CSRF header and a failure rate limit.
+//! (local) or a login token (remote), a session value the page sends in a header, and a failure
+//! rate limit. No cookies: browsers send a cookie to every port on a host, so another service
+//! on the same machine would receive it.
 use super::opts::WebBind;
 use crate::auth_token::{constant_time_eq, valid_token};
 use axum::{
     Json,
+    body::{Body, Bytes},
     extract::{Request, State},
     http::{HeaderMap, HeaderValue, Method, StatusCode, header},
     middleware::Next,
@@ -16,8 +19,9 @@ use std::{
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
+use tokio_util::sync::CancellationToken;
 
-pub const CSRF_HEADER: &str = "x-squad-session";
+pub const SESSION_HEADER: &str = "x-squad-session";
 const FAILURES_PER_MINUTE: usize = 20;
 const MAX_SESSIONS: usize = 64;
 /// The most addresses the failure map remembers; the oldest is dropped past this.
@@ -28,14 +32,45 @@ const SESSION_ABSOLUTE: Duration = Duration::from_secs(7 * 24 * 3600);
 /// A local bootstrap token stops working after this long unused.
 const BOOTSTRAP_TTL: Duration = Duration::from_secs(10 * 60);
 
+/// A request body must arrive within this long, or its connection slot is given back.
+const BODY_DEADLINE: Duration = Duration::from_secs(15);
+
+/// The request body, up to `limit` bytes and only for so long.
+#[allow(clippy::result_large_err)] // the error is the response to send, built once
+pub(super) async fn read_body(body: Body, limit: usize) -> Result<Bytes, Response> {
+    match tokio::time::timeout(BODY_DEADLINE, axum::body::to_bytes(body, limit)).await {
+        Ok(Ok(bytes)) => Ok(bytes),
+        Ok(Err(_)) => Err(error(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "The body is too large.",
+        )),
+        Err(_) => {
+            let mut response = error(
+                StatusCode::REQUEST_TIMEOUT,
+                "The request took too long to arrive. Send it again.",
+            );
+            let close = HeaderValue::from_static("close");
+            response.headers_mut().insert(header::CONNECTION, close);
+            Err(response)
+        }
+    }
+}
+
 /// The address of the peer, put on every request by the connection loop.
 #[derive(Clone, Copy, Debug)]
 pub struct PeerAddr(pub SocketAddr);
 
 struct Session {
-    csrf: String,
     created: Instant,
     last_seen: Instant,
+    /// Cancelled when the session is removed, however that happens.
+    ended: CancellationToken,
+}
+
+impl Drop for Session {
+    fn drop(&mut self) {
+        self.ended.cancel();
+    }
 }
 
 /// Limits that tests shorten.
@@ -71,15 +106,13 @@ pub(super) fn rate_key(ip: IpAddr) -> IpAddr {
 
 pub struct AuthState {
     mode: WebBind,
-    tls: bool,
-    cookie_name: String,
     limits: Limits,
-    started: Instant,
     clock: Arc<dyn Fn() -> Instant + Send + Sync>,
     hosts: Vec<String>,
     origins: Vec<String>,
-    /// Local: the bootstrap token, until it is used once. Remote: the login token, always.
-    secret: Mutex<Option<Vec<u8>>>,
+    /// Local: the bootstrap token and when it was made, until it is used once. Remote: the login
+    /// token, always.
+    secret: Mutex<Option<(Vec<u8>, Instant)>>,
     sessions: Mutex<HashMap<String, Session>>,
     failures: Mutex<HashMap<IpAddr, VecDeque<Instant>>>,
 }
@@ -87,67 +120,41 @@ pub struct AuthState {
 impl AuthState {
     pub fn new(
         mode: WebBind,
-        tls: bool,
-        port: u16,
         hosts: Vec<String>,
         origins: Vec<String>,
         secret: Vec<u8>,
     ) -> Arc<Self> {
-        Self::with_limits(mode, tls, port, hosts, origins, secret, Limits::default())
+        Self::with_limits(mode, hosts, origins, secret, Limits::default())
     }
 
-    /// The cookie is named for the port, so two `squad -w` on one machine (and other local
-    /// services) never overwrite or receive each other's. Remote mode uses the `__Host-` prefix,
-    /// which browsers only accept with Secure, Path=/ and no Domain.
     pub fn with_limits(
         mode: WebBind,
-        tls: bool,
-        port: u16,
         hosts: Vec<String>,
         origins: Vec<String>,
         secret: Vec<u8>,
         limits: Limits,
     ) -> Arc<Self> {
-        Self::with_clock(
-            mode,
-            tls,
-            port,
-            hosts,
-            origins,
-            secret,
-            limits,
-            Arc::new(Instant::now),
-        )
+        Self::with_clock(mode, hosts, origins, secret, limits, Arc::new(Instant::now))
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn with_clock(
         mode: WebBind,
-        tls: bool,
-        port: u16,
         hosts: Vec<String>,
         origins: Vec<String>,
         secret: Vec<u8>,
         limits: Limits,
         clock: Arc<dyn Fn() -> Instant + Send + Sync>,
     ) -> Arc<Self> {
-        let cookie_name = match mode {
-            WebBind::All => format!("__Host-squad_session_{port}"),
-            WebBind::Local => format!("squad_session_{port}"),
-        };
         Arc::new(Self {
             mode,
-            tls,
-            cookie_name,
             limits,
-            started: clock(),
+            secret: Mutex::new(Some((secret, clock()))),
             clock,
             hosts: hosts.into_iter().map(|h| h.to_ascii_lowercase()).collect(),
             origins: origins
                 .into_iter()
                 .map(|o| o.to_ascii_lowercase())
                 .collect(),
-            secret: Mutex::new(Some(secret)),
             sessions: Mutex::new(HashMap::new()),
             failures: Mutex::new(HashMap::new()),
         })
@@ -185,6 +192,11 @@ impl AuthState {
     }
 
     fn fail(&self, ip: IpAddr) {
+        // The local link token is long and random: counting tries protects nothing there, and
+        // another program on this computer could use them up.
+        if self.mode == WebBind::Local {
+            return;
+        }
         let mut failures = self.failures.lock().unwrap_or_else(|e| e.into_inner());
         let now = (self.clock)();
         if failures.len() >= MAX_TRACKED_ADDRESSES {
@@ -208,9 +220,8 @@ impl AuthState {
         self.failures.lock().unwrap().len()
     }
 
-    fn new_session(&self) -> (String, String) {
+    fn new_session(&self) -> String {
         let id = crate::auth_token::generate();
-        let csrf = crate::auth_token::generate();
         let mut sessions = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
         if sessions.len() >= MAX_SESSIONS
             && let Some(oldest) = sessions
@@ -223,16 +234,22 @@ impl AuthState {
         sessions.insert(
             id.clone(),
             Session {
-                csrf: csrf.clone(),
                 created: (self.clock)(),
                 last_seen: (self.clock)(),
+                ended: CancellationToken::new(),
             },
         );
-        (id, csrf)
+        id
     }
 
-    /// The CSRF value of a live session; a session past its idle or absolute limit is removed.
-    fn session_csrf(&self, id: &str) -> Option<String> {
+    /// Whether this session is live, marking it as used now.
+    fn live(&self, id: &str) -> bool {
+        self.touch(id).is_some()
+    }
+
+    /// Mark a live session as used now: its end signal and the time left before its absolute
+    /// limit. A session past its idle or absolute limit is removed.
+    fn touch(&self, id: &str) -> Option<(CancellationToken, Duration)> {
         let mut sessions = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
         let now = (self.clock)();
         let limits = self.limits;
@@ -248,17 +265,21 @@ impl AuthState {
         for (stored, session) in sessions.iter_mut() {
             if constant_time_eq(stored.as_bytes(), id.as_bytes()) {
                 session.last_seen = now;
-                found = Some(session.csrf.clone());
+                let left = limits.absolute - now.duration_since(session.created);
+                found = Some((session.ended.clone(), left));
             }
         }
         found
     }
 
-    /// Mark a session as in use now (an open event stream does this), unless it has expired.
-    pub fn touch(&self, id: &str) {
-        let mut sessions = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(s) = sessions.get_mut(id) {
-            s.last_seen = (self.clock)();
+    /// Returns when this session ends: sign-out, expiry, or being pushed out by newer ones. While
+    /// it is polled (an open event stream) the session counts as in use.
+    pub async fn ended(self: Arc<Self>, id: String) {
+        while let Some((ended, left)) = self.touch(&id) {
+            tokio::select! {
+                () = ended.cancelled() => return,
+                () = tokio::time::sleep(left.min(Duration::from_secs(60))) => {}
+            }
         }
     }
 
@@ -273,50 +294,36 @@ impl AuthState {
     fn exchange(&self, token: &str) -> bool {
         let mut secret = self.secret.lock().unwrap_or_else(|e| e.into_inner());
         if self.mode == WebBind::Local
-            && (self.clock)().duration_since(self.started) > self.limits.bootstrap
+            && secret.as_ref().is_some_and(|(_, made)| {
+                (self.clock)().duration_since(*made) > self.limits.bootstrap
+            })
         {
             *secret = None;
         }
         let ok = valid_token(token)
             && secret
-                .as_deref()
-                .is_some_and(|s| constant_time_eq(s, token.as_bytes()));
+                .as_ref()
+                .is_some_and(|(s, _)| constant_time_eq(s, token.as_bytes()));
         if ok && self.mode == WebBind::Local {
             *secret = None;
         }
         ok
     }
 
-    fn bearer_ok(&self, headers: &HeaderMap) -> bool {
-        if self.mode != WebBind::All {
-            return false;
+    /// A new one-use link token (`-w local` only). An unused earlier one stops working; sessions
+    /// stay as they are.
+    pub(super) fn renew(&self) -> Option<String> {
+        if self.mode != WebBind::Local {
+            return None;
         }
-        let Some(value) = headers
-            .get(header::AUTHORIZATION)
-            .and_then(|v| v.to_str().ok())
-        else {
-            return false;
-        };
-        let Some((scheme, token)) = value.split_once(' ') else {
-            return false;
-        };
-        scheme.eq_ignore_ascii_case("bearer") && self.exchange(token.trim())
+        let token = crate::auth_token::generate();
+        let mut secret = self.secret.lock().unwrap_or_else(|e| e.into_inner());
+        *secret = Some((token.clone().into_bytes(), (self.clock)()));
+        Some(token)
     }
 
-    fn cookie(&self, id: &str) -> String {
-        format!(
-            "{}={id}; HttpOnly; SameSite=Strict; Path=/{}",
-            self.cookie_name,
-            if self.tls { "; Secure" } else { "" }
-        )
-    }
-
-    fn expired_cookie(&self) -> String {
-        format!(
-            "{}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0{}",
-            self.cookie_name,
-            if self.tls { "; Secure" } else { "" }
-        )
+    fn bearer_ok(&self, headers: &HeaderMap) -> bool {
+        self.mode == WebBind::All && bearer(headers).is_some_and(|token| self.exchange(token))
     }
 }
 
@@ -324,15 +331,18 @@ pub fn error(status: StatusCode, message: &str) -> Response {
     (status, Json(json!({ "error": message }))).into_response()
 }
 
-fn cookie_value(headers: &HeaderMap, name: &str) -> Option<String> {
-    headers
-        .get_all(header::COOKIE)
-        .iter()
-        .filter_map(|v| v.to_str().ok())
-        .flat_map(|v| v.split(';'))
-        .filter_map(|pair| pair.trim().split_once('='))
-        .find(|(n, _)| *n == name)
-        .map(|(_, value)| value.to_owned())
+/// The live session named by the request, if any.
+fn session_of(auth: &AuthState, headers: &HeaderMap) -> Option<String> {
+    let id = headers.get(SESSION_HEADER)?.to_str().ok()?;
+    auth.live(id).then(|| id.to_owned())
+}
+
+/// The token of an `Authorization: Bearer` header. Other schemes belong to someone else, such as
+/// a reverse proxy's own password.
+fn bearer(headers: &HeaderMap) -> Option<&str> {
+    let value = headers.get(header::AUTHORIZATION)?.to_str().ok()?;
+    let (scheme, token) = value.split_once(' ')?;
+    scheme.eq_ignore_ascii_case("bearer").then(|| token.trim())
 }
 
 fn is_public(path: &str) -> bool {
@@ -374,30 +384,16 @@ pub async fn guard(
         .extensions()
         .get::<PeerAddr>()
         .map_or(IpAddr::from([0, 0, 0, 0]), |p| p.0.ip());
-    // A valid cookie is never rate limited: only credential attempts count, so someone sharing
+    // A live session is never rate limited: only credential attempts count, so someone sharing
     // the owner's address cannot lock the owner out.
     let headers = request.headers();
-    let session = cookie_value(headers, &auth.cookie_name);
-    let csrf = session.as_deref().and_then(|id| auth.session_csrf(id));
-    let authed = if let Some(csrf) = csrf {
-        let safe = matches!(
-            *request.method(),
-            Method::GET | Method::HEAD | Method::OPTIONS
-        );
-        if !safe {
-            let sent = headers
-                .get(CSRF_HEADER)
-                .and_then(|v| v.to_str().ok())
-                .unwrap_or_default();
-            if !constant_time_eq(csrf.as_bytes(), sent.as_bytes()) {
-                return error(
-                    StatusCode::FORBIDDEN,
-                    "The CSRF header is missing or wrong.",
-                );
-            }
-        }
+    let session = session_of(&auth, headers);
+    // Only a Bearer header is a try at Squad's token. Anything else would use up the tries the
+    // owner needs to sign in.
+    let login_header = bearer(headers).is_some();
+    let authed = if session.is_some() {
         Authed { session }
-    } else if headers.contains_key(header::AUTHORIZATION) && auth.blocked(ip) {
+    } else if login_header && auth.blocked(ip) {
         return error(
             StatusCode::TOO_MANY_REQUESTS,
             "Too many failed attempts. Wait a minute.",
@@ -405,7 +401,7 @@ pub async fn guard(
     } else if auth.bearer_ok(headers) {
         Authed { session: None }
     } else {
-        if headers.contains_key(header::AUTHORIZATION) {
+        if login_header {
             auth.fail(ip);
         }
         let mut response = error(StatusCode::UNAUTHORIZED, "Sign in first.");
@@ -418,21 +414,22 @@ pub async fn guard(
     next.run(request).await
 }
 
-/// `GET /api/session`: with a live session cookie, the CSRF value again (a page reload loses
-/// it). `POST /api/session` with `{"token": "..."}`: trade the token for a cookie and a CSRF value.
+/// `GET /api/session`: whether the session in the header is live. `POST /api/session` with
+/// `{"token": "..."}`: trade the token for a session.
 pub async fn session(State(auth): State<Arc<AuthState>>, request: Request) -> Response {
     let ip = request
         .extensions()
         .get::<PeerAddr>()
         .map_or(IpAddr::from([0, 0, 0, 0]), |p| p.0.ip());
     if request.method() == Method::GET {
-        let csrf = cookie_value(request.headers(), &auth.cookie_name)
-            .and_then(|id| auth.session_csrf(&id));
-        let mut response = match csrf {
-            Some(csrf) => {
-                Json(json!({"ok": true, "csrf": csrf, "mode": auth.mode_name()})).into_response()
-            }
-            None => error(StatusCode::UNAUTHORIZED, "Sign in first."),
+        let mut response = if session_of(&auth, request.headers()).is_some() {
+            Json(json!({"ok": true, "mode": auth.mode_name()})).into_response()
+        } else if auth.mode == WebBind::Local {
+            // Tells the page not to ask for a token: only the one-use link works here.
+            let body = json!({"error": "Sign in first.", "mode": auth.mode_name()});
+            (StatusCode::UNAUTHORIZED, Json(body)).into_response()
+        } else {
+            error(StatusCode::UNAUTHORIZED, "Sign in first.")
         };
         response
             .headers_mut()
@@ -448,8 +445,9 @@ pub async fn session(State(auth): State<Arc<AuthState>>, request: Request) -> Re
             "Too many failed attempts. Wait a minute.",
         );
     }
-    let Ok(bytes) = axum::body::to_bytes(request.into_body(), 64 * 1024).await else {
-        return error(StatusCode::BAD_REQUEST, "The body is too large.");
+    let bytes = match read_body(request.into_body(), 64 * 1024).await {
+        Ok(bytes) => bytes,
+        Err(response) => return response,
     };
     let token = serde_json::from_slice::<Value>(&bytes)
         .ok()
@@ -457,21 +455,20 @@ pub async fn session(State(auth): State<Arc<AuthState>>, request: Request) -> Re
         .unwrap_or_default();
     if !auth.exchange(&token) {
         auth.fail(ip);
-        return error(
-            StatusCode::UNAUTHORIZED,
-            "That token is not valid (a local token works once).",
-        );
+        let why = match auth.mode {
+            WebBind::Local => {
+                "This link has expired or was already used. Press Enter in the terminal that runs Squad for a new link."
+            }
+            WebBind::All => "That token is not valid.",
+        };
+        return error(StatusCode::UNAUTHORIZED, why);
     }
-    let (id, csrf) = auth.new_session();
     let mut response = Json(json!({
         "ok": true,
-        "csrf": csrf,
+        "session": auth.new_session(),
         "mode": auth.mode_name(),
     }))
     .into_response();
-    if let Ok(value) = HeaderValue::from_str(&auth.cookie(&id)) {
-        response.headers_mut().insert(header::SET_COOKIE, value);
-    }
     response
         .headers_mut()
         .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
@@ -483,11 +480,7 @@ pub async fn logout(State(auth): State<Arc<AuthState>>, request: Request) -> Res
     if let Some(Authed { session: Some(id) }) = request.extensions().get::<Authed>() {
         auth.drop_session(id);
     }
-    let mut response = Json(json!({ "ok": true })).into_response();
-    if let Ok(value) = HeaderValue::from_str(&auth.expired_cookie()) {
-        response.headers_mut().insert(header::SET_COOKIE, value);
-    }
-    response
+    Json(json!({ "ok": true })).into_response()
 }
 
 #[cfg(test)]
@@ -495,40 +488,17 @@ mod tests {
     use super::*;
 
     fn state(mode: WebBind, limits: Limits) -> Arc<AuthState> {
-        AuthState::with_limits(
-            mode,
-            mode == WebBind::All,
-            4242,
-            vec!["h".into()],
-            vec![],
-            b"a".repeat(64),
-            limits,
-        )
-    }
-
-    #[test]
-    fn the_cookie_name_carries_the_port_and_remote_uses_host_prefix() {
-        let local = state(WebBind::Local, Limits::default());
-        assert!(local.cookie("x").starts_with("squad_session_4242=x;"));
-        assert!(!local.cookie("x").contains("Secure"));
-        let all = state(WebBind::All, Limits::default());
-        let cookie = all.cookie("x");
-        assert!(
-            cookie.starts_with("__Host-squad_session_4242=x;"),
-            "{cookie}"
-        );
-        assert!(cookie.contains("; Secure") && cookie.contains("Path=/"));
-        assert!(!cookie.contains("Domain"));
+        AuthState::with_limits(mode, vec!["h".into()], vec![], b"a".repeat(64), limits)
     }
 
     #[test]
     fn the_failure_map_is_capped_and_ipv6_is_keyed_by_slash_64() {
-        let auth = state(WebBind::Local, Limits::default());
+        let auth = state(WebBind::All, Limits::default());
         for i in 0..(MAX_TRACKED_ADDRESSES as u32 + 500) {
             auth.fail(IpAddr::from(std::net::Ipv4Addr::from(i + 1)));
         }
         assert!(auth.tracked() <= MAX_TRACKED_ADDRESSES);
-        let fresh = state(WebBind::Local, Limits::default());
+        let fresh = state(WebBind::All, Limits::default());
         for i in 0..FAILURES_PER_MINUTE as u16 {
             let ip: IpAddr = format!("2001:db8:1:2:{i:x}::{i:x}").parse().unwrap();
             fresh.fail(ip);
@@ -543,41 +513,33 @@ mod tests {
 
     #[test]
     fn sessions_end_after_idle_and_absolute_limits() {
-        let idle = state(
+        let now = Arc::new(Mutex::new(Instant::now()));
+        let clock = now.clone();
+        let advance = |ms| *now.lock().unwrap() += Duration::from_millis(ms);
+        let remote = AuthState::with_clock(
             WebBind::All,
+            vec![],
+            vec![],
+            b"a".repeat(64),
             Limits {
                 idle: Duration::from_millis(50),
+                absolute: Duration::from_millis(200),
                 ..Limits::default()
             },
+            Arc::new(move || *clock.lock().unwrap()),
         );
-        let (id, csrf) = idle.new_session();
-        assert_eq!(idle.session_csrf(&id), Some(csrf));
-        std::thread::sleep(Duration::from_millis(80));
-        assert_eq!(idle.session_csrf(&id), None);
-        // `touch` (an open event stream) keeps an idle-limited session alive.
-        let (id, csrf) = idle.new_session();
+        let id = remote.new_session();
+        advance(50);
+        assert!(!remote.live(&id), "idle");
+        // Use (a request, or an open event stream) keeps it from idling out, up to the absolute
+        // limit and no further.
+        let id = remote.new_session();
         for _ in 0..4 {
-            std::thread::sleep(Duration::from_millis(30));
-            idle.touch(&id);
+            advance(49);
+            assert!(remote.live(&id));
         }
-        assert_eq!(idle.session_csrf(&id), Some(csrf));
-        let absolute = state(
-            WebBind::Local,
-            Limits {
-                absolute: Duration::from_millis(120),
-                ..Limits::default()
-            },
-        );
-        let (id, _) = absolute.new_session();
-        for _ in 0..3 {
-            std::thread::sleep(Duration::from_millis(50));
-            let _ = absolute.session_csrf(&id);
-        }
-        assert_eq!(
-            absolute.session_csrf(&id),
-            None,
-            "touching does not extend it"
-        );
+        advance(4);
+        assert!(!remote.live(&id), "absolute");
     }
 
     #[test]
@@ -586,8 +548,6 @@ mod tests {
         let clock = now.clone();
         let local = AuthState::with_clock(
             WebBind::Local,
-            false,
-            8080,
             vec![],
             vec![],
             b"a".repeat(64),
@@ -598,18 +558,55 @@ mod tests {
             },
             Arc::new(move || *clock.lock().unwrap()),
         );
-        let (id, csrf) = local.new_session();
+        let id = local.new_session();
         *now.lock().unwrap() += Duration::from_millis(80);
-        assert_eq!(local.session_csrf(&id), Some(csrf.clone()));
+        assert!(local.live(&id));
         *now.lock().unwrap() += Duration::from_millis(119);
-        local.touch(&id);
-        assert_eq!(local.session_csrf(&id), Some(csrf));
+        assert!(local.live(&id));
         *now.lock().unwrap() += Duration::from_millis(1);
-        assert_eq!(
-            local.session_csrf(&id),
-            None,
-            "absolute expiry is exact, even after touch"
+        assert!(!local.live(&id), "absolute expiry is exact, even after use");
+    }
+
+    #[tokio::test]
+    async fn a_session_signals_its_end_on_expiry_and_when_pushed_out() {
+        let wait = Duration::from_secs(5);
+        let short = state(
+            WebBind::Local,
+            Limits {
+                absolute: Duration::from_millis(100),
+                ..Limits::default()
+            },
         );
+        let id = short.new_session();
+        tokio::time::timeout(wait, short.clone().ended(id.clone()))
+            .await
+            .expect("ends at its limit with no request");
+        assert!(!short.live(&id));
+        let full = state(WebBind::Local, Limits::default());
+        let oldest = full.new_session();
+        let ended = tokio::spawn(full.clone().ended(oldest));
+        tokio::task::yield_now().await;
+        for _ in 0..MAX_SESSIONS {
+            full.new_session();
+        }
+        tokio::time::timeout(wait, ended)
+            .await
+            .expect("ends when pushed out")
+            .unwrap();
+    }
+
+    #[test]
+    fn a_renewed_link_token_starts_its_own_ten_minutes() {
+        let short = Limits {
+            bootstrap: Duration::from_millis(100),
+            ..Limits::default()
+        };
+        let local = state(WebBind::Local, short);
+        std::thread::sleep(Duration::from_millis(150));
+        let token = local.renew().expect("local mode");
+        assert!(local.exchange(&token));
+        assert!(!local.exchange(&token), "still one use");
+        assert!(state(WebBind::All, short).renew().is_none());
     }
 
     #[test]

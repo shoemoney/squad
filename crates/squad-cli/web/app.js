@@ -1,6 +1,6 @@
 // Squad in the browser: sign-in, the page shell (budget, YOLO, theme), the router and the keyboard.
 // Rule for the whole page: model and user text goes in with textContent, never innerHTML.
-import { store, ui, api, act, connect, on, emit, go, closeOverlay, ApiError } from './core.js';
+import { store, ui, api, act, connect, keepSession, withSession, on, emit, go, closeOverlay, isLocal, ApiError } from './core.js';
 import { h, $, announce, toast, money, button, setMotionOff, motion, spinner } from './ui.js';
 import { icon, brandMark } from './icons.js';
 import * as views from './views.js';
@@ -274,15 +274,22 @@ function render() {
   document.title = pageTitle(s, route);
   const conn = $('#conn');
   if (conn) {
-    conn.hidden = store.connected || !store.wasConnected;
+    conn.hidden = store.connected || !(store.wasConnected || store.restarted);
     const want = store.restarted ? 'restarted' : 'lost';
     if (conn.dataset.kind !== want) {
       conn.dataset.kind = want;
-      conn.replaceChildren(store.restarted
-        ? h('span', null, 'Squad restarted. Open the new link it printed in the terminal.')
-        : spinner('Lost the connection. Reconnecting. Nothing is lost: Squad keeps running.'));
+      conn.replaceChildren(...(store.restarted
+        ? signedOut()
+        : [spinner('Lost the connection. Reconnecting. Nothing is lost: Squad keeps running.')]));
     }
   }
+}
+/** The session is gone for good: it ended, or Squad restarted. */
+function signedOut() {
+  const what = 'You are signed out: your session ended or Squad restarted.';
+  if (isLocal()) return [h('span', null, `${what} ${NEW_LINK}`)];
+  return [h('span', null, `${what} Sign in again, or close this tab.`),
+    button({ label: 'Sign in again (recommended)', kind: 'primary', onclick: () => location.reload() })];
 }
 function schedule() { if (!scheduled) { scheduled = true; requestAnimationFrame(render); } }
 
@@ -335,11 +342,11 @@ document.addEventListener('keydown', (e) => {
 
 // ---------------------------------------------------------------- boot
 
+/** Null when the token is refused; else whether the new session was stored, so a reload keeps it. */
 async function signIn(token) {
   const res = await fetch('/api/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
-  if (!res.ok) return false;
-  store.csrf = (await res.json()).csrf;
-  return true;
+  if (!res.ok) return null;
+  return { stored: keepSession((await res.json()).session) };
 }
 
 function message(text, heading = 'Squad') {
@@ -352,13 +359,16 @@ function loginForm() {
   const form = h('form', { class: 'card narrow', onsubmit: async (e) => {
     e.preventDefault();
     err.textContent = '';
-    if (await signIn(input.value)) {
-      // Reload rather than start() in place: after a restart or upgrade this tab may hold old scripts. The reload
-      // cannot loop: it only runs from a submitted form, and a failing state call after it just shows this form.
-      input.value = '';
-      location.replace(location.pathname + location.search);
-    }
-    else err.textContent = 'That token is not valid. Check it and try again.';
+    let signed;
+    try { signed = await signIn(input.value); }
+    catch { err.textContent = 'Cannot reach Squad. Check that it is still running, then press Sign in again (recommended). Or close this tab.'; return; }
+    if (!signed) { err.textContent = 'That token is not valid. Check it and try again.'; return; }
+    input.value = '';
+    // Reload rather than start() in place: after a restart or upgrade this tab may hold old scripts. The reload
+    // cannot loop: it only runs from a submitted form, and a failing state call after it just shows this form.
+    // With storage blocked a reload would forget the session, so go on in place.
+    if (signed.stored) location.replace(location.pathname + location.search);
+    else await start();
   } },
   h('h1', null, 'Sign in to Squad'),
   h('p', { class: 'lead' }, 'This Squad asks for its access token. It is the token you set with ', h('code', null, '--web-token-file'), ' or ', h('code', null, 'SQUAD_WEB_TOKEN'), ' when you started it.'),
@@ -371,11 +381,29 @@ function loginForm() {
   input.focus();
 }
 
+const NEW_LINK = 'Press Enter in the terminal that runs Squad for a new link (recommended). No terminal, or Squad is not running? Start it again. Or close this tab.';
+
+/** Only `-w all` has a token to type; a local page can only be opened from a new link. */
+async function signInScreen() {
+  const res = await fetch('/api/session');
+  const { mode } = await res.json();
+  if (mode === 'local') message(NEW_LINK, 'You are not signed in');
+  else loginForm();
+}
+
+/** No reload here: with storage blocked it would forget the session, and ask for the token again. */
+function startFailed() {
+  message('Check that Squad is still running, then press Try again (recommended): you do not need to sign in again for this. Or close this tab.', 'Squad did not load');
+  view.firstChild.append(h('div', { class: 'row' }, button({ label: 'Try again', kind: 'primary', onclick: () => start() })));
+}
+
 async function start() {
-  const stateRes = await fetch('/api/state', { credentials: 'same-origin' });
-  if (stateRes.status === 401) { loginForm(); return; }
-  if (!stateRes.ok) { message('Squad answered with an error. Reload the page, or start Squad again.'); return; }
-  store.state = await stateRes.json();
+  try {
+    const stateRes = await fetch('/api/state', { headers: withSession() });
+    if (stateRes.status === 401) { await signInScreen(); return; }
+    if (!stateRes.ok) { startFailed(); return; }
+    store.state = await stateRes.json();
+  } catch { startFailed(); return; }
   try { store.info = await api('/api/info'); } catch { store.info = { local: false, version: '', base: '', repo_start: '' }; }
   try { store.themes = await api('/api/themes'); } catch { store.themes = null; }
   document.getElementById('shell').replaceChildren(header(), h('div', { id: 'conn', class: 'conn', role: 'status', hidden: true }, spinner('Lost the connection. Reconnecting. Nothing is lost: Squad keeps running.')), view, footer());
@@ -398,15 +426,14 @@ async function boot() {
   if (match) {
     history.replaceState(null, '', location.pathname + location.search);
     if (!(await signIn(decodeURIComponent(match[1])))) {
-      message('That link was already used or is not valid. Start Squad again for a new one.', 'Link not valid');
+      message(`This link has expired or was already used. ${NEW_LINK}`, 'Link not valid');
       return;
     }
-  } else {
-    // After a reload the cookie is still good but the CSRF value is gone: ask for it again.
-    const again = await fetch('/api/session', { credentials: 'same-origin' });
-    if (again.ok) store.csrf = (await again.json()).csrf;
   }
   await start();
 }
+
+// A new link pasted into this tab only changes the fragment: load it, so it signs in.
+window.addEventListener('hashchange', () => { if (location.hash.includes('token=')) location.reload(); });
 
 boot().catch((e) => message(e instanceof ApiError ? e.message : 'Squad could not start the page: ' + e.message));

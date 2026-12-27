@@ -78,6 +78,8 @@ enum Focus {
     Options,
     Path,
     Skipped,
+    /// Typing the folders and files to read.
+    Only,
 }
 
 /// The repository screen: the folder, what reading it would include, and the three choices.
@@ -99,6 +101,11 @@ pub struct RepoView {
     before_edit: String,
     /// The folder is inside a git repository.
     is_git: bool,
+    /// The code each writer's plan seat takes per run, smallest first.
+    rooms: Vec<(crate::cli_seats::CliKind, u64)>,
+    /// The folders and files to read; empty reads everything.
+    only: Vec<String>,
+    picking: Option<PathPick>,
 }
 
 #[derive(Debug)]
@@ -119,6 +126,7 @@ enum RepoChoice {
     /// Shown so the numbers stay put, but there is nothing to read.
     Unavailable,
     Change,
+    Limit,
     Back,
 }
 
@@ -139,9 +147,35 @@ impl RepoView {
             scroll: 0,
             before_edit: String::new(),
             is_git: true,
+            rooms: Vec::new(),
+            only: Vec::new(),
+            picking: None,
         };
         view.rescan();
         view
+    }
+
+    /// Say what the plan seats take, so a repo too big for them is not recommended.
+    pub fn with_rooms(mut self, rooms: Vec<(crate::cli_seats::CliKind, u64)>) -> Self {
+        self.rooms = rooms;
+        self
+    }
+
+    /// How to read the folder shown.
+    pub fn options(&self) -> codepack::PackOptions {
+        codepack::PackOptions {
+            only: self.only.clone(),
+            ..Default::default()
+        }
+    }
+
+    /// The first seat the code on screen does not fit: its kind, its room and its count.
+    fn too_big_for(&self) -> Option<(crate::cli_seats::CliKind, u64, u64)> {
+        let size = self.pack()?.text_size();
+        self.rooms.iter().find_map(|&(kind, room)| {
+            let counted = crate::cli_seats::plan::code_tokens(kind, size);
+            (counted > room).then_some((kind, room, counted))
+        })
     }
 
     /// Read the folder in the path box again.
@@ -158,12 +192,9 @@ impl RepoView {
         let (tx, rx) = std::sync::mpsc::channel();
         let flag = cancel.clone();
         let done = finished.clone();
+        let options = self.options();
         std::thread::spawn(move || {
-            let result = codepack::build_cancellable(
-                Path::new(&typed),
-                &codepack::PackOptions::default(),
-                &flag,
-            );
+            let result = codepack::build_cancellable(Path::new(&typed), &options, &flag);
             // Publish only after the result is queued, so a waiter cannot observe
             // "finished" and then find the channel empty.
             if tx.send(result).is_ok() {
@@ -243,11 +274,15 @@ impl RepoView {
     pub fn editing(&self) -> bool {
         self.focus == Focus::Path
     }
-    /// Pasted text goes into the folder box when it is being edited.
+    /// Pasted text goes into whichever box is being typed in.
     pub fn paste(&mut self, text: &str) {
         if self.focus == Focus::Path {
             self.path.extend(text.chars().filter(|c| !c.is_control()));
             self.refresh_suggestions();
+        } else if self.focus == Focus::Only
+            && let Some(pick) = &mut self.picking
+        {
+            pick.paste(text);
         }
     }
 
@@ -255,6 +290,27 @@ impl RepoView {
     fn items(&self) -> Vec<(RepoChoice, String)> {
         let back = (RepoChoice::Back, "← Back".to_owned());
         match &self.scan {
+            // "Change folder" stays on 2, the number it has while reading.
+            Ok(pack) if self.too_big_for().is_some() => {
+                // One file cannot be cut further, so only other files help.
+                let (limit, read) = if pack.only_file().is_some() {
+                    (
+                        "Choose other files (recommended)",
+                        "Read it anyway (a paid model is offered if it fits)",
+                    )
+                } else {
+                    (
+                        "Choose folders or files (recommended)",
+                        "Read all of it anyway",
+                    )
+                };
+                vec![
+                    (RepoChoice::Limit, limit.to_owned()),
+                    (RepoChoice::Change, "Change folder".to_owned()),
+                    (RepoChoice::Read, read.to_owned()),
+                    back,
+                ]
+            }
             Ok(_) if self.is_git => vec![
                 (RepoChoice::Read, "Read this repo (recommended)".to_owned()),
                 (RepoChoice::Change, "Change folder".to_owned()),
@@ -291,6 +347,11 @@ impl RepoView {
         }
     }
 
+    #[cfg(test)]
+    pub(crate) fn recommended_label(&self) -> String {
+        self.items()[self.recommended()].1.clone()
+    }
+
     /// The row marked "(recommended)", which the screen opens on.
     fn recommended(&self) -> usize {
         self.items()
@@ -307,6 +368,11 @@ impl RepoView {
                 self.before_edit = self.path.clone();
                 self.focus = Focus::Path;
                 self.refresh_suggestions();
+                RepoAct::None
+            }
+            Some(RepoChoice::Limit) => {
+                self.picking = Some(PathPick::new(self.root()));
+                self.focus = Focus::Only;
                 RepoAct::None
             }
             Some(RepoChoice::Back) => RepoAct::Back,
@@ -349,7 +415,7 @@ impl RepoView {
                     self.selected = (self.selected + 1) % n;
                     RepoAct::None
                 }
-                KeyCode::Char(d @ '1'..='3') => self.choose(usize::from(d as u8 - b'1')),
+                KeyCode::Char(d @ '1'..='4') => self.choose(usize::from(d as u8 - b'1')),
                 KeyCode::Char('c') => {
                     let at = self.items().iter().position(|i| i.0 == RepoChoice::Change);
                     at.map_or(RepoAct::None, |i| self.choose(i))
@@ -381,6 +447,25 @@ impl RepoView {
                 }
                 RepoAct::None
             }
+            Focus::Only => {
+                let Some(pick) = &mut self.picking else {
+                    self.focus = Focus::Options;
+                    return RepoAct::None;
+                };
+                match key.code {
+                    KeyCode::Esc => self.focus = Focus::Options,
+                    KeyCode::Enter => {
+                        let chosen = pick.chosen();
+                        if !chosen.is_empty() {
+                            self.only = chosen;
+                            self.focus = Focus::Options;
+                            self.rescan();
+                        }
+                    }
+                    _ => pick.key(key),
+                }
+                RepoAct::None
+            }
             Focus::Path => {
                 match key.code {
                     KeyCode::Esc => {
@@ -400,6 +485,7 @@ impl RepoView {
                                 )));
                                 self.path = root.display().to_string();
                             }
+                            self.only.clear();
                             self.rescan();
                             self.focus = Focus::Options;
                             self.selected = 0;
@@ -458,6 +544,12 @@ impl RepoView {
             return &[("Esc", "Stop reading"), ("2", "Change folder")];
         }
         match self.focus {
+            Focus::Options if self.too_big_for().is_some() => &[
+                ("Enter", "Choose"),
+                ("1-4", "Jump"),
+                ("s", "Files left out"),
+                ("Esc", "Back"),
+            ],
             Focus::Options => &[
                 ("Enter", "Choose"),
                 ("1-3", "Jump"),
@@ -471,6 +563,12 @@ impl RepoView {
                 ("Esc", "Cancel"),
             ],
             Focus::Skipped => &[("↑/↓", "Scroll"), ("Enter", "Back")],
+            Focus::Only => &[
+                ("Type", "Paths, comma separated"),
+                ("Tab", "Complete"),
+                ("Enter", "Read these"),
+                ("Esc", "Back"),
+            ],
         }
     }
 
@@ -521,6 +619,12 @@ impl RepoView {
             return;
         }
         y += 1;
+        if self.focus == Focus::Only
+            && let Some(pick) = &self.picking
+        {
+            pick.draw(theme, body, buf, y);
+            return;
+        }
         match &self.scan {
             Err(message) if message.is_empty() => {
                 if let Some(s) = &self.scanning {
@@ -577,11 +681,34 @@ impl RepoView {
             }
             Ok(pack) => {
                 y = draw_summary(theme, pack, self.is_git, body, buf, y);
+                let width = usize::from(body.width.saturating_sub(2));
+                if !self.only.is_empty() {
+                    let only = format!("Only         {}", self.only.join(", "));
+                    put(buf, body, y, &plain::ellipsize(&only, width), theme.body());
+                    y += 1;
+                }
+                if let Some((kind, room, counted)) = self.too_big_for() {
+                    let (counted, room) =
+                        (codepack::fmt_tokens(counted), codepack::fmt_tokens(room));
+                    let seat = kind.seat_name();
+                    let text = match pack.only_file() {
+                        Some(file) => format!(
+                            "{file} alone is about {counted} tokens, and your plans take up to about {room} per run ({seat} is the smallest). Choose other files."
+                        ),
+                        None => format!(
+                            "Too big for your plans: about {counted} tokens, and they take up to about {room} per run ({seat} is the smallest)."
+                        ),
+                    };
+                    for row in wrap(&text, width) {
+                        put(buf, body, y, &row, theme.warning());
+                        y += 1;
+                    }
+                }
             }
         }
         y += 1;
-        if y + 3 <= body.bottom() {
-            let items = self.items();
+        let items = self.items();
+        if usize::from(y) + items.len() <= usize::from(body.bottom()) {
             let labels: Vec<&str> = items.iter().map(|i| i.1.as_str()).collect();
             start::draw_options(theme, body, buf, y, &labels, self.selected);
         } else {
@@ -590,7 +717,9 @@ impl RepoView {
                 buf,
                 body,
                 body.bottom().saturating_sub(1),
-                if self.scan.is_ok() {
+                if self.too_big_for().is_some() {
+                    "Enter chooses folders (recommended) · c change folder · Esc back"
+                } else if self.scan.is_ok() {
                     "Enter reads this folder · c change folder · Esc back"
                 } else {
                     "c change folder (recommended) · Esc back"
@@ -707,6 +836,105 @@ enum Choice {
     Cancel,
 }
 
+/// Typing the folders and files to keep, with type-ahead over what would be read.
+#[derive(Debug)]
+struct PathPick {
+    /// Comma separated.
+    typed: String,
+    files: Vec<(String, u64)>,
+    /// Every suggestion for the last path typed; the screen shows the first six.
+    matches: Vec<(String, u64)>,
+}
+
+impl PathPick {
+    fn new(root: Option<&Path>) -> Self {
+        let mut pick = Self {
+            typed: String::new(),
+            files: root.map(codepack::readable_files).unwrap_or_default(),
+            matches: Vec::new(),
+        };
+        pick.refresh();
+        pick
+    }
+
+    fn last(&self) -> &str {
+        self.typed.rsplit(',').next().unwrap_or("").trim_start()
+    }
+
+    fn refresh(&mut self) {
+        self.matches = codepack::suggest_paths(&self.files, self.last());
+    }
+
+    fn chosen(&self) -> Vec<String> {
+        self.typed
+            .split(',')
+            .map(|p| p.trim().to_owned())
+            .filter(|p| !p.is_empty())
+            .collect()
+    }
+
+    fn paste(&mut self, text: &str) {
+        self.typed.extend(text.chars().filter(|c| !c.is_control()));
+        self.refresh();
+    }
+
+    /// Editing keys. Enter and Esc belong to the screen that holds the box.
+    fn key(&mut self, key: KeyEvent) {
+        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+        match key.code {
+            KeyCode::Tab => self.complete(),
+            KeyCode::Backspace => {
+                self.typed.pop();
+            }
+            KeyCode::Char('u') if ctrl => self.typed.clear(),
+            KeyCode::Char(c) if !ctrl => self.typed.push(c),
+            _ => {}
+        }
+        self.refresh();
+    }
+
+    fn complete(&mut self) {
+        let names: Vec<String> = self.matches.iter().map(|m| m.0.clone()).collect();
+        let target = codepack::common_prefix(&names);
+        if target.len() <= self.last().len() {
+            return;
+        }
+        let head = self.typed.len() - self.typed.rsplit(',').next().map_or(0, str::len);
+        self.typed.truncate(head);
+        if head > 0 {
+            self.typed.push(' ');
+        }
+        self.typed.push_str(&target);
+    }
+
+    fn draw(&self, theme: &Theme, body: Rect, buf: &mut Buffer, mut y: u16) {
+        put(
+            buf,
+            body,
+            y,
+            "Folders or files to read (comma separated)",
+            theme.chrome(),
+        );
+        y += 1;
+        let line = Line::from(vec![
+            Span::styled(self.typed.clone(), theme.chrome()),
+            Span::styled(" ", theme.chrome().add_modifier(Modifier::REVERSED)),
+        ]);
+        if y < body.bottom() {
+            Paragraph::new(line).render(
+                Rect::new(body.x + 1, y, body.width.saturating_sub(2), 1),
+                buf,
+            );
+        }
+        y += 1;
+        for (name, bytes) in self.matches.iter().take(6) {
+            let row = format!("  {name}  {}", codepack::fmt_bytes(*bytes));
+            put(buf, body, y, &row, theme.body());
+            y += 1;
+        }
+    }
+}
+
 /// The fit check's screen: which models cannot hold the pack, and the ways out.
 #[derive(Debug)]
 pub struct FitView {
@@ -714,9 +942,37 @@ pub struct FitView {
     root: Option<std::path::PathBuf>,
     items: Vec<(Choice, String)>,
     selected: usize,
-    /// Typing the paths to keep (comma separated), when the choice was made.
-    paths: Option<String>,
-    suggestions: Vec<String>,
+    /// Typing the paths to keep, when the choice was made.
+    paths: Option<PathPick>,
+    plans: Option<PlanSize>,
+}
+
+/// How big the code is against what the plan seats take.
+#[derive(Clone, Copy, Debug)]
+pub struct PlanSize {
+    pub code_tokens: u64,
+    /// The seat that refused the code and the code it takes, when known.
+    pub seat: Option<(crate::cli_seats::CliKind, u64)>,
+}
+
+impl PlanSize {
+    fn lines(&self) -> [String; 2] {
+        let code = format!(
+            "This code is about {} tokens.",
+            codepack::fmt_tokens(self.code_tokens)
+        );
+        let room = self.seat.map_or_else(
+            || "That is more than your plans take in one run.".into(),
+            |(kind, room)| {
+                format!(
+                    "The {} seat takes up to about {} per run.",
+                    kind.seat_name(),
+                    codepack::fmt_tokens(room)
+                )
+            },
+        );
+        [code, room]
+    }
 }
 
 impl FitView {
@@ -751,8 +1007,21 @@ impl FitView {
             items,
             selected: 0,
             paths: None,
-            suggestions: Vec::new(),
+            plans: None,
         }
+    }
+
+    /// Pasted text goes into the folders box when it is open.
+    pub fn paste(&mut self, text: &str) {
+        if let Some(pick) = &mut self.paths {
+            pick.paste(text);
+        }
+    }
+
+    /// Opened from a plan seat that refused the prompt, not from the paid size check.
+    pub fn for_plans(mut self, plans: PlanSize) -> Self {
+        self.plans = Some(plans);
+        self
     }
 
     fn pick(&mut self, index: usize) -> FitAct {
@@ -760,8 +1029,7 @@ impl FitView {
             Some(Choice::Swap) => FitAct::Swap,
             Some(Choice::NoTests) => FitAct::NoTests,
             Some(Choice::Paths) => {
-                self.paths = Some(String::new());
-                self.refresh();
+                self.paths = Some(PathPick::new(self.root.as_deref()));
                 FitAct::None
             }
             Some(Choice::Cancel) => FitAct::Cancel,
@@ -769,70 +1037,17 @@ impl FitView {
         }
     }
 
-    fn refresh(&mut self) {
-        let typed = self.paths.clone().unwrap_or_default();
-        let last = typed
-            .rsplit(',')
-            .next()
-            .unwrap_or("")
-            .trim_start()
-            .to_owned();
-        self.suggestions = self
-            .root
-            .as_deref()
-            .map(|r| codepack::complete_in_repo(r, &last, 6))
-            .unwrap_or_default();
-    }
-
     pub fn key(&mut self, key: KeyEvent) -> FitAct {
-        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
-        if self.paths.is_some() {
-            let mut typed = self.paths.take().unwrap_or_default();
-            let mut keep = true;
+        if let Some(pick) = &mut self.paths {
             match key.code {
-                KeyCode::Esc => keep = false,
+                KeyCode::Esc => self.paths = None,
                 KeyCode::Enter => {
-                    let list: Vec<String> = typed
-                        .split(',')
-                        .map(|p| p.trim().to_owned())
-                        .filter(|p| !p.is_empty())
-                        .collect();
+                    let list = pick.chosen();
                     if !list.is_empty() {
-                        self.paths = Some(typed);
                         return FitAct::Paths(list);
                     }
                 }
-                KeyCode::Tab => {
-                    let last = typed
-                        .rsplit(',')
-                        .next()
-                        .unwrap_or("")
-                        .trim_start()
-                        .to_owned();
-                    let target = if self.suggestions.len() == 1 {
-                        self.suggestions[0].clone()
-                    } else {
-                        codepack::common_prefix(&self.suggestions)
-                    };
-                    if target.len() > last.len() {
-                        let head = typed.len() - typed.rsplit(',').next().map_or(0, str::len);
-                        typed.truncate(head);
-                        if head > 0 {
-                            typed.push(' ');
-                        }
-                        typed.push_str(&target);
-                    }
-                }
-                KeyCode::Backspace => {
-                    typed.pop();
-                }
-                KeyCode::Char('u') if ctrl => typed.clear(),
-                KeyCode::Char(c) if !ctrl => typed.push(c),
-                _ => {}
-            }
-            if keep {
-                self.paths = Some(typed);
-                self.refresh();
+                _ => pick.key(key),
             }
             return FitAct::None;
         }
@@ -872,29 +1087,31 @@ impl FitView {
     pub fn draw(&self, theme: &Theme, body: Rect, buf: &mut Buffer) {
         let mut y = body.y;
         let r = &self.report;
-        put(
-            buf,
-            body,
-            y,
-            "The code is too big for some models",
-            theme.chrome(),
-        );
-        y += 1;
-        put(
-            buf,
-            body,
-            y,
-            &plain::ellipsize(
-                &format!(
+        let width = usize::from(body.width.saturating_sub(2));
+        let (title, size) = match &self.plans {
+            Some(plans) => ("The code is too big for your plans", plans.lines().to_vec()),
+            None => (
+                "The code is too big for some models",
+                vec![format!(
                     "Each call needs about {} tokens (code {}, prompt, room to answer).",
                     codepack::fmt_tokens(r.needed),
                     codepack::fmt_tokens(r.pack_tokens)
-                ),
-                usize::from(body.width.saturating_sub(2)),
+                )],
             ),
-            theme.quiet_chrome(),
-        );
-        y += 2;
+        };
+        put(buf, body, y, title, theme.chrome());
+        y += 1;
+        for line in size {
+            put(
+                buf,
+                body,
+                y,
+                &plain::ellipsize(&line, width),
+                theme.quiet_chrome(),
+            );
+            y += 1;
+        }
+        y += 1;
         for row in &r.too_small {
             put(
                 buf,
@@ -969,30 +1186,8 @@ impl FitView {
             y += 1;
         }
         y += 1;
-        if let Some(typed) = &self.paths {
-            put(
-                buf,
-                body,
-                y,
-                "Folders or files to read (comma separated)",
-                theme.chrome(),
-            );
-            y += 1;
-            let line = Line::from(vec![
-                Span::styled(typed.clone(), theme.chrome()),
-                Span::styled(" ", theme.chrome().add_modifier(Modifier::REVERSED)),
-            ]);
-            if y < body.bottom() {
-                Paragraph::new(line).render(
-                    Rect::new(body.x + 1, y, body.width.saturating_sub(2), 1),
-                    buf,
-                );
-            }
-            y += 1;
-            for s in &self.suggestions {
-                put(buf, body, y, &format!("  {s}"), theme.body());
-                y += 1;
-            }
+        if let Some(pick) = &self.paths {
+            pick.draw(theme, body, buf, y);
             return;
         }
         let labels: Vec<&str> = self.items.iter().map(|(_, l)| l.as_str()).collect();

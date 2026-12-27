@@ -1,6 +1,8 @@
+import { mkdtempSync, rmSync } from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
-import { networkInterfaces } from 'node:os';
+import { networkInterfaces, tmpdir } from 'node:os';
+import path from 'node:path';
 import { request as pwRequest } from '@playwright/test';
 import { test, expect } from './support/fixtures';
 import { startStack, runSquad } from './support/stack';
@@ -19,18 +21,14 @@ function raw(url: string, headers: Record<string, string>, method = 'GET', body?
 }
 
 test.describe('squad -w local', () => {
-  test('the one-time link signs in, the fragment is stripped, a cookie keeps the session through a reload, and the link works once', async ({ page, browser, stack }) => {
+  test('the one-time link signs in, the fragment is stripped, the page keeps the session through a reload, with no cookie, and the link works once', async ({ page, browser, stack }) => {
     expect(stack.origin).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
     expect(stack.token).toMatch(/^[0-9a-f]{64}$/);
     expect(stack.stderr()).toContain('YOLO mode: off');
     await page.goto(stack.url);
     await expect(menuHeading(page)).toBeVisible();
     expect(page.url()).toBe(stack.origin + '/'); // no #token left in the address bar
-    const cookies = await page.context().cookies();
-    const session = cookies.find((c) => c.httpOnly);
-    expect(session, 'an HttpOnly session cookie').toBeTruthy();
-    expect(session!.sameSite).toBe('Strict');
-    expect(session!.secure, 'plain http local mode has no Secure flag').toBe(false);
+    expect(await page.context().cookies(), 'no cookie: browsers send one to every port on a host').toEqual([]);
 
     await page.reload();
     await expect(menuHeading(page)).toBeVisible();
@@ -40,8 +38,62 @@ test.describe('squad -w local', () => {
     const second = await other.newPage();
     await second.goto(stack.url);
     await expect(second.getByRole('heading', { name: 'Link not valid' })).toBeVisible();
-    await expect(second.getByText('That link was already used or is not valid.')).toBeVisible();
+    await expect(second.getByText('This link has expired or was already used. Press Enter in the terminal that runs Squad for a new link (recommended)')).toBeVisible();
     await other.close();
+  });
+
+  test('closing the browser does not sign you out: the link only works once', async ({ playwright, browserName, stack }, testInfo) => {
+    const profile = mkdtempSync(path.join(tmpdir(), 'squad-e2e-profile-'));
+    const open = () => playwright[browserName].launchPersistentContext(profile, { channel: testInfo.project.use.channel });
+    try {
+      let browser = await open();
+      let page = await browser.newPage();
+      await page.goto(stack.url);
+      await expect(menuHeading(page)).toBeVisible();
+      await browser.close();
+      browser = await open();
+      page = await browser.newPage();
+      await page.goto(stack.origin);
+      await expect(menuHeading(page)).toBeVisible();
+      await browser.close();
+    } finally { rmSync(profile, { recursive: true, force: true }); }
+  });
+
+  test('after sign-out the open page stops updating and says what to do', async ({ app }) => {
+    await app.evaluate(async () => { await fetch('/api/logout', { method: 'POST', headers: { 'X-Squad-Session': localStorage.getItem('squad-session') ?? '' } }); });
+    await expect(app.locator('.conn')).toContainText('You are signed out');
+    await expect(app.locator('.conn')).toContainText('(recommended)');
+  });
+
+  test('a session that ended before the live updates started is still announced', async ({ page, stack }) => {
+    await page.route('**/api/events', (route) => route.fulfill({ status: 401, json: { error: 'Sign in first.' } }));
+    await page.goto(stack.url);
+    await expect(page.locator('.conn')).toBeVisible();
+    await expect(page.locator('.conn')).toContainText('You are signed out');
+  });
+
+  test('a replaced connection cannot mark the new one as lost', async ({ app }) => {
+    await app.route('**/api/events', (route) => route.abort());
+    await app.evaluate(async () => { const core = '/assets/core.js'; (await import(core)).connect(); });
+    await expect(app.locator('.conn')).toContainText('Lost the connection');
+    await app.unroute('**/api/events');
+    await app.evaluate(async () => { const core = '/assets/core.js'; (await import(core)).connect(); });
+    await expect(app.locator('.conn')).toBeHidden();
+    await app.waitForTimeout(3500); // past the old connection's retry wait
+    await expect(app.locator('.conn')).toBeHidden();
+  });
+
+  test('a local page with no session asks for a new link, not a token', async ({ page, stack }) => {
+    await page.goto(stack.origin);
+    await expect(page.getByText('Press Enter in the terminal that runs Squad for a new link (recommended)')).toBeVisible();
+    await expect(page.locator('#token')).toHaveCount(0);
+  });
+
+  test('a new link pasted into a signed-out tab is used, not ignored', async ({ page, stack }) => {
+    await page.goto(stack.origin);
+    await expect(page.getByRole('heading', { name: 'You are not signed in' })).toBeVisible();
+    await page.goto(stack.url); // same page, new fragment
+    await expect(menuHeading(page)).toBeVisible();
   });
 
   test('it listens on loopback only', async ({ stack }) => {
@@ -52,7 +104,7 @@ test.describe('squad -w local', () => {
     expect(await raw(`http://127.0.0.1:${port}/healthz`, {})).toBe(200);
   });
 
-  test('security smoke: no cookie is 401 everywhere under /api, a wrong Origin or Host is 403', async ({ page, stack }) => {
+  test('security smoke: no session is 401 everywhere under /api, a wrong Origin or Host is 403', async ({ page, stack }) => {
     const anon = await pwRequest.newContext({ baseURL: stack.origin });
     for (const p of ['/api/state', '/api/saved', '/api/info', '/api/themes', '/api/events', '/api/doc?path=x', '/api/handoff?path=x', '/api/repo/scan?path=/', '/api/repo/complete?q=/', '/api/repo/files?path=/']) {
       expect((await anon.get(p, { maxRedirects: 0 })).status(), `GET ${p}`).toBe(401);
@@ -64,22 +116,22 @@ test.describe('squad -w local', () => {
 
     await page.goto(stack.url);
     await expect(menuHeading(page)).toBeVisible();
-    const cookie = (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join('; ');
-    const csrf = await page.evaluate(async () => (await (await fetch('/api/session')).json()).csrf);
-    const good = { cookie, host: new URL(stack.origin).host };
+    const session = await page.evaluate(() => localStorage.getItem('squad-session') ?? '');
+    const host = new URL(stack.origin).host;
+    const good = { 'x-squad-session': session, host };
     expect(await raw(stack.origin + '/api/state', good)).toBe(200);
     expect(await raw(stack.origin + '/api/state', { ...good, origin: 'http://evil.example' })).toBe(403);
     const post = JSON.stringify({ request_id: 'x', action: { type: 'reset' } });
-    const headers = { ...good, 'content-type': 'application/json', 'x-squad-session': csrf };
+    const headers = { ...good, 'content-type': 'application/json' };
     expect(await raw(stack.origin + '/api/cmd', { ...headers, origin: 'http://evil.example' }, 'POST', post)).toBe(403);
     expect(await raw(stack.origin + '/api/cmd', { ...headers, origin: stack.origin }, 'POST', post)).toBe(200);
-    expect(await raw(stack.origin + '/api/state', { cookie, host: 'evil.example' })).toBe(403);
-    // A write without the session's CSRF value is refused.
-    expect(await raw(stack.origin + '/api/cmd', { ...good, 'content-type': 'application/json' }, 'POST', post)).toBe(403);
+    expect(await raw(stack.origin + '/api/state', { ...good, host: 'evil.example' })).toBe(403);
+    // A write without the session is refused.
+    expect(await raw(stack.origin + '/api/cmd', { host, 'content-type': 'application/json' }, 'POST', post)).toBe(401);
   });
 
   test('a path outside the allowed folders is refused', async ({ app }) => {
-    const r = await app.evaluate(async () => (await fetch('/api/doc?path=../../../../etc/passwd')).status);
+    const r = await app.evaluate(async () => (await fetch('/api/doc?path=../../../../etc/passwd', { headers: { 'X-Squad-Session': localStorage.getItem('squad-session') ?? '' } })).status);
     expect([400, 403, 404]).toContain(r);
   });
 });
@@ -124,10 +176,112 @@ test.describe('squad -w all', () => {
       await page.locator('#token').fill(stack.token);
       await page.getByRole('button', { name: 'Sign in' }).click();
       await expect(menuHeading(page)).toBeVisible();
-      const session = (await ctx.cookies()).find((c) => c.httpOnly);
-      expect(session!.secure, 'over TLS the cookie is Secure').toBe(true);
+      expect(await ctx.cookies(), 'no cookie over TLS either').toEqual([]);
       await page.reload();
       await expect(menuHeading(page)).toBeVisible();
+      await ctx.close();
+    } finally { await stack.stop(); }
+  });
+
+  test('with browser storage blocked, signing in still works', async ({ browser }) => {
+    const stack = await startStack({ all: true });
+    try {
+      const ctx = await browser.newContext({ ignoreHTTPSErrors: true });
+      await ctx.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } }));
+      const page = await ctx.newPage();
+      await page.goto(stack.url);
+      await page.locator('#token').fill(stack.token);
+      await page.getByRole('button', { name: 'Sign in' }).click();
+      await expect(menuHeading(page)).toBeVisible();
+      await ctx.close();
+    } finally { await stack.stop(); }
+  });
+
+  test('with storage blocked, a failure while signing in says what to do and never asks for the token twice', async ({ browser }) => {
+    const stack = await startStack({ all: true });
+    try {
+      const ctx = await browser.newContext({ ignoreHTTPSErrors: true });
+      await ctx.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } }));
+      const page = await ctx.newPage();
+      await page.goto(stack.url);
+      await expect(page.getByRole('heading', { name: 'Sign in to Squad' })).toBeVisible();
+      let signIns = 0;
+      page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/session')) signIns += 1; });
+
+      // The server cannot be reached at all: the token stays in the box.
+      await page.route('**/api/session', (r) => r.abort());
+      await page.locator('#token').fill(stack.token);
+      await page.getByRole('button', { name: 'Sign in' }).click();
+      await expect(page.locator('#login-error')).toContainText('Cannot reach Squad.');
+      await expect(page.locator('#token')).toHaveValue(stack.token);
+      await page.unroute('**/api/session');
+
+      // Signed in, then the first load fails: with an error answer, then with no answer.
+      await page.route('**/api/state', (r) => r.fulfill({ status: 500, body: 'no' }));
+      await page.getByRole('button', { name: 'Sign in' }).click();
+      const failed = page.getByRole('heading', { name: 'Squad did not load' });
+      await expect(failed).toBeVisible();
+      await expect(page.locator('#token')).toHaveCount(0);
+      await page.unroute('**/api/state');
+      await page.route('**/api/state', (r) => r.abort());
+      const asked = page.waitForEvent('requestfailed');
+      await page.getByRole('button', { name: 'Try again' }).click();
+      await asked;
+      await expect(failed).toBeVisible();
+      await page.unroute('**/api/state');
+      await page.getByRole('button', { name: 'Try again' }).click();
+      await expect(menuHeading(page)).toBeVisible();
+      expect(signIns, 'the token was sent once per press of Sign in').toBe(2);
+      await ctx.close();
+    } finally { await stack.stop(); }
+  });
+
+  test('a signed-out tab cannot act, even once another tab has signed in again', async ({ browser }) => {
+    const stack = await startStack({ all: true });
+    try {
+      const ctx = await browser.newContext({ ignoreHTTPSErrors: true });
+      const page = await ctx.newPage();
+      await page.goto(stack.url);
+      await page.locator('#token').fill(stack.token);
+      await page.getByRole('button', { name: 'Sign in' }).click();
+      await expect(menuHeading(page)).toBeVisible();
+      await page.evaluate(async () => { await fetch('/api/logout', { method: 'POST', headers: { 'X-Squad-Session': localStorage.getItem('squad-session') ?? '' } }); });
+      await expect(page.locator('.conn')).toContainText('You are signed out');
+      const refused = await page.evaluate(async (token) => {
+        // What another tab does on signing in (no storage event reaches the tab that writes).
+        const fresh = await (await fetch('/api/session', { method: 'POST', body: JSON.stringify({ token }) })).json();
+        localStorage.setItem('squad-session', fresh.session);
+        const core = '/assets/core.js';
+        return (await import(core)).act({ type: 'yolo', on: true }, { quiet: true }).then(() => 'accepted', (e: Error) => e.message);
+      }, stack.token);
+      expect(refused).toBe('Sign in first.');
+      expect((await state(page)).yolo.on).toBe(false);
+      await ctx.close();
+    } finally { await stack.stop(); }
+  });
+
+  test('signing in again in a second tab brings the first one back, and signing out there follows too', async ({ browser }) => {
+    const stack = await startStack({ all: true });
+    try {
+      const ctx = await browser.newContext({ ignoreHTTPSErrors: true });
+      const first = await ctx.newPage();
+      await first.goto(stack.url);
+      await first.locator('#token').fill(stack.token);
+      await first.getByRole('button', { name: 'Sign in' }).click();
+      await expect(menuHeading(first)).toBeVisible();
+      const second = await ctx.newPage();
+      await second.goto(stack.url);
+      await expect(menuHeading(second)).toBeVisible();
+      await second.evaluate(async () => { await fetch('/api/logout', { method: 'POST', headers: { 'X-Squad-Session': localStorage.getItem('squad-session') ?? '' } }); });
+      await expect(first.locator('.conn')).toContainText('You are signed out');
+      await second.reload();
+      await second.locator('#token').fill(stack.token);
+      await second.getByRole('button', { name: 'Sign in' }).click();
+      await expect(menuHeading(second)).toBeVisible();
+      await expect(menuHeading(first)).toBeVisible();
+      await expect(first.locator('.conn')).toBeHidden();
+      await second.evaluate(() => localStorage.removeItem('squad-session'));
+      await expect(first.getByRole('heading', { name: 'Sign in to Squad' })).toBeVisible();
       await ctx.close();
     } finally { await stack.stop(); }
   });

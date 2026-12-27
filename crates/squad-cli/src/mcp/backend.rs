@@ -71,7 +71,7 @@ pub fn self_confirm_advice(worst: Micros, threshold: Micros) -> String {
         )
     } else {
         format!(
-            "this run needs a human confirmation (a receipt from squad_quote) or a server started with --allow-self-confirm; lowering max_usd cannot help because the worst case {} is above {}. To get under the threshold, use a smaller scope: fewer members, a cheaper team, or limit paths with focus.",
+            "use a smaller scope (recommended): fewer rounds or no summary for a debate, blow_it_up: false or focus for a plan or review, or fewer members or a cheaper team in the server's settings. Or ask the user to restart the server with --allow-self-confirm. A receipt_id and a higher or lower max_usd change nothing: the worst case {} is above {}.",
             money::fmt_usd(worst),
             money::fmt_usd(threshold)
         )
@@ -105,7 +105,7 @@ pub fn default_next_step(code: &str) -> Option<&'static str> {
             "raise max_usd to at least the worst case in the quote, or narrow the work."
         }
         "NEEDS_SELF_CONFIRM" => {
-            "restart the server with --allow-self-confirm, or get a human confirmation (receipt), or narrow the work to get under SQUAD_CONFIRM_USD."
+            "narrow the work to get under SQUAD_CONFIRM_USD (recommended), or restart the server with --allow-self-confirm; a receipt_id does not lift this limit."
         }
         "DAILY_CAP" => "wait for the day to roll over, or raise SQUAD_DAILY_MAX_USD.",
         "RECEIPT_INVALID" => "ask squad_quote for a new receiptId, or start without receipt_id.",
@@ -266,6 +266,25 @@ impl Req {
             _ => FitChoice::Fail,
         }
     }
+    fn without_blow(&self) -> Req {
+        let mut req = self.clone();
+        if let Spec::Idea { blow, .. }
+        | Spec::Feature { blow, .. }
+        | Spec::Review { blow, .. }
+        | Spec::Design { blow, .. } = &mut req.spec
+        {
+            *blow = false;
+        }
+        req
+    }
+    fn debate_of(&self, rounds: usize, summary: bool) -> Req {
+        let mut req = self.clone();
+        if let Spec::Debate { setup, summarize } = &mut req.spec {
+            setup.rounds = rounds;
+            *summarize = summary;
+        }
+        req
+    }
     fn blow(&self) -> bool {
         match &self.spec {
             Spec::Idea { blow, .. }
@@ -409,6 +428,8 @@ struct Priced {
     session: Session,
     view: Value,
     worst: Micros,
+    /// What the run is expected to pay: the worst case without paid cover for plan seats.
+    spend: Micros,
     expected: usize,
     cfg: Config,
     pack: Option<PackInfo>,
@@ -533,6 +554,19 @@ impl Backend {
             crate::cli_seats::FailurePolicy::Fail
         };
         cfg
+    }
+
+    /// Plan seats were asked for and would apply, but without max_usd they are not priced.
+    fn seats_left_unpriced(&self, req: &Req) -> bool {
+        req.use_cli_seats
+            && req.max_usd.is_none()
+            && !self.cfg.cli.off
+            && !matches!(req.spec, Spec::Design { .. })
+            && self
+                .cfg
+                .seats
+                .keys()
+                .any(|seat| Self::uses_seat(req, &self.cfg, seat))
     }
 
     fn uses_seat(req: &Req, cfg: &Config, seat: &str) -> bool {
@@ -1050,7 +1084,7 @@ impl Backend {
         if r.can_trim && r.has_tests {
             choices.push("fit: \"no_tests\"");
         }
-        choices.push("focus (only the files or folders you name are read)");
+        choices.push("focus (only the code of the files or folders you name is sent; tests elsewhere are listed by path and test name)");
         let mut text = format!(
             "A model's context window cannot hold the code pack. Choose {}.",
             choices.join(", or ")
@@ -1112,17 +1146,13 @@ impl Backend {
                 }
                 return Ok(priced);
             }
-            if req.use_cli_seats
-                && req.max_usd.is_none()
-                && !self.cfg.cli.off
-                && self
-                    .cfg
-                    .seats
-                    .keys()
-                    .any(|seat| Self::uses_seat(req, &self.cfg, seat))
-                && !matches!(req.spec, Spec::Design { .. })
-            {
-                p.view["notes"].as_array_mut().unwrap().push(json!("CLI seats were not priced because max_usd is missing; this quote uses OpenRouter. Adding max_usd with use_cli_seats: true enables configured CLI seats and changes the plan. Next: request a fresh squad_quote with max_usd, inspect its cliSeats and Muse notices, then use that new receipt_id to start. This receipt cannot authorize the changed arguments."));
+            if self.seats_left_unpriced(req) {
+                let receipt = if self.over_confirm_line(p.worst) {
+                    "."
+                } else {
+                    ", then use that new receipt_id to start. This receipt cannot authorize the changed arguments."
+                };
+                p.view["notes"].as_array_mut().unwrap().push(json!(format!("CLI seats were not priced because max_usd is missing; this quote uses OpenRouter. Adding max_usd with use_cli_seats: true enables configured CLI seats and changes the plan. Next: request a fresh squad_quote with max_usd and inspect its cliSeats and Muse notices{receipt}")));
             }
             if req.use_cli_seats && matches!(req.spec, Spec::Design { .. }) {
                 p.view["notes"].as_array_mut().unwrap().push(json!(
@@ -1131,6 +1161,7 @@ impl Backend {
             }
             p.view["cliSeats"] = p.view.get("cliSeats").cloned().unwrap_or(json!([]));
             p.view["counterfactualUsd"] = Value::Null;
+            let mut all = None;
             if !p.cfg.cli.off && !p.cfg.seats.is_empty() {
                 let mut baseline = req.clone();
                 baseline.use_cli_seats = false;
@@ -1143,8 +1174,10 @@ impl Backend {
                 };
                 if let Ok(Ok(original)) = original {
                     p.view["counterfactualUsd"] = original.view["typicalUsd"].clone();
+                    all = Some(original.spend);
                 }
             }
+            Self::money_notes(&mut p.view, all, p.spend);
         }
         Ok(priced)
     }
@@ -1159,49 +1192,63 @@ impl Backend {
         }
     }
 
+    /// The OpenRouter money notes, from the same numbers as the fields beside them. The
+    /// engine's own lines price later stages at their ceilings, so they are not used here.
+    fn money_notes(view: &mut Value, all: Option<Micros>, left: Micros) {
+        if view["cliSeats"].as_array().is_none_or(Vec::is_empty) {
+            return;
+        }
+        // A debate has no typical figure, only the most it can cost.
+        let (about, saved) = if view["tool"] == Tool::Debate.name() {
+            ("at most", "up to ")
+        } else {
+            ("about", "")
+        };
+        let lines = match all {
+            Some(all) => {
+                let saving = all.saturating_sub(left);
+                let pct = (saving * 100 + all / 2)
+                    .checked_div(all)
+                    .unwrap_or(0)
+                    .min(100);
+                let typical = if saved.is_empty() { " typical" } else { "" };
+                vec![
+                    format!(
+                        "If these seats were OpenRouter: {about} {}{typical}",
+                        money::fmt_usd(saving)
+                    ),
+                    format!(
+                        "Estimated OpenRouter saving: {saved}{} ({pct}%)",
+                        money::fmt_usd(saving)
+                    ),
+                ]
+            }
+            None => vec!["OpenRouter baseline unavailable".into()],
+        };
+        if let Some(notes) = view["notes"].as_array_mut() {
+            notes.extend(lines.into_iter().map(Value::String));
+        }
+    }
+
     fn merge_seat_notes(
         notes: &mut Vec<String>,
         lines: &Value,
         seats: &crate::cli_seats::plan::SeatQuote,
-        totals: &mut crate::cli_seats::plan::Savings,
     ) {
-        totals.openrouter_typical += seats.savings.openrouter_typical;
-        totals.baseline_typical = totals
-            .baseline_typical
-            .zip(seats.savings.baseline_typical)
-            .map(|(a, b)| a + b);
-        totals.cli_typical = totals
-            .cli_typical
-            .zip(seats.savings.cli_typical)
-            .map(|(a, b)| a + b);
-        totals.pct = totals.baseline_typical.filter(|n| *n > 0).map(|n| {
-            (n.saturating_sub(totals.openrouter_typical)
-                .saturating_mul(100)
-                .saturating_add(n / 2)
-                / n)
-                .min(100) as u8
-        });
-        notes.retain(|n| {
-            !n.starts_with("If these seats were OpenRouter:")
-                && !n.starts_with("Estimated OpenRouter saving:")
-                && n != "OpenRouter baseline unavailable"
-        });
-        let merged = crate::cli_seats::plan::SeatQuote {
-            cli: seats.cli.clone(),
-            savings: totals.clone(),
-        };
-        notes.retain(|n| !n.contains("on your plans · $0 OpenRouter · spends plan quota"));
-        for note in merged.notes() {
-            if !note.contains("on your plans · $0 OpenRouter · spends plan quota")
-                && !notes.contains(&note)
-            {
+        const COUNT: &str = "on your plans · $0 OpenRouter · spends plan quota";
+        notes.retain(|n| !n.contains(COUNT));
+        for note in seats.notes() {
+            let money = note.starts_with("If these seats were OpenRouter:")
+                || note.starts_with("Estimated OpenRouter saving:")
+                || note == "OpenRouter baseline unavailable";
+            if !money && !note.contains(COUNT) && !notes.contains(&note) {
                 notes.push(note);
             }
         }
         let count = lines.as_array().map_or(0, Vec::len);
         if count > 0 {
             notes.push(format!(
-                "{count} {} on your plans · $0 OpenRouter · spends plan quota",
+                "{count} {} {COUNT}",
                 if count == 1 { "seat" } else { "seats" }
             ));
         }
@@ -1273,11 +1320,6 @@ impl Backend {
         let (mut notes, mut pack, mut applied, mut swaps) =
             (Vec::new(), None, None::<&str>, Vec::new());
         let mut cli_lines = json!([]);
-        let mut seat_totals = crate::cli_seats::plan::Savings {
-            baseline_typical: Some(0),
-            cli_typical: Some(0),
-            ..Default::default()
-        };
         let (writers, skipped) = loop {
             match s
                 .next()
@@ -1288,7 +1330,7 @@ impl Backend {
                 Ev::QuoteNote(n) => notes.extend(n),
                 Ev::Seats(seats) => {
                     cli_lines = Self::seat_lines(&seats);
-                    Self::merge_seat_notes(&mut notes, &cli_lines, &seats, &mut seat_totals);
+                    Self::merge_seat_notes(&mut notes, &cli_lines, &seats);
                 }
                 Ev::Pack(p) => pack = Some(p),
                 Ev::Quote {
@@ -1351,7 +1393,7 @@ impl Backend {
                 }
                 Ev::Seats(seats) => {
                     Self::merge_seat_lines(&mut cli_lines, &seats);
-                    Self::merge_seat_notes(&mut notes, &cli_lines, &seats, &mut seat_totals);
+                    Self::merge_seat_notes(&mut notes, &cli_lines, &seats);
                 }
                 Ev::Estimate {
                     combine,
@@ -1378,9 +1420,15 @@ impl Backend {
             .map_or(writers_total, |w| w.min(writers_total))
             + later_typical)
             .min(worst);
+        // The engine's note is written for the price screen, where the worst case is "above".
+        // A free run has nothing to say here: the seat note already covers plan quota.
+        if worst == 0 {
+            notes.retain(|n| !n.starts_with("Typical cost: about "));
+        }
         for n in notes.iter_mut() {
             if let Some(rest) = n.strip_prefix("Typical cost: about ") {
-                *n = format!("Writers: typical about {rest}");
+                *n = format!("Writers: typical about {rest}")
+                    .replace("the worst case above", "worstCaseUsd");
             }
         }
         notes.push(format!(
@@ -1425,6 +1473,7 @@ impl Backend {
             session: s,
             view,
             worst,
+            spend: typical,
             expected,
             cfg,
             pack,
@@ -1442,11 +1491,6 @@ impl Backend {
         let id = crate::debate::runner::next_id();
         s.debate(DebateCmd::Prepare(setup.clone(), id));
         let mut cli_lines = json!([]);
-        let mut seat_totals = crate::cli_seats::plan::Savings {
-            baseline_typical: Some(0),
-            cli_typical: Some(0),
-            ..Default::default()
-        };
         let mut notes = Vec::new();
         let quote = loop {
             match s
@@ -1456,7 +1500,7 @@ impl Backend {
             {
                 Ev::Debate(DebateEv::Seats(seats)) => {
                     cli_lines = Self::seat_lines(&seats);
-                    Self::merge_seat_notes(&mut notes, &cli_lines, &seats, &mut seat_totals);
+                    Self::merge_seat_notes(&mut notes, &cli_lines, &seats);
                 }
                 Ev::Debate(DebateEv::SeatIssue { problems, .. }) => {
                     return Err(Self::seat_error(&problems));
@@ -1469,6 +1513,10 @@ impl Backend {
                 _ => {}
             }
         };
+        // A debate line is one try and its two retries make three; a plan seat's line is $0, so
+        // this leaves out the paid cover bought in case a seat fails.
+        let paid = |q: &Quote| q.lines.iter().map(|l| l.micros).sum::<Micros>() * 3;
+        let mut spend = paid(&quote);
         let mut summary_total = 0;
         if summarize {
             s.debate(DebateCmd::EstimateSummary(
@@ -1483,7 +1531,7 @@ impl Backend {
                 {
                     Ev::Debate(DebateEv::Seats(seats)) => {
                         Self::merge_seat_lines(&mut cli_lines, &seats);
-                        Self::merge_seat_notes(&mut notes, &cli_lines, &seats, &mut seat_totals);
+                        Self::merge_seat_notes(&mut notes, &cli_lines, &seats);
                     }
                     Ev::Debate(DebateEv::SeatIssue { problems, .. }) => {
                         return Err(Self::seat_error(&problems));
@@ -1491,7 +1539,10 @@ impl Backend {
                     Ev::Debate(DebateEv::Quote {
                         quote,
                         summary: true,
-                    }) => break quote.total(),
+                    }) => {
+                        spend += paid(&quote);
+                        break quote.total();
+                    }
                     Ev::Debate(DebateEv::Failed(m)) => {
                         return Err(McpError::new("PRICING_FAILED", m));
                     }
@@ -1523,6 +1574,7 @@ impl Backend {
             session: s,
             view,
             worst,
+            spend,
             expected: 0,
             cfg,
             pack: None,
@@ -1539,12 +1591,29 @@ impl Backend {
     fn blockers(&self, req: &Req, worst: Micros) -> Vec<(&'static str, String)> {
         let mut out = Vec::new();
         let max = req.max_usd.map(money::usd_up);
+        let held = self.over_confirm_line(worst);
+        if held {
+            out.push((
+                "NEEDS_SELF_CONFIRM",
+                format!(
+                    "The worst case {} is above SQUAD_CONFIRM_USD ({}). A run this large starts only when the server was started with --allow-self-confirm, and a receipt_id does not change that. Nothing was started. Next: {}",
+                    money::fmt_usd(worst),
+                    money::fmt_usd(money::usd_up(self.opts.confirm_usd)),
+                    self_confirm_advice(worst, money::usd_up(self.opts.confirm_usd))
+                ),
+            ));
+        }
         match max {
             None if worst > 0 => out.push((
                 "MAX_USD_REQUIRED",
                 format!(
-                    "No max_usd was given, so this is a quote only. The complete worst case is {}; pass max_usd of at least that to start.",
-                    money::fmt_usd(worst)
+                    "No max_usd was given, so this is a quote only. The complete worst case is {}; {}",
+                    money::fmt_usd(worst),
+                    if held {
+                        "a max_usd alone will not start it (see NEEDS_SELF_CONFIRM)."
+                    } else {
+                        "pass max_usd of at least that to start."
+                    }
                 ),
             )),
             Some(max) if worst > max => out.push((
@@ -1556,17 +1625,6 @@ impl Backend {
                 ),
             )),
             _ => {}
-        }
-        if worst > money::usd_up(self.opts.confirm_usd) && !self.opts.allow_self_confirm {
-            out.push((
-                "NEEDS_SELF_CONFIRM",
-                format!(
-                    "The worst case {} is above SQUAD_CONFIRM_USD ({}). A run this large starts only when the server was started with --allow-self-confirm. Nothing was started. Next: {}",
-                    money::fmt_usd(worst),
-                    money::fmt_usd(money::usd_up(self.opts.confirm_usd)),
-                    self_confirm_advice(worst, money::usd_up(self.opts.confirm_usd))
-                ),
-            ));
         }
         let (spent, cap) = self.daily();
         if spent.saturating_add(worst) > cap {
@@ -1581,6 +1639,120 @@ impl Backend {
             ));
         }
         out
+    }
+
+    fn over_confirm_line(&self, worst: Micros) -> bool {
+        worst > money::usd_up(self.opts.confirm_usd) && !self.opts.allow_self_confirm
+    }
+
+    /// The worst case of a request that would start as it stands, else None.
+    async fn startable(&self, req: &Req) -> Option<Micros> {
+        let mut req = req.clone();
+        // A ceiling at the line prices plan seats the way the start will.
+        req.max_usd = Some(self.opts.confirm_usd);
+        let worst = self.price(&req).await.ok()?.ok()?.worst;
+        self.blockers(&req, worst).is_empty().then_some(worst)
+    }
+
+    /// The largest smaller version of a held request that would start: the arguments to
+    /// change and its worst case.
+    async fn smaller_that_starts(&self, req: &Req) -> Option<(Value, Micros)> {
+        let Spec::Debate { setup, summarize } = &req.spec else {
+            if !req.blow() {
+                return None;
+            }
+            let worst = self.startable(&req.without_blow()).await?;
+            return Some((json!({"blow_it_up": false}), worst));
+        };
+        // Fewer rounds cost less, so search for the most that fit without a summary.
+        let (mut low, mut high) = (1, setup.rounds - usize::from(!summarize));
+        let mut best = None;
+        while low <= high {
+            let rounds = (low + high) / 2;
+            match self.startable(&req.debate_of(rounds, false)).await {
+                Some(worst) => {
+                    best = Some((rounds, worst));
+                    low = rounds + 1;
+                }
+                None => high = rounds - 1,
+            }
+        }
+        let (rounds, worst) = best?;
+        if *summarize
+            && rounds < setup.rounds
+            && let Some(worst) = self.startable(&req.debate_of(rounds, true)).await
+        {
+            return Some((json!({"rounds": rounds, "summarize": true}), worst));
+        }
+        Some((json!({"rounds": rounds, "summarize": false}), worst))
+    }
+
+    /// When the run is held at the confirm line, say which smaller version would start.
+    async fn offer_smaller(
+        &self,
+        req: &Req,
+        blockers: &mut [(&'static str, String)],
+        view: &mut Value,
+    ) {
+        let Some((_, message)) = blockers
+            .iter_mut()
+            .find(|(code, _)| *code == "NEEDS_SELF_CONFIRM")
+        else {
+            return;
+        };
+        let Some((change, worst, whole)) = self.offer_that_starts(req).await else {
+            view["smallerThatStarts"] = Value::Null;
+            return;
+        };
+        let words = change
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(k, v)| format!("{k}: {v}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        if let Some(at) = message.find("Next:") {
+            message.truncate(at);
+        }
+        let what = if whole {
+            "plan seats were not priced without max_usd, and with it the whole job would start. Get the user's yes (recommended)"
+        } else {
+            "offer the user the smaller version that would start (recommended)"
+        };
+        message.push_str(&format!(
+            "Next: {what}: squad_quote with {words} (worst case {}), or ask them to restart the server with --allow-self-confirm.",
+            money::fmt_usd(worst)
+        ));
+        if whole && let Some((_, text)) = blockers.iter_mut().find(|b| b.0 == "MAX_USD_REQUIRED") {
+            *text = "No max_usd was given, so this is a quote only, priced on OpenRouter. See NEEDS_SELF_CONFIRM.".into();
+        }
+        view["smallerThatStarts"] =
+            json!({"args": change, "worstCaseUsd": usd(worst), "max_usd": usd(worst)});
+    }
+
+    /// The arguments to add to a held request so that it starts, its worst case, and whether
+    /// it is still the whole job.
+    async fn offer_that_starts(&self, req: &Req) -> Option<(Value, Micros, bool)> {
+        let design = matches!(req.spec, Spec::Design { .. });
+        let mut base = req.clone();
+        // Seats the operator switched off would refuse the max_usd offered here.
+        let drop_seats = self.opts.allow_cli && self.cfg.cli.off && req.use_cli_seats && !design;
+        base.use_cli_seats &= !drop_seats;
+        // Asked-for seats are priced only with a ceiling: the whole job may start on them.
+        let whole = if self.seats_left_unpriced(req) {
+            self.startable(&base).await
+        } else {
+            None
+        };
+        let (mut change, worst) = match whole {
+            Some(worst) => (json!({}), worst),
+            None => self.smaller_that_starts(&base).await?,
+        };
+        if drop_seats {
+            change["use_cli_seats"] = json!(false);
+        }
+        change["max_usd"] = json!(usd(worst));
+        Some((change, worst, whole.is_some()))
     }
 
     fn gate_json(&self, req: &Req, worst: Micros, blockers: &[(&'static str, String)]) -> Value {
@@ -1714,7 +1886,8 @@ impl Backend {
             Err(view) => Ok(view),
             Ok(priced) => {
                 let (mut view, worst) = (priced.view, priced.worst);
-                let blockers = self.blockers(&req, worst);
+                let mut blockers = self.blockers(&req, worst);
+                self.offer_smaller(&req, &mut blockers, &mut view).await;
                 let gates = self.gate_json(&req, worst, &blockers);
                 for (k, v) in gates.as_object().into_iter().flatten() {
                     view[k] = v.clone();
@@ -1722,11 +1895,19 @@ impl Backend {
                 // A quote with no ceiling still shows what it would take to start.
                 let only_ceiling = blockers.iter().all(|(c, _)| *c == "MAX_USD_REQUIRED");
                 view["wouldStart"] = json!(blockers.is_empty());
-                view["startWith"] = json!({"max_usd": usd(worst.max(1)), "needsSelfConfirm": worst > money::usd_up(self.opts.confirm_usd) && !self.opts.allow_self_confirm, "onlyMissingCeiling": only_ceiling && worst > 0});
-                view["receiptId"] = json!(self.new_receipt(self.fingerprint(&req).await, worst));
-                view["receiptNote"] = json!(
-                    "One use, 15 minutes, bound to these exact arguments. Pass it as receipt_id on the start call."
-                );
+                let held = self.over_confirm_line(worst);
+                view["startWith"] = json!({"max_usd": usd(worst), "needsSelfConfirm": held, "onlyMissingCeiling": only_ceiling && worst > 0});
+                view["receiptNote"] = if held {
+                    json!(
+                        "No receipt: this server refuses a run this large, and a receipt would not change that."
+                    )
+                } else {
+                    view["receiptId"] =
+                        json!(self.new_receipt(self.fingerprint(&req).await, worst));
+                    json!(
+                        "One use, 15 minutes, bound to these exact arguments. Pass it as receipt_id on the start call."
+                    )
+                };
                 Ok(view)
             }
         }
@@ -1818,7 +1999,8 @@ impl Backend {
             self.check_receipt(id, &fingerprint, worst)?;
         }
         let mut view = priced.view.clone();
-        let blockers = self.blockers(&req, worst);
+        let mut blockers = self.blockers(&req, worst);
+        self.offer_smaller(&req, &mut blockers, &mut view).await;
         let gates = self.gate_json(&req, worst, &blockers);
         for (k, v) in gates.as_object().into_iter().flatten() {
             view[k] = v.clone();
@@ -1930,6 +2112,20 @@ impl Backend {
     }
 
     pub fn run_result(&self, id: &str) -> Result<Value, McpError> {
+        self.run_result_with(id, false)
+    }
+
+    /// The result with the short facts in `atAGlance`; long texts are cut unless `full_text`.
+    pub fn run_result_with(&self, id: &str, full_text: bool) -> Result<Value, McpError> {
+        let mut result = self.stored_result(id)?;
+        result["atAGlance"] = at_a_glance(&result);
+        if !full_text {
+            cut_long_texts(&mut result);
+        }
+        Ok(result)
+    }
+
+    fn stored_result(&self, id: &str) -> Result<Value, McpError> {
         match self.find_run(id) {
             Some(run) => match run.result_value() {
                 Some(mut result) => {
@@ -2230,6 +2426,78 @@ fn saved_result(base: &Path, id: &str) -> Result<Value, McpError> {
         "findings": costs.as_ref().and_then(|c| c.blow).map(|b| json!({"found": b.found, "accepted": b.accepted, "rejected": b.rejected, "merged": b.merged, "other": b.other, "patchedSections": b.patched})),
         "notice": "This is a proposal written by models. It is not evidence that anything was built or tested.",
     }))
+}
+
+/// What a reader needs first. Keys are sent sorted, so this name puts it at the top.
+fn at_a_glance(result: &Value) -> Value {
+    let mut glance = json!({});
+    for key in [
+        "status",
+        "finalPath",
+        "summaryPath",
+        "logPath",
+        "winner",
+        "costUsd",
+        "warnings",
+    ] {
+        if !result[key].is_null() {
+            glance[key] = result[key].clone();
+        }
+    }
+    if result["findings"].is_object() {
+        glance["findings"] = json!({"accepted": result["findings"]["accepted"], "rejected": result["findings"]["rejected"]});
+    }
+    let Some(members) = result["members"].as_array() else {
+        return glance;
+    };
+    let (mut finished, mut sat_out) = (Vec::new(), Vec::new());
+    for m in members {
+        if m["failed"].is_null() && !m["path"].is_null() {
+            finished.push(m["nick"].clone());
+        } else {
+            let why = m["failed"].as_str().unwrap_or("did not write");
+            sat_out.push(json!({"nick": m["nick"], "stage": "writing", "why": why}));
+        }
+    }
+    for a in result["attackers"].as_array().into_iter().flatten() {
+        if a["state"] == "skipped" || a["state"] == "failed" {
+            let why = a["reason"].as_str().or(a["state"].as_str());
+            sat_out.push(json!({"nick": a["nick"], "stage": "attack", "why": why}));
+        }
+    }
+    glance["finished"] = json!(finished);
+    glance["satOut"] = json!(sat_out);
+    glance
+}
+
+/// What a coding agent can read in one answer; the whole text is always in the saved file.
+const RESULT_TEXT_CHARS: usize = 40_000;
+
+/// Cut the long texts to one shared budget, the most useful first.
+fn cut_long_texts(result: &mut Value) {
+    let mut left = RESULT_TEXT_CHARS;
+    for (text, path) in [
+        ("finalText", "finalPath"),
+        ("summaryText", "summaryPath"),
+        ("logText", "logPath"),
+    ] {
+        let Some(whole) = result[text].as_str() else {
+            continue;
+        };
+        let Some((end, _)) = whole.char_indices().nth(left) else {
+            left -= whole.chars().count();
+            continue;
+        };
+        let head = &whole[..end];
+        let head = &head[..head.rfind('\n').unwrap_or(end)];
+        left -= head.chars().count();
+        let file = result[path].as_str().unwrap_or("the run folder");
+        let cut = format!(
+            "{head}\n\n[cut here, the rest is in {file}. Next: read that file (recommended), or call squad_run_result again with full_text: true.]"
+        );
+        result[text] = json!(cut);
+        result["textCut"] = json!(true);
+    }
 }
 
 /// A ledger on disk, as the TUI opens it.

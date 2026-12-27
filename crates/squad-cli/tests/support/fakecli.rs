@@ -146,13 +146,14 @@ if MODE in ['muse-proof-mcp','muse-proof-mcp-protocol']:
         profile=json.loads(setting.read_text())
         for server in profile.get('mcpServers',{}).values():
             process=subprocess.Popen([server['command']]+server.get('args',[]),stdin=subprocess.PIPE,stdout=subprocess.DEVNULL)
-            process.communicate(b'',timeout=5)
+            process.communicate(b'',timeout=30)
     if MODE == 'muse-proof-mcp-protocol': sys.exit(7)
 if MODE == 'muse-proof-fail':
     print(json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'tool.call','payload':{}}),flush=True); sys.exit(0)
 if os.path.exists(ROOT+'/answer'): answer = open(ROOT+'/answer').read()
 if os.path.exists(ROOT+'/combine-answer') and '# Master PRD' in text and '=== DEFECTS ===' not in text: answer = open(ROOT+'/combine-answer').read()
 if os.path.exists(ROOT+'/review-answer') and '### D{n}.' in text: answer = open(ROOT+'/review-answer').read()
+if os.path.exists(ROOT+'/attacker-answer') and 'Above is a PRD' in text: answer = open(ROOT+'/attacker-answer').read()
 if os.path.exists(ROOT+'/attack-answer'): answer = open(ROOT+('/ruling-answer' if '=== DEFECTS ===' in text else '/attack-answer')).read()
 # A format repair may be answered or failed on its own.
 if 'Reorganise it into that structure' in text:

@@ -466,7 +466,7 @@ export function createBattle() {
           hitsBy[i] = countHits(a.text); lane[i].node.classList.add('struck');
           events[i] += 1;
           log(`${n} landed ${hitsPhrase(hitsBy[i])}.`, hitsBy[i] ? 'hit' : 'dim');
-        }
+        } else if (a.status === 'skipped') log(`${n} sat out: ${a.reason}`, 'dim');
         prev.attack[i] = a.status;
       }
       laneStatus(i, m);

@@ -6,7 +6,7 @@ use crate::{
     ask::Answer,
     askui::{self, Ask, AskAct, AskView},
     codepack,
-    codeui::{self, FitAct, FitView, RepoAct, RepoView},
+    codeui::{self, FitAct, FitView, PlanSize, RepoAct, RepoView},
     config::Member,
     debate::{self, Debate},
     design,
@@ -521,6 +521,15 @@ pub struct App {
     pub mode: Mode,
     repo: Option<RepoView>,
     fit: Option<FitView>,
+    /// What each writer's plan seat takes, smallest first.
+    plan_rooms: Vec<(crate::cli_seats::CliKind, u64)>,
+    /// Leaving out the tests would get the code past every writer that refused it.
+    leaving_tests_out_fits: bool,
+    /// The pack's characters and lines, and its path when it is one file.
+    code_size: (usize, usize),
+    code_only_file: Option<String>,
+    /// The seat the price check is waiting for, and since when.
+    seat_busy: Option<(crate::cli_seats::CliKind, Duration)>,
     /// What `run.json` keeps about a code run's pack; set when the pack is read or a run is opened.
     code_info: Option<crate::files::CodeInfo>,
     /// Lines about the pack and caching that arrived just before a quote.
@@ -619,6 +628,11 @@ impl App {
             inconclusive_retries: Default::default(),
             seat_issue: None,
             seats_view: None,
+            plan_rooms: Vec::new(),
+            leaving_tests_out_fits: false,
+            code_size: (0, 0),
+            code_only_file: None,
+            seat_busy: None,
             seats_cursor: Default::default(),
             seats_back: None,
             seat_selected: 0,
@@ -837,6 +851,10 @@ impl App {
                 } else if self.screen == Screen::Repo {
                     if let Some(repo) = &mut self.repo {
                         repo.paste(&text);
+                    }
+                } else if self.screen == Screen::Fit {
+                    if let Some(fit) = &mut self.fit {
+                        fit.paste(&text);
                     }
                 } else if self.screen == Screen::Idea {
                     let clean: String = text
@@ -1425,7 +1443,11 @@ impl App {
                     debate.event(ev, self.clock);
                 }
             }
+            Ev::PlanRooms(rooms) => self.plan_rooms = rooms,
+            Ev::LeaveTestsOut(fits) => self.leaving_tests_out_fits = fits,
+            Ev::SeatBusy(kind) => self.seat_busy = kind.map(|kind| (kind, self.clock)),
             Ev::Pricing(kind) => {
+                self.seat_busy = None;
                 self.pending_notes.clear();
                 match kind {
                     Kind::Combine => self.combine = CombineState::Pricing,
@@ -1435,11 +1457,14 @@ impl App {
                     }
                     Kind::Members => {
                         self.seat_problems.clear();
-                        self.screen = Screen::Pricing(kind);
+                        self.show_pricing(kind);
                     }
                 }
             }
             Ev::Pack(info) => {
+                self.leaving_tests_out_fits = false;
+                self.code_size = info.size;
+                self.code_only_file = info.only_file.clone();
                 self.code_info = Some(crate::files::CodeInfo {
                     mode: info.mode.key().to_owned(),
                     repo: info.repo.display().to_string(),
@@ -1452,6 +1477,7 @@ impl App {
             }
             Ev::Seats(seats) => self.pending_notes.extend(seats.notes()),
             Ev::PricingCancelled(kind) => {
+                self.seat_busy = None;
                 self.clear_yolo_run();
                 self.seat_proving = false;
                 self.pending_notes.clear();
@@ -1471,6 +1497,7 @@ impl App {
                 };
             }
             Ev::SeatIssue { kind, problems } => {
+                self.seat_busy = None;
                 self.seat_proving = false;
                 self.yolo_run = false;
                 self.yolo_paused = true;
@@ -1504,7 +1531,10 @@ impl App {
                 self.screen = Screen::SeatIssue;
             }
             Ev::QuoteNote(lines) => self.pending_notes.extend(lines),
-            Ev::Fit(report) => self.fit_asked(report),
+            Ev::Fit(report) => {
+                self.seat_busy = None;
+                self.fit_asked(report);
+            }
             // Only the MCP server asks for an estimate.
             Ev::Estimate { .. } => {}
             Ev::Quote {
@@ -1513,6 +1543,7 @@ impl App {
                 skipped,
                 requires_price_approval,
             } => {
+                self.seat_busy = None;
                 self.seat_proving = false;
                 self.inconclusive_retries.retain(|_, phase| *phase != kind);
                 self.seat_problems.retain(|(phase, _)| *phase != kind);
@@ -1534,6 +1565,7 @@ impl App {
                 self.screen = Screen::Consent(kind);
             }
             Ev::Failed { kind, message } => {
+                self.seat_busy = None;
                 let was_yolo = std::mem::take(&mut self.yolo_run);
                 let message = if was_yolo {
                     format!("YOLO stopped. {message}")
@@ -2434,7 +2466,7 @@ impl App {
                 KeyCode::Char('s') if self.price_asks(kind) => {
                     self.quote = None;
                     self.combine = CombineState::Pricing;
-                    self.screen = Screen::Pricing(Kind::Combine);
+                    self.show_pricing(Kind::Combine);
                     self.prepare_combine(false);
                 }
                 KeyCode::Esc | KeyCode::Char('n' | 'q') => {
@@ -2539,6 +2571,7 @@ impl App {
                 self.rule_stats = None;
                 self.yolo_total = None;
                 self.submitted = idea.clone();
+                let opts = self.repo.as_ref().map(RepoView::options);
                 match (
                     self.mode,
                     self.repo
@@ -2554,7 +2587,7 @@ impl App {
                         self.send(Cmd::SubmitCode(CodeJob {
                             mode: Mode::Feature,
                             repo,
-                            opts: codepack::PackOptions::default(),
+                            opts: opts.unwrap_or_default(),
                             feature: idea,
                             context,
                         }));
@@ -2564,7 +2597,7 @@ impl App {
                         self.send(Cmd::Submit(idea));
                     }
                 }
-                self.screen = Screen::Pricing(Kind::Members);
+                self.show_pricing(Kind::Members);
             }
             KeyCode::Char('u') if ctrl => {
                 self.idea.clear();
@@ -2653,7 +2686,7 @@ impl App {
             feature: url,
             context: None,
         }));
-        self.screen = Screen::Pricing(Kind::Members);
+        self.show_pricing(Kind::Members);
     }
 
     /// Open the repository screen for a code mode, on the git root of where Squad runs.
@@ -2664,7 +2697,8 @@ impl App {
         self.notice = None;
         self.use_review = false;
         self.review_prd = None;
-        self.repo = Some(RepoView::open(mode, &self.base));
+        let rooms = self.plan_rooms.clone();
+        self.repo = Some(RepoView::open(mode, &self.base).with_rooms(rooms));
         self.screen = Screen::Repo;
     }
 
@@ -2683,6 +2717,7 @@ impl App {
                 self.repo = None;
             }
             RepoAct::Read => {
+                let opts = repo.options();
                 let Some(root) = root else {
                     return;
                 };
@@ -2697,11 +2732,11 @@ impl App {
                     self.send(Cmd::SubmitCode(CodeJob {
                         mode: Mode::Review,
                         repo: root,
-                        opts: codepack::PackOptions::default(),
+                        opts,
                         feature: String::new(),
                         context: None,
                     }));
-                    self.screen = Screen::Pricing(Kind::Members);
+                    self.show_pricing(Kind::Members);
                 } else {
                     self.review_prd = codepack::find_review_prd(&self.base, &root);
                     self.use_review = false;
@@ -2759,17 +2794,17 @@ impl App {
             FitAct::Swap => {
                 self.fit = None;
                 self.send(Cmd::FitSwap);
-                self.screen = Screen::Pricing(kind);
+                self.show_pricing(kind);
             }
             FitAct::NoTests => {
                 self.fit = None;
                 self.send(Cmd::FitNoTests);
-                self.screen = Screen::Pricing(kind);
+                self.show_pricing(kind);
             }
             FitAct::Paths(paths) => {
                 self.fit = None;
                 self.send(Cmd::FitPaths(paths));
-                self.screen = Screen::Pricing(kind);
+                self.show_pricing(kind);
             }
             FitAct::Cancel => {
                 self.fit = None;
@@ -3199,6 +3234,10 @@ impl App {
     }
 
     /// Where the working folder is, so the saved-plan picker can find `./squad-prds/`.
+    pub fn set_plan_rooms(&mut self, rooms: Vec<(crate::cli_seats::CliKind, u64)>) {
+        self.plan_rooms = rooms;
+    }
+
     pub fn set_base(&mut self, base: PathBuf) {
         self.base = base;
     }
@@ -4128,10 +4167,18 @@ impl App {
             (true, false) => start::PICKER_HINTS,
             (true, true) => start::EMPTY_HINTS,
         };
-        let body = frame(&theme, area, buf, "Squad", hints);
+        let mut body = frame(&theme, area, buf, "Squad", hints);
         if body.height < 4 {
             Paragraph::new("Squad").render(body, buf);
             return;
+        }
+        if let Some(notice) = theme.notice.as_ref().filter(|_| !saved) {
+            let line = Line::styled(notice.clone(), theme.warning());
+            let rows = squad_ui::markdown::wrap_lines(&[line], usize::from(body.width));
+            let height = (rows.len() as u16).min(body.height - 3);
+            Paragraph::new(rows).render(Rect { height, ..body }, buf);
+            body.y += height;
+            body.height -= height;
         }
         // The list needs the room; the logo stays on the menu and the empty state.
         let list = saved && !self.picker.is_empty();
@@ -4171,7 +4218,7 @@ impl App {
     }
 
     fn seat_options(&self) -> Vec<String> {
-        self.seat_choices().into_iter().map(|o| o.label).collect()
+        self.seat_choices().into_iter().map(|o| o.text()).collect()
     }
     fn seat_choices(&self) -> Vec<crate::engine::RecoveryOption> {
         self.seat_issue
@@ -4188,30 +4235,38 @@ impl App {
                 {
                     crate::cli_seats::recovery::repeated_choices(&mut options);
                 }
-                if p.outcome == crate::cli_seats::health::CliOutcome::TooBig
-                    && p.seat != "leader"
-                    && *kind == Kind::Members
-                    && self.folder.is_none()
-                    && matches!(self.mode, Mode::Review | Mode::Feature)
-                {
-                    options.insert(
-                        options.len() - 1,
-                        crate::engine::RecoveryOption::new(
-                            "Leave out the tests and price again",
-                            crate::engine::RecoveryAction::NoTests,
-                        ),
-                    );
-                    options.insert(
-                        options.len() - 1,
-                        crate::engine::RecoveryOption::new(
-                            "Limit to some folders or files (type-ahead)",
-                            crate::engine::RecoveryAction::LimitPaths,
-                        ),
-                    );
+                if self.offers_trim(*kind, p) {
+                    let limit = if self.lone_file_too_big(p.kind).is_some() {
+                        "Choose other files (type-ahead)"
+                    } else {
+                        "Limit to some folders or files (type-ahead)"
+                    };
+                    trim_first(&mut options, limit, self.leaving_tests_out_fits);
                 }
                 options
             })
             .unwrap_or_default()
+    }
+    /// A writer refused the code before the run started, so reading less of it can help.
+    fn offers_trim(&self, kind: Kind, p: &crate::engine::SeatProblem) -> bool {
+        p.outcome == crate::cli_seats::health::CliOutcome::TooBig
+            && p.seat != "leader"
+            && kind == Kind::Members
+            && self.folder.is_none()
+            && matches!(self.mode, Mode::Review | Mode::Feature)
+    }
+    /// The one file in the pack, when it is over the refusing seat's room by itself.
+    fn lone_file_too_big(&self, refused: crate::cli_seats::CliKind) -> Option<&str> {
+        // Only that seat: another may have left the run since its room was read.
+        let over = self.plan_rooms.iter().any(|(kind, room)| {
+            *kind == refused && crate::cli_seats::plan::code_tokens(*kind, self.code_size) > *room
+        });
+        self.code_only_file.as_deref().filter(|_| over)
+    }
+    /// A new pricing screen starts with no wait of an earlier one on it.
+    fn show_pricing(&mut self, kind: Kind) {
+        self.seat_busy = None;
+        self.screen = Screen::Pricing(kind);
     }
     fn key_seat(&mut self, key: KeyEvent) {
         if let Some(path) = &mut self.seat_path {
@@ -4240,7 +4295,7 @@ impl App {
                             path,
                         }));
                         self.seat_path = None;
-                        self.screen = Screen::Pricing(kind);
+                        self.show_pricing(kind);
                     }
                 }
                 _ => {}
@@ -4306,15 +4361,13 @@ impl App {
                             matches!(&cmd, Cmd::Seat(crate::engine::SeatCommand::Prove { .. }));
                         self.seat_issue = None;
                         self.send(cmd);
-                        self.screen = if action == RecoveryAction::Cancel {
-                            if self.folder.is_some() {
-                                Screen::Results
-                            } else {
-                                self.input_screen()
-                            }
+                        if action != RecoveryAction::Cancel {
+                            self.show_pricing(kind);
+                        } else if self.folder.is_some() {
+                            self.screen = Screen::Results;
                         } else {
-                            Screen::Pricing(kind)
-                        };
+                            self.screen = self.input_screen();
+                        }
                     }
                     RecoveryResolution::Back => {
                         self.seat_issue = None;
@@ -4349,7 +4402,18 @@ impl App {
                             has_tests: false,
                             tests_cut: 0,
                         };
-                        let mut view = FitView::new(report, root.as_deref());
+                        // Count and room of the seat that refused, not of another writer.
+                        let mut view = FitView::new(report, root.as_deref()).for_plans(PlanSize {
+                            code_tokens: crate::cli_seats::plan::code_tokens(
+                                p.kind,
+                                self.code_size,
+                            ),
+                            seat: self
+                                .plan_rooms
+                                .iter()
+                                .find(|(kind, _)| *kind == p.kind)
+                                .copied(),
+                        });
                         view.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
                         self.fit = Some(view);
                         self.seat_issue = None;
@@ -4396,7 +4460,7 @@ impl App {
                 self.seat_problems.len()
             )));
         }
-        if let Some((_, p)) = &self.seat_issue {
+        if let Some((kind, p)) = &self.seat_issue {
             if p.proof && p.outcome != crate::cli_seats::health::CliOutcome::Cancelled {
                 lines.push(Line::raw("The proof did not pass; no proof was saved."));
             }
@@ -4420,6 +4484,18 @@ impl App {
                     p.detail.clone()
                 };
                 lines.push(Line::raw(detail));
+            }
+            if self.offers_trim(*kind, p)
+                && let Some(file) = self.lone_file_too_big(p.kind)
+            {
+                let paid = if p.openrouter_model.is_empty() {
+                    ""
+                } else {
+                    ", or use the paid model"
+                };
+                lines.push(Line::raw(format!(
+                    "{file} is one file, too big for your plans by itself. Choose other files{paid}."
+                )));
             }
             if p.outcome == crate::cli_seats::health::CliOutcome::Unproven
                 && p.kind == crate::cli_seats::CliKind::Muse
@@ -4738,6 +4814,14 @@ impl App {
                 Kind::Blow => "Pricing Blow it up…",
             }
         };
+        let waiting = self.seat_busy.map(|(kind, since)| {
+            format!(
+                "Waiting for the {} seat: another Squad run is using it. {}",
+                kind.seat_name(),
+                fmt_elapsed(self.clock.saturating_sub(since))
+            )
+        });
+        let what = waiting.as_deref().unwrap_or(what);
         let then = if self.seat_proving {
             "Next: a pass saves the proof and checks the seat again. Esc: cancel without saving."
         } else {
@@ -4778,7 +4862,11 @@ impl App {
                 theme.chrome(),
             ));
             lines.push(Line::styled(
-                "▸ 1  Wait for the price (recommended) · usually a few seconds",
+                if waiting.is_some() {
+                    "▸ 1  Wait for the price (recommended) · it goes on when the seat is free"
+                } else {
+                    "▸ 1  Wait for the price (recommended) · usually a few seconds"
+                },
                 theme.selected(),
             ));
             lines.push(Line::styled("  2  Cancel (Esc)", theme.body()));
@@ -4816,16 +4904,16 @@ impl App {
             },
         );
         let title = quote.title.clone();
+        let total = quote.total();
+        let free_on_plans = total == 0
+            && self
+                .quote_notes
+                .iter()
+                .any(|n| n.contains("on your plans · $0 OpenRouter"));
         let mut lines: Vec<Line> = vec![
             Line::styled(title, theme.chrome()),
             Line::styled(
-                if body.height < 26 {
-                    "Worst case at the listed prices; you are usually charged far less."
-                } else if self.quote_notes.is_empty() {
-                    "Worst case: the prompt plus every allowed output token at the listed prices. You are usually charged far less."
-                } else {
-                    "Worst case: the whole code pack and the prompt for every call, plus every allowed output token, at the listed prices (no caching assumed). You are usually charged far less."
-                },
+                worst_case_text(&self.quote_notes, free_on_plans, body.height < 26),
                 theme.quiet_chrome(),
             ),
             Line::raw(""),
@@ -4881,9 +4969,13 @@ impl App {
             ]));
         }
         for note in &self.quote_notes {
-            lines.push(Line::styled(note.clone(), theme.quiet_chrome()));
+            if free_on_plans && note.starts_with("Typical cost:") {
+                continue;
+            }
+            // The total is pinned under the notes on this screen.
+            let note = note.replace("the worst case above", "the worst-case total below");
+            lines.push(Line::styled(note, theme.quiet_chrome()));
         }
-        let total = quote.total();
         // The total and the choices are fixed at the bottom; the detail above them gives way.
         let width = usize::from(body.width.max(1));
         let mut footer: Vec<Line> = vec![Line::from(vec![
@@ -7672,6 +7764,22 @@ fn wrap_words(text: &str, width: usize) -> Vec<String> {
     rows
 }
 
+/// The sentence under the price screen's title: what the worst case below it counts.
+fn worst_case_text(notes: &[String], free_on_plans: bool, short: bool) -> &'static str {
+    let pack = |prefix: &str| notes.iter().any(|n| n.starts_with(prefix));
+    if free_on_plans {
+        "Runs on your plans: $0 on OpenRouter. It uses plan quota."
+    } else if short {
+        "Worst case at the listed prices; you are usually charged far less."
+    } else if pack("Code pack:") {
+        "Worst case: the whole code pack and the prompt for every call, plus every allowed output token, at the listed prices (no caching assumed). You are usually charged far less."
+    } else if pack("Evidence pack:") {
+        "Worst case: the whole evidence pack and the prompt for every call, plus every allowed output token, at the listed prices (no caching assumed). You are usually charged far less."
+    } else {
+        "Worst case: the prompt plus every allowed output token at the listed prices. You are usually charged far less."
+    }
+}
+
 #[cfg(test)]
 mod review_tests {
     use super::*;
@@ -8601,6 +8709,73 @@ mod seat_tests {
             assert!(text.contains("[Esc]   Back; nothing sent."));
         }
     }
+    fn price_screen(notes: &[&str], micros: u64) -> String {
+        let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.engine(Ev::QuoteNote(
+            notes.iter().map(|n| (*n).to_owned()).collect(),
+        ));
+        app.engine(Ev::Quote {
+            requires_price_approval: false,
+            kind: Kind::Members,
+            quote: crate::money::Quote {
+                title: "Three PRDs".into(),
+                lines: vec![crate::money::QuoteLine {
+                    label: "gpt".into(),
+                    model: "m".into(),
+                    micros,
+                }],
+                ..Default::default()
+            },
+            skipped: vec![],
+        });
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(100, 40)).unwrap();
+        terminal
+            .draw(|f| app.render(f.area(), f.buffer_mut()))
+            .unwrap();
+        terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>()
+            .replace('│', " ")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    const TYPICAL: &str = "Typical cost: about $0.00 (most runs land near this; the worst case above is the most it can cost).";
+
+    #[test]
+    fn a_free_plan_price_screen_is_one_short_line() {
+        let text = price_screen(
+            &[
+                "3 seats on your plans · $0 OpenRouter · spends plan quota",
+                TYPICAL,
+            ],
+            0,
+        );
+        assert!(
+            text.contains("Runs on your plans: $0 on OpenRouter. It uses plan quota."),
+            "{text}"
+        );
+        assert!(!text.contains("Worst case:"), "{text}");
+        assert!(!text.contains("Typical cost"), "{text}");
+    }
+
+    #[test]
+    fn a_paid_price_screen_names_only_a_pack_it_has_and_points_below() {
+        let text = price_screen(&[TYPICAL], 500_000);
+        assert!(!text.contains("code pack"), "{text}");
+        assert!(text.contains("the worst-case total below"), "{text}");
+        assert!(!text.contains("the worst case above"), "{text}");
+        let text = price_screen(&["Code pack: 1 files"], 500_000);
+        assert!(text.contains("the whole code pack"), "{text}");
+    }
+
     #[test]
     fn quote_note_batches_keep_seat_and_cap_disclosures_and_are_consumed_once() {
         let (tx, _) = tokio::sync::mpsc::unbounded_channel();
@@ -8778,6 +8953,343 @@ mod phase2_seat_choices {
         assert!(rx.try_recv().is_err());
     }
     #[test]
+    fn the_folder_screen_from_a_too_big_seat_shows_the_real_size_and_limit() {
+        use crate::cli_seats::CliKind;
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.mode = Mode::Review;
+        // About 2.27M tokens on the Claude seat.
+        app.code_size = (7_945_000, 0);
+        app.set_plan_rooms(vec![
+            (CliKind::Antigravity, 32_000),
+            (CliKind::Claude, 116_000),
+        ]);
+        app.seat_issue = Some((
+            Kind::Members,
+            crate::engine::SeatProblem {
+                leader_capacity_writers: None,
+                during_run: false,
+                out_of_credits: false,
+                proof: false,
+                seat: "member:opus".into(),
+                who: "opus".into(),
+                kind: CliKind::Claude,
+                outcome: crate::cli_seats::health::CliOutcome::TooBig,
+                detail: "too big".into(),
+                candidate: None,
+                openrouter_model: "vendor/own".into(),
+            },
+        ));
+        app.key_seat(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert_eq!(app.screen, Screen::Fit);
+        app.key_fit(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
+        let area = Rect::new(0, 0, 100, 30);
+        let mut buf = Buffer::empty(area);
+        app.fit
+            .as_ref()
+            .unwrap()
+            .draw(&app.look.theme, area, &mut buf);
+        let text: String = buf.content().iter().map(|c| c.symbol()).collect();
+        for expected in [
+            "This code is about 2.27M tokens.",
+            "The Claude seat takes up to about 116.0k per run.",
+        ] {
+            assert!(text.contains(expected), "{text}");
+        }
+        assert!(!text.contains("about 0 tokens"), "{text}");
+    }
+
+    #[test]
+    fn one_file_that_is_too_big_offers_other_files() {
+        use crate::cli_seats::CliKind;
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.mode = Mode::Review;
+        app.set_plan_rooms(vec![(CliKind::Antigravity, 29_000)]);
+        app.engine(Ev::Pack(crate::engine::PackInfo {
+            mode: Mode::Review,
+            name: "demo".into(),
+            repo: "demo".into(),
+            files: 1,
+            skipped: 0,
+            lines: 3_000,
+            tokens: 70_000,
+            est_tokens: 50_000,
+            size: (159_000, 3_000),
+            only_file: Some("web/state.rs".into()),
+            bytes: 140_000,
+            hash: "abc".into(),
+        }));
+        app.engine(Ev::SeatIssue {
+            kind: Kind::Members,
+            problems: vec![crate::engine::SeatProblem {
+                leader_capacity_writers: None,
+                during_run: false,
+                out_of_credits: false,
+                proof: false,
+                seat: "member:gemini".into(),
+                who: "gemini".into(),
+                kind: CliKind::Antigravity,
+                outcome: crate::cli_seats::health::CliOutcome::TooBig,
+                detail: "too big".into(),
+                candidate: None,
+                openrouter_model: "vendor/own".into(),
+            }],
+        });
+        let screen = |app: &mut App| {
+            let area = Rect::new(0, 0, 130, 30);
+            let mut buf = Buffer::empty(area);
+            app.render(area, &mut buf);
+            buf.content().iter().map(|c| c.symbol()).collect::<String>()
+        };
+        assert_eq!(
+            app.seat_options()[0],
+            "Choose other files (type-ahead) (recommended)"
+        );
+        let text = screen(&mut app);
+        let said = "web/state.rs is one file, too big for your plans by itself. Choose other files";
+        assert!(
+            text.contains(&format!("{said}, or use the paid model.")),
+            "{text}"
+        );
+        // A smaller seat that no longer writes says nothing about the one that refused.
+        app.set_plan_rooms(vec![
+            (CliKind::Antigravity, 29_000),
+            (CliKind::Claude, 101_000),
+        ]);
+        let mut other = app.seat_issue.clone().unwrap().1;
+        other.kind = CliKind::Claude;
+        app.seat_issue = Some((Kind::Members, other.clone()));
+        assert!(!screen(&mut app).contains("is one file"));
+        other.kind = CliKind::Antigravity;
+        app.seat_issue = Some((Kind::Members, other));
+        app.set_plan_rooms(vec![(CliKind::Antigravity, 29_000)]);
+        // The Squad Leader has no such choice, so no such line.
+        let mut leader = app.seat_issue.clone().unwrap().1;
+        leader.seat = "leader".into();
+        app.seat_issue = Some((Kind::Combine, leader));
+        assert!(!screen(&mut app).contains("is one file"));
+        let mut writer = app.seat_issue.clone().unwrap().1;
+        writer.seat = "member:gemini".into();
+        app.seat_issue = Some((Kind::Members, writer));
+        // No paid model can take it, so none is mentioned.
+        app.seat_issue.as_mut().unwrap().1.openrouter_model.clear();
+        let text = screen(&mut app);
+        assert!(text.contains(&format!("{said}.")), "{text}");
+    }
+
+    #[tokio::test]
+    async fn text_pasted_into_either_folder_picker_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("big.rs"), "let value = 1;\n".repeat(200)).unwrap();
+        let mut view = crate::codeui::RepoView::open(Mode::Review, dir.path())
+            .with_rooms(vec![(crate::cli_seats::CliKind::Antigravity, 500)]);
+        while view.is_scanning() {
+            view.poll();
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        let mut app = App::new(
+            Look::plain(),
+            vec![],
+            tokio::sync::mpsc::unbounded_channel().0,
+        );
+        app.repo = Some(view);
+        app.screen = Screen::Repo;
+        let shown = |app: &mut App| {
+            let area = Rect::new(0, 0, 120, 40);
+            let mut buf = Buffer::empty(area);
+            app.render(area, &mut buf);
+            buf.content().iter().map(|c| c.symbol()).collect::<String>()
+        };
+        let enter = || Msg::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        // The first row opens the picker.
+        app.update(enter());
+        app.update(Msg::Paste("src/pasted\n.rs".into()));
+        let text = shown(&mut app);
+        assert!(text.contains("src/pasted.rs"), "{text}");
+
+        app.fit = Some(crate::codeui::FitView::new(
+            crate::engine::FitReport {
+                kind: Kind::Members,
+                too_small: vec![],
+                needed: 0,
+                pack_tokens: 0,
+                swap_to: vec![],
+                can_trim: true,
+                has_tests: false,
+                tests_cut: 0,
+            },
+            Some(dir.path()),
+        ));
+        app.screen = Screen::Fit;
+        app.update(enter());
+        assert!(shown(&mut app).contains("big.rs"));
+        app.update(Msg::Paste("zz-pasted\t".into()));
+        // The paste also refreshes the matches under the box.
+        let text = shown(&mut app);
+        assert!(text.contains("zz-pasted"), "{text}");
+        assert!(!text.contains("big.rs "), "{text}");
+    }
+
+    #[tokio::test]
+    async fn the_folder_screen_says_when_one_chosen_file_is_too_big() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("big.rs"), "let value = 1;\n".repeat(200)).unwrap();
+        let mut view = crate::codeui::RepoView::open(Mode::Review, dir.path())
+            .with_rooms(vec![(crate::cli_seats::CliKind::Antigravity, 500)]);
+        while view.is_scanning() {
+            view.poll();
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        assert_eq!(view.recommended_label(), "Choose other files (recommended)");
+        let mut app = App::new(
+            Look::plain(),
+            vec![],
+            tokio::sync::mpsc::unbounded_channel().0,
+        );
+        app.repo = Some(view);
+        app.screen = Screen::Repo;
+        let area = Rect::new(0, 0, 200, 40);
+        let mut buf = Buffer::empty(area);
+        app.render(area, &mut buf);
+        let text: String = buf.content().iter().map(|c| c.symbol()).collect();
+        assert!(text.contains("big.rs alone is about"), "{text}");
+        assert!(
+            text.contains("a paid model is offered if it fits"),
+            "{text}"
+        );
+    }
+
+    fn repo_screen(app: &mut App) -> String {
+        for _ in 0..500 {
+            app.update(Msg::Tick);
+            if !app.repo.as_ref().is_some_and(RepoView::is_scanning) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let area = Rect::new(0, 0, 120, 30);
+        let mut buf = Buffer::empty(area);
+        app.render(area, &mut buf);
+        buf.content().iter().map(|c| c.symbol()).collect()
+    }
+
+    #[test]
+    fn a_repo_too_big_for_the_plans_recommends_choosing_folders() {
+        use crate::cli_seats::CliKind;
+        let t = tempfile::tempdir().unwrap();
+        for folder in ["big", "small"] {
+            std::fs::create_dir(t.path().join(folder)).unwrap();
+        }
+        std::fs::write(t.path().join("big/a.rs"), "fn a() {}\n".repeat(400)).unwrap();
+        for n in 0..5 {
+            std::fs::write(t.path().join(format!("small/{n}.rs")), "fn b() {}\n").unwrap();
+        }
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.set_base(t.path().to_owned());
+        app.set_plan_rooms(vec![(CliKind::Claude, 700)]);
+        app.open_repo(Mode::Review);
+        let screen = repo_screen(&mut app);
+        assert!(
+            screen.contains("Choose folders or files (recommended)"),
+            "{screen}"
+        );
+        assert!(
+            screen.contains("up to about 700 per run (Claude"),
+            "{screen}"
+        );
+        assert!(!screen.contains("Read this repo (recommended)"), "{screen}");
+
+        let key =
+            |app: &mut App, code| app.update(Msg::Key(KeyEvent::new(code, KeyModifiers::NONE)));
+        key(&mut app, KeyCode::Enter);
+        for c in "small/".chars() {
+            key(&mut app, KeyCode::Char(c));
+        }
+        key(&mut app, KeyCode::Enter);
+        let screen = repo_screen(&mut app);
+        assert!(screen.contains("Only         small/"), "{screen}");
+        assert!(!screen.contains("Too big"), "{screen}");
+        assert!(rx.try_recv().is_err(), "choosing folders sends nothing");
+        key(&mut app, KeyCode::Enter);
+        assert!(
+            matches!(rx.try_recv().unwrap(), Cmd::SubmitCode(job) if job.opts.only == ["small/"])
+        );
+    }
+
+    #[test]
+    fn a_finished_or_new_pricing_forgets_the_seat_it_waited_for() {
+        use crate::cli_seats::CliKind;
+        let mut app = App::new(
+            Look::plain(),
+            vec![],
+            tokio::sync::mpsc::unbounded_channel().0,
+        );
+        let ends = [
+            Ev::PricingCancelled(Kind::Members),
+            Ev::SeatIssue {
+                kind: Kind::Members,
+                problems: vec![],
+            },
+            Ev::Quote {
+                kind: Kind::Members,
+                quote: crate::money::Quote {
+                    title: String::new(),
+                    lines: vec![],
+                    contingent: vec![],
+                    extra: None,
+                },
+                skipped: vec![],
+                requires_price_approval: true,
+            },
+            Ev::Failed {
+                kind: Kind::Members,
+                message: "no".into(),
+            },
+        ];
+        for end in ends {
+            app.engine(Ev::SeatBusy(Some(CliKind::Codex)));
+            app.engine(end);
+            assert!(app.seat_busy.is_none());
+        }
+        // The fit question ends a price check too.
+        app.engine(Ev::SeatBusy(Some(CliKind::Codex)));
+        app.engine(Ev::Fit(crate::engine::FitReport {
+            kind: Kind::Members,
+            too_small: vec![],
+            needed: 0,
+            pack_tokens: 0,
+            swap_to: vec![],
+            can_trim: true,
+            has_tests: false,
+            tests_cut: 0,
+        }));
+        assert!(app.seat_busy.is_none());
+        // A recovery choice that prices again opens a clean screen.
+        app.engine(Ev::SeatIssue {
+            kind: Kind::Members,
+            problems: vec![crate::engine::SeatProblem {
+                leader_capacity_writers: None,
+                during_run: false,
+                out_of_credits: false,
+                proof: false,
+                seat: "member:gemini".into(),
+                who: "gemini".into(),
+                kind: CliKind::Antigravity,
+                outcome: crate::cli_seats::health::CliOutcome::ApiBilling,
+                detail: "billing".into(),
+                candidate: None,
+                openrouter_model: "vendor/own".into(),
+            }],
+        });
+        app.seat_busy = Some((CliKind::Codex, app.clock));
+        app.key_seat(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert_eq!(app.screen, Screen::Pricing(Kind::Members));
+        assert!(app.seat_busy.is_none());
+    }
+
+    #[test]
     fn code_size_choices_include_both_trims_and_path_choice_opens_typeahead() {
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
         let mut app = App::new(Look::plain(), vec![], tx);
@@ -8798,10 +9310,29 @@ mod phase2_seat_choices {
                 openrouter_model: "vendor/own".into(),
             },
         ));
+        let offers_tests = |app: &App| {
+            app.seat_options()
+                .iter()
+                .any(|o| o.starts_with("Leave out"))
+        };
+        // Offered only once the engine says it would get the code through.
+        assert!(!offers_tests(&app));
+        app.engine(Ev::LeaveTestsOut(false));
+        assert!(!offers_tests(&app));
+        app.engine(Ev::LeaveTestsOut(true));
         let options = app.seat_options();
-        assert!(options[0].contains("recommended"));
-        assert!(options.last().unwrap().starts_with("Back"));
-        assert!(options.iter().any(|o| o.starts_with("Leave out the tests")));
+        assert_eq!(
+            options,
+            [
+                "Limit to some folders or files (type-ahead) (recommended)",
+                "Leave out the tests and price again",
+                "Use this seat's OpenRouter model (price shown next)",
+                "Back",
+            ]
+        );
+        // With no paid model that can take the code, none is offered.
+        app.seat_issue.as_mut().unwrap().1.openrouter_model.clear();
+        assert!(app.seat_options().iter().all(|o| !o.contains("OpenRouter")));
         app.seat_selected = options
             .iter()
             .position(|o| o.starts_with("Limit to some folders"))
@@ -8810,6 +9341,29 @@ mod phase2_seat_choices {
         assert_eq!(app.screen, Screen::Fit);
         assert!(rx.try_recv().is_err());
     }
+}
+
+/// Cutting the code is free, so those choices lead and Back closes the list.
+fn trim_first(options: &mut Vec<crate::engine::RecoveryOption>, limit: &str, no_tests: bool) {
+    use crate::engine::{RecoveryAction, RecoveryOption};
+    options.retain(|o| o.action != RecoveryAction::Back);
+    for option in options.iter_mut() {
+        option.recommended = false;
+    }
+    options.insert(
+        0,
+        RecoveryOption::suggested(limit, RecoveryAction::LimitPaths),
+    );
+    if no_tests {
+        options.insert(
+            1,
+            RecoveryOption::new(
+                "Leave out the tests and price again",
+                RecoveryAction::NoTests,
+            ),
+        );
+    }
+    options.push(RecoveryOption::new("Back", RecoveryAction::Back));
 }
 
 /// Paths are suggestions only. SeatPin applies the full trust rules before execution.

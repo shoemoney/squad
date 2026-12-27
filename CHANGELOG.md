@@ -36,6 +36,63 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- The web page no longer uses a cookie to keep you signed in, so other services on the same computer never receive your sign-in. You may need to sign in once more after updating. A script that used the cookie must send the `x-squad-session` header with the `session` value from `POST /api/session`.
+- Closing the browser no longer signs you out of a local web session.
+- In local mode, another program on your computer can no longer block your sign-in with login headers or wrong tokens.
+- With `-w all` behind a proxy that has its own password, that password no longer counts as a failed Squad sign-in.
+- The web page says you are signed out even if your session ended before live updates started.
+- Signing in works when your browser blocks site storage.
+- If the web page cannot load right after you sign in, it says why and offers Try again, without asking for your token a second time.
+- Signing in or out in one tab updates your other Squad tabs, and a signed-out tab can no longer act.
+- A local page without a sign-in asks you to open a new link instead of asking for a token.
+- A request that stalls halfway is dropped after 15 seconds instead of holding a connection.
+- Squad says the local sign-in link lasts 10 minutes, and says why a link was refused.
+- In a local web session, press Enter in the terminal that runs Squad for a new sign-in link. You no longer have to restart Squad, which stopped running work. It also works after Ctrl+Z, `bg` and `fg`, and typing never stops a server in the background.
+- A new sign-in link pasted into an open, signed-out tab now works.
+- `-w all` says when the port is taken on IPv4 or IPv6, instead of starting with only one of them.
+- An open web page stops getting live updates when you sign out or your session ends, and tells you what to do.
+- The installer no longer points to `./setup.sh`, which does not exist. It shows build steps that work.
+- The installer no longer refuses Ubuntu and Debian machines that have musl tools installed.
+- A new version that cannot start no longer replaces your working one.
+- Adding Squad to your PATH no longer glues the line onto the last line of your shell profile.
+- The installer turns a relative `--dir` into a full path and explains what to do with a `~` your shell did not expand.
+- The installer checks that the download is the `--version` you asked for, also from a mirror.
+- `install.sh --dry-run` works without a connection, and a stalled download gives up instead of hanging.
+- When the installer gets the wrong version, its advice now matches where you downloaded it from.
+- The installer recognises a musl system even when `ldd` prints a warning first.
+- On some Macs, a failed download is now reported as a failed download, not as a missing checksum.
+- Code reviews no longer call a test missing just because you sent only part of the repo: the models get a short list of the test files that were left out, with their test names. With `focus` over MCP, tests outside it are listed the same way; their code is not sent.
+- A code review gives one fix order: F1 is what to do first, everywhere in the report.
+- A plan for an idea says up front how much work it is and the smallest version worth building first.
+- A code review that is too big for your plans says so before you start, with the size and what your plan takes, and recommends choosing folders instead of paying.
+- The folder picker lists only what Squad would read, biggest folders first, with sizes. It never lists files that a folder link leads to outside the repository. You can paste paths into it.
+- When one file alone is too big for your plans, Squad says so and suggests choosing other files.
+- Squad offers to leave out the tests only when that makes the code small enough, and the paid model only when it can really take the call.
+- When another Squad run is using a seat, the price check says which seat it waits for and for how long. Code that is too big is refused without waiting.
+- The Gemini (Antigravity) seat is checked once per price, on the model it will really use.
+- The internal answer markers no longer show in the live text.
+- Cancelling while Squad reads the repo stops at once instead of going on with a shortened list of tests.
+- `squad doctor --seats` no longer tells you to keep OpenRouter when your plan seats are ready.
+- `squad doctor --seats` shows the warning about a Squad Leader limit on its `Next:` line, also when every check passes.
+- `squad doctor --seats` does not promise $0 when your failure setting lets OpenRouter take over a plan seat.
+- `squad doctor` no longer calls a roster that is all on plans "mixed", and its stage notes match your setup.
+- The price screen says in one line when a run is $0 because it uses your plans, and only mentions a code pack when there is one.
+- MCP: a quote for a run above the confirmation limit says plainly that it will not start, and offers a smaller version that will (fewer rounds, no summary, or without Blow it up). It no longer hands out a receipt that could not be used.
+- MCP: the notes on what a run would cost on OpenRouter now match `counterfactualUsd`; they were two to three times too high.
+- MCP: a free run is quoted as $0, and starts with `max_usd: 0`.
+- MCP: a job held at the confirmation limit that would cost nothing on plan seats is offered whole, not cut down.
+- MCP: the estimated OpenRouter saving no longer reads $0.00 for a debate with the paid fallback allowed.
+- MCP: results start with the short facts (cost, who finished, warnings). Text over 40,000 characters is cut with a pointer to the saved file; pass `full_text: true` for all of it.
+- The plan reader uses your theme for code, links and quote bars, and shows no color with `NO_COLOR` or the `mono` theme.
+- Added and removed lines have different colors in the `dark` and `light` themes and on 16-color terminals.
+- A misspelled theme name or a mistake in a theme file is explained on the start screen, with the line to fix.
+- A custom theme that would be unreadable on a 256-color terminal is refused, with the line to fix.
+- A theme based on `mono` no longer colors the model names, and `one-dark` panels stand out from the background.
+- A reopened older run no longer shows a made-up sit-out reason when the Squad Leader quotes Squad's own headings.
+- A Gemini CLI attacker left out of an MCP run still shows why after the run is reopened.
+- If saving who sat out fails on a second Blow it up round, the first round's reasons are no longer shown as this round's.
+- The web page's "The fight so far" list says which model sat out and why, also after reopening a run.
+- An empty `.git` folder above the folder you start Squad in no longer counts as that folder's git root, so a CLI installed beside it is accepted.
 - Plan seats no longer refuse to start with "Unsafe CLI workspace root" because another program briefly put an empty `.git`, `.agents` or `.codex` folder above their workspace, as Codex's Linux sandbox does in `/tmp`.
 - Some up-front estimates are now higher, with or without plan seats, because two were too low. A format repair on a fallback model is priced for the shortest PRD as well as the longest, since a short one leaves more room for the answer. A Code Review, Plan a New Feature or Design Review ruling is priced with the whole of its real prompt.
 - A paid cover for the ruling that turns out dearer than you approved is no longer dropped without a word: the failed ruling says so and how to price it again.

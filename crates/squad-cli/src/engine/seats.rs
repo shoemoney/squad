@@ -26,17 +26,44 @@ pub enum RecoveryAction {
     Reinstall,
     RemoveMarker,
 }
-#[derive(Clone, Debug, serde::Serialize)]
+#[derive(Clone, Debug)]
 pub struct RecoveryOption {
+    /// Without the "(recommended)" mark; [`Self::text`] adds it.
     pub label: String,
     pub action: RecoveryAction,
+    pub recommended: bool,
 }
 impl RecoveryOption {
     pub fn new(label: impl Into<String>, action: RecoveryAction) -> Self {
         Self {
             label: label.into(),
             action,
+            recommended: false,
         }
+    }
+    pub fn suggested(label: impl Into<String>, action: RecoveryAction) -> Self {
+        Self {
+            recommended: true,
+            ..Self::new(label, action)
+        }
+    }
+    /// What a screen shows. The only place that adds the mark.
+    pub fn text(&self) -> String {
+        if self.recommended {
+            format!("{} (recommended)", self.label)
+        } else {
+            self.label.clone()
+        }
+    }
+}
+/// Screens get the finished words.
+impl serde::Serialize for RecoveryOption {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeStruct;
+        let mut choice = serializer.serialize_struct("RecoveryOption", 2)?;
+        choice.serialize_field("label", &self.text())?;
+        choice.serialize_field("action", &self.action)?;
+        choice.end()
     }
 }
 /// Independent label contract used by both front-end parity matrices.
@@ -120,19 +147,19 @@ impl SeatProblem {
     pub fn capacity_options(writers: usize) -> Vec<String> {
         Self::capacity_choices(writers)
             .into_iter()
-            .map(|o| o.label)
+            .map(|o| o.text())
             .collect()
     }
     pub fn options(&self, can_skip: bool) -> Vec<String> {
         self.choices(can_skip)
             .into_iter()
-            .map(|o| o.label)
+            .map(|o| o.text())
             .collect()
     }
     pub fn stage_options(&self, stage: Kind, can_skip: bool) -> Vec<String> {
         self.stage_choices(stage, can_skip)
             .into_iter()
-            .map(|o| o.label)
+            .map(|o| o.text())
             .collect()
     }
     pub fn resolve(&self, kind: Kind, action: RecoveryAction) -> RecoveryResolution {
@@ -206,8 +233,8 @@ impl SeatProblem {
     }
     pub fn capacity_choices(writers: usize) -> Vec<RecoveryOption> {
         vec![
-            RecoveryOption::new(
-                "Squad Leader and ruling on OpenRouter (recommended; upper bound shown above)",
+            RecoveryOption::suggested(
+                "Squad Leader and ruling on OpenRouter; upper bound shown above",
                 RecoveryAction::OpenRouter,
             ),
             RecoveryOption::new(
@@ -233,38 +260,42 @@ impl SeatProblem {
             return Self::capacity_choices(writers);
         }
         let mut options = self.base_choices(can_skip);
+        // A writer's prompt is too big: paying is never the first answer to that.
+        if self.outcome == CliOutcome::TooBig
+            && stage == Kind::Members
+            && self.seat.starts_with("member:")
+        {
+            for option in &mut options {
+                option.recommended = option.action == RecoveryAction::Back;
+                if option.recommended {
+                    option.label = "Back and send less".into();
+                }
+            }
+            options.sort_by_key(|o| o.action != RecoveryAction::Back);
+        }
         if self.seat == "leader" && !self.proof {
             options.retain(|s| s.action != RecoveryAction::LeaveFailed);
             if let Some(option) = options
                 .iter_mut()
                 .find(|s| s.action == RecoveryAction::OpenRouter)
             {
-                let recommended = if option.label.contains("(recommended)") {
-                    " (recommended)"
-                } else {
-                    ""
-                };
                 option.label = match stage {
-                    Kind::Blow if self.during_run => format!(
-                        "Run Blow it up again with the Squad Leader on OpenRouter (the attacks run again; price shown next){recommended}"
-                    ),
-                    Kind::Blow => format!(
-                        "Run Blow it up with the Squad Leader on OpenRouter (includes all attacks; price shown next){recommended}"
-                    ),
-                    _ => format!("Combine on OpenRouter (price shown next){recommended}"),
-                };
+                    Kind::Blow if self.during_run => {
+                        "Run Blow it up again with the Squad Leader on OpenRouter (the attacks run again; price shown next)"
+                    }
+                    Kind::Blow => {
+                        "Run Blow it up with the Squad Leader on OpenRouter (includes all attacks; price shown next)"
+                    }
+                    _ => "Combine on OpenRouter (price shown next)",
+                }
+                .into();
             }
             if stage == Kind::Blow
                 && let Some(retry) = options.iter_mut().find(|s| {
                     s.action == RecoveryAction::Recheck && s.label == "Wait, then try the CLI again"
                 })
             {
-                retry.label = if retry.label.contains("(recommended)") {
-                    "Run it again on the CLI (recommended)"
-                } else {
-                    "Run it again on the CLI"
-                }
-                .into();
+                retry.label = "Run it again on the CLI".into();
             }
         }
         self.demote_unpaid_openrouter(&mut options);
@@ -278,7 +309,7 @@ impl SeatProblem {
             return;
         }
         for option in options.iter_mut() {
-            option.label = option.label.replace(" (recommended)", "");
+            option.recommended = false;
             if option.action == OpenRouter {
                 option.label = option
                     .label
@@ -300,7 +331,7 @@ impl SeatProblem {
             });
         if let Some(at) = pick {
             let mut option = options.remove(at);
-            option.label.push_str(" (recommended)");
+            option.recommended = true;
             options.insert(0, option);
         }
     }
@@ -335,8 +366,8 @@ impl SeatProblem {
                     )))
         {
             return vec![
-                RecoveryOption::new(
-                    "Use this seat's OpenRouter model (price shown next) (recommended)",
+                RecoveryOption::suggested(
+                    "Use this seat's OpenRouter model (price shown next)",
                     RecoveryAction::OpenRouter,
                 ),
                 RecoveryOption::new(
@@ -375,7 +406,7 @@ impl SeatProblem {
         }
         if self.proof && self.outcome == CliOutcome::Cancelled {
             return vec![
-                RecoveryOption::new("Back (recommended)", RecoveryAction::Back),
+                RecoveryOption::suggested("Back", RecoveryAction::Back),
                 RecoveryOption::new(
                     "Prove again (spends about 4 plan model turns)",
                     RecoveryAction::Prove,
@@ -393,8 +424,8 @@ impl SeatProblem {
             )
         {
             return vec![
-                RecoveryOption::new(
-                    "Sign in with your plan (shows the command) (recommended)",
+                RecoveryOption::suggested(
+                    "Sign in with your plan (shows the command)",
                     RecoveryAction::LoginGuide,
                 ),
                 RecoveryOption::new(
@@ -406,10 +437,7 @@ impl SeatProblem {
         }
         if self.proof && matches!(self.outcome, CliOutcome::Missing | CliOutcome::Unconfirmed) {
             return vec![
-                RecoveryOption::new(
-                    "Confirm the CLI path (recommended)",
-                    RecoveryAction::ConfirmBinary,
-                ),
+                RecoveryOption::suggested("Confirm the CLI path", RecoveryAction::ConfirmBinary),
                 RecoveryOption::new(
                     "Keep this seat on OpenRouter (price shown next)",
                     RecoveryAction::OpenRouter,
@@ -428,8 +456,8 @@ impl SeatProblem {
             )
         {
             return vec![
-                RecoveryOption::new(
-                    "Retry the proof (spends about 4 plan model turns) (recommended)",
+                RecoveryOption::suggested(
+                    "Retry the proof (spends about 4 plan model turns)",
                     RecoveryAction::Prove,
                 ),
                 RecoveryOption::new(
@@ -440,62 +468,64 @@ impl SeatProblem {
             ];
         }
         let mut options: Vec<RecoveryOption> = match self.outcome {
+            // No paid model can take this prompt either.
+            CliOutcome::TooBig if self.openrouter_model.is_empty() => vec![],
             CliOutcome::UnsupportedAccount if self.kind == CliKind::Antigravity => vec![
-                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
+                RecoveryOption::suggested("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
                 RecoveryOption::new("Sign in with your plan (personal Google account; shows agy login)", RecoveryAction::LoginGuide),
             ],
             CliOutcome::UnsupportedAccount => vec![
-                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
+                RecoveryOption::suggested("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
                 RecoveryOption::new("Sign in with your plan (Workspace Standard/Enterprise; shows command)", RecoveryAction::LoginGuide),
             ],
             CliOutcome::ApiBilling if self.kind == CliKind::Antigravity => vec![
-                RecoveryOption::new("Check again after removing modelProvider and API-key fields from $SQUAD_AGY_HOME/.gemini/antigravity-cli/settings.json (or $HOME when unset) (recommended)", RecoveryAction::Recheck),
+                RecoveryOption::suggested("Check again after removing modelProvider and API-key fields from $SQUAD_AGY_HOME/.gemini/antigravity-cli/settings.json (or $HOME when unset)", RecoveryAction::Recheck),
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
             ],
             CliOutcome::ApiBilling => vec![
-                RecoveryOption::new("Sign in with your plan (shows the command) (recommended)", RecoveryAction::LoginGuide),
+                RecoveryOption::suggested("Sign in with your plan (shows the command)", RecoveryAction::LoginGuide),
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
             ],
             CliOutcome::Safety { .. } if self.kind == CliKind::Antigravity && self.agy_settings_refusal() => vec![
-                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
+                RecoveryOption::suggested("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
                 RecoveryOption::new("Check again after repairing the reported settings", RecoveryAction::Recheck),
             ],
             CliOutcome::UnsafeRoot => vec![
-                RecoveryOption::new("Show the file to remove (recommended)", RecoveryAction::RemoveMarker),
+                RecoveryOption::suggested("Show the file to remove", RecoveryAction::RemoveMarker),
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
             ],
             CliOutcome::Unconfirmed => vec![
-                RecoveryOption::new("Confirm the CLI path (recommended)", RecoveryAction::ConfirmBinary),
+                RecoveryOption::suggested("Confirm the CLI path", RecoveryAction::ConfirmBinary),
                 RecoveryOption::new("Enter another path", RecoveryAction::EnterPath),
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
             ],
             CliOutcome::Missing => vec![
-                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
+                RecoveryOption::suggested("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
                 RecoveryOption::new("Enter the path to the binary", RecoveryAction::EnterPath),
             ],
             CliOutcome::Unproven if self.kind == CliKind::Antigravity => vec![
-                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
+                RecoveryOption::suggested("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
                 RecoveryOption::new("Reinstall the exact agy 1.5.30 Linux pin from docs/cli-seats.md; no local prove path exists", RecoveryAction::Reinstall),
                 RecoveryOption::new("Confirm another binary", RecoveryAction::EnterPath),
             ],
             CliOutcome::Unproven if self.kind == CliKind::Codex => vec![
-                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
+                RecoveryOption::suggested("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
                 RecoveryOption::new("Reinstall the exact Codex CLI 0.180.0 Linux pin from docs/cli-seats.md; no local prove path exists", RecoveryAction::Reinstall),
                 RecoveryOption::new("Confirm another binary", RecoveryAction::EnterPath),
             ],
             CliOutcome::Unproven | CliOutcome::BadFlags => vec![
-                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
+                RecoveryOption::suggested("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
                 RecoveryOption::new("Confirm another binary", RecoveryAction::EnterPath),
             ],
             CliOutcome::LoggedOut | CliOutcome::AuthUnknown => vec![
-                RecoveryOption::new("Check again (after you sign in) (recommended)", RecoveryAction::Recheck),
+                RecoveryOption::suggested("Check again (after you sign in)", RecoveryAction::Recheck),
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
             ],
             CliOutcome::Timeout if matches!(self.kind, CliKind::Gemini | CliKind::Antigravity) => {
-                vec![RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter)]
+                vec![RecoveryOption::suggested("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter)]
             }
             CliOutcome::Quota if self.kind == CliKind::Antigravity => vec![
-                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
+                RecoveryOption::suggested("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
                 RecoveryOption::new("Check again after the selected model's quota resets", RecoveryAction::Recheck),
             ],
             CliOutcome::Capacity
@@ -505,10 +535,10 @@ impl SeatProblem {
             | CliOutcome::NoText
             | CliOutcome::OutputLimit
             | CliOutcome::Failed(_) => vec![
-                RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
+                RecoveryOption::suggested("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter),
                 RecoveryOption::new("Wait, then try the CLI again", RecoveryAction::Recheck),
             ],
-            _ => vec![RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter)],
+            _ => vec![RecoveryOption::suggested("Use this seat's OpenRouter model (price shown next)", RecoveryAction::OpenRouter)],
         }
         .into_iter()
         .collect();
@@ -553,11 +583,14 @@ impl SeatProblem {
             && let Some(path) = &self.candidate
         {
             options[0].label = format!(
-                "Use {} (its version is checked next) and remember it (recommended)",
+                "Use {} (its version is checked next) and remember it",
                 path.display()
             );
+            options[0].recommended = true;
         }
-        options.push(RecoveryOption::new("Back", RecoveryAction::Back));
+        let mut back = RecoveryOption::new("Back", RecoveryAction::Back);
+        back.recommended = options.is_empty();
+        options.push(back);
         options
     }
 }
@@ -737,6 +770,141 @@ impl Shared {
             .lock()
             .unwrap()
             .contains(&cli_seats::member_seat(&member.nick))
+    }
+    /// A plan seat's refusal of a prompt that is over its limits. The paid model is
+    /// offered only when the catalogue says its window can take the same call.
+    async fn too_big(
+        &self,
+        seat: &str,
+        model: &str,
+        kind: CliKind,
+        size: &SeatSize,
+        chars: usize,
+        // False for a call that carries no code pack, whatever an earlier run left loaded.
+        packed: bool,
+    ) -> SeatProblem {
+        let stage_min = if seat == "leader" {
+            FIT_OUTPUT_TOKENS
+        } else {
+            MEMBER_FIT_OUTPUT_TOKENS
+        };
+        let paid_fits = self.catalog().await.ok().is_none_or(|catalog| {
+            catalog.priced(model).ok().is_none_or(|info| {
+                if packed && self.ctx().is_some() {
+                    self.fits(info, chars, stage_min)
+                } else {
+                    // Without a pack, the paid price step is the whole check.
+                    money::plan_call(info, chars).is_ok()
+                }
+            })
+        });
+        let counted = if kind == CliKind::Antigravity {
+            "prompt tokens; answer not counted"
+        } else {
+            "tokens including answer"
+        };
+        self.seat_problem(
+            seat,
+            if paid_fits { model } else { "" },
+            kind,
+            CliOutcome::TooBig,
+            format!(
+                "CLI prompt: {} bytes (cap {}), about {} {counted} (limit {})",
+                size.bytes, size.cap_bytes, size.est_tokens, size.limit_tokens
+            ),
+        )
+    }
+    pub(super) fn send_plan_rooms(&self) {
+        let state = self.seats.read().unwrap();
+        let rooms = cli_seats::plan::writer_rooms(
+            &state.router.seats,
+            &state.settings,
+            self.cfg.members.iter().map(|m| m.nick.as_str()),
+        );
+        let _ = self.tx.send(Ev::PlanRooms(rooms));
+    }
+    /// Over the seat's byte or token limit, or a size its provider already refused.
+    fn over_limit(&self, seat: &str, size: &SeatSize) -> bool {
+        let overflowed = self
+            .cli_overflowed
+            .lock()
+            .unwrap()
+            .get(seat)
+            .is_some_and(|at| size.bytes >= *at);
+        size.bytes > size.cap_bytes || size.est_tokens > size.limit_tokens || overflowed
+    }
+    /// The writers whose seat cannot take this prompt. Touches no seat.
+    pub(super) async fn oversized_writers(&self, system: &str, user: &str) -> Vec<SeatProblem> {
+        let mut problems = Vec::new();
+        for member in &self.cfg.members {
+            let seat = cli_seats::member_seat(&member.nick);
+            let Some(kind) = self
+                .seat_kind(&seat)
+                .filter(|_| !self.writer_skipped(member))
+            else {
+                continue;
+            };
+            let settings = self.seats.read().unwrap().settings.clone();
+            // An unusable seat has its own problem to report, and no limit to compare.
+            if !cli_seats::admitted(kind, &settings)
+                || !settings.pins.contains_key(&kind)
+                || settings.token_limit(kind, false) == 0
+            {
+                continue;
+            }
+            let size = self.seat_size(kind, system, user, openrouter::MAX_OUTPUT_TOKENS);
+            if self.over_limit(&seat, &size) {
+                let model = self.swapped(&member.model);
+                let chars = system.chars().count() + user.chars().count();
+                problems.push(self.too_big(&seat, &model, kind, &size, chars, true).await);
+            }
+        }
+        problems
+    }
+    /// Whether the pack without its tests clears the limits of every writer just refused,
+    /// judged by the size that was refused, so a long request counts too.
+    pub(super) fn leaving_tests_out_fits(
+        &self,
+        system: &str,
+        user: &str,
+        refused: &[SeatProblem],
+    ) -> bool {
+        let Some(ctx) = self.ctx().filter(|c| c.job.opts.include_tests) else {
+            return false;
+        };
+        let Some(less) = ctx.pack.size_without_tests() else {
+            return false;
+        };
+        let full = ctx.pack.text_size();
+        refused.iter().all(|p| {
+            let size = self.seat_size(p.kind, system, user, openrouter::MAX_OUTPUT_TOKENS);
+            let saved = cli_seats::plan::code_tokens(p.kind, full)
+                .saturating_sub(cli_seats::plan::code_tokens(p.kind, less));
+            let reduced = SeatSize {
+                bytes: size.bytes.saturating_sub(full.0.saturating_sub(less.0)),
+                est_tokens: size.est_tokens.saturating_sub(saved),
+                ..size
+            };
+            !self.over_limit(&p.seat, &reduced)
+        })
+    }
+    /// The health check, saying so when another Squad run holds the seat.
+    async fn check_seat_health(
+        &self,
+        kind: CliKind,
+        pin: &cli_seats::Pin,
+        settings: &cli_seats::CliSettings,
+        cancel: &tokio_util::sync::CancellationToken,
+    ) -> cli_seats::health::Health {
+        let tx = self.tx.clone();
+        let env = self.seat_env();
+        cli_seats::lock::reporting(
+            move |waiting| {
+                let _ = tx.send(Ev::SeatBusy(waiting.then_some(kind)));
+            },
+            cli_seats::health::check_with(kind, pin, &env, settings, cancel),
+        )
+        .await
     }
     /// The Codex seat adds its length limit after the prompt is built.
     pub(super) fn suffix_chars(kind: CliKind) -> usize {
@@ -935,78 +1103,45 @@ impl Shared {
                 },
             ));
         }
+        // Size needs no seat, so it is refused before any wait for one.
+        let size = self.seat_size_for(kind, system, user, cap, attack.as_deref(), packed);
+        if self.over_limit(seat, &size) {
+            let p = self.too_big(seat, model, kind, &size, chars, packed).await;
+            return Err(QuoteErr::Seat(vec![p]));
+        }
         #[cfg(not(test))]
         let check_health = true;
         #[cfg(test)]
         let check_health = !settings.fake || settings.fake_gemini_endpoints.is_some();
         let mut flags_ok = true;
         let mut auth = cli_seats::health::Auth::Plan;
+        let (cli_model, effort) = cli_seats::seat_effort(&settings, mode, seat, kind);
         if check_health {
-            let cached = self.cli_health.lock().unwrap().get(kind, pin);
+            // Check the model this call sends; an effort setting can rename agy's.
+            let mut checked = settings.clone();
+            checked.models.extend(cli_model.clone().map(|m| (kind, m)));
+            let cached = self
+                .cli_health
+                .lock()
+                .unwrap()
+                .get(kind, pin, cli_model.as_deref());
             let h = match cached {
                 Some(h) => h,
                 None => {
-                    let h = cli_seats::health::check_with(
-                        kind,
-                        pin,
-                        &self.seat_env(),
-                        &settings,
-                        &cancel,
-                    )
-                    .await;
+                    let h = self.check_seat_health(kind, pin, &checked, &cancel).await;
                     if h.outcome != Some(CliOutcome::Cancelled) {
-                        self.cli_health
-                            .lock()
-                            .unwrap()
-                            .insert(kind, pin.clone(), h.clone());
+                        self.cli_health.lock().unwrap().insert(
+                            kind,
+                            pin.clone(),
+                            cli_model.clone(),
+                            h.clone(),
+                        );
                     }
                     h
                 }
             };
             flags_ok = h.flags_ok;
             auth = h.auth;
-            if let Some(outcome) = h.outcome {
-                return Err(problem(outcome, h.detail));
-            }
-        }
-        let size = self.seat_size_for(kind, system, user, cap, attack.as_deref(), packed);
-        let overflow = self
-            .cli_overflowed
-            .lock()
-            .unwrap()
-            .get(seat)
-            .is_some_and(|at| size.bytes >= *at);
-        if size.bytes > size.cap_bytes || size.est_tokens > size.limit_tokens || overflow {
-            let p = self.seat_problem(
-                seat,
-                model,
-                kind,
-                CliOutcome::TooBig,
-                format!(
-                    "CLI prompt: {} bytes (cap {}), about {} {} (limit {})",
-                    size.bytes,
-                    size.cap_bytes,
-                    size.est_tokens,
-                    if kind == CliKind::Antigravity {
-                        "prompt tokens; answer not counted"
-                    } else {
-                        "tokens including answer"
-                    },
-                    size.limit_tokens
-                ),
-            );
-            return Err(QuoteErr::Seat(vec![p]));
-        }
-        let (cli_model, effort) = cli_seats::seat_effort(&settings, mode, seat, kind);
-        // The health check above saw the configured agy model, not the swapped one.
-        if check_health
-            && kind == CliKind::Antigravity
-            && cli_model != settings.models.get(&kind).cloned()
-        {
-            let mut swapped = settings.clone();
-            swapped.models.extend(cli_model.clone().map(|m| (kind, m)));
-            let h =
-                cli_seats::health::check_with(kind, pin, &self.seat_env(), &swapped, &cancel).await;
             if let Some(outcome) = h.outcome {
                 return Err(problem(outcome, h.detail));
             }

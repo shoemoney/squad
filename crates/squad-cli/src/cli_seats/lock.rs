@@ -10,6 +10,28 @@ pub enum LockError {
     Cancelled,
     Storage(std::io::Error),
 }
+type OnWait = Box<dyn Fn(bool) + Send + Sync>;
+tokio::task_local! {
+    static ON_WAIT: OnWait;
+}
+/// Says the wait is over on every way out: handed over, cancelled, failed or dropped.
+struct Waiting;
+impl Drop for Waiting {
+    fn drop(&mut self) {
+        report(false);
+    }
+}
+/// Run `work`, telling `on_wait` when a lock it needs is held elsewhere (true) and when
+/// the wait is over (false), so a screen can say what the wait is for.
+pub async fn reporting<T>(
+    on_wait: impl Fn(bool) + Send + Sync + 'static,
+    work: impl std::future::Future<Output = T>,
+) -> T {
+    ON_WAIT.scope(Box::new(on_wait), work).await
+}
+fn report(waiting: bool) {
+    let _ = ON_WAIT.try_with(|on_wait| on_wait(waiting));
+}
 pub struct Guard {
     _file: File,
     contended: bool,
@@ -30,7 +52,7 @@ impl Guard {
             options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
         }
         let file = options.open(path).map_err(LockError::Storage)?;
-        let mut contended = false;
+        let mut waiting = None;
         loop {
             if cancel.is_cancelled() {
                 return Err(LockError::Cancelled);
@@ -39,11 +61,14 @@ impl Guard {
                 Ok(()) => {
                     return Ok(Self {
                         _file: file,
-                        contended,
+                        contended: waiting.is_some(),
                     });
                 }
                 Err(std::fs::TryLockError::WouldBlock) => {
-                    contended = true;
+                    if waiting.is_none() {
+                        report(true);
+                        waiting = Some(Waiting);
+                    }
                     #[cfg(test)]
                     if path.file_name().is_some_and(|n| n == "cli-calls.lock") {
                         std::fs::write(path.with_extension("waiting"), "waiting")
@@ -82,6 +107,36 @@ mod tests {
         ));
         assert!(start.elapsed() < Duration::from_secs(1));
         drop(g);
+    }
+    #[tokio::test]
+    async fn a_wait_that_is_cancelled_or_dropped_says_it_is_over() {
+        let t = crate::cli_seats::workspace::test_dir();
+        let p = t.path().join("lock");
+        let _held = Guard::acquire(&p, &CancellationToken::new())
+            .await
+            .unwrap_or_else(|_| panic!("lock"));
+        let said = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let listen = || {
+            let said = said.clone();
+            move |waiting| said.lock().unwrap().push(waiting)
+        };
+        let cancel = CancellationToken::new();
+        let (waited, ()) = tokio::join!(reporting(listen(), Guard::acquire(&p, &cancel)), async {
+            tokio::time::sleep(Duration::from_millis(30)).await;
+            cancel.cancel();
+        });
+        assert!(matches!(waited, Err(LockError::Cancelled)));
+        assert_eq!(*said.lock().unwrap(), [true, false]);
+
+        said.lock().unwrap().clear();
+        let never = CancellationToken::new();
+        let work = reporting(listen(), Guard::acquire(&p, &never));
+        assert!(
+            tokio::time::timeout(Duration::from_millis(30), work)
+                .await
+                .is_err()
+        );
+        assert_eq!(*said.lock().unwrap(), [true, false]);
     }
     #[tokio::test]
     async fn process_lock_worker() {

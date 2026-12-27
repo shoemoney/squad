@@ -104,6 +104,44 @@ pub fn answer_reserve(kind: CliKind, out: u64) -> u64 {
     })
 }
 
+/// The tokens a seat counts for code of this many characters and lines, as its size check does.
+pub fn code_tokens(kind: CliKind, (chars, lines): (usize, usize)) -> u64 {
+    if kind == CliKind::Antigravity {
+        return crate::money::input_tokens(chars);
+    }
+    crate::money::pack_window_tokens(
+        kind.bin_name(),
+        crate::money::pack_tokens(chars, lines),
+        crate::money::pack_tokens_est(chars, lines),
+        chars,
+    )
+}
+
+/// The most code each writer's plan seat takes in one call, smallest first.
+pub fn writer_rooms<'a>(
+    seats: &super::SeatMap,
+    settings: &super::CliSettings,
+    nicks: impl Iterator<Item = &'a str>,
+) -> Vec<(CliKind, u64)> {
+    let mut rooms: Vec<_> = nicks
+        .filter(|_| !settings.off)
+        .filter_map(|nick| seats.get(&super::member_seat(nick)).copied())
+        // No limit means the seat takes nothing and says so itself.
+        .filter(|kind| settings.token_limit(*kind, false) > 0)
+        .map(|kind| {
+            // The prompt and the answer share the limit with the code.
+            let other = fit_reserve(kind, u64::MAX) + crate::money::TYPICAL_PROMPT_TOKENS;
+            (
+                kind,
+                settings.token_limit(kind, false).saturating_sub(other),
+            )
+        })
+        // A limit below the reserve leaves no room, which is not the same as no seat.
+        .collect();
+    rooms.sort_by_key(|(_, room)| *room);
+    rooms
+}
+
 /// Largest B-arm writer wordCounts across committed r3-pair-1..13.json:
 /// idea 8,283 (pair 11), feature 5,098 (pair 5), review 3,773 (pair 13).
 /// Six characters/word plus 5%, rounded up to the next 100 characters.
@@ -132,6 +170,15 @@ pub fn combine_fits(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_limit_below_the_reserve_keeps_the_seat_with_no_room() {
+        let kind = CliKind::Claude;
+        let seats = [("member:a".to_owned(), kind)].into_iter().collect();
+        let mut settings = super::super::CliSettings::default();
+        settings.token_limits.insert(kind, 1_000);
+        let rooms = writer_rooms(&seats, &settings, ["a"].into_iter());
+        assert_eq!(rooms, [(kind, 0)]);
+    }
     #[test]
     fn agy_combine_fit_uses_prompt_only_boundary() {
         assert!(combine_fits(CliKind::Antigravity, 32_000, 100, 32_000, 100));

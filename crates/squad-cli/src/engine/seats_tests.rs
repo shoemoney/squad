@@ -1115,11 +1115,15 @@ async fn reload_changes_the_next_quote_without_restarting() {
     .unwrap();
     cmd.send(Cmd::Seat(crate::engine::SeatCommand::Reload))
         .unwrap();
+    // The first screen's plan limits follow the seats without a restart.
+    let mut rooms = None;
     loop {
         match event(&mut rx).await {
+            Ev::PlanRooms(sent) => rooms = Some(sent),
             Ev::Quote { quote, .. } => {
                 assert_eq!(quote.lines.len(), 1);
                 assert_eq!(quote.lines[0].model, "vendor/own");
+                assert_eq!(rooms, Some(vec![]));
                 break;
             }
             Ev::Failed { message, .. } => panic!("{message}"),
@@ -3754,7 +3758,8 @@ async fn phase3_muse_before_writers_admits_three_and_offers_choice_for_four() {
             assert_eq!(problems[0].leader_capacity_writers, Some(count));
             assert!(problems[0].detail.contains("Before writers"));
             let options = problems[0].stage_options(Kind::Members, false);
-            assert!(options[0].contains("Squad Leader and ruling on OpenRouter (recommended"));
+            assert!(options[0].starts_with("Squad Leader and ruling on OpenRouter;"));
+            assert!(options[0].ends_with("(recommended)"));
             assert!(options[1].contains("fewer writers"));
             assert_eq!(options[2], "Cancel");
         }
@@ -4001,6 +4006,7 @@ async fn native_claude_leader_combine(probe_health: bool) {
     s.cli_health.lock().unwrap().insert(
         CliKind::Claude,
         pin,
+        Some("opus".into()),
         health::Health {
             version: "2.1.346 (Claude Code)".into(),
             flags_ok: true,
@@ -4712,6 +4718,16 @@ async fn agy_round(
     mode: &str,
     timeout: Option<Duration>,
 ) -> (tempfile::TempDir, Vec<Ev>, String, PathBuf) {
+    agy_round_over(ultimate, mode, timeout, |_| {}).await
+}
+
+/// The same round in a folder that `earlier` has already written to.
+async fn agy_round_over(
+    ultimate: &str,
+    mode: &str,
+    timeout: Option<Duration>,
+    earlier: impl FnOnce(&OutputDir),
+) -> (tempfile::TempDir, Vec<Ev>, String, PathBuf) {
     let t = workspace::test_dir();
     let server =
         support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
@@ -4730,6 +4746,7 @@ async fn agy_round(
     let (s, mut rx) = shared_fixture(cfg, t.path());
     let (_, _, pending) = s.quote_blow("idea", ultimate, false).await.unwrap();
     let folder = OutputDir::create(t.path(), "agy-round").unwrap();
+    earlier(&folder);
     s.run_blow(pending, folder.clone()).await;
     let events = std::iter::from_fn(|| rx.try_recv().ok()).collect();
     let findings = std::fs::read_to_string(folder.blow_file()).unwrap();
@@ -4788,6 +4805,20 @@ async fn agy_over_the_attack_cap_sits_out_once_while_the_others_attack() {
     assert!(why.contains("limit 48000"), "{why}");
     assert!(crate::files::sat_out(&saved, Some(&blow), "peer").is_none());
     assert!(!findings.contains("fake: did not answer"), "{findings}");
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn an_earlier_rounds_sat_out_record_never_speaks_for_this_one() {
+    use std::os::unix::fs::PermissionsExt;
+    // A record that cannot be written over stands in for a save that fails.
+    let (_t, _, findings, blow) = agy_round_over(&ultimate_of(10), "agy-ok", None, |folder| {
+        let record = crate::files::sat_out_record(&folder.blow_file());
+        std::fs::write(&record, r#"{"fake":"from the round before"}"#).unwrap();
+        std::fs::set_permissions(&record, std::fs::Permissions::from_mode(0o444)).unwrap();
+    })
+    .await;
+    assert_eq!(crate::files::sat_out(&findings, Some(&blow), "fake"), None);
 }
 
 #[tokio::test]
@@ -5839,21 +5870,21 @@ mod debate_phase7 {
             s.cli_health
                 .lock()
                 .unwrap()
-                .insert(kind, pin.clone(), health.clone());
+                .insert(kind, pin.clone(), None, health.clone());
         }
         s.clear_debate_health("debate_a");
         assert!(
             s.cli_health
                 .lock()
                 .unwrap()
-                .get(CliKind::Muse, &pin)
+                .get(CliKind::Muse, &pin, None)
                 .is_none()
         );
         assert!(
             s.cli_health
                 .lock()
                 .unwrap()
-                .get(CliKind::Claude, &pin)
+                .get(CliKind::Claude, &pin, None)
                 .is_some()
         );
     }
@@ -7556,7 +7587,7 @@ async fn an_unpaid_openrouter_fallback_recommends_the_cli_retry() {
                 RecoveryAction::OpenRouter
             }
         );
-        assert!(first.label.ends_with("(recommended)"), "{}", first.label);
+        assert!(first.recommended, "{}", first.label);
     }
 }
 #[test]
@@ -7592,10 +7623,7 @@ fn out_of_credits_never_recommends_openrouter_in_any_recovery_menu() {
                 let unpaid = problem.stage_choices(stage, false);
                 let context = format!("{kind:?} {outcome:?} {stage:?}");
                 assert_eq!(unpaid.len(), paid.len(), "{context}");
-                let recommended: Vec<_> = unpaid
-                    .iter()
-                    .filter(|o| o.label.contains("(recommended"))
-                    .collect();
+                let recommended: Vec<_> = unpaid.iter().filter(|o| o.recommended).collect();
                 assert_eq!(recommended.len(), 1, "{context}");
                 assert_eq!(recommended[0].label, unpaid[0].label, "{context}");
                 assert_ne!(unpaid[0].action, OpenRouter, "{context}");
@@ -8021,6 +8049,260 @@ async fn a_member_named_like_the_leader_shows_its_own_effort() {
     }
 }
 
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn a_review_effort_checks_the_model_it_sends_once() {
+    use crate::cli_seats::Effort;
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = agy_attack_config(t.path(), &server.base_url, "agy-ok");
+    cfg.cli.review_effort = Some(Effort::High);
+    // Turns the health check on for a fake seat.
+    cfg.cli.fake_gemini_endpoints = Some("http://127.0.0.1:1".into());
+    let mut missing = cfg.clone();
+    missing
+        .cli
+        .models
+        .insert(CliKind::Antigravity, "no-such-model-medium".into());
+    let listed = || {
+        std::fs::read_to_string(t.path().join("fixture/probes"))
+            .map_or(0, |s| s.lines().filter(|l| *l == "models").count())
+    };
+    let review = |cfg: Config| {
+        let (s, events) = shared_fixture(cfg, t.path());
+        let job = CodeJob {
+            mode: Mode::Review,
+            repo: t.path().into(),
+            opts: PackOptions {
+                include_tests: true,
+                only: vec![],
+            },
+            feature: String::new(),
+            context: None,
+        };
+        let pack = crate::codepack::Pack::from_saved("demo", t.path(), String::new());
+        s.install(job, pack, "idea".into(), None);
+        (s, events)
+    };
+
+    let (s, _events) = review(cfg);
+    for _ in 0..2 {
+        let (plan, _) = s
+            .plan_seat("member:fake", "vendor/own", None, "system", "user")
+            .await
+            .unwrap();
+        assert_eq!(
+            plan.cli.unwrap().model.as_deref(),
+            Some("gemini-4-neon-high")
+        );
+    }
+    assert_eq!(listed(), 1);
+
+    let (s, _events) = review(missing);
+    let refused = s
+        .plan_seat("member:fake", "vendor/own", None, "system", "user")
+        .await;
+    assert!(matches!(refused, Err(QuoteErr::Seat(p)) if p[0].outcome == CliOutcome::BadFlags));
+}
+
+#[tokio::test]
+async fn a_recommended_read_is_never_refused_for_its_size() {
+    let t = workspace::test_dir();
+    // Pack text just under and over each seat's room, and well past it.
+    for (kind, edge) in [(CliKind::Antigravity, 86_800), (CliKind::Codex, 41_700)] {
+        let mut cfg = config(t.path(), "http://localhost/", "success");
+        cfg.seats.insert("member:fake".into(), kind);
+        let pin = cfg.cli.pins[&CliKind::Codex].clone();
+        cfg.cli.pins.insert(kind, pin);
+        cfg.cli.token_limits.insert(kind, 32_000);
+        let rooms = cli_seats::plan::writer_rooms(&cfg.seats, &cfg.cli, ["fake"].into_iter());
+        let (s, _events) = shared_fixture(cfg, t.path());
+        let mut recommended = Vec::new();
+        for target in [edge * 9 / 10, edge - 600, edge + 600, edge * 108 / 100] {
+            let repo = tempfile::tempdir_in(t.path()).unwrap();
+            for n in 0..5 {
+                std::fs::write(repo.path().join(format!("m{n}.rs")), "// m\n").unwrap();
+            }
+            let pack_of = |lines: usize| {
+                std::fs::write(
+                    repo.path().join("a.rs"),
+                    "let value = 1; // padding text\n".repeat(lines),
+                )
+                .unwrap();
+                crate::codepack::build(repo.path(), &PackOptions::default()).unwrap()
+            };
+            // Every line adds 38 characters to the pack text.
+            let pack = pack_of((target - pack_of(0).chars()) / 38);
+            assert!(
+                pack.chars().abs_diff(target) < 100,
+                "{} {target}",
+                pack.chars()
+            );
+            let mut view =
+                crate::codeui::RepoView::open(Mode::Review, repo.path()).with_rooms(rooms.clone());
+            while view.is_scanning() {
+                view.poll();
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            let reads = view.recommended_label().starts_with("Read ");
+            recommended.push(reads);
+            for mode in [Mode::Review, Mode::Feature] {
+                let job = CodeJob {
+                    mode,
+                    repo: repo.path().into(),
+                    opts: PackOptions::default(),
+                    feature: String::new(),
+                    context: None,
+                };
+                let pack = crate::codepack::build(repo.path(), &PackOptions::default()).unwrap();
+                s.install(job, pack, "idea".into(), None);
+                let user = s.member_user(&"a feature request ".repeat(50));
+                let refused = !s.oversized_writers(&s.system_for(), &user).await.is_empty();
+                assert!(!(reads && refused), "{kind:?} {mode:?} {target}");
+            }
+        }
+        assert_eq!(recommended, [true, true, false, false], "{kind:?}");
+    }
+}
+
+#[tokio::test]
+async fn the_paid_model_is_judged_by_what_the_refused_call_really_needs() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let cfg = config(t.path(), &server.base_url, "success");
+    let (s, _events) = shared_fixture(cfg, t.path());
+    let mut catalog = s.catalog().await.unwrap();
+    for info in catalog.0.values_mut() {
+        info.context_length = 40_000;
+    }
+    *s.catalog.lock().unwrap() = Some(catalog);
+    let size = seats::SeatSize {
+        bytes: 1,
+        cap_bytes: 0,
+        est_tokens: 1,
+        limit_tokens: 0,
+    };
+    let offered = async |seat: &str, tokens: usize, packed: bool| {
+        let chars = tokens * 3;
+        let p = s
+            .too_big(seat, "vendor/own", CliKind::Codex, &size, chars, packed)
+            .await;
+        !p.openrouter_model.is_empty()
+    };
+    // No pack was ever read: the window still counts.
+    assert!(offered("debate_a", 1_000, false).await);
+    assert!(!offered("debate_a", 50_000, false).await);
+    let install = |lines: usize| {
+        let job = CodeJob {
+            mode: Mode::Review,
+            repo: t.path().into(),
+            opts: PackOptions::default(),
+            feature: String::new(),
+            context: None,
+        };
+        let text = "a line of code from an earlier run\n".repeat(lines);
+        let pack = crate::codepack::Pack::from_saved("demo", t.path(), text);
+        s.install(job, pack, "idea".into(), None);
+    };
+    // An earlier run's big pack is not part of a call without one.
+    install(10_000);
+    assert!(offered("debate_a", 1_000, false).await);
+    assert!(!offered("member:fake", 1_000, true).await);
+    // The leader needs more room for its answer than a writer does.
+    install(1);
+    assert!(offered("member:fake", 15_000, true).await);
+    assert!(!offered("leader", 15_000, true).await);
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn leaving_out_the_tests_is_offered_only_when_it_saves_enough() {
+    let t = workspace::test_dir();
+    let mut cfg = config(t.path(), "http://localhost/", "success");
+    let kind = CliKind::Antigravity;
+    cfg.seats.insert("member:fake".into(), kind);
+    let pin = cfg.cli.pins[&CliKind::Codex].clone();
+    cfg.cli.pins.insert(kind, pin);
+    let (s, mut events) = shared_fixture(cfg, t.path());
+    // Lines of source, lines of tests, and the length of the request.
+    for (source, tests, request, expected) in [
+        (1_200, 2_000, 10, true),
+        // A long request is what pushes it over, and one small test saves too little.
+        (1_800, 1, 36_000, false),
+    ] {
+        let repo = tempfile::tempdir_in(t.path()).unwrap();
+        let line = "let value = 1; // padding text\n";
+        std::fs::write(repo.path().join("a.rs"), line.repeat(source)).unwrap();
+        std::fs::create_dir(repo.path().join("tests")).unwrap();
+        std::fs::write(repo.path().join("tests/it.rs"), line.repeat(tests)).unwrap();
+        let job = CodeJob {
+            mode: Mode::Feature,
+            repo: repo.path().into(),
+            opts: PackOptions::default(),
+            feature: String::new(),
+            context: None,
+        };
+        let pack = crate::codepack::build(repo.path(), &PackOptions::default()).unwrap();
+        s.install(job, pack, "idea".into(), None);
+        assert!(s.quote_members(&"x".repeat(request)).await.is_err());
+        let said = std::iter::from_fn(|| events.try_recv().ok()).find_map(|ev| match ev {
+            Ev::LeaveTestsOut(fits) => Some(fits),
+            _ => None,
+        });
+        assert_eq!(said, Some(expected), "{source} {tests} {request}");
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn a_writer_that_left_the_run_no_longer_hides_leaving_out_the_tests() {
+    let t = workspace::test_dir();
+    let mut cfg = config(t.path(), "http://localhost/", "success");
+    // "fake" has the smaller seat, "other" the bigger one.
+    cfg.members.push(Member {
+        nick: "other".into(),
+        model: "vendor/own".into(),
+    });
+    let pin = cfg.cli.pins[&CliKind::Codex].clone();
+    cfg.cli.pins.insert(CliKind::Antigravity, pin);
+    cfg.seats.insert("member:fake".into(), CliKind::Antigravity);
+    cfg.seats.insert("member:other".into(), CliKind::Codex);
+    cfg.cli.token_limits.insert(CliKind::Codex, 55_000);
+    let (s, mut events) = shared_fixture(cfg, t.path());
+    let repo = tempfile::tempdir_in(t.path()).unwrap();
+    let line = "let value = 1; // padding text\n";
+    std::fs::write(repo.path().join("a.rs"), line.repeat(1_800)).unwrap();
+    std::fs::create_dir(repo.path().join("tests")).unwrap();
+    std::fs::write(repo.path().join("tests/it.rs"), line.repeat(2_000)).unwrap();
+    let request = "x".repeat(30_000);
+    let mut offered = async || {
+        let job = CodeJob {
+            mode: Mode::Feature,
+            repo: repo.path().into(),
+            opts: PackOptions::default(),
+            feature: String::new(),
+            context: None,
+        };
+        let pack = crate::codepack::build(repo.path(), &PackOptions::default()).unwrap();
+        s.install(job, pack, "idea".into(), None);
+        assert!(s.quote_members(&request).await.is_err());
+        std::iter::from_fn(|| events.try_recv().ok()).find_map(|ev| match ev {
+            Ev::LeaveTestsOut(fits) => Some(fits),
+            _ => None,
+        })
+    };
+    // Too long for the small seat even without the tests.
+    assert_eq!(offered().await, Some(false));
+    s.seat_off.lock().unwrap().insert("member:fake".into());
+    assert_eq!(offered().await, Some(true), "moved to OpenRouter");
+    s.seat_off.lock().unwrap().clear();
+    s.seat_skip.lock().unwrap().insert("member:fake".into());
+    assert_eq!(offered().await, Some(true), "left out of the run");
+    // A new job writes with the whole roster again.
+    s.forget_code();
+    assert_eq!(offered().await, Some(false));
+}
+
 #[tokio::test]
 async fn codex_size_counts_the_length_limit_it_adds_to_the_prompt() {
     let t = workspace::test_dir();
@@ -8106,10 +8388,20 @@ async fn writer_only_attacker_stops_a_fail_policy_unless_mcp_withheld_the_fallba
     assert_eq!(problems[0].kind, CliKind::Gemini);
     cfg.cli.skip_paid_attackers = true;
     let (s, _rx) = shared_fixture(cfg, t.path());
-    let Ok((_, skipped, _)) = s.quote_blow("idea", "Ultimate", false).await else {
+    let Ok((_, skipped, pending)) = s.quote_blow("idea", "Ultimate", false).await else {
         panic!("expected the other writers to go on")
     };
     assert_eq!(skipped[0].0, "google");
+    // A reopened run still says why it did not attack.
+    let folder = OutputDir::create(t.path(), "writer-only").unwrap();
+    s.run_blow(pending, folder.clone()).await;
+    let findings = std::fs::read_to_string(folder.blow_file()).unwrap();
+    let why = crate::files::sat_out(&findings, Some(&folder.blow_file()), "google");
+    assert_eq!(
+        why.as_deref(),
+        Some(WRITER_ONLY_ATTACK_SKIPPED),
+        "{findings}"
+    );
 }
 
 /// A model with a 200,000-token window and a dearer long-prompt tier: a ceiling-sized prompt
@@ -8402,4 +8694,134 @@ async fn a_code_ruling_is_priced_with_its_whole_frame() {
         let real = s.plan_leader(info, chars).unwrap().max_micros;
         assert!(ruled.micros >= real, "{mode:?}: {} < {real}", ruled.micros);
     }
+}
+
+#[tokio::test]
+async fn a_too_big_writer_is_offered_the_paid_model_only_when_the_code_fits_it() {
+    for window in [1_000_000u64, 1] {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+        let mut cfg = config(t.path(), &server.base_url, "success");
+        cfg.cli.token_limits.insert(CliKind::Codex, 1);
+        std::fs::write(t.path().join("main.rs"), "fn main() {}\n").unwrap();
+        let (s, _events) = shared_fixture(cfg, t.path());
+        s.begin_code(CodeJob {
+            mode: Mode::Review,
+            repo: t.path().into(),
+            opts: PackOptions::default(),
+            feature: String::new(),
+            context: None,
+        })
+        .await
+        .unwrap();
+        let mut catalog = s.catalog().await.unwrap();
+        for info in catalog.0.values_mut() {
+            info.context_length = window;
+        }
+        *s.catalog.lock().unwrap() = Some(catalog);
+        let Err(QuoteErr::Seat(problems)) = s
+            .plan_seat("member:fake", "vendor/own", None, "system", "user")
+            .await
+        else {
+            panic!("expected a too-big seat")
+        };
+        let options = problems[0].stage_options(Kind::Members, false);
+        let paid = options.iter().any(|o| o.contains("OpenRouter"));
+        assert_eq!(paid, window > 1, "{options:?}");
+        assert_eq!(options[0], "Back and send less (recommended)");
+    }
+}
+
+#[tokio::test]
+async fn a_held_seat_is_named_and_a_too_big_request_does_not_wait_for_it() {
+    use crate::app::Look;
+    use crate::app::{App, Msg};
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "success");
+    // Turns the health check on for a fake seat.
+    cfg.cli.fake_gemini_endpoints = Some("http://127.0.0.1:1".into());
+    let stop = tokio_util::sync::CancellationToken::new();
+    let held = workspace::Workspace::create(
+        CliKind::Codex,
+        "holder",
+        &cfg.cli.fake_env,
+        &cfg.cli,
+        true,
+        &stop,
+    )
+    .await
+    .unwrap();
+
+    // One seat alone, and a later writer behind one that fits and would have to wait.
+    let mut small = cfg.clone();
+    small.cli.token_limits.insert(CliKind::Codex, 1);
+    let (s, _events) = shared_fixture(small, t.path());
+    let refused = tokio::time::timeout(
+        Duration::from_secs(5),
+        s.plan_seat("member:fake", "vendor/own", None, "system", "user"),
+    )
+    .await
+    .expect("a too-big call waited for the seat");
+    assert!(matches!(refused, Err(QuoteErr::Seat(p)) if p[0].outcome == CliOutcome::TooBig));
+
+    let mut two = cfg.clone();
+    two.members.push(Member {
+        nick: "other".into(),
+        model: "vendor/own".into(),
+    });
+    two.seats.insert("member:other".into(), CliKind::Codex);
+    let (s, _events) = shared_fixture(two, t.path());
+    s.cli_overflowed
+        .lock()
+        .unwrap()
+        .insert("member:other".into(), 0);
+    let refused = tokio::time::timeout(Duration::from_secs(5), s.quote_members("idea"))
+        .await
+        .expect("a too-big request waited for the seat");
+    assert!(matches!(refused, Err(QuoteErr::Seat(p)) if p[0].seat == "member:other"));
+
+    let (s, mut events) = shared_fixture(cfg, t.path());
+    let quoting = tokio::spawn(async move {
+        let _ = s.quote_members("idea").await;
+    });
+    let (tx, _commands) = unbounded_channel();
+    let mut app = App::new(Look::plain(), vec![], tx);
+    app.update(Msg::Engine(Ev::Pricing(Kind::Members)));
+    loop {
+        if let ev @ Ev::SeatBusy(_) = event(&mut events).await {
+            assert!(matches!(ev, Ev::SeatBusy(Some(CliKind::Codex))));
+            app.update(Msg::Engine(ev));
+            break;
+        }
+    }
+    let area = ratatui::layout::Rect::new(0, 0, 120, 30);
+    let mut buf = ratatui::buffer::Buffer::empty(area);
+    app.render(area, &mut buf);
+    let screen: String = buf.content().iter().map(|c| c.symbol()).collect();
+    assert!(
+        screen.contains("Waiting for the ChatGPT seat: another Squad run is using it."),
+        "{screen}"
+    );
+    assert!(!screen.contains("usually a few seconds"), "{screen}");
+    drop(held);
+    loop {
+        if let Ev::SeatBusy(None) = event(&mut events).await {
+            break;
+        }
+    }
+    quoting.await.unwrap();
+}
+
+#[test]
+fn the_mark_comes_from_the_flag_and_screens_get_the_finished_words() {
+    let choice = RecoveryOption::suggested("Any wording", RecoveryAction::Back);
+    assert_eq!(choice.text(), "Any wording (recommended)");
+    assert_eq!(
+        serde_json::to_value(&choice).unwrap(),
+        serde_json::json!({"label": "Any wording (recommended)", "action": "back"})
+    );
+    let plain = RecoveryOption::new("Not recommended for large code", RecoveryAction::Back);
+    assert!(!plain.recommended);
+    assert_eq!(plain.text(), "Not recommended for large code");
 }

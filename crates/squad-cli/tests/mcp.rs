@@ -772,6 +772,11 @@ async fn a_pack_cut_at_the_size_cap_says_why_leaving_out_the_tests_cannot_help()
     );
     let message = q["blockers"][0]["message"].as_str().unwrap();
     assert!(message.contains("focus"), "{message}");
+    // Focus still lists the tests elsewhere, so the offer must not say nothing else is read.
+    assert!(
+        message.contains("tests elsewhere are listed by path and test name"),
+        "{message}"
+    );
     assert!(!message.contains("no_tests"), "{message}");
     // Swap is offered exactly when the report has one.
     assert_eq!(
@@ -951,7 +956,7 @@ async fn code_review_runs_end_to_end_with_the_final_file() {
         std::fs::read_to_string(Path::new(result["folder"].as_str().unwrap()).join("code-pack.md"))
             .unwrap();
     assert!(
-        pack.contains("src/lib.rs") && !pack.contains("tests/it.rs"),
+        pack.contains("src/lib.rs") && !pack.contains("=== tests/it.rs"),
         "focus limits the pack"
     );
 }
@@ -999,7 +1004,7 @@ async fn plan_feature_runs_end_to_end_and_can_include_a_review() {
         std::fs::read_to_string(Path::new(result["folder"].as_str().unwrap()).join("code-pack.md"))
             .unwrap();
     assert!(
-        pack.contains("src/lib.rs") && !pack.contains("tests/it.rs"),
+        pack.contains("src/lib.rs") && !pack.contains("=== tests/it.rs"),
         "focus limits the pack"
     );
 }
@@ -2402,7 +2407,8 @@ fn self_confirm_advice_depends_on_the_numbers() {
     assert!(under.contains("lower max_usd"), "{under}");
     let over = self_confirm_advice(11_390_000, 2_000_000);
     assert!(!over.contains("lower max_usd to"), "{over}");
-    assert!(over.contains("human confirmation"), "{over}");
+    assert!(!over.contains("human confirmation"), "{over}");
+    assert!(over.contains("A receipt_id"), "{over}");
     assert!(over.contains("--allow-self-confirm"), "{over}");
     assert!(over.contains("fewer members"), "{over}");
 }
@@ -2420,7 +2426,7 @@ async fn needs_self_confirm_advice_matches_the_quote() {
         .unwrap_err();
     assert_eq!(err_code(&err), "NEEDS_SELF_CONFIRM");
     assert!(
-        err.message.contains("human confirmation"),
+        !err.message.contains("human confirmation"),
         "{}",
         err.message
     );
@@ -2450,6 +2456,11 @@ async fn the_quote_labels_the_writers_typical_and_adds_the_total() {
             .any(|n| n.starts_with("Writers: typical about $")),
         "{notes:?}"
     );
+    assert!(
+        notes.iter().any(|n| n.contains("worstCaseUsd is the most")),
+        "{notes:?}"
+    );
+    assert!(notes.iter().all(|n| !n.contains("above")), "{notes:?}");
     let total = notes
         .iter()
         .find(|n| n.starts_with("Total typical for the whole run"))
@@ -2625,4 +2636,129 @@ async fn design_cli_consent_does_not_require_or_advertise_a_saved_leader() {
             .contains(squad::cli_seats::prove::MUSE_CONSENT)
     );
     assert_eq!(rig.server.chat_requests(LEADER), 0);
+}
+
+/// A rig that refuses runs above `line` dollars.
+async fn rig_held_at(line: f64) -> Rig {
+    rig_with(&[], |o| {
+        o.allow_self_confirm = false;
+        o.confirm_usd = line;
+    })
+    .await
+}
+
+async fn debate_worst(rounds: u32, summarize: bool) -> f64 {
+    let rig = rig().await;
+    let q = rig
+        .quote(
+            "squad_debate",
+            json!({"question": "Tabs or spaces?", "rounds": rounds, "summarize": summarize}),
+        )
+        .await;
+    q["worstCaseUsd"].as_f64().unwrap()
+}
+
+#[tokio::test]
+async fn a_debate_over_the_line_names_the_largest_smaller_one_and_it_starts() {
+    let args = json!({"question": "Tabs or spaces?", "rounds": 3, "summarize": true});
+    for summary in [false, true] {
+        let line = debate_worst(2, summary).await;
+        let next_up = if summary { 3 } else { 2 };
+        assert!(line < debate_worst(next_up, true).await);
+        let rig = rig_held_at(line).await;
+        debate_server(&rig.server);
+        let q = rig.quote("squad_debate", args.clone()).await;
+        assert!(q.get("receiptId").is_none(), "{q}");
+        assert!(q["receiptNote"].as_str().unwrap().starts_with("No receipt"));
+        let smaller = &q["smallerThatStarts"];
+        assert_eq!(
+            smaller["args"],
+            json!({"rounds": 2, "summarize": summary, "max_usd": smaller["worstCaseUsd"]}),
+            "{q}"
+        );
+        assert!(smaller["worstCaseUsd"].as_f64().unwrap() <= line, "{q}");
+        assert!(q["blockers"].to_string().contains("rounds: 2"), "{q}");
+
+        // Without a ceiling a start must not answer "pass max_usd" to a run it would refuse.
+        let err = rig.start(Tool::Debate, args.clone()).await.unwrap_err();
+        assert_eq!(err_code(&err), "NEEDS_SELF_CONFIRM");
+        assert!(err.message.contains("rounds: 2"), "{}", err.message);
+
+        let mut small = args.clone();
+        small["rounds"] = json!(2);
+        small["summarize"] = json!(summary);
+        small["max_usd"] = smaller["max_usd"].clone();
+        let (_, run) = rig.start(Tool::Debate, small).await.unwrap();
+        rig.finished(&run.unwrap().id).await;
+    }
+}
+
+#[tokio::test]
+async fn a_plan_over_the_line_offers_it_without_blow_it_up_or_says_nothing_fits() {
+    let idea = json!({"idea": "A habit tracker"});
+    let small = rig()
+        .await
+        .quote(
+            "squad_plan_idea",
+            json!({"idea": "A habit tracker", "blow_it_up": false}),
+        )
+        .await["worstCaseUsd"]
+        .as_f64()
+        .unwrap();
+    let q = rig_held_at(small)
+        .await
+        .quote("squad_plan_idea", idea.clone())
+        .await;
+    assert_eq!(
+        q["smallerThatStarts"]["args"],
+        json!({"blow_it_up": false, "max_usd": small}),
+        "{q}"
+    );
+    let q = rig_held_at(0.01).await.quote("squad_plan_idea", idea).await;
+    assert!(q["smallerThatStarts"].is_null(), "{q}");
+    assert!(q.to_string().contains("smallerThatStarts"), "{q}");
+}
+
+#[tokio::test]
+async fn a_long_result_puts_the_facts_first_and_cuts_the_text() {
+    let rig = rig().await;
+    plan_server(&rig.server, 0);
+    rig.server.behave(
+        LEADER,
+        Reply::Text(combined(&full_prd("Ultimate", 9_000))),
+        0,
+        Some(0.05),
+    );
+    let (_, run) = rig
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "A", "blow_it_up": false, "max_usd": 100}),
+        )
+        .await
+        .unwrap();
+    let id = run.unwrap().id.clone();
+    rig.finished(&id).await;
+
+    let whole = rig.backend.run_result_with(&id, true).unwrap();
+    let short = rig.backend.run_result(&id).unwrap();
+    let text = |v: &Value| v["finalText"].as_str().unwrap().to_owned();
+    assert!(text(&whole).chars().count() > 40_000);
+    assert!(text(&short).chars().count() < 40_500);
+    assert_eq!(short["textCut"], true);
+    let path = short["finalPath"].as_str().unwrap();
+    assert!(
+        text(&short).contains(&format!("cut here, the rest is in {path}")),
+        "{short}"
+    );
+    assert!(whole.get("textCut").is_none());
+    assert!(
+        short.to_string().starts_with(r#"{"atAGlance":{"#),
+        "the facts come first"
+    );
+    let glance = &short["atAGlance"];
+    assert_eq!(glance["status"], "completed");
+    assert_eq!(glance["finalPath"], short["finalPath"]);
+    assert_eq!(glance["costUsd"], short["costUsd"]);
+    assert_eq!(glance["finished"].as_array().unwrap().len(), MODELS.len());
+    assert_eq!(glance["satOut"], json!([]));
 }
