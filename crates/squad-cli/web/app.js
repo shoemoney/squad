@@ -1,6 +1,6 @@
 // Squad in the browser: sign-in, the page shell (budget, YOLO, theme), the router and the keyboard.
 // Rule for the whole page: model and user text goes in with textContent, never innerHTML.
-import { store, ui, api, act, connect, on, emit, go, closeOverlay, ApiError } from './core.js';
+import { store, ui, api, act, connect, keepSession, withSession, on, emit, go, closeOverlay, ApiError } from './core.js';
 import { h, $, announce, toast, money, button, setMotionOff, motion, spinner } from './ui.js';
 import { icon, brandMark } from './icons.js';
 import * as views from './views.js';
@@ -338,7 +338,7 @@ document.addEventListener('keydown', (e) => {
 async function signIn(token) {
   const res = await fetch('/api/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
   if (!res.ok) return false;
-  store.csrf = (await res.json()).csrf;
+  keepSession((await res.json()).session);
   return true;
 }
 
@@ -372,7 +372,7 @@ function loginForm() {
 }
 
 async function start() {
-  const stateRes = await fetch('/api/state', { credentials: 'same-origin' });
+  const stateRes = await fetch('/api/state', { headers: withSession() });
   if (stateRes.status === 401) { loginForm(); return; }
   if (!stateRes.ok) { message('Squad answered with an error. Reload the page, or start Squad again.'); return; }
   store.state = await stateRes.json();
@@ -401,10 +401,6 @@ async function boot() {
       message('That link was already used or is not valid. Start Squad again for a new one.', 'Link not valid');
       return;
     }
-  } else {
-    // After a reload the cookie is still good but the CSRF value is gone: ask for it again.
-    const again = await fetch('/api/session', { credentials: 'same-origin' });
-    if (again.ok) store.csrf = (await again.json()).csrf;
   }
   await start();
 }

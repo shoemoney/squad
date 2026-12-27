@@ -475,7 +475,7 @@ async fn check_local(args: &[&str], yolo: bool) {
     let http = client(None);
     let health = http.get(format!("{base}/healthz")).send().await.unwrap();
     assert_eq!(health.status(), 200);
-    // Without a cookie the API says 401.
+    // Without a session the API says 401.
     assert_eq!(
         http.get(format!("{base}/api/state"))
             .send()
@@ -484,7 +484,7 @@ async fn check_local(args: &[&str], yolo: bool) {
             .status(),
         401
     );
-    // The bootstrap token trades for a cookie, once.
+    // The bootstrap token trades for a session, once.
     let body = serde_json::json!({ "token": token });
     let first = http
         .post(format!("{base}/api/session"))
@@ -493,15 +493,9 @@ async fn check_local(args: &[&str], yolo: bool) {
         .await
         .unwrap();
     assert_eq!(first.status(), 200);
-    let cookie = first.headers()["set-cookie"].to_str().unwrap().to_owned();
-    assert!(
-        cookie.contains("HttpOnly") && cookie.contains("SameSite=Strict"),
-        "{cookie}"
-    );
-    assert!(
-        !cookie.contains("Secure"),
-        "plain http local mode has no Secure flag"
-    );
+    assert!(!first.headers().contains_key("set-cookie"));
+    let first: serde_json::Value = first.json().await.unwrap();
+    let session = first["session"].as_str().unwrap().to_owned();
     let again = http
         .post(format!("{base}/api/session"))
         .json(&body)
@@ -509,10 +503,9 @@ async fn check_local(args: &[&str], yolo: bool) {
         .await
         .unwrap();
     assert_eq!(again.status(), 401, "the bootstrap token works once");
-    let session = cookie.split(';').next().unwrap().to_owned();
     let state: serde_json::Value = http
         .get(format!("{base}/api/state"))
-        .header("cookie", &session)
+        .header("x-squad-session", &session)
         .send()
         .await
         .unwrap()
@@ -635,7 +628,7 @@ async fn check_all(extra: &[&str], yolo: bool) {
     if let Ok(response) = foreign {
         assert_eq!(response.status(), 403);
     }
-    // The login token works over TLS, repeatedly, and the cookie is Secure.
+    // The login token works over TLS, repeatedly, and sets no cookie.
     let login = https
         .post(format!("{origin}/api/session"))
         .header("origin", &origin)
@@ -644,24 +637,14 @@ async fn check_all(extra: &[&str], yolo: bool) {
         .await
         .unwrap();
     assert_eq!(login.status(), 200);
-    let cookie = login.headers()["set-cookie"].to_str().unwrap().to_owned();
-    assert!(
-        cookie.contains("Secure")
-            && cookie.contains("HttpOnly")
-            && cookie.contains("SameSite=Strict"),
-        "{cookie}"
-    );
-    assert!(cookie.starts_with("__Host-squad_session_"), "{cookie}");
-    assert!(
-        !cookie.contains("Domain") && cookie.contains("Path=/"),
-        "{cookie}"
-    );
-    let session = cookie.split(';').next().unwrap().to_owned();
+    assert!(!login.headers().contains_key("set-cookie"));
+    let login: serde_json::Value = login.json().await.unwrap();
+    let session = login["session"].as_str().unwrap().to_owned();
     let hsts = https.get(format!("{origin}/healthz")).send().await.unwrap();
     assert_eq!(hsts.headers()["strict-transport-security"], "max-age=86400");
     let state: serde_json::Value = https
         .get(format!("{origin}/api/state"))
-        .header("cookie", &session)
+        .header("x-squad-session", &session)
         .send()
         .await
         .unwrap()

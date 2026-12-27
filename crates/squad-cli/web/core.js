@@ -1,7 +1,7 @@
 // Shared state: the server snapshot, the small amount of page-only state, the API and the event stream.
 import { toast, announce } from './ui.js';
 
-export const store = { state: null, info: null, csrf: '', themes: null, connected: false, wasConnected: false, restarted: false };
+export const store = { state: null, info: null, themes: null, connected: false, wasConnected: false, restarted: false };
 
 /** Page-only state: which local screen is open, form values, which tab is looked at. */
 export const ui = {
@@ -28,20 +28,31 @@ const listeners = new Set();
 export function on(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 export function emit(kind, data) { for (const fn of [...listeners]) fn(kind, data); }
 
+// The session is kept in this page's own storage, which belongs to this host and port only. A cookie
+// would be sent to every other service on the same host.
+const SESSION_KEY = 'squad-session';
+let memory = '';
+export function keepSession(id) {
+  memory = id;
+  try { sessionStorage.setItem(SESSION_KEY, id); } catch { /* storage blocked: this page only */ }
+}
+/** The given headers, plus the session when there is one. */
+export function withSession(headers = {}) {
+  let id = memory;
+  try { id = sessionStorage.getItem(SESSION_KEY) || memory; } catch { /* storage blocked */ }
+  return id ? { ...headers, 'X-Squad-Session': id } : headers;
+}
+
 export class ApiError extends Error {
   constructor(message, status) { super(message); this.status = status; }
 }
 
 export async function api(path, options = {}) {
   const method = options.method || 'GET';
-  const headers = {};
-  if (method !== 'GET') {
-    headers['Content-Type'] = 'application/json';
-    headers['X-Squad-Session'] = store.csrf;
-  }
+  const headers = withSession(method === 'GET' ? {} : { 'Content-Type': 'application/json' });
   let res;
   try {
-    res = await fetch(path, { method, headers, body: options.body ? JSON.stringify(options.body) : undefined, credentials: 'same-origin' });
+    res = await fetch(path, { method, headers, body: options.body ? JSON.stringify(options.body) : undefined });
   } catch {
     throw new ApiError('Cannot reach Squad. Is it still running?', 0);
   }
@@ -122,45 +133,71 @@ function merge(name, data) {
 const EVENTS = ['snapshot', 'resync', 'state', 'stage', 'delta', 'quote', 'approved', 'failed', 'pack', 'fit', 'milestone', 'finale', 'debate', 'started', 'saved', 'pricing', 'blow'];
 let source = null;
 
-export function connect() {
-  if (source) source.close();
-  source = new EventSource('/api/events');
-  for (const name of EVENTS) {
-    source.addEventListener(name, (e) => {
-      let data;
-      try { data = JSON.parse(e.data); } catch { return; }
-      if (name === 'snapshot' || name === 'resync' || name === 'state') {
-        const daily = data.daily || (store.state && store.state.daily);
-        store.state = data;
-        if (daily) store.state.daily = daily;
-        // `state` events do not carry the daily total; ask for it now and then.
-        if (name === 'state') refreshDaily();
-      } else {
-        merge(name, data);
-        if (name === 'stage' || name === 'blow' || name === 'finale' || name === 'failed') refreshDaily();
-        if (name === 'stage' && /^(turn|judge|summary)/.test(data.target) && /done|failed/.test(data.stage.status)) syncSoon();
-        // Saved file paths only travel in a snapshot: fetch them when a stage lands, so Read and Build work at once.
-        if (name === 'stage' && /^(member|combine|blow)/.test(data.target) && data.stage.status === 'done') syncPaths(3);
-        if (name === 'blow' || name === 'finale') syncPaths(3);
-      }
-      if (name === 'failed' && !data.seat_recovery && !(store.state?.seat_recovery || []).length) toast(data.message, 'error');
-      emit('event', { name, data });
-    });
+function onEvent(name, raw) {
+  let data;
+  try { data = JSON.parse(raw); } catch { return; }
+  if (name === 'snapshot' || name === 'resync' || name === 'state') {
+    const daily = data.daily || (store.state && store.state.daily);
+    store.state = data;
+    if (daily) store.state.daily = daily;
+    // `state` events do not carry the daily total; ask for it now and then.
+    if (name === 'state') refreshDaily();
+  } else {
+    merge(name, data);
+    if (name === 'stage' || name === 'blow' || name === 'finale' || name === 'failed') refreshDaily();
+    if (name === 'stage' && /^(turn|judge|summary)/.test(data.target) && /done|failed/.test(data.stage.status)) syncSoon();
+    // Saved file paths only travel in a snapshot: fetch them when a stage lands, so Read and Build work at once.
+    if (name === 'stage' && /^(member|combine|blow)/.test(data.target) && data.stage.status === 'done') syncPaths(3);
+    if (name === 'blow' || name === 'finale') syncPaths(3);
   }
-  source.onopen = () => {
-    if (store.wasConnected && !store.connected) announce('Reconnected.');
-    store.connected = true; store.wasConnected = true; store.restarted = false; emit('conn');
-  };
-  source.onerror = async () => {
-    store.connected = false;
-    // A restarted Squad forgets every session: the old tab can never reconnect, and must not claim it will.
+  if (name === 'failed' && !data.seat_recovery && !(store.state?.seat_recovery || []).length) toast(data.message, 'error');
+  emit('event', { name, data });
+}
+
+/** Read server-sent events from a response until it ends. */
+async function readEvents(body, each) {
+  const reader = body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    const blocks = (buffer + value).split(/\r?\n\r?\n/);
+    buffer = blocks.pop();
+    for (const block of blocks) {
+      const fields = { data: [] };
+      for (const line of block.split(/\r?\n/)) {
+        const [, key, text] = /^(id|event|data): ?(.*)$/.exec(line) || [];
+        if (key === 'data') fields.data.push(text);
+        else if (key) fields[key] = text;
+      }
+      if (EVENTS.includes(fields.event)) each(fields.event, fields.data.join('\n'), fields.id);
+    }
+  }
+}
+
+// `fetch`, not `EventSource`: an EventSource cannot send the session header.
+export async function connect() {
+  if (source) source.abort();
+  source = new AbortController();
+  const { signal } = source;
+  let last = '';
+  while (!signal.aborted) {
     try {
-      const r = await fetch('/api/session', { credentials: 'same-origin' });
-      store.restarted = r.status === 401;
-    } catch { store.restarted = false; }
-    emit('conn');
-    if (!store.restarted && source.readyState === 2) setTimeout(connect, 3000);
-  };
+      const res = await fetch('/api/events', { headers: withSession(last ? { 'Last-Event-ID': last } : {}), signal });
+      // A restarted Squad forgets every session: the old tab can never reconnect, and must not claim it will.
+      store.restarted = res.status === 401;
+      if (store.restarted) break;
+      if (res.ok) {
+        if (store.wasConnected && !store.connected) announce('Reconnected.');
+        store.connected = true; store.wasConnected = true; emit('conn');
+        await readEvents(res.body, (name, data, id) => { if (id) last = id; onEvent(name, data); });
+      }
+    } catch { /* the connection dropped: try again */ }
+    if (signal.aborted) return;
+    store.connected = false; emit('conn');
+    await new Promise((done) => setTimeout(done, 3000));
+  }
+  store.connected = false; emit('conn');
 }
 
 // Turn details (the model that answered, whether a fallback is possible) only travel in a snapshot.

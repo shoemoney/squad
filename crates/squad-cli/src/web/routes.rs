@@ -176,7 +176,7 @@ async fn events(
         let (auth, watch) = (app.auth.clone(), stop.clone());
         tokio::spawn(async move {
             loop {
-                auth.touch(&id);
+                auth.live(&id);
                 tokio::select! {
                     () = watch.cancelled() => break,
                     () = tokio::time::sleep(Duration::from_secs(60)) => {}

@@ -8,7 +8,7 @@ export type State = any;
 
 /** The server's view of the run: what the page itself is drawn from. */
 export async function state(page: Page): Promise<State> {
-  return page.evaluate(async () => (await fetch('/api/state', { credentials: 'same-origin' })).json());
+  return page.evaluate(async () => (await fetch('/api/state', { headers: { 'X-Squad-Session': sessionStorage.getItem('squad-session') ?? '' } })).json());
 }
 
 /** Waits (polling the server state, not sleeping) until `pred` holds. */
@@ -92,11 +92,11 @@ export async function noHorizontalOverflow(page: Page) {
   expect(wide.body).toBeLessThanOrEqual(wide.client);
 }
 
-/** Sends an action the way the page does (with the session's CSRF value) and returns the HTTP status and body. */
+/** Sends an action the way the page does (with the page's session) and returns the HTTP status and body. */
 export async function cmd(page: Page, action: Record<string, unknown>): Promise<{ status: number; body: State }> {
   return page.evaluate(async (a) => {
-    const csrf = (await (await fetch('/api/session', { credentials: 'same-origin' })).json()).csrf;
-    const r = await fetch('/api/cmd', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Squad-Session': csrf }, body: JSON.stringify({ request_id: 'e2e-' + Math.random().toString(36).slice(2), action: a }) });
+    const session = sessionStorage.getItem('squad-session') ?? '';
+    const r = await fetch('/api/cmd', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Squad-Session': session }, body: JSON.stringify({ request_id: 'e2e-' + Math.random().toString(36).slice(2), action: a }) });
     let body = null;
     try { body = await r.json(); } catch { /* none */ }
     return { status: r.status, body };

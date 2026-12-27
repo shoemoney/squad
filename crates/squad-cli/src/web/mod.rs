@@ -195,7 +195,7 @@ pub async fn start(mut p: Params) -> Result<Running, String> {
             )
         }
     };
-    let auth = auth::AuthState::new(web.bind, tls_config.is_some(), port, hosts, origins, secret);
+    let auth = auth::AuthState::new(web.bind, hosts, origins, secret);
     let router = routes::router(Arc::new(routes::RouteState {
         hub: hub.clone(),
         auth,
