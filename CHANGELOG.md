@@ -9,6 +9,7 @@ All notable changes to Squad will be documented in this file, following
 ### Added
 
 - Admit Codex CLI 0.180.0 on Linux as a ChatGPT-plan member seat (PRD writer and Blow it up attacker): exact release-folder pin, `gpt-6.3-astra` at low effort, no tools, a private login copy that cannot refresh or overwrite yours, and a 160,000-token prompt cap. Leading, combining, debate and design stay on OpenRouter for this seat.
+- The Codex seat replaces Codex's coding-agent instructions with its own short ones, so an idea PRD stays near 7,000 words instead of about 17,600.
 
 - Add "Ask me first" to Plan My Idea: before the combine, Squad asks up to 5 questions about where the writers disagreed. Your answers outrank the drafts in the combine and in Blow it up, and are saved as `<idea>-decisions.md`. Works in the terminal and the browser.
 - Show one price for the question call and the combine, let users skip the questions, and combine without questions when the question call fails. YOLO, Code Review, Plan a New Feature, Design Review and MCP runs do not ask.

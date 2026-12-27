@@ -11,6 +11,9 @@ pub const DEFAULT_MODEL: &str = "gpt-6.3-astra";
 pub const MODELS: &[&str] = &["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-sol"];
 /// Stage policy shown wherever Codex seats are configured or priced.
 pub const STAGE_POLICY: &str = "Codex is a member seat: it writes PRDs and attacks in Blow it up. Combine, ruling, debate and design use OpenRouter under the seat failure policy, with prices shown.";
+/// Replaces the coding-agent instructions Codex sends as its developer message.
+/// Those tell the model to keep going and add more, and tripled a PRD's length.
+const BASE_INSTRUCTIONS: &str = "You have no tools. Give your whole answer in one reply, in the structure the request asks for. State each fact once and refer to it by number afterwards. Keep the whole reply at or below 7,000 words: budget the words for every section before writing, tighten the wording to fit, and never drop a required section or a real finding.";
 /// A copied login must outlive the longest call, because it cannot be refreshed.
 const LOGIN_MARGIN_SECS: i64 = 3600;
 const BUNDLED: [&str; 3] = ["debug", "models", "--bundled"];
@@ -120,7 +123,8 @@ pub(super) const CATALOG_FIELDS: &[&str] = &[
     "web_search_tool_type",
 ];
 
-/// Keep one model from the binary's own catalog and remove every tool from it.
+/// Keep one model from the binary's own catalog, remove every tool from it and
+/// give it the seat's own instructions.
 /// A field that is missing means the release changed shape: refuse.
 pub(super) fn patch_catalog(bundled: &[u8], model: &str) -> Result<String, String> {
     let catalog: Value = serde_json::from_slice(bundled)
@@ -149,9 +153,10 @@ pub(super) fn patch_catalog(bundled: &[u8], model: &str) -> Result<String, Strin
         ("multi_agent_version", Value::Null),
         ("supports_search_tool", json!(false)),
         ("input_modalities", json!(["text"])),
+        ("base_instructions", json!(BASE_INSTRUCTIONS)),
     ] {
         *object.get_mut(field).ok_or_else(|| {
-            format!("Codex catalog field {field} is missing, so its tools cannot be removed")
+            format!("Codex catalog field {field} is missing, so the seat cannot be locked down")
         })? = value;
     }
     Ok(json!({"models": [entry]}).to_string())
@@ -301,7 +306,8 @@ mod tests {
         let entry = json!({"slug": DEFAULT_MODEL, "apply_patch_tool_type": "freeform",
             "shell_type": "unified_exec", "experimental_supported_tools": ["clock"],
             "tool_mode": "code_mode_only", "multi_agent_version": "v2",
-            "supports_search_tool": true, "input_modalities": ["text", "image"], "priority": 1});
+            "supports_search_tool": true, "input_modalities": ["text", "image"],
+            "base_instructions": "You are Codex", "priority": 1});
         let bundled = json!({"models": [{"slug": "other"}, entry]}).to_string();
         let patched: Value =
             serde_json::from_str(&patch_catalog(bundled.as_bytes(), DEFAULT_MODEL).unwrap())
@@ -311,6 +317,7 @@ mod tests {
         assert_eq!(model["shell_type"], "disabled");
         assert_eq!(model["apply_patch_tool_type"], Value::Null);
         assert_eq!(model["experimental_supported_tools"], json!([]));
+        assert_eq!(model["base_instructions"], BASE_INSTRUCTIONS);
         assert_eq!(model["priority"], 1);
         let mut extended = entry.clone();
         extended["new_tool_switch"] = json!(true);
@@ -322,6 +329,7 @@ mod tests {
             "shell_type",
             "tool_mode",
             "multi_agent_version",
+            "base_instructions",
         ] {
             let mut broken = entry.clone();
             broken.as_object_mut().unwrap().remove(field);

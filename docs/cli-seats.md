@@ -338,6 +338,12 @@ without a successful `turn.completed` fails the call. A reconnect notice is
 forgiven only when the turn then completes and the framed answer arrived once,
 whole.
 
+**Length.** The catalog also replaces Codex's coding-agent instructions, which
+tell the model to keep adding, with a short seat instruction: answer once, say
+each fact once, stay within 7,000 words and keep every required section and
+finding. Verbosity is already `low` for these models. Prompts sent by other
+seats and by OpenRouter are unchanged.
+
 **Login.** Codex refresh tokens rotate, and `~/.codex/auth.json` may be in use
 by your own sessions. The seat gets a copy with the refresh token removed and
 never writes anything back, so it cannot log you out. When the access token is
