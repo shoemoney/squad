@@ -194,7 +194,7 @@ pub(super) async fn prepare(
 }
 
 /// The prompt as the seat sends it on stdin.
-pub(super) fn input(prompt: &str) -> String {
+pub(crate) fn input(prompt: &str) -> String {
     format!("{prompt}\n\n{LENGTH_LIMIT}")
 }
 

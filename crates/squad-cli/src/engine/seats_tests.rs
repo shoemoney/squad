@@ -908,12 +908,11 @@ async fn fake_writer_streams_saves_and_never_uses_openrouter_for_generation() {
     let record: serde_json::Value =
         serde_json::from_slice(&std::fs::read(t.path().join("fixture/assert.json")).unwrap())
             .unwrap();
-    // The Codex seat adds its length limit after the request.
     assert!(
         record["stdin"]
             .as_str()
             .unwrap()
-            .contains(&transcript.unwrap())
+            .ends_with(&cli_seats::codex::input(&transcript.unwrap()))
     );
     assert!(
         std::fs::read_to_string(saved.unwrap())
