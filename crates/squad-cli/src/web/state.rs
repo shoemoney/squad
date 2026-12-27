@@ -483,6 +483,19 @@ fn line_json(l: &crate::money::QuoteLine) -> Value {
     json!({"label": l.label, "model": l.model, "micros": l.micros, "usd": fmt_usd(l.micros)})
 }
 
+/// The typical cost has its own place on the page: take its line out of the notes.
+fn take_typical(notes: &mut Vec<String>) -> Option<String> {
+    let at = notes.iter().position(|n| {
+        n.starts_with("Typical cost: about ") || n.starts_with("Typical cost: less than ")
+    })?;
+    let note = notes.remove(at);
+    let said = note.strip_prefix("Typical cost: ")?;
+    Some(match said.strip_prefix("about ") {
+        Some(rest) => rest.split_whitespace().next()?.to_owned(),
+        None => "less than $0.01".to_owned(),
+    })
+}
+
 #[allow(clippy::too_many_arguments)]
 fn quote_view(
     key: QuoteKey,
@@ -495,14 +508,7 @@ fn quote_view(
     notes: Vec<String>,
 ) -> QuoteView {
     let mut notes = notes;
-    let typical = notes
-        .iter()
-        .position(|n| n.starts_with("Typical cost: about "))
-        .map(|i| notes.remove(i))
-        .and_then(|n| {
-            n.strip_prefix("Typical cost: about ")
-                .and_then(|r| r.split_whitespace().next().map(str::to_owned))
-        });
+    let typical = take_typical(&mut notes);
     QuoteView {
         key,
         typical,
@@ -3083,6 +3089,27 @@ impl StageEv {
                 cost,
             },
             TurnEv::Failed { reason, cost, .. } => Self::Failed { reason, cost },
+        }
+    }
+}
+
+#[cfg(test)]
+mod typical_tests {
+    #[test]
+    fn a_typical_cost_under_a_cent_leaves_the_notes_too() {
+        for (note, price) in [
+            (
+                "Typical cost: about $0.14 (most runs land near this).",
+                "$0.14",
+            ),
+            (
+                "Typical cost: less than $0.01 (most runs land near this).",
+                "less than $0.01",
+            ),
+        ] {
+            let mut notes = vec!["Code read: 3 files.".to_owned(), note.to_owned()];
+            assert_eq!(super::take_typical(&mut notes).as_deref(), Some(price));
+            assert_eq!(notes, ["Code read: 3 files."]);
         }
     }
 }

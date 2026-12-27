@@ -657,7 +657,7 @@ function runView() {
       const text = askState() === 'waiting' ? '' : askState() === 'running' ? 'The Squad Leader is reading the drafts for disagreements, about 30 seconds. You can read the finished drafts while you wait.'
         : live(s.blow.rule) || members().some((m) => live(m.attack)) ? 'Blow it up is running. The attackers go first, then the leader rules on every finding. This usually takes 5 to 10 minutes.'
         : live(s.combine) ? modeWords('The Ultimate PRD is being written. This usually takes 3 to 10 minutes. You can read the finished drafts while you wait.')
-          : w ? `${w} writer${w === 1 ? ' is' : 's are'} still working, usually 1 to 4 minutes. Open a tab to watch one, or read a finished draft. When they are in, you can combine them.`
+          : w ? `${w} writer${w === 1 ? ' is' : 's are'} still working, usually ${s.mode === 'review' ? '3 to 7' : '1 to 4'} minutes. Open a tab to watch one, or read a finished draft. When they are in, you can combine them.`
             : 'Working. Nothing needs your answer right now.';
       if (!text || (askState() && ui.tab === combineTab())) return null; // the panel already says it
       return h('aside', { class: 'next compact', role: 'status' }, h('h2', { class: 'next-title' }, 'Next'), h('p', null, text));

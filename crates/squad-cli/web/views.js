@@ -479,6 +479,7 @@ const TITLES = {
 
 /** The headline typical cost: two decimals ("$0.43"); the table keeps its finer figures. */
 function typicalText(t) {
+  if (/^less than /.test(t)) return 'under $0.01';
   const n = parseFloat(String(t).replace(/[^0-9.]/g, ''));
   if (!Number.isFinite(n)) return t;
   return n > 0 && n < 0.005 ? 'under $0.01' : '$' + n.toFixed(2);
