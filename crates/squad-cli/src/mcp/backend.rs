@@ -71,7 +71,7 @@ pub fn self_confirm_advice(worst: Micros, threshold: Micros) -> String {
         )
     } else {
         format!(
-            "this run needs a human confirmation (a receipt from squad_quote) or a server started with --allow-self-confirm; lowering max_usd cannot help because the worst case {} is above {}. To get under the threshold, use a smaller scope: fewer members, a cheaper team, or limit paths with focus.",
+            "use a smaller scope (recommended): fewer rounds or no summary for a debate, blow_it_up: false or focus for a plan or review, or fewer members or a cheaper team in the server's settings. Or ask the user to restart the server with --allow-self-confirm. A receipt_id and a higher or lower max_usd change nothing: the worst case {} is above {}.",
             money::fmt_usd(worst),
             money::fmt_usd(threshold)
         )
@@ -105,7 +105,7 @@ pub fn default_next_step(code: &str) -> Option<&'static str> {
             "raise max_usd to at least the worst case in the quote, or narrow the work."
         }
         "NEEDS_SELF_CONFIRM" => {
-            "restart the server with --allow-self-confirm, or get a human confirmation (receipt), or narrow the work to get under SQUAD_CONFIRM_USD."
+            "narrow the work to get under SQUAD_CONFIRM_USD (recommended), or restart the server with --allow-self-confirm; a receipt_id does not lift this limit."
         }
         "DAILY_CAP" => "wait for the day to roll over, or raise SQUAD_DAILY_MAX_USD.",
         "RECEIPT_INVALID" => "ask squad_quote for a new receiptId, or start without receipt_id.",
@@ -265,6 +265,25 @@ impl Req {
             Spec::Feature { fit, .. } | Spec::Review { fit, .. } | Spec::Design { fit, .. } => *fit,
             _ => FitChoice::Fail,
         }
+    }
+    fn without_blow(&self) -> Req {
+        let mut req = self.clone();
+        if let Spec::Idea { blow, .. }
+        | Spec::Feature { blow, .. }
+        | Spec::Review { blow, .. }
+        | Spec::Design { blow, .. } = &mut req.spec
+        {
+            *blow = false;
+        }
+        req
+    }
+    fn debate_of(&self, rounds: usize, summary: bool) -> Req {
+        let mut req = self.clone();
+        if let Spec::Debate { setup, summarize } = &mut req.spec {
+            setup.rounds = rounds;
+            *summarize = summary;
+        }
+        req
     }
     fn blow(&self) -> bool {
         match &self.spec {
@@ -1539,12 +1558,29 @@ impl Backend {
     fn blockers(&self, req: &Req, worst: Micros) -> Vec<(&'static str, String)> {
         let mut out = Vec::new();
         let max = req.max_usd.map(money::usd_up);
+        let held = self.over_confirm_line(worst);
+        if held {
+            out.push((
+                "NEEDS_SELF_CONFIRM",
+                format!(
+                    "The worst case {} is above SQUAD_CONFIRM_USD ({}). A run this large starts only when the server was started with --allow-self-confirm, and a receipt_id does not change that. Nothing was started. Next: {}",
+                    money::fmt_usd(worst),
+                    money::fmt_usd(money::usd_up(self.opts.confirm_usd)),
+                    self_confirm_advice(worst, money::usd_up(self.opts.confirm_usd))
+                ),
+            ));
+        }
         match max {
             None if worst > 0 => out.push((
                 "MAX_USD_REQUIRED",
                 format!(
-                    "No max_usd was given, so this is a quote only. The complete worst case is {}; pass max_usd of at least that to start.",
-                    money::fmt_usd(worst)
+                    "No max_usd was given, so this is a quote only. The complete worst case is {}; {}",
+                    money::fmt_usd(worst),
+                    if held {
+                        "a max_usd alone will not start it (see NEEDS_SELF_CONFIRM)."
+                    } else {
+                        "pass max_usd of at least that to start."
+                    }
                 ),
             )),
             Some(max) if worst > max => out.push((
@@ -1556,17 +1592,6 @@ impl Backend {
                 ),
             )),
             _ => {}
-        }
-        if worst > money::usd_up(self.opts.confirm_usd) && !self.opts.allow_self_confirm {
-            out.push((
-                "NEEDS_SELF_CONFIRM",
-                format!(
-                    "The worst case {} is above SQUAD_CONFIRM_USD ({}). A run this large starts only when the server was started with --allow-self-confirm. Nothing was started. Next: {}",
-                    money::fmt_usd(worst),
-                    money::fmt_usd(money::usd_up(self.opts.confirm_usd)),
-                    self_confirm_advice(worst, money::usd_up(self.opts.confirm_usd))
-                ),
-            ));
         }
         let (spent, cap) = self.daily();
         if spent.saturating_add(worst) > cap {
@@ -1581,6 +1606,87 @@ impl Backend {
             ));
         }
         out
+    }
+
+    fn over_confirm_line(&self, worst: Micros) -> bool {
+        worst > money::usd_up(self.opts.confirm_usd) && !self.opts.allow_self_confirm
+    }
+
+    /// The worst case of a request that would start as it stands, else None.
+    async fn startable(&self, req: &Req) -> Option<Micros> {
+        let mut req = req.clone();
+        // A ceiling at the line prices plan seats the way the start will.
+        req.max_usd = Some(self.opts.confirm_usd);
+        let worst = self.price(&req).await.ok()?.ok()?.worst;
+        self.blockers(&req, worst).is_empty().then_some(worst)
+    }
+
+    /// The largest smaller version of a held request that would start: the arguments to
+    /// change and its worst case.
+    async fn smaller_that_starts(&self, req: &Req) -> Option<(Value, Micros)> {
+        let Spec::Debate { setup, summarize } = &req.spec else {
+            if !req.blow() {
+                return None;
+            }
+            let worst = self.startable(&req.without_blow()).await?;
+            return Some((json!({"blow_it_up": false}), worst));
+        };
+        // Fewer rounds cost less, so search for the most that fit without a summary.
+        let (mut low, mut high) = (1, setup.rounds - usize::from(!summarize));
+        let mut best = None;
+        while low <= high {
+            let rounds = (low + high) / 2;
+            match self.startable(&req.debate_of(rounds, false)).await {
+                Some(worst) => {
+                    best = Some((rounds, worst));
+                    low = rounds + 1;
+                }
+                None => high = rounds - 1,
+            }
+        }
+        let (rounds, worst) = best?;
+        if *summarize
+            && rounds < setup.rounds
+            && let Some(worst) = self.startable(&req.debate_of(rounds, true)).await
+        {
+            return Some((json!({"rounds": rounds, "summarize": true}), worst));
+        }
+        Some((json!({"rounds": rounds, "summarize": false}), worst))
+    }
+
+    /// When the run is held at the confirm line, say which smaller version would start.
+    async fn offer_smaller(
+        &self,
+        req: &Req,
+        blockers: &mut [(&'static str, String)],
+        view: &mut Value,
+    ) {
+        let Some((_, message)) = blockers
+            .iter_mut()
+            .find(|(code, _)| *code == "NEEDS_SELF_CONFIRM")
+        else {
+            return;
+        };
+        let Some((change, worst)) = self.smaller_that_starts(req).await else {
+            view["smallerThatStarts"] = Value::Null;
+            return;
+        };
+        let words = change
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(k, v)| format!("{k}: {v}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        if let Some(at) = message.find("Next:") {
+            message.truncate(at);
+        }
+        message.push_str(&format!(
+            "Next: offer the user the smaller version that would start (recommended): squad_quote with {words} (worst case {}), or ask them to restart the server with --allow-self-confirm.",
+            money::fmt_usd(worst)
+        ));
+        view["smallerThatStarts"] =
+            json!({"args": change, "worstCaseUsd": usd(worst), "max_usd": usd(worst)});
     }
 
     fn gate_json(&self, req: &Req, worst: Micros, blockers: &[(&'static str, String)]) -> Value {
@@ -1714,7 +1820,8 @@ impl Backend {
             Err(view) => Ok(view),
             Ok(priced) => {
                 let (mut view, worst) = (priced.view, priced.worst);
-                let blockers = self.blockers(&req, worst);
+                let mut blockers = self.blockers(&req, worst);
+                self.offer_smaller(&req, &mut blockers, &mut view).await;
                 let gates = self.gate_json(&req, worst, &blockers);
                 for (k, v) in gates.as_object().into_iter().flatten() {
                     view[k] = v.clone();
@@ -1722,11 +1829,19 @@ impl Backend {
                 // A quote with no ceiling still shows what it would take to start.
                 let only_ceiling = blockers.iter().all(|(c, _)| *c == "MAX_USD_REQUIRED");
                 view["wouldStart"] = json!(blockers.is_empty());
-                view["startWith"] = json!({"max_usd": usd(worst.max(1)), "needsSelfConfirm": worst > money::usd_up(self.opts.confirm_usd) && !self.opts.allow_self_confirm, "onlyMissingCeiling": only_ceiling && worst > 0});
-                view["receiptId"] = json!(self.new_receipt(self.fingerprint(&req).await, worst));
-                view["receiptNote"] = json!(
-                    "One use, 15 minutes, bound to these exact arguments. Pass it as receipt_id on the start call."
-                );
+                let held = self.over_confirm_line(worst);
+                view["startWith"] = json!({"max_usd": usd(worst.max(1)), "needsSelfConfirm": held, "onlyMissingCeiling": only_ceiling && worst > 0});
+                view["receiptNote"] = if held {
+                    json!(
+                        "No receipt: this server refuses a run this large, and a receipt would not change that."
+                    )
+                } else {
+                    view["receiptId"] =
+                        json!(self.new_receipt(self.fingerprint(&req).await, worst));
+                    json!(
+                        "One use, 15 minutes, bound to these exact arguments. Pass it as receipt_id on the start call."
+                    )
+                };
                 Ok(view)
             }
         }
@@ -1818,7 +1933,8 @@ impl Backend {
             self.check_receipt(id, &fingerprint, worst)?;
         }
         let mut view = priced.view.clone();
-        let blockers = self.blockers(&req, worst);
+        let mut blockers = self.blockers(&req, worst);
+        self.offer_smaller(&req, &mut blockers, &mut view).await;
         let gates = self.gate_json(&req, worst, &blockers);
         for (k, v) in gates.as_object().into_iter().flatten() {
             view[k] = v.clone();

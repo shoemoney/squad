@@ -2402,7 +2402,8 @@ fn self_confirm_advice_depends_on_the_numbers() {
     assert!(under.contains("lower max_usd"), "{under}");
     let over = self_confirm_advice(11_390_000, 2_000_000);
     assert!(!over.contains("lower max_usd to"), "{over}");
-    assert!(over.contains("human confirmation"), "{over}");
+    assert!(!over.contains("human confirmation"), "{over}");
+    assert!(over.contains("A receipt_id"), "{over}");
     assert!(over.contains("--allow-self-confirm"), "{over}");
     assert!(over.contains("fewer members"), "{over}");
 }
@@ -2420,7 +2421,7 @@ async fn needs_self_confirm_advice_matches_the_quote() {
         .unwrap_err();
     assert_eq!(err_code(&err), "NEEDS_SELF_CONFIRM");
     assert!(
-        err.message.contains("human confirmation"),
+        !err.message.contains("human confirmation"),
         "{}",
         err.message
     );
@@ -2625,4 +2626,85 @@ async fn design_cli_consent_does_not_require_or_advertise_a_saved_leader() {
             .contains(squad::cli_seats::prove::MUSE_CONSENT)
     );
     assert_eq!(rig.server.chat_requests(LEADER), 0);
+}
+
+/// A rig that refuses runs above `line` dollars.
+async fn rig_held_at(line: f64) -> Rig {
+    rig_with(&[], |o| {
+        o.allow_self_confirm = false;
+        o.confirm_usd = line;
+    })
+    .await
+}
+
+async fn debate_worst(rounds: u32, summarize: bool) -> f64 {
+    let rig = rig().await;
+    let q = rig
+        .quote(
+            "squad_debate",
+            json!({"question": "Tabs or spaces?", "rounds": rounds, "summarize": summarize}),
+        )
+        .await;
+    q["worstCaseUsd"].as_f64().unwrap()
+}
+
+#[tokio::test]
+async fn a_debate_over_the_line_names_the_largest_smaller_one_and_it_starts() {
+    let args = json!({"question": "Tabs or spaces?", "rounds": 3, "summarize": true});
+    for summary in [false, true] {
+        let line = debate_worst(2, summary).await;
+        let next_up = if summary { 3 } else { 2 };
+        assert!(line < debate_worst(next_up, true).await);
+        let rig = rig_held_at(line).await;
+        debate_server(&rig.server);
+        let q = rig.quote("squad_debate", args.clone()).await;
+        assert!(q.get("receiptId").is_none(), "{q}");
+        assert!(q["receiptNote"].as_str().unwrap().starts_with("No receipt"));
+        let smaller = &q["smallerThatStarts"];
+        assert_eq!(
+            smaller["args"],
+            json!({"rounds": 2, "summarize": summary}),
+            "{q}"
+        );
+        assert!(smaller["worstCaseUsd"].as_f64().unwrap() <= line, "{q}");
+        assert!(q["blockers"].to_string().contains("rounds: 2"), "{q}");
+
+        // Without a ceiling a start must not answer "pass max_usd" to a run it would refuse.
+        let err = rig.start(Tool::Debate, args.clone()).await.unwrap_err();
+        assert_eq!(err_code(&err), "NEEDS_SELF_CONFIRM");
+        assert!(err.message.contains("rounds: 2"), "{}", err.message);
+
+        let mut small = args.clone();
+        small["rounds"] = json!(2);
+        small["summarize"] = json!(summary);
+        small["max_usd"] = smaller["max_usd"].clone();
+        let (_, run) = rig.start(Tool::Debate, small).await.unwrap();
+        rig.finished(&run.unwrap().id).await;
+    }
+}
+
+#[tokio::test]
+async fn a_plan_over_the_line_offers_it_without_blow_it_up_or_says_nothing_fits() {
+    let idea = json!({"idea": "A habit tracker"});
+    let small = rig()
+        .await
+        .quote(
+            "squad_plan_idea",
+            json!({"idea": "A habit tracker", "blow_it_up": false}),
+        )
+        .await["worstCaseUsd"]
+        .as_f64()
+        .unwrap();
+    let q = rig_held_at(small)
+        .await
+        .quote("squad_plan_idea", idea.clone())
+        .await;
+    assert_eq!(
+        q["smallerThatStarts"]["args"],
+        json!({"blow_it_up": false}),
+        "{q}"
+    );
+    let q = rig_held_at(0.01).await.quote("squad_plan_idea", idea).await;
+    assert!(q["smallerThatStarts"].is_null(), "{q}");
+    assert!(q.to_string().contains("smallerThatStarts"), "{q}");
 }
