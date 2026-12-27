@@ -1104,15 +1104,24 @@ impl Workspace {
         let mut scrub_failed = false;
         // A copy that is never written back is only deleted: the CLI may have removed it
         // itself, which must not replace the real failure.
-        let mut renewed = Vec::new();
+        let mut compare = Vec::new();
         let mut hold_back = false;
         for c in self.credentials.iter().filter(|c| c.write_back) {
             match fs::read(&c.private) {
                 Ok(after) if after == c.before => {}
                 Ok(after) if still_a_login(self.kind, &c.before, &after) => {
-                    renewed.push((c, after));
+                    compare.push((c, Some(after)));
                 }
-                Ok(_) => hold_back = true,
+                Ok(after) => {
+                    hold_back = true;
+                    // Text that is only much shorter may still be a login, so a change to
+                    // the real file is still reported.
+                    if !after.iter().all(u8::is_ascii_whitespace)
+                        && serde_json::from_slice::<serde_json::Value>(&c.before).is_err()
+                    {
+                        compare.push((c, None));
+                    }
+                }
                 // Removed by the CLI: nothing to copy back, and no reason to hold the others.
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
                 Err(_) => {
@@ -1121,7 +1130,7 @@ impl Workspace {
                 }
             }
         }
-        if let Err(e) = copy_back(&renewed, hold_back, || {}) {
+        if let Err(e) = copy_back(&compare, hold_back, || {}) {
             result = Err(e);
         }
         for c in &self.credentials {
@@ -1192,15 +1201,16 @@ impl Drop for Workspace {
 /// Replace each real login with its renewed bytes: all of them, or none when one changed
 /// elsewhere or `hold_back` says another file of this login is not fit to copy. `staged` runs
 /// once the new files are on disk, which is where a test writes as the person's own CLI would.
+/// An entry without bytes is only compared.
 fn copy_back(
-    renewed: &[(&Credential, Vec<u8>)],
+    logins: &[(&Credential, Option<Vec<u8>>)],
     hold_back: bool,
     staged: impl FnOnce(),
 ) -> Result<(), Error> {
     // Written and synced first: the last look at the real files is then just before the renames.
-    let files: Vec<_> = renewed
+    let files: Vec<_> = logins
         .iter()
-        .map(|(c, after)| stage(&c.real, after))
+        .filter_map(|(c, after)| after.as_ref().map(|after| (c, stage(&c.real, after))))
         .collect();
     staged();
     // A link put there since is a change too, and is not followed.
@@ -1208,7 +1218,7 @@ fn copy_back(
         fs::symlink_metadata(&c.real).is_ok_and(|m| m.is_file())
             && fs::read(&c.real).ok().as_deref() == Some(c.before.as_slice())
     };
-    if !renewed.iter().all(|(c, _)| unchanged(c)) {
+    if !logins.iter().all(|(c, _)| unchanged(c)) {
         return Err(Error::new(
             CliOutcome::Unconfirmed,
             "CLI login changed elsewhere; sign in again",
@@ -1217,11 +1227,12 @@ fn copy_back(
     if hold_back {
         return Ok(());
     }
-    let files: Vec<_> = files
+    let files = files
         .into_iter()
-        .collect::<Result<_, _>>()
+        .map(|(c, file)| file.map(|file| (c, file)))
+        .collect::<Result<Vec<_>, _>>()
         .map_err(|_| login_error())?;
-    for (file, (c, _)) in files.into_iter().zip(renewed) {
+    for (c, file) in files {
         file.persist(&c.real).map_err(|_| login_error())?;
     }
     Ok(())
@@ -2326,7 +2337,7 @@ mod tests {
     #[tokio::test]
     async fn a_login_written_while_ours_was_staged_is_not_overwritten() {
         let (_t, w, real) = copied(CliKind::Kimi, "token-1").await;
-        let renewed = [(&w.credentials[0], b"token-2".to_vec())];
+        let renewed = [(&w.credentials[0], Some(b"token-2".to_vec()))];
         let e = copy_back(&renewed, false, || fs::write(&real, "theirs").unwrap()).unwrap_err();
         assert_eq!(e.outcome, CliOutcome::Unconfirmed);
         assert_eq!(fs::read(&real).unwrap(), b"theirs");
