@@ -349,13 +349,16 @@ mod tests {
         assert_eq!(c.count_spawn(200, &stop).await, Err(CallRefusal::Cancelled));
         assert_eq!(c.today(&CancellationToken::new()).await, Ok(1));
     }
-    #[tokio::test]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn concurrent_writers_cannot_pass_the_cap() {
         let t = crate::cli_seats::workspace::test_dir();
         let mut tasks = tokio::task::JoinSet::new();
+        // Everyone waits here, then all 20 go at once.
+        let gate = std::sync::Arc::new(tokio::sync::Barrier::new(20));
         for _ in 0..20 {
-            let path = t.path().to_owned();
+            let (path, gate) = (t.path().to_owned(), gate.clone());
             tasks.spawn(async move {
+                gate.wait().await;
                 CallCounter::open(&path)
                     .count_spawn(7, &CancellationToken::new())
                     .await

@@ -33,6 +33,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- The test for the daily call limit now starts 20 counts at once on four threads, so it fails if the lock is removed.
 - Tests now cover all nine Claude recovery problems: one recommended choice, listed first, the expected actions, and doctor text without app-only words.
 - The sign-in choice marks its recommendation the same way as every other, so moving the mark can no longer leave it saying "recommended" twice.
 - `squad doctor` no longer asks you to "confirm its binary path" when Claude is missing, and its retry advice starts with a capital letter.
