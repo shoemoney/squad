@@ -644,14 +644,15 @@ async fn a_linked_artifact_folder_is_neither_listed_nor_opened() {
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread")]
 async fn completion_offers_an_allowed_folder_listed_after_many_refused_ones() {
-    let web = boot().await;
-    let outside = tempfile::tempdir().unwrap();
+    // 45 folders the browser may not open sort before the one it may.
+    let parent = tempfile::tempdir().unwrap();
     for i in 0..45 {
-        std::os::unix::fs::symlink(outside.path(), web.cwd.path().join(format!("a{i:02}")))
-            .unwrap();
+        std::fs::create_dir(parent.path().join(format!("a{i:02}"))).unwrap();
     }
-    std::fs::create_dir(web.cwd.path().join("zed")).unwrap();
-    let typed = format!("{}/", web.cwd.path().display());
+    let allowed = parent.path().join("zed");
+    std::fs::create_dir(&allowed).unwrap();
+    let web = boot_with(&[], false, vec![allowed]).await;
+    let typed = format!("{}/", parent.path().display());
     let asked = format!("/api/repo/complete?q={}", urlenc(&typed));
     let found = web.get(&asked).send().await.unwrap();
     let found = found.json::<Value>().await.unwrap();
