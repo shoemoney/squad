@@ -2501,6 +2501,7 @@ dependencies = [
  "hyper",
  "hyper-util",
  "libc",
+ "nix 0.31.4",
  "pulldown-cmark",
  "rand 0.9.5",
  "ratatui",

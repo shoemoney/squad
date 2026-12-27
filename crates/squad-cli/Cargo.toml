@@ -50,7 +50,8 @@ tempfile.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
-rustix = { version = "1", features = ["process", "termios", "event"] }
+nix = { version = "0.31", default-features = false, features = ["signal"] }
+rustix = { version = "1", features = ["process", "event"] }
 
 [dev-dependencies]
 tempfile.workspace = true

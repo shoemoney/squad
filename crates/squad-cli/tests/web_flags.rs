@@ -920,6 +920,54 @@ mod terminal {
         assert!(more.is_err(), "{more:?}");
     }
 
+    /// Ctrl+Z then `bg`, with input already waiting: the read that follows must not stop the server.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn enter_after_ctrl_z_and_bg_leaves_the_server_running_and_fg_brings_it_back() {
+        let (mut keys, screen) = terminal();
+        // Bash only moves the terminal between jobs when its stderr is that terminal.
+        let script = r#"exec 3>&2 2>&0; set -m; "$0" "$@" 2>&3; echo "pid=$(jobs -p)" >&3
+            sleep 1; bg >&3; echo in-background >&3; sleep 4; fg >&3"#;
+        let args: Vec<&str> = ["-c", "bash", "-c", script, SQUAD]
+            .into_iter()
+            .chain(LOCAL)
+            .collect();
+        let squad = spawn_in("setsid", &args, &[], screen);
+        let (base, _) = link(&squad);
+        squad.until(|l| l.contains("YOLO mode"));
+        tokio::time::sleep(Duration::from_secs(1)).await; // the terminal is being watched
+        keys.write_all(b"\x1a").unwrap(); // Ctrl+Z
+        let said = squad.until(|l| l.starts_with("pid="));
+        let pid = said
+            .last()
+            .and_then(|l| l.strip_prefix("pid="))
+            .and_then(|p| rustix::process::Pid::from_raw(p.parse().ok()?))
+            .unwrap_or_else(|| panic!("no pid in {said:?}"));
+        // Kills squad however the test ends.
+        let _guard = Kill(pid);
+        keys.write_all(b"\n").unwrap();
+        squad.until(|l| l == "in-background");
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        let health = client(None).get(format!("{base}/healthz")).send();
+        let health = tokio::time::timeout(Duration::from_millis(1500), health).await;
+        assert!(
+            matches!(health, Ok(Ok(_))),
+            "the server stopped: {health:?}"
+        );
+        // After `fg` the waiting Enter is read, and so is the next one.
+        let (_, waiting) = link(&squad);
+        keys.write_all(b"\n").unwrap();
+        let (_, next) = link(&squad);
+        assert_ne!(waiting, next);
+    }
+
+    struct Kill(rustix::process::Pid);
+
+    impl Drop for Kill {
+        fn drop(&mut self) {
+            let _ = rustix::process::kill_process(self.0, rustix::process::Signal::KILL);
+        }
+    }
+
     #[test]
     fn w_all_offers_no_link_on_enter() {
         let files = Files::new();
