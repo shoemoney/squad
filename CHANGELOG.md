@@ -33,6 +33,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- The daily CLI call count also syncs its folder, so a power cut cannot bring back yesterday's smaller number.
 - A reply that only repeats the answer instruction is refused as having no text, instead of being saved as the words "Your answer".
 - A damaged `cli-calls.json` is now reported as unreadable, naming the file and pointing to `squad doctor`, instead of saying Squad cannot save it.
 - MCP can quote and run plan, feature and code review jobs on plan seats whenever the terminal app can: it gates a seat on the expected PRD size, not the writers' maximum, instead of refusing with `CLI_UNHEALTHY`. A real prompt that is too big stops the run with `CLI_PROMPT_TOO_BIG` (or moves that stage to OpenRouter with `allow_openrouter_fallback: true`), and without that consent a Gemini writer is left out of Blow it up instead of refusing the run.

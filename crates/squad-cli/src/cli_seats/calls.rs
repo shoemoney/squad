@@ -157,6 +157,11 @@ impl CallCounter {
         temporary
             .persist(&self.path)
             .map_err(|_| CallRefusal::Storage)?;
+        // The swap itself is only safe once the folder is on disk too.
+        #[cfg(unix)]
+        fs::File::open(parent)
+            .and_then(|folder| folder.sync_all())
+            .map_err(|_| CallRefusal::Storage)?;
         Ok(calls)
     }
     pub async fn today(&self, cancel: &CancellationToken) -> Result<u64, CallRefusal> {
