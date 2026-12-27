@@ -1250,28 +1250,48 @@ pub fn complete_dirs(input: &str, limit: usize) -> Vec<String> {
     found
 }
 
-/// Type-ahead inside a repo: files and folders (repo-relative) that continue what was typed.
-pub fn complete_in_repo(root: &Path, input: &str, limit: usize) -> Vec<String> {
+/// The files a pack of `root` would read, with their sizes, judged by name and size only
+/// (contents are not opened). The pack's total size limit is left out on purpose: these are
+/// what the user can narrow the pack to.
+pub fn readable_files(root: &Path) -> Vec<(String, u64)> {
+    list_with_git(root)
+        .unwrap_or_else(|| list_with_walk(root))
+        .into_iter()
+        .filter(|path| path_reason(path).is_none())
+        .filter_map(|path| {
+            let meta = std::fs::symlink_metadata(root.join(&path)).ok()?;
+            let limit = if matches!(classify(&path), Class::Source | Class::Test) && is_code(&path)
+            {
+                MAX_SOURCE_BYTES
+            } else {
+                MAX_FILE_BYTES
+            };
+            (meta.is_file() && meta.len() <= limit).then_some((path, meta.len()))
+        })
+        .collect()
+}
+
+/// Type-ahead inside a repo: the folders and files that continue what was typed, out of
+/// [`readable_files`]. Folders come first; each group has the most code first.
+pub fn suggest_paths(files: &[(String, u64)], input: &str) -> Vec<(String, u64)> {
     let input = input.trim_start_matches("./");
     let (dir, prefix) = match input.rfind('/') {
         Some(i) => (&input[..=i], &input[i + 1..]),
         None => ("", input),
     };
-    let mut found: Vec<String> = std::fs::read_dir(root.join(dir))
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|e| {
-            let name = e.file_name().to_string_lossy().into_owned();
-            let is_dir = e.file_type().ok()?.is_dir();
-            (name.to_lowercase().starts_with(&prefix.to_lowercase())
-                && name != ".git"
-                && !VENDOR_DIRS.contains(&name.as_str()))
-            .then(|| format!("{dir}{name}{}", if is_dir { "/" } else { "" }))
-        })
-        .collect();
-    found.sort();
-    found.truncate(limit);
+    let prefix = prefix.to_lowercase();
+    let mut sizes = std::collections::BTreeMap::<String, u64>::new();
+    for (path, bytes) in files {
+        let Some(rest) = path.strip_prefix(dir) else {
+            continue;
+        };
+        let name = rest.find('/').map_or(rest, |i| &rest[..=i]);
+        if name.to_lowercase().starts_with(&prefix) {
+            *sizes.entry(format!("{dir}{name}")).or_default() += bytes;
+        }
+    }
+    let mut found: Vec<_> = sizes.into_iter().collect();
+    found.sort_by_key(|(name, bytes)| (!name.ends_with('/'), std::cmp::Reverse(*bytes)));
     found
 }
 
@@ -1648,8 +1668,36 @@ mod tests {
             3,
             "no hidden folders without a dot"
         );
-        let inside = complete_in_repo(dir.path(), "al", 8);
-        assert_eq!(inside, ["alfile", "alpha/", "alpine/"]);
+    }
+
+    #[test]
+    fn path_suggestions_list_only_what_would_be_read_biggest_folders_first() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        for folder in ["small", "big", "target"] {
+            std::fs::create_dir(root.join(folder)).unwrap();
+        }
+        for (path, text) in [
+            (".env", "KEY=value"),
+            (".env.bak-old", "KEY=value"),
+            ("small/a.rs", "fn a() {}"),
+            (
+                "big/b.rs",
+                "fn b() {}\n// more code than the small folder\n",
+            ),
+            ("target/c.rs", "fn c() {}"),
+            ("image.png", "png"),
+            ("main.rs", "fn main() {}"),
+        ] {
+            std::fs::write(root.join(path), text).unwrap();
+        }
+        let files = readable_files(root);
+        let names: Vec<_> = suggest_paths(&files, "")
+            .into_iter()
+            .map(|(name, _)| name)
+            .collect();
+        assert_eq!(names, ["big/", "small/", "main.rs"]);
+        assert_eq!(suggest_paths(&files, "big/"), [("big/b.rs".to_owned(), 45)]);
     }
 
     #[test]

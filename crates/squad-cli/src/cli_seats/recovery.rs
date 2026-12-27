@@ -45,12 +45,12 @@ pub fn specialized(outcome: &CliOutcome, linux: bool) -> bool {
 pub fn options(outcome: &CliOutcome, linux: bool, skip: bool) -> Vec<String> {
     choices(outcome, linux, skip)
         .into_iter()
-        .map(|o| o.label)
+        .map(|o| o.text())
         .collect()
 }
 pub fn choices(outcome: &CliOutcome, linux: bool, skip: bool) -> Vec<RecoveryOption> {
-    let router = RecoveryOption::new(
-        "Use this seat's OpenRouter model (price shown next) (recommended)",
+    let router = RecoveryOption::suggested(
+        "Use this seat's OpenRouter model (price shown next)",
         RecoveryAction::OpenRouter,
     );
     let mut options = if !linux {
@@ -64,7 +64,7 @@ pub fn choices(outcome: &CliOutcome, linux: bool, skip: bool) -> Vec<RecoveryOpt
     } else {
         match outcome {
             CliOutcome::DoctorUnknown => vec![
-                RecoveryOption::new("Try again (recommended)", RecoveryAction::Recheck),
+                RecoveryOption::suggested("Try again", RecoveryAction::Recheck),
                 RecoveryOption::new(
                     "Use this seat's OpenRouter model (price shown next)",
                     RecoveryAction::OpenRouter,
@@ -84,8 +84,8 @@ pub fn choices(outcome: &CliOutcome, linux: bool, skip: bool) -> Vec<RecoveryOpt
                 ]
             }
             CliOutcome::LoggedOut | CliOutcome::AuthUnknown | CliOutcome::ApiBilling => vec![
-                RecoveryOption::new(
-                    "Sign in with your plan (show setup-token guide) (recommended)",
+                RecoveryOption::suggested(
+                    "Sign in with your plan (show setup-token guide)",
                     RecoveryAction::LoginGuide,
                 ),
                 RecoveryOption::new(
@@ -139,12 +139,9 @@ pub fn cli_text(text: &str) -> String {
 /// Keep retry available, but recommend the priced fallback after an inconclusive retry.
 pub fn repeated_choices(options: &mut [RecoveryOption]) {
     for option in options.iter_mut() {
-        option.label = option.label.replace(" (recommended)", "");
-        if option.action == RecoveryAction::OpenRouter {
-            option.label.push_str(" (recommended)");
-        }
+        option.recommended = option.action == RecoveryAction::OpenRouter;
     }
-    options.sort_by_key(|o| !o.label.contains("(recommended)"));
+    options.sort_by_key(|o| !o.recommended);
 }
 #[cfg(test)]
 mod tests {
@@ -215,12 +212,10 @@ mod tests {
                     assert!(!text.contains(app_only), "{text}");
                 }
                 let list = choices(&outcome, linux, true);
-                let picks = list
-                    .iter()
-                    .filter(|o| o.label.contains("recommended"))
-                    .count();
+                let picks = list.iter().filter(|o| o.recommended).count();
                 assert_eq!(picks, 1, "{outcome:?}");
-                assert!(list[0].label.ends_with(" (recommended)"), "{outcome:?}");
+                assert!(list[0].recommended, "{outcome:?}");
+                assert!(!list.iter().any(|o| o.label.contains("recommended")));
                 let actions: Vec<_> = list.into_iter().map(|o| o.action).collect();
                 let first = if linux {
                     linux_actions
@@ -239,7 +234,7 @@ mod tests {
         assert_eq!(choices[0], "Try again (recommended)");
         let mut choices = super::choices(&CliOutcome::DoctorUnknown, true, true);
         repeated_choices(&mut choices);
-        let choices: Vec<_> = choices.into_iter().map(|o| o.label).collect();
+        let choices: Vec<_> = choices.into_iter().map(|o| o.text()).collect();
         assert!(choices[0].contains("OpenRouter") && choices[0].contains("recommended"));
         assert!(choices.iter().any(|c| c == "Try again"));
         assert_eq!(choices.last().unwrap(), "Back");
@@ -248,10 +243,7 @@ mod tests {
     fn the_sign_in_mark_can_be_moved_like_every_other() {
         let mut list = choices(&CliOutcome::LoggedOut, true, false);
         repeated_choices(&mut list);
-        let marked: Vec<_> = list
-            .iter()
-            .filter(|o| o.label.contains("recommended"))
-            .collect();
+        let marked: Vec<_> = list.iter().filter(|o| o.recommended).collect();
         assert_eq!(marked.len(), 1);
         assert_eq!(marked[0].action, RecoveryAction::OpenRouter);
     }

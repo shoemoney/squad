@@ -59,6 +59,19 @@ impl CliKind {
             Self::Opencode => "opencode",
         }
     }
+    /// What people call the plan behind a seat.
+    pub fn seat_name(self) -> &'static str {
+        match self {
+            Self::Codex => "ChatGPT",
+            Self::Claude => "Claude",
+            Self::Gemini | Self::Antigravity => "Gemini",
+            Self::Qwen => "Qwen",
+            Self::Muse => "Muse",
+            Self::Grok => "Grok",
+            Self::Kimi => "Kimi",
+            Self::Opencode => "OpenCode",
+        }
+    }
     pub fn env_name(self) -> &'static str {
         match self {
             Self::Codex => "CODEX",

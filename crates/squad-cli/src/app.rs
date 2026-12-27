@@ -6,7 +6,7 @@ use crate::{
     ask::Answer,
     askui::{self, Ask, AskAct, AskView},
     codepack,
-    codeui::{self, FitAct, FitView, RepoAct, RepoView},
+    codeui::{self, FitAct, FitView, PlanSize, RepoAct, RepoView},
     config::Member,
     debate::{self, Debate},
     design,
@@ -521,6 +521,12 @@ pub struct App {
     pub mode: Mode,
     repo: Option<RepoView>,
     fit: Option<FitView>,
+    /// What each writer's plan seat takes, smallest first.
+    plan_rooms: Vec<(crate::cli_seats::CliKind, u64)>,
+    /// The realistic token count of the last code pack.
+    code_tokens: u64,
+    /// The seat the price check is waiting for, and since when.
+    seat_busy: Option<(crate::cli_seats::CliKind, Duration)>,
     /// What `run.json` keeps about a code run's pack; set when the pack is read or a run is opened.
     code_info: Option<crate::files::CodeInfo>,
     /// Lines about the pack and caching that arrived just before a quote.
@@ -619,6 +625,9 @@ impl App {
             inconclusive_retries: Default::default(),
             seat_issue: None,
             seats_view: None,
+            plan_rooms: Vec::new(),
+            code_tokens: 0,
+            seat_busy: None,
             seats_cursor: Default::default(),
             seats_back: None,
             seat_selected: 0,
@@ -1425,7 +1434,10 @@ impl App {
                     debate.event(ev, self.clock);
                 }
             }
+            Ev::PlanRooms(rooms) => self.plan_rooms = rooms,
+            Ev::SeatBusy(kind) => self.seat_busy = kind.map(|kind| (kind, self.clock)),
             Ev::Pricing(kind) => {
+                self.seat_busy = None;
                 self.pending_notes.clear();
                 match kind {
                     Kind::Combine => self.combine = CombineState::Pricing,
@@ -1440,6 +1452,7 @@ impl App {
                 }
             }
             Ev::Pack(info) => {
+                self.code_tokens = info.est_tokens;
                 self.code_info = Some(crate::files::CodeInfo {
                     mode: info.mode.key().to_owned(),
                     repo: info.repo.display().to_string(),
@@ -2539,6 +2552,7 @@ impl App {
                 self.rule_stats = None;
                 self.yolo_total = None;
                 self.submitted = idea.clone();
+                let opts = self.repo.as_ref().map(RepoView::options);
                 match (
                     self.mode,
                     self.repo
@@ -2554,7 +2568,7 @@ impl App {
                         self.send(Cmd::SubmitCode(CodeJob {
                             mode: Mode::Feature,
                             repo,
-                            opts: codepack::PackOptions::default(),
+                            opts: opts.unwrap_or_default(),
                             feature: idea,
                             context,
                         }));
@@ -2664,7 +2678,8 @@ impl App {
         self.notice = None;
         self.use_review = false;
         self.review_prd = None;
-        self.repo = Some(RepoView::open(mode, &self.base));
+        let room = self.plan_rooms.first().copied();
+        self.repo = Some(RepoView::open(mode, &self.base).with_room(room));
         self.screen = Screen::Repo;
     }
 
@@ -2683,6 +2698,7 @@ impl App {
                 self.repo = None;
             }
             RepoAct::Read => {
+                let opts = repo.options();
                 let Some(root) = root else {
                     return;
                 };
@@ -2697,7 +2713,7 @@ impl App {
                     self.send(Cmd::SubmitCode(CodeJob {
                         mode: Mode::Review,
                         repo: root,
-                        opts: codepack::PackOptions::default(),
+                        opts,
                         feature: String::new(),
                         context: None,
                     }));
@@ -3199,6 +3215,10 @@ impl App {
     }
 
     /// Where the working folder is, so the saved-plan picker can find `./squad-prds/`.
+    pub fn set_plan_rooms(&mut self, rooms: Vec<(crate::cli_seats::CliKind, u64)>) {
+        self.plan_rooms = rooms;
+    }
+
     pub fn set_base(&mut self, base: PathBuf) {
         self.base = base;
     }
@@ -4179,7 +4199,7 @@ impl App {
     }
 
     fn seat_options(&self) -> Vec<String> {
-        self.seat_choices().into_iter().map(|o| o.label).collect()
+        self.seat_choices().into_iter().map(|o| o.text()).collect()
     }
     fn seat_choices(&self) -> Vec<crate::engine::RecoveryOption> {
         self.seat_issue
@@ -4202,20 +4222,7 @@ impl App {
                     && self.folder.is_none()
                     && matches!(self.mode, Mode::Review | Mode::Feature)
                 {
-                    options.insert(
-                        options.len() - 1,
-                        crate::engine::RecoveryOption::new(
-                            "Leave out the tests and price again",
-                            crate::engine::RecoveryAction::NoTests,
-                        ),
-                    );
-                    options.insert(
-                        options.len() - 1,
-                        crate::engine::RecoveryOption::new(
-                            "Limit to some folders or files (type-ahead)",
-                            crate::engine::RecoveryAction::LimitPaths,
-                        ),
-                    );
+                    trim_first(&mut options);
                 }
                 options
             })
@@ -4357,7 +4364,10 @@ impl App {
                             has_tests: false,
                             tests_cut: 0,
                         };
-                        let mut view = FitView::new(report, root.as_deref());
+                        let mut view = FitView::new(report, root.as_deref()).for_plans(PlanSize {
+                            code_tokens: self.code_tokens,
+                            smallest: self.plan_rooms.first().copied(),
+                        });
                         view.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
                         self.fit = Some(view);
                         self.seat_issue = None;
@@ -4746,6 +4756,14 @@ impl App {
                 Kind::Blow => "Pricing Blow it up…",
             }
         };
+        let waiting = self.seat_busy.map(|(kind, since)| {
+            format!(
+                "Waiting for the {} seat: another Squad run is using it. {}",
+                kind.seat_name(),
+                fmt_elapsed(self.clock.saturating_sub(since))
+            )
+        });
+        let what = waiting.as_deref().unwrap_or(what);
         let then = if self.seat_proving {
             "Next: a pass saves the proof and checks the seat again. Esc: cancel without saving."
         } else {
@@ -4786,7 +4804,11 @@ impl App {
                 theme.chrome(),
             ));
             lines.push(Line::styled(
-                "▸ 1  Wait for the price (recommended) · usually a few seconds",
+                if waiting.is_some() {
+                    "▸ 1  Wait for the price (recommended) · it goes on when the seat is free"
+                } else {
+                    "▸ 1  Wait for the price (recommended) · usually a few seconds"
+                },
                 theme.selected(),
             ));
             lines.push(Line::styled("  2  Cancel (Esc)", theme.body()));
@@ -8786,6 +8808,110 @@ mod phase2_seat_choices {
         assert!(rx.try_recv().is_err());
     }
     #[test]
+    fn the_folder_screen_from_a_too_big_seat_shows_the_real_size_and_limit() {
+        use crate::cli_seats::CliKind;
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.mode = Mode::Review;
+        app.code_tokens = 2_270_000;
+        app.set_plan_rooms(vec![
+            (CliKind::Antigravity, 32_000),
+            (CliKind::Claude, 116_000),
+        ]);
+        app.seat_issue = Some((
+            Kind::Members,
+            crate::engine::SeatProblem {
+                leader_capacity_writers: None,
+                during_run: false,
+                out_of_credits: false,
+                proof: false,
+                seat: "member:opus".into(),
+                who: "opus".into(),
+                kind: CliKind::Claude,
+                outcome: crate::cli_seats::health::CliOutcome::TooBig,
+                detail: "too big".into(),
+                candidate: None,
+                openrouter_model: "vendor/own".into(),
+            },
+        ));
+        app.key_seat(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert_eq!(app.screen, Screen::Fit);
+        app.key_fit(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
+        let area = Rect::new(0, 0, 100, 30);
+        let mut buf = Buffer::empty(area);
+        app.fit
+            .as_ref()
+            .unwrap()
+            .draw(&app.look.theme, area, &mut buf);
+        let text: String = buf.content().iter().map(|c| c.symbol()).collect();
+        for expected in [
+            "This code is about 2.27M tokens.",
+            "Your plans take up to about 32.0k per run (Gemini is the smallest).",
+        ] {
+            assert!(text.contains(expected), "{text}");
+        }
+        assert!(!text.contains("about 0 tokens"), "{text}");
+    }
+
+    fn repo_screen(app: &mut App) -> String {
+        for _ in 0..500 {
+            app.update(Msg::Tick);
+            if !app.repo.as_ref().is_some_and(RepoView::is_scanning) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let area = Rect::new(0, 0, 120, 30);
+        let mut buf = Buffer::empty(area);
+        app.render(area, &mut buf);
+        buf.content().iter().map(|c| c.symbol()).collect()
+    }
+
+    #[test]
+    fn a_repo_too_big_for_the_plans_recommends_choosing_folders() {
+        use crate::cli_seats::CliKind;
+        let t = tempfile::tempdir().unwrap();
+        for folder in ["big", "small"] {
+            std::fs::create_dir(t.path().join(folder)).unwrap();
+        }
+        std::fs::write(t.path().join("big/a.rs"), "fn a() {}\n".repeat(400)).unwrap();
+        for n in 0..5 {
+            std::fs::write(t.path().join(format!("small/{n}.rs")), "fn b() {}\n").unwrap();
+        }
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.set_base(t.path().to_owned());
+        app.set_plan_rooms(vec![(CliKind::Claude, 700)]);
+        app.open_repo(Mode::Review);
+        let screen = repo_screen(&mut app);
+        assert!(
+            screen.contains("Choose folders or files (recommended)"),
+            "{screen}"
+        );
+        assert!(
+            screen.contains("up to about 700 per run (Claude"),
+            "{screen}"
+        );
+        assert!(!screen.contains("Read this repo (recommended)"), "{screen}");
+
+        let key =
+            |app: &mut App, code| app.update(Msg::Key(KeyEvent::new(code, KeyModifiers::NONE)));
+        key(&mut app, KeyCode::Enter);
+        for c in "small/".chars() {
+            key(&mut app, KeyCode::Char(c));
+        }
+        key(&mut app, KeyCode::Enter);
+        let screen = repo_screen(&mut app);
+        assert!(screen.contains("Only         small/"), "{screen}");
+        assert!(!screen.contains("Too big"), "{screen}");
+        assert!(rx.try_recv().is_err(), "choosing folders sends nothing");
+        key(&mut app, KeyCode::Enter);
+        assert!(
+            matches!(rx.try_recv().unwrap(), Cmd::SubmitCode(job) if job.opts.only == ["small/"])
+        );
+    }
+
+    #[test]
     fn code_size_choices_include_both_trims_and_path_choice_opens_typeahead() {
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
         let mut app = App::new(Look::plain(), vec![], tx);
@@ -8807,9 +8933,18 @@ mod phase2_seat_choices {
             },
         ));
         let options = app.seat_options();
-        assert!(options[0].contains("recommended"));
-        assert!(options.last().unwrap().starts_with("Back"));
-        assert!(options.iter().any(|o| o.starts_with("Leave out the tests")));
+        assert_eq!(
+            options,
+            [
+                "Limit to some folders or files (type-ahead) (recommended)",
+                "Leave out the tests and price again",
+                "Use this seat's OpenRouter model (price shown next)",
+                "Back",
+            ]
+        );
+        // With no paid model that can take the code, none is offered.
+        app.seat_issue.as_mut().unwrap().1.openrouter_model.clear();
+        assert!(app.seat_options().iter().all(|o| !o.contains("OpenRouter")));
         app.seat_selected = options
             .iter()
             .position(|o| o.starts_with("Limit to some folders"))
@@ -8818,6 +8953,30 @@ mod phase2_seat_choices {
         assert_eq!(app.screen, Screen::Fit);
         assert!(rx.try_recv().is_err());
     }
+}
+
+/// Cutting the code is free, so those choices lead and Back closes the list.
+fn trim_first(options: &mut Vec<crate::engine::RecoveryOption>) {
+    use crate::engine::{RecoveryAction, RecoveryOption};
+    options.retain(|o| o.action != RecoveryAction::Back);
+    for option in options.iter_mut() {
+        option.recommended = false;
+    }
+    options.insert(
+        0,
+        RecoveryOption::suggested(
+            "Limit to some folders or files (type-ahead)",
+            RecoveryAction::LimitPaths,
+        ),
+    );
+    options.insert(
+        1,
+        RecoveryOption::new(
+            "Leave out the tests and price again",
+            RecoveryAction::NoTests,
+        ),
+    );
+    options.push(RecoveryOption::new("Back", RecoveryAction::Back));
 }
 
 /// Paths are suggestions only. SeatPin applies the full trust rules before execution.

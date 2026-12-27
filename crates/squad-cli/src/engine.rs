@@ -174,6 +174,8 @@ pub struct PackInfo {
     pub skipped: usize,
     pub lines: usize,
     pub tokens: u64,
+    /// The realistic count, for showing the size against a plan seat's limit.
+    pub est_tokens: u64,
     pub bytes: u64,
     pub hash: String,
 }
@@ -380,6 +382,10 @@ pub enum Ev {
     SeatsConfig(Option<cli_seats::walkthrough::View>),
     /// Pricing was cancelled by the user; no recovery decision is needed.
     PricingCancelled(Kind),
+    /// The seats changed: what each writer's plan now takes, smallest first.
+    PlanRooms(Vec<(cli_seats::CliKind, u64)>),
+    /// The price check is waiting for a seat another Squad run holds; None when it has it.
+    SeatBusy(Option<cli_seats::CliKind>),
     Seats(cli_seats::plan::SeatQuote),
     SeatIssue {
         kind: Kind,
@@ -737,6 +743,7 @@ pub fn spawn_tuned(
                             if shared.configure_seats(cli_seats::walkthrough::Action::Save, &mut seats_draft, &cancel).await {
                                 // Only a successful save invalidates previous routing.
                                 pending = None; combine = None; retry = None; blow = None;
+                                shared.send_plan_rooms();
                             }
                             continue;
                         }
@@ -1228,7 +1235,10 @@ impl Shared {
                     .await
             }
             SeatCommand::Reload => match shared.reload_seats() {
-                Ok(()) => shared.announce_members(idea, pending, fit).await,
+                Ok(()) => {
+                    shared.send_plan_rooms();
+                    shared.announce_members(idea, pending, fit).await
+                }
                 Err(message) => {
                     let _ = shared.tx.send(Ev::Failed {
                         kind: Kind::Members,
@@ -1452,6 +1462,7 @@ impl Shared {
             skipped: pack.skipped.len(),
             lines: pack.lines(),
             tokens: pack.tokens,
+            est_tokens: pack.est_tokens,
             bytes: pack.bytes,
             hash: pack.hash.clone(),
         };
@@ -2082,6 +2093,11 @@ impl Shared {
     ) -> Result<(Quote, Vec<(String, String)>, PendingMembers), QuoteErr> {
         let system = self.system_for();
         let user = self.member_user(idea);
+        // Size needs no seat, so a too-big request is refused without waiting for one.
+        let too_big = self.oversized_writers(&system, &user).await;
+        if !too_big.is_empty() {
+            return Err(QuoteErr::Seat(too_big));
+        }
         // Validate every routed seat before catalogue/window errors can hide one.
         let mut seat_plans = std::collections::HashMap::new();
         let mut problems = Vec::new();

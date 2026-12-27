@@ -1115,11 +1115,15 @@ async fn reload_changes_the_next_quote_without_restarting() {
     .unwrap();
     cmd.send(Cmd::Seat(crate::engine::SeatCommand::Reload))
         .unwrap();
+    // The first screen's plan limits follow the seats without a restart.
+    let mut rooms = None;
     loop {
         match event(&mut rx).await {
+            Ev::PlanRooms(sent) => rooms = Some(sent),
             Ev::Quote { quote, .. } => {
                 assert_eq!(quote.lines.len(), 1);
                 assert_eq!(quote.lines[0].model, "vendor/own");
+                assert_eq!(rooms, Some(vec![]));
                 break;
             }
             Ev::Failed { message, .. } => panic!("{message}"),
@@ -3754,7 +3758,8 @@ async fn phase3_muse_before_writers_admits_three_and_offers_choice_for_four() {
             assert_eq!(problems[0].leader_capacity_writers, Some(count));
             assert!(problems[0].detail.contains("Before writers"));
             let options = problems[0].stage_options(Kind::Members, false);
-            assert!(options[0].contains("Squad Leader and ruling on OpenRouter (recommended"));
+            assert!(options[0].starts_with("Squad Leader and ruling on OpenRouter;"));
+            assert!(options[0].ends_with("(recommended)"));
             assert!(options[1].contains("fewer writers"));
             assert_eq!(options[2], "Cancel");
         }
@@ -7581,7 +7586,7 @@ async fn an_unpaid_openrouter_fallback_recommends_the_cli_retry() {
                 RecoveryAction::OpenRouter
             }
         );
-        assert!(first.label.ends_with("(recommended)"), "{}", first.label);
+        assert!(first.recommended, "{}", first.label);
     }
 }
 #[test]
@@ -7617,10 +7622,7 @@ fn out_of_credits_never_recommends_openrouter_in_any_recovery_menu() {
                 let unpaid = problem.stage_choices(stage, false);
                 let context = format!("{kind:?} {outcome:?} {stage:?}");
                 assert_eq!(unpaid.len(), paid.len(), "{context}");
-                let recommended: Vec<_> = unpaid
-                    .iter()
-                    .filter(|o| o.label.contains("(recommended"))
-                    .collect();
+                let recommended: Vec<_> = unpaid.iter().filter(|o| o.recommended).collect();
                 assert_eq!(recommended.len(), 1, "{context}");
                 assert_eq!(recommended[0].label, unpaid[0].label, "{context}");
                 assert_ne!(unpaid[0].action, OpenRouter, "{context}");
@@ -8437,4 +8439,134 @@ async fn a_code_ruling_is_priced_with_its_whole_frame() {
         let real = s.plan_leader(info, chars).unwrap().max_micros;
         assert!(ruled.micros >= real, "{mode:?}: {} < {real}", ruled.micros);
     }
+}
+
+#[tokio::test]
+async fn a_too_big_writer_is_offered_the_paid_model_only_when_the_code_fits_it() {
+    for window in [1_000_000u64, 1] {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+        let mut cfg = config(t.path(), &server.base_url, "success");
+        cfg.cli.token_limits.insert(CliKind::Codex, 1);
+        std::fs::write(t.path().join("main.rs"), "fn main() {}\n").unwrap();
+        let (s, _events) = shared_fixture(cfg, t.path());
+        s.begin_code(CodeJob {
+            mode: Mode::Review,
+            repo: t.path().into(),
+            opts: PackOptions::default(),
+            feature: String::new(),
+            context: None,
+        })
+        .await
+        .unwrap();
+        let mut catalog = s.catalog().await.unwrap();
+        for info in catalog.0.values_mut() {
+            info.context_length = window;
+        }
+        *s.catalog.lock().unwrap() = Some(catalog);
+        let Err(QuoteErr::Seat(problems)) = s
+            .plan_seat("member:fake", "vendor/own", None, "system", "user")
+            .await
+        else {
+            panic!("expected a too-big seat")
+        };
+        let options = problems[0].stage_options(Kind::Members, false);
+        let paid = options.iter().any(|o| o.contains("OpenRouter"));
+        assert_eq!(paid, window > 1, "{options:?}");
+        assert_eq!(options[0], "Back and send less (recommended)");
+    }
+}
+
+#[tokio::test]
+async fn a_held_seat_is_named_and_a_too_big_request_does_not_wait_for_it() {
+    use crate::app::Look;
+    use crate::app::{App, Msg};
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "success");
+    // Turns the health check on for a fake seat.
+    cfg.cli.fake_gemini_endpoints = Some("http://127.0.0.1:1".into());
+    let stop = tokio_util::sync::CancellationToken::new();
+    let held = workspace::Workspace::create(
+        CliKind::Codex,
+        "holder",
+        &cfg.cli.fake_env,
+        &cfg.cli,
+        true,
+        &stop,
+    )
+    .await
+    .unwrap();
+
+    // One seat alone, and a later writer behind one that fits and would have to wait.
+    let mut small = cfg.clone();
+    small.cli.token_limits.insert(CliKind::Codex, 1);
+    let (s, _events) = shared_fixture(small, t.path());
+    let refused = tokio::time::timeout(
+        Duration::from_secs(5),
+        s.plan_seat("member:fake", "vendor/own", None, "system", "user"),
+    )
+    .await
+    .expect("a too-big call waited for the seat");
+    assert!(matches!(refused, Err(QuoteErr::Seat(p)) if p[0].outcome == CliOutcome::TooBig));
+
+    let mut two = cfg.clone();
+    two.members.push(Member {
+        nick: "other".into(),
+        model: "vendor/own".into(),
+    });
+    two.seats.insert("member:other".into(), CliKind::Codex);
+    let (s, _events) = shared_fixture(two, t.path());
+    s.cli_overflowed
+        .lock()
+        .unwrap()
+        .insert("member:other".into(), 0);
+    let refused = tokio::time::timeout(Duration::from_secs(5), s.quote_members("idea"))
+        .await
+        .expect("a too-big request waited for the seat");
+    assert!(matches!(refused, Err(QuoteErr::Seat(p)) if p[0].seat == "member:other"));
+
+    let (s, mut events) = shared_fixture(cfg, t.path());
+    let quoting = tokio::spawn(async move {
+        let _ = s.quote_members("idea").await;
+    });
+    let (tx, _commands) = unbounded_channel();
+    let mut app = App::new(Look::plain(), vec![], tx);
+    app.update(Msg::Engine(Ev::Pricing(Kind::Members)));
+    loop {
+        if let ev @ Ev::SeatBusy(_) = event(&mut events).await {
+            assert!(matches!(ev, Ev::SeatBusy(Some(CliKind::Codex))));
+            app.update(Msg::Engine(ev));
+            break;
+        }
+    }
+    let area = ratatui::layout::Rect::new(0, 0, 120, 30);
+    let mut buf = ratatui::buffer::Buffer::empty(area);
+    app.render(area, &mut buf);
+    let screen: String = buf.content().iter().map(|c| c.symbol()).collect();
+    assert!(
+        screen.contains("Waiting for the ChatGPT seat: another Squad run is using it."),
+        "{screen}"
+    );
+    assert!(!screen.contains("usually a few seconds"), "{screen}");
+    drop(held);
+    loop {
+        if let Ev::SeatBusy(None) = event(&mut events).await {
+            break;
+        }
+    }
+    quoting.await.unwrap();
+}
+
+#[test]
+fn the_mark_comes_from_the_flag_and_screens_get_the_finished_words() {
+    let choice = RecoveryOption::suggested("Any wording", RecoveryAction::Back);
+    assert_eq!(choice.text(), "Any wording (recommended)");
+    assert_eq!(
+        serde_json::to_value(&choice).unwrap(),
+        serde_json::json!({"label": "Any wording (recommended)", "action": "back"})
+    );
+    let plain = RecoveryOption::new("Not recommended for large code", RecoveryAction::Back);
+    assert!(!plain.recommended);
+    assert_eq!(plain.text(), "Not recommended for large code");
 }
