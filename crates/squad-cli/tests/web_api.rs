@@ -1531,6 +1531,16 @@ async fn all_mode_serves_tls_and_refuses_plain_http_and_foreign_hosts() {
             .status(),
         200
     );
+    // A proxy's own password is not a try at Squad's token.
+    for _ in 0..25 {
+        let r = https
+            .get(format!("{origin}/api/state"))
+            .header("authorization", "Basic cHJveHk6c2VjcmV0")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 401);
+    }
     // Bad token: 401; right token twice: both fine (remote tokens are not single-use).
     for expected in [401u16, 200, 200] {
         let token = if expected == 401 {

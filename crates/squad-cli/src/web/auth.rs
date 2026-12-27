@@ -280,19 +280,7 @@ impl AuthState {
     }
 
     fn bearer_ok(&self, headers: &HeaderMap) -> bool {
-        if self.mode != WebBind::All {
-            return false;
-        }
-        let Some(value) = headers
-            .get(header::AUTHORIZATION)
-            .and_then(|v| v.to_str().ok())
-        else {
-            return false;
-        };
-        let Some((scheme, token)) = value.split_once(' ') else {
-            return false;
-        };
-        scheme.eq_ignore_ascii_case("bearer") && self.exchange(token.trim())
+        self.mode == WebBind::All && bearer(headers).is_some_and(|token| self.exchange(token))
     }
 }
 
@@ -304,6 +292,14 @@ pub fn error(status: StatusCode, message: &str) -> Response {
 fn session_of(auth: &AuthState, headers: &HeaderMap) -> Option<String> {
     let id = headers.get(SESSION_HEADER)?.to_str().ok()?;
     auth.live(id).then(|| id.to_owned())
+}
+
+/// The token of an `Authorization: Bearer` header. Other schemes belong to someone else, such as
+/// a reverse proxy's own password.
+fn bearer(headers: &HeaderMap) -> Option<&str> {
+    let value = headers.get(header::AUTHORIZATION)?.to_str().ok()?;
+    let (scheme, token) = value.split_once(' ')?;
+    scheme.eq_ignore_ascii_case("bearer").then(|| token.trim())
 }
 
 fn is_public(path: &str) -> bool {
@@ -349,9 +345,9 @@ pub async fn guard(
     // the owner's address cannot lock the owner out.
     let headers = request.headers();
     let session = session_of(&auth, headers);
-    // Local mode never accepts a login header, so it must not count one: another program's
-    // headers would use up the tries the owner needs to sign in.
-    let login_header = auth.mode == WebBind::All && headers.contains_key(header::AUTHORIZATION);
+    // Only a header Squad would accept counts as a try: none in local mode, Bearer in `-w all`.
+    // Anything else would use up the tries the owner needs to sign in.
+    let login_header = auth.mode == WebBind::All && bearer(headers).is_some();
     let authed = if session.is_some() {
         Authed { session }
     } else if login_header && auth.blocked(ip) {
