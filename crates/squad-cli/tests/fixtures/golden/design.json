@@ -3,7 +3,7 @@
     "notes": [
       "Evidence pack: 0 files, 0 lines, about 445 tokens at most (the likely size is smaller; the price uses this upper bound); read by 6 calls in this step, sent first so it can be cached.",
       "Screenshots: 3 images go with every call. The worst case adds each model's listed price per image, and counts up to 4000 prompt tokens per image.",
-      "Writers: typical about $0.1752 (most runs land near this; the worst case above is the most it can cost).",
+      "Writers: typical about $0.1752 (most runs land near this; worstCaseUsd is the most it can cost).",
       "Total typical for the whole run (writers, combine and Blow it up): about $0.5279; the worst case is $23.88."
     ],
     "stages": {

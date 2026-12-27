@@ -168,5 +168,13 @@ pub struct RunArgs {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ResultArgs {
+    /// The runId a start call returned.
+    pub run_id: String,
+    /// Return long texts whole instead of cutting them (default false).
+    pub full_text: Option<bool>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct EmptyArgs {}
