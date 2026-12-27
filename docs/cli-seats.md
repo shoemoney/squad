@@ -81,7 +81,7 @@ An OpenRouter key is still required. After the key screen, `squad setup` offers:
 Later, press **Shift+S** on the terminal start menu or in **local web**
 (`squad -w local`). The eight start-menu options remain unchanged. Finish or
 cancel the current quote/run before changing seats in web. Remote web (`-w all`)
-cannot open seat setup, complete host paths or show host shadow lines. Local stdio MCP may use saved seats with --allow-cli, per-call use_cli_seats: true and max_usd; HTTP cannot enable seats. `SQUAD_SEATS_OFF=1` prevents CLI probes and assignments for this launch; reviewing, disabling and saving OpenRouter choices remain available for the next normal launch.
+cannot open seat setup, complete host paths or show host shadow lines. Local stdio MCP may use saved seats with --allow-cli, per-call use_cli_seats: true (a start also needs max_usd; a quote does not); HTTP cannot enable seats. `SQUAD_SEATS_OFF=1` prevents CLI probes and assignments for this launch; reviewing, disabling and saving OpenRouter choices remain available for the next normal launch.
 
 1. **Pick a seat.** The list shows every configured writer and the Squad Leader,
    with its current backend. Debate A, B and Judge are assignable to admitted Muse and Claude Code. Disable all covers these roles. Type to filter known choices; use arrows and Enter

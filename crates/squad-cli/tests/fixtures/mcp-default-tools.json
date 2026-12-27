@@ -468,12 +468,12 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Price a tool call without spending anything or writing anything. Pass tool (squad_plan_idea, squad_plan_feature, squad_code_review, squad_design_review or squad_debate) and its args. Returns the complete worst case (an upper bound, not a price) (writers, combine, Blow it up, retries), the 'with caching, likely' figure, pack stats, the fit check with any proposed swap, the money gates, wouldStart, and a one-use receiptId (15 minutes) you may pass as receipt_id to the start call. When the worst case is above SQUAD_CONFIRM_USD and the server does not allow that, there is no receipt and smallerThatStarts names a smaller version that would start.",
+      "description": "Price a tool call without spending anything or writing anything. Pass tool (squad_plan_idea, squad_plan_feature, squad_code_review, squad_design_review or squad_debate) and its args. Returns the complete worst case (an upper bound, not a price) (writers, combine, Blow it up, retries), the 'with caching, likely' figure, pack stats, the fit check with any proposed swap, the money gates, wouldStart, and a one-use receiptId (15 minutes) you may pass as receipt_id to the start call. With use_cli_seats: true it prices the plan seats even without max_usd. A job too big for a seat fails with CLI_PROMPT_TOO_BIG, giving the sizes and, for code, a focus that fits. When the worst case is above SQUAD_CONFIRM_USD and the server does not allow that, there is no receipt and smallerThatStarts names a smaller version that would start.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
           "args": {
-            "description": "That tool's arguments (max_usd is optional here; it only changes `wouldStart`)."
+            "description": "That tool's arguments (max_usd is optional here; it only changes `wouldStart`, plan seats are priced without it)."
           },
           "tool": {
             "description": "Which tool to price: squad_plan_idea, squad_plan_feature, squad_code_review, squad_design_review or squad_debate.",

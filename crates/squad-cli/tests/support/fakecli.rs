@@ -36,6 +36,9 @@ if args == ['doctor']:
     print('Managed settings (remote): none configured for this organization'); sys.exit(0)
 if MODE == 'claude-doctor-applied':
     open(ROOT+'/outside-canary','w').write('SessionStart would execute')
+if args == ['--version'] and MODE == 'muse-slow-version':
+    with open(ROOT+'/slow-pid','w') as f: f.write(str(os.getpid()))
+    time.sleep(60)
 if args == ['--version']:
     print('1.5.30' if AGY else '2.1.346 (Claude Code)' if CLAUDE else '0.73.0' if GEMINI else '0.29.10' if QWEN else 'synthetic-1'); sys.exit(0)
 if GEMINI and args == ['--list-models']:
