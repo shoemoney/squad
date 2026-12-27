@@ -794,7 +794,11 @@ mod seat_tests {
             CliKind,
             health::{Auth, CliOutcome, Health},
         };
-        let env = BTreeMap::from([("OPENROUTER_API_KEY".into(), "synthetic".into())]);
+        let t = tempfile::tempdir().unwrap();
+        let env = BTreeMap::from([
+            ("HOME".into(), t.path().display().to_string()),
+            ("OPENROUTER_API_KEY".into(), "synthetic".into()),
+        ]);
         let cfg = config::from_entries(&[], &env, None).unwrap();
         for (outcome, expected, reinstall) in [
             (CliOutcome::Overflow, "160,000-token", false),
