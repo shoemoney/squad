@@ -3652,6 +3652,7 @@ pub(crate) mod writer_tests {
         let error = run(vec![&notice, &failed, &limit]).await.unwrap_err();
         assert_eq!(error.cli, Some(CliOutcome::Quota), "{}", error.message);
     }
+    #[cfg(target_os = "linux")]
     const CODEX_LOGIN_EXPIRY: &str = "a.eyJleHAiOjQxMDI0NDQ4MDB9.c"; // expires in 2100
 
     /// A fake Codex run under the production rules: catalog, config, login copy,
