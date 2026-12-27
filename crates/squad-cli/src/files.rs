@@ -420,6 +420,9 @@ mod sat_out_tests {
             super::sat_out(findings, None, "a").as_deref(),
             Some("first line\nsecond line")
         );
-        assert_eq!(super::sat_out(findings, None, "b").as_deref(), Some("other"));
+        assert_eq!(
+            super::sat_out(findings, None, "b").as_deref(),
+            Some("other")
+        );
     }
 }
