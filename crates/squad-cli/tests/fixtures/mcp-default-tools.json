@@ -529,10 +529,17 @@
         "idempotentHint": true,
         "readOnlyHint": true
       },
-      "description": "Read a finished run: the final PRD path and full text (or the debate log, ruling and summary), the findings summary, cost and warnings. Results are proposals written by models, not proof that anything was built or tested.",
+      "description": "Read a finished run: atAGlance (status, paths, cost, who finished and who sat out, warnings, findings accepted and rejected), then the final PRD text (or the debate log, ruling and summary). Long texts are cut with a line saying where the rest is; pass full_text: true for all of it. Results are proposals written by models, not proof that anything was built or tested.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
+          "full_text": {
+            "description": "Return long texts whole instead of cutting them (default false).",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "run_id": {
             "description": "The runId a start call returned.",
             "type": "string"

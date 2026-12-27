@@ -2708,3 +2708,47 @@ async fn a_plan_over_the_line_offers_it_without_blow_it_up_or_says_nothing_fits(
     assert!(q["smallerThatStarts"].is_null(), "{q}");
     assert!(q.to_string().contains("smallerThatStarts"), "{q}");
 }
+
+#[tokio::test]
+async fn a_long_result_puts_the_facts_first_and_cuts_the_text() {
+    let rig = rig().await;
+    plan_server(&rig.server, 0);
+    rig.server.behave(
+        LEADER,
+        Reply::Text(combined(&full_prd("Ultimate", 9_000))),
+        0,
+        Some(0.05),
+    );
+    let (_, run) = rig
+        .start(
+            Tool::PlanIdea,
+            json!({"idea": "A", "blow_it_up": false, "max_usd": 100}),
+        )
+        .await
+        .unwrap();
+    let id = run.unwrap().id.clone();
+    rig.finished(&id).await;
+
+    let whole = rig.backend.run_result_with(&id, true).unwrap();
+    let short = rig.backend.run_result(&id).unwrap();
+    let text = |v: &Value| v["finalText"].as_str().unwrap().to_owned();
+    assert!(text(&whole).chars().count() > 40_000);
+    assert!(text(&short).chars().count() < 40_500);
+    assert_eq!(short["textCut"], true);
+    let path = short["finalPath"].as_str().unwrap();
+    assert!(
+        text(&short).contains(&format!("cut here, the rest is in {path}")),
+        "{short}"
+    );
+    assert!(whole.get("textCut").is_none());
+    assert!(
+        short.to_string().starts_with(r#"{"atAGlance":{"#),
+        "the facts come first"
+    );
+    let glance = &short["atAGlance"];
+    assert_eq!(glance["status"], "completed");
+    assert_eq!(glance["finalPath"], short["finalPath"]);
+    assert_eq!(glance["costUsd"], short["costUsd"]);
+    assert_eq!(glance["finished"].as_array().unwrap().len(), MODELS.len());
+    assert_eq!(glance["satOut"], json!([]));
+}

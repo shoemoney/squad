@@ -23,7 +23,7 @@ use serde_json::{Value, json};
 use std::sync::Arc;
 use types::{
     CodeReviewArgs, DebateArgs, DesignReviewArgs, EmptyArgs, PlanFeatureArgs, PlanIdeaArgs,
-    QuoteArgs, RunArgs,
+    QuoteArgs, ResultArgs, RunArgs,
 };
 
 const MONEY: &str = "With max_usd omitted a paid run returns a quote only. A run starts only if its complete worst case, retries included, is at or below max_usd. Above SQUAD_CONFIRM_USD (default $2) the server must have been started with --allow-self-confirm; a receipt_id does not lift that. The daily cap (SQUAD_DAILY_MAX_USD) always applies. Pass a stable request_id when retrying so no second run starts. Returns a runId at once; poll squad_run_status and read squad_run_result, or pass wait: true to hold the call open with progress notifications.";
@@ -311,11 +311,14 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Read a finished run: the final PRD path and full text (or the debate log, ruling and summary), the findings summary, cost and warnings. Results are proposals written by models, not proof that anything was built or tested.",
+        description = "Read a finished run: atAGlance (status, paths, cost, who finished and who sat out, warnings, findings accepted and rejected), then the final PRD text (or the debate log, ruling and summary). Long texts are cut with a line saying where the rest is; pass full_text: true for all of it. Results are proposals written by models, not proof that anything was built or tested.",
         annotations(read_only_hint = true, idempotent_hint = true)
     )]
-    async fn squad_run_result(&self, Parameters(args): Parameters<RunArgs>) -> CallToolResult {
-        reply(self.backend.run_result(&args.run_id))
+    async fn squad_run_result(&self, Parameters(args): Parameters<ResultArgs>) -> CallToolResult {
+        reply(
+            self.backend
+                .run_result_with(&args.run_id, args.full_text.unwrap_or(false)),
+        )
     }
 
     #[tool(

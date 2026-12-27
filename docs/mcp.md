@@ -47,7 +47,7 @@ Each start tool returns `runId`. Results use camelCase; arguments are snake_case
 | `squad_debate` | `question`, `model_a`, `model_b`, `judge`, `rounds` (1 to 10), `summarize` (default true), `max_usd`, `request_id`, `receipt_id`, `wait` |
 | `squad_quote` | `tool` (one of the five above), `args` (that tool's arguments). Read-only. |
 | `squad_run_status` | `run_id` |
-| `squad_run_result` | `run_id` |
+| `squad_run_result` | `run_id`, `full_text` (default false) |
 | `squad_run_cancel` | `run_id` |
 | `squad_runs_list` | none |
 | `squad_roster` | none |
@@ -180,6 +180,11 @@ newest accepted version: for code runs `<folder>.prd.md`, else v2 when Blow it u
 PRD), `ultimatePath`, `v2Path`, `findingsPath`, `findings` (found, accepted, rejected, merged, other,
 patched sections, kept version), `members` (path, failure and cost of each writer), `costUsd`, `warnings`.
 For a debate: `winner`, `scores`, `reason`, `ruling`, `logPath`, `logText`, `summaryPath`, `summaryText`.
+
+`atAGlance` comes first and holds the short facts: status, paths, cost, who finished, who sat out and why,
+warnings, and the findings accepted and rejected. The long texts share a budget of 40,000 characters: a text
+over it ends with a line naming the file that has the rest, and the answer carries `textCut: true`. Pass
+`full_text: true` to get everything.
 Plans, reviews and debates saved by earlier processes are listed by `squad_runs_list` as `saved:...` ids
 and readable the same way.
 

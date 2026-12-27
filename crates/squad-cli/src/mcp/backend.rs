@@ -2053,6 +2053,20 @@ impl Backend {
     }
 
     pub fn run_result(&self, id: &str) -> Result<Value, McpError> {
+        self.run_result_with(id, false)
+    }
+
+    /// The result with the short facts in `atAGlance`; long texts are cut unless `full_text`.
+    pub fn run_result_with(&self, id: &str, full_text: bool) -> Result<Value, McpError> {
+        let mut result = self.stored_result(id)?;
+        result["atAGlance"] = at_a_glance(&result);
+        if !full_text {
+            cut_long_texts(&mut result);
+        }
+        Ok(result)
+    }
+
+    fn stored_result(&self, id: &str) -> Result<Value, McpError> {
         match self.find_run(id) {
             Some(run) => match run.result_value() {
                 Some(mut result) => {
@@ -2353,6 +2367,78 @@ fn saved_result(base: &Path, id: &str) -> Result<Value, McpError> {
         "findings": costs.as_ref().and_then(|c| c.blow).map(|b| json!({"found": b.found, "accepted": b.accepted, "rejected": b.rejected, "merged": b.merged, "other": b.other, "patchedSections": b.patched})),
         "notice": "This is a proposal written by models. It is not evidence that anything was built or tested.",
     }))
+}
+
+/// What a reader needs first. Keys are sent sorted, so this name puts it at the top.
+fn at_a_glance(result: &Value) -> Value {
+    let mut glance = json!({});
+    for key in [
+        "status",
+        "finalPath",
+        "summaryPath",
+        "logPath",
+        "winner",
+        "costUsd",
+        "warnings",
+    ] {
+        if !result[key].is_null() {
+            glance[key] = result[key].clone();
+        }
+    }
+    if result["findings"].is_object() {
+        glance["findings"] = json!({"accepted": result["findings"]["accepted"], "rejected": result["findings"]["rejected"]});
+    }
+    let Some(members) = result["members"].as_array() else {
+        return glance;
+    };
+    let (mut finished, mut sat_out) = (Vec::new(), Vec::new());
+    for m in members {
+        if m["failed"].is_null() && !m["path"].is_null() {
+            finished.push(m["nick"].clone());
+        } else {
+            let why = m["failed"].as_str().unwrap_or("did not write");
+            sat_out.push(json!({"nick": m["nick"], "stage": "writing", "why": why}));
+        }
+    }
+    for a in result["attackers"].as_array().into_iter().flatten() {
+        if a["state"] == "skipped" || a["state"] == "failed" {
+            let why = a["reason"].as_str().or(a["state"].as_str());
+            sat_out.push(json!({"nick": a["nick"], "stage": "attack", "why": why}));
+        }
+    }
+    glance["finished"] = json!(finished);
+    glance["satOut"] = json!(sat_out);
+    glance
+}
+
+/// What a coding agent can read in one answer; the whole text is always in the saved file.
+const RESULT_TEXT_CHARS: usize = 40_000;
+
+/// Cut the long texts to one shared budget, the most useful first.
+fn cut_long_texts(result: &mut Value) {
+    let mut left = RESULT_TEXT_CHARS;
+    for (text, path) in [
+        ("finalText", "finalPath"),
+        ("summaryText", "summaryPath"),
+        ("logText", "logPath"),
+    ] {
+        let Some(whole) = result[text].as_str() else {
+            continue;
+        };
+        let Some((end, _)) = whole.char_indices().nth(left) else {
+            left -= whole.chars().count();
+            continue;
+        };
+        let head = &whole[..end];
+        let head = &head[..head.rfind('\n').unwrap_or(end)];
+        left -= head.chars().count();
+        let file = result[path].as_str().unwrap_or("the run folder");
+        let cut = format!(
+            "{head}\n\n[cut here, the rest is in {file}. Next: read that file (recommended), or call squad_run_result again with full_text: true.]"
+        );
+        result[text] = json!(cut);
+        result["textCut"] = json!(true);
+    }
 }
 
 /// A ledger on disk, as the TUI opens it.
