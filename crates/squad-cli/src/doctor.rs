@@ -196,8 +196,8 @@ async fn online_checks(cfg: &Config, line: &mut impl FnMut(&str, Option<bool>, S
     }
 }
 
-fn codex_action(cfg: &Config, outcome: &health::CliOutcome) -> Option<String> {
-    use health::CliOutcome as O;
+fn codex_action(cfg: &Config, outcome: &crate::cli_seats::health::CliOutcome) -> Option<String> {
+    use crate::cli_seats::health::CliOutcome as O;
     let unlisted_model = cfg
         .cli
         .models
