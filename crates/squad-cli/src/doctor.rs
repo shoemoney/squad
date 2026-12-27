@@ -113,11 +113,13 @@ pub async fn run_with_seats(
         );
         line("Data directory", None, cfg.data_dir.display().to_string());
     }
+    let mut seat_step = false;
     if seats
         && let Some(cfg) = cfg
         && let Some(action) = seat_checks(cfg, env, &mut line).await
     {
         next = action;
+        seat_step = true;
     }
     let presentation = squad_ui::accessibility::Presentation::detect();
     line(
@@ -148,13 +150,59 @@ pub async fn run_with_seats(
     });
     if seats {
         let action = if failed {
-            next.as_str()
+            next
         } else {
-            "Keep OpenRouter (recommended): run squad"
+            cfg.filter(|_| !seat_step)
+                .and_then(plans_ready_action)
+                .unwrap_or_else(|| "Keep OpenRouter (recommended): run squad".into())
         };
         text.push_str(&format!("Next: {action}. Inspect again: squad doctor --seats. Exit: this command has finished.\n"));
     }
     (text, u8::from(failed))
+}
+
+/// Seats that run on a plan when healthy. A Squad Leader of another kind stays on OpenRouter.
+fn plan_seats(cfg: &Config) -> usize {
+    use crate::cli_seats::CliKind;
+    if cfg.cli.off {
+        return 0;
+    }
+    let members = cfg.members.iter().filter(|m| {
+        cfg.seats
+            .get(&format!("member:{}", m.nick))
+            .is_some_and(|k| k.admitted())
+    });
+    let leader = cfg
+        .seats
+        .get("leader")
+        .is_some_and(|k| matches!(k, CliKind::Claude | CliKind::Muse) && k.admitted());
+    members.count() + usize::from(leader)
+}
+
+/// Every member and the Squad Leader on a plan, with no stage left on OpenRouter.
+fn all_on_plans(cfg: &Config) -> bool {
+    plan_seats(cfg) == cfg.members.len() + 1
+        && !cfg
+            .seats
+            .values()
+            .any(|k| *k == crate::cli_seats::CliKind::Gemini)
+}
+
+/// What to do next when nothing failed and at least one plan seat is ready.
+fn plans_ready_action(cfg: &Config) -> Option<String> {
+    let seats = match plan_seats(cfg) {
+        0 => return None,
+        1 => "1 plan seat is".to_owned(),
+        n => format!("{n} plan seats are"),
+    };
+    let rest = if all_on_plans(cfg) {
+        "$0 on OpenRouter"
+    } else {
+        "the rest uses OpenRouter, priced before anything is sent"
+    };
+    Some(format!(
+        "run squad (recommended). Your {seats} ready; {rest}"
+    ))
 }
 
 async fn online_checks(cfg: &Config, line: &mut impl FnMut(&str, Option<bool>, String)) {
@@ -774,6 +822,40 @@ pub async fn run_with_proof(
 #[cfg(test)]
 mod seat_tests {
     use super::*;
+    fn seated(seats: &[(&str, crate::cli_seats::CliKind)]) -> Config {
+        let env = BTreeMap::from([
+            ("HOME".into(), "/nonexistent".into()),
+            ("OPENROUTER_API_KEY".into(), "synthetic".into()),
+        ]);
+        let mut cfg = config::from_entries(&[], &env, None).unwrap();
+        cfg.members.truncate(3);
+        for (member, nick) in cfg.members.iter_mut().zip(["opus", "gemini", "gpt"]) {
+            member.nick = nick.into();
+        }
+        cfg.seats = seats.iter().map(|(s, k)| ((*s).into(), *k)).collect();
+        cfg
+    }
+    #[test]
+    fn next_line_points_to_the_plans_when_seats_are_ready() {
+        use crate::cli_seats::CliKind;
+        let mut cfg = seated(&[
+            ("member:opus", CliKind::Claude),
+            ("member:gemini", CliKind::Antigravity),
+            ("member:gpt", CliKind::Codex),
+            ("leader", CliKind::Claude),
+        ]);
+        assert_eq!(
+            plans_ready_action(&cfg).unwrap(),
+            "run squad (recommended). Your 4 plan seats are ready; $0 on OpenRouter"
+        );
+        cfg.seats.remove("leader");
+        assert_eq!(
+            plans_ready_action(&cfg).unwrap(),
+            "run squad (recommended). Your 3 plan seats are ready; the rest uses OpenRouter, priced before anything is sent"
+        );
+        cfg.seats.clear();
+        assert_eq!(plans_ready_action(&cfg), None);
+    }
     #[test]
     #[cfg(target_os = "linux")]
     fn admitted_muse_nonready_health_keeps_real_cause_and_recovery() {
