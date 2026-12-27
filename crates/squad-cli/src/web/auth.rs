@@ -513,37 +513,33 @@ mod tests {
 
     #[test]
     fn sessions_end_after_idle_and_absolute_limits() {
-        let idle = state(
+        let now = Arc::new(Mutex::new(Instant::now()));
+        let clock = now.clone();
+        let advance = |ms| *now.lock().unwrap() += Duration::from_millis(ms);
+        let remote = AuthState::with_clock(
             WebBind::All,
+            vec![],
+            vec![],
+            b"a".repeat(64),
             Limits {
                 idle: Duration::from_millis(50),
+                absolute: Duration::from_millis(200),
                 ..Limits::default()
             },
+            Arc::new(move || *clock.lock().unwrap()),
         );
-        let id = idle.new_session();
-        assert!(idle.live(&id));
-        std::thread::sleep(Duration::from_millis(80));
-        assert!(!idle.live(&id));
-        // Use (a request, or an open event stream) keeps an idle-limited session alive.
-        let id = idle.new_session();
+        let id = remote.new_session();
+        advance(50);
+        assert!(!remote.live(&id), "idle");
+        // Use (a request, or an open event stream) keeps it from idling out, up to the absolute
+        // limit and no further.
+        let id = remote.new_session();
         for _ in 0..4 {
-            std::thread::sleep(Duration::from_millis(30));
-            idle.live(&id);
+            advance(49);
+            assert!(remote.live(&id));
         }
-        assert!(idle.live(&id));
-        let absolute = state(
-            WebBind::Local,
-            Limits {
-                absolute: Duration::from_millis(120),
-                ..Limits::default()
-            },
-        );
-        let id = absolute.new_session();
-        for _ in 0..3 {
-            std::thread::sleep(Duration::from_millis(50));
-            absolute.live(&id);
-        }
-        assert!(!absolute.live(&id), "use does not extend it");
+        advance(4);
+        assert!(!remote.live(&id), "absolute");
     }
 
     #[test]
