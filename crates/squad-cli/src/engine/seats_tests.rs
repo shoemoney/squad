@@ -4603,7 +4603,7 @@ async fn cancelled_unrouted_pricing_has_no_cli_vendor_label() {
 async fn codex_is_a_member_seat_that_attacks_but_never_leads() {
     let t = workspace::test_dir();
     let mut cfg = phase3_config(t.path(), "http://localhost/", "success");
-    cfg.cli.fake_codex_member_only = true;
+    cfg.cli.fake_real_codex = true;
     let (s, _) = shared_fixture(cfg, t.path());
     assert_eq!(s.attack_seat_kind("member:fake"), Some(CliKind::Codex));
     assert_eq!(s.leader_seat_kind(), None);

@@ -1464,7 +1464,7 @@ mod tests {
                 .await,
             Ok(1)
         );
-        assert!(!CliKind::Codex.admitted());
+        assert_eq!(CliKind::Codex.admitted(), cfg!(target_os = "linux"));
     }
     #[tokio::test]
     async fn off_or_missing_login_never_spawns_or_counts() {

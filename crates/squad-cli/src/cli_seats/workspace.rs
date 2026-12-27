@@ -480,7 +480,7 @@ impl Workspace {
         let mut ws = Self::scratch(kind, seat, &root, &home, settings.keep_workspace)?;
         #[cfg(test)]
         {
-            ws.generic_login = settings.fake;
+            ws.generic_login = !settings.codex_rules();
         }
         ws.admitted_env = settings
             .env_pass
@@ -593,7 +593,7 @@ impl Workspace {
             keep,
             admitted_env: BTreeMap::new(),
             #[cfg(test)]
-            generic_login: false,
+            generic_login: true,
         };
         for p in ["tmp", "config", "data", "cache", "state"] {
             private_dir(&ws.dir.join(p))?;
@@ -1183,7 +1183,7 @@ mod tests {
             for (key, value) in fixed {
                 assert_eq!(actual[&key], value, "{kind:?}: {key}");
             }
-            if kind == CliKind::Antigravity {
+            if matches!(kind, CliKind::Antigravity | CliKind::Codex) {
                 assert!(!actual.contains_key("SQUAD_REVIEWED_TEST_VALUE"));
             } else {
                 assert_eq!(actual["SQUAD_REVIEWED_TEST_VALUE"], "allowed");
@@ -1303,10 +1303,7 @@ mod tests {
             );
             let e = child_env(&w, None, &BTreeMap::new());
             let expected: Vec<(PathBuf, &str)> = match kind {
-                CliKind::Codex => vec![(
-                    w.home.join(".codex/config.toml"),
-                    "check_for_update_on_startup=false\nforced_login_method=\"chatgpt\"\n",
-                )],
+                CliKind::Codex => vec![(w.home.join(".codex/config.toml"), CODEX_PROFILE)],
                 CliKind::Claude => {
                     vec![(w.home.join(".claude/settings.json"), CLAUDE_PROFILE)]
                 }
@@ -1475,7 +1472,7 @@ mod tests {
         ]
         .into();
         let ws = Workspace::create(
-            CliKind::Codex,
+            CliKind::Muse,
             "env",
             &env,
             &settings,

@@ -12,6 +12,7 @@ pub fn write(dir: &Path, mode: &str) -> PathBuf {
 ROOT = __ROOT__
 MODE = __MODE__
 MUSE = MODE.startswith('muse-')
+CODEX_END = json.dumps({'type':'turn.completed','usage':{'input_tokens':10,'output_tokens':10}})
 CLAUDE = MODE.startswith('claude-')
 GEMINI = MODE.startswith('gemini-')
 QWEN = MODE.startswith('qwen-')
@@ -162,6 +163,7 @@ if os.path.exists(ROOT+'/replay'):
 if BEHAVIOR == 'late':
     payload=json.dumps({'schema_version':1,'payload_schema_version':1,'payload_type':'run.output.delta','payload':{'text':answer}}) if MUSE else json.dumps({'type':'item.completed','item':{'type':'agent_message','text':answer}})
     if MUSE: payload += '\n' + MUSE_END
+    else: payload += '\n' + CODEX_END
     subprocess.Popen([sys.executable,'-c','import time,sys; time.sleep(.35); print(sys.argv[1],flush=True)',payload]); sys.exit(0)
 if MODE == 'gemini-admin': print('Admin-required MCP servers injected: corp-tool',file=sys.stderr,flush=True)
 if AGY:
@@ -361,7 +363,7 @@ elif MUSE:
     if '10000 numbered paragraphs' in text: time.sleep(60)
     if not MODE.endswith('noterminal'): print(MUSE_END,flush=True)
 elif MODE == 'plain-delay': print(answer,flush=True)
-else: print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':answer}}),flush=True)
+else: print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':answer}}),flush=True); print(CODEX_END,flush=True)
 record['finished'] = time.time()
 with open(ROOT+'/timeline','a') as f: f.write(json.dumps({'event':'end','at':time.time()})+'\n')
 save_record()

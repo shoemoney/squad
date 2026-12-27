@@ -90,9 +90,22 @@ pub struct CliSettings {
     pub fake_shape: Option<events::EventShape>,
     #[cfg(test)]
     pub fake_idle: Option<Duration>,
-    /// Fakes use the Codex kind for every stage unless a test asks for the real boundary.
+    /// Tests use the Codex kind as a generic fake unless one asks for its real rules.
     #[cfg(test)]
-    pub fake_codex_member_only: bool,
+    pub fake_real_codex: bool,
+}
+impl CliSettings {
+    /// Codex's member-only, pinned-release, catalog and private-login rules.
+    pub(crate) fn codex_rules(&self) -> bool {
+        #[cfg(test)]
+        {
+            self.fake_real_codex
+        }
+        #[cfg(not(test))]
+        {
+            true
+        }
+    }
 }
 impl Default for CliSettings {
     fn default() -> Self {
@@ -128,7 +141,7 @@ impl Default for CliSettings {
             #[cfg(test)]
             fake_idle: None,
             #[cfg(test)]
-            fake_codex_member_only: false,
+            fake_real_codex: false,
         }
     }
 }

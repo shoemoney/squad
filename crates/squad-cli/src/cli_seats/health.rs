@@ -232,14 +232,6 @@ pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
         CliOutcome::Failed(code.unwrap_or(-1))
     }
 }
-fn generic_codex(settings: &CliSettings) -> bool {
-    #[cfg(test)]
-    if settings.fake {
-        return true;
-    }
-    let _ = settings;
-    false
-}
 pub fn auth_from_status(kind: CliKind, text: &str) -> Auth {
     if kind == CliKind::Codex && text.lines().any(|l| l.trim() == "Logged in using ChatGPT") {
         return Auth::Plan;
@@ -436,7 +428,7 @@ where
         h.detail = format!("not admitted: {}", kind.missing_proof());
         return h;
     }
-    if matches!(kind, CliKind::Antigravity | CliKind::Codex)
+    if (kind == CliKind::Antigravity || (kind == CliKind::Codex && settings.codex_rules()))
         && !super::prove::version_is_proven(kind, pin, settings)
     {
         h.outcome = Some(CliOutcome::Unproven);
@@ -527,7 +519,7 @@ where
                     integrity.clone(),
                 )
                 .await?;
-                if kind == CliKind::Codex && !generic_codex(settings) {
+                if kind == CliKind::Codex && settings.codex_rules() {
                     super::codex::prepare(
                         pin, &ws, settings, cancel,
                         deadline.saturating_duration_since(tokio::time::Instant::now()),

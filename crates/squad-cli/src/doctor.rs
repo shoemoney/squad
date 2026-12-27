@@ -1009,12 +1009,12 @@ mod seat_tests {
         assert!(text.contains("CLI seats: none configured; all seats on OpenRouter"));
         assert!(!t.path().join("data").exists());
         let path = config::seats_file(&env).unwrap();
-        config::save_seat_lines(&path, &[("SQUAD_SEAT_GPT".into(), "codex".into())]).unwrap();
+        config::save_seat_lines(&path, &[("SQUAD_SEAT_GPT".into(), "grok".into())]).unwrap();
         config::save_seat_lines(&path, &[("SQUAD_LEADER_SEAT".into(), "kimi".into())]).unwrap();
         env.insert("SQUAD_SEATS_OFF".into(), "1".into());
         let (text, code) = run_with_seats(&opts, &env, false, true).await;
         assert_eq!(code, 0);
-        assert!(text.contains("CLI seat for Member gpt: codex"));
+        assert!(text.contains("CLI seat for Member gpt: grok"));
         assert!(text.contains("not admitted:"));
         assert!(
             text.contains("no probes run; this kind requires qualification before configuration")
@@ -1073,7 +1073,7 @@ mod seat_tests {
             "Next: Fix seat configuration (recommended): edit {}",
             path.display()
         )));
-        std::fs::write(&path, "SQUAD_SEAT_GPT=codex\n").unwrap();
+        std::fs::write(&path, "SQUAD_SEAT_GPT=grok\n").unwrap();
         std::fs::create_dir_all(t.path().join("data")).unwrap();
         let counter = t.path().join("data/cli-calls.json");
         std::fs::write(&counter, "corrupt").unwrap();
@@ -1158,8 +1158,8 @@ mod seat_tests {
         ]
         .into();
         let mut cfg = config::from_entries(&[], &env, None).unwrap();
-        cfg.seats.insert("leader".into(), CliKind::Codex);
-        cfg.seats.insert("member:gpt".into(), CliKind::Codex);
+        cfg.seats.insert("leader".into(), CliKind::Grok);
+        cfg.seats.insert("member:gpt".into(), CliKind::Grok);
         let pin = Pin {
             sha256: detect::hash(&bin).unwrap(),
             bin: bin.clone(),
@@ -1168,7 +1168,7 @@ mod seat_tests {
             interp: Some(fs::canonicalize("/bin/sh").unwrap()),
             interp_sha256: Some(detect::hash(&fs::canonicalize("/bin/sh").unwrap()).unwrap()),
         };
-        cfg.cli.pins.insert(CliKind::Codex, pin);
+        cfg.cli.pins.insert(CliKind::Grok, pin);
         detect::HASH_READS
             .lock()
             .unwrap()
@@ -1187,7 +1187,7 @@ mod seat_tests {
         assert_eq!(output.matches("auth unknown; no probes run").count(), 2);
         assert_eq!(output.matches("not admitted:").count(), 2);
         assert!(!output.contains("Next:"));
-        cfg.cli.pins.get_mut(&CliKind::Codex).unwrap().sha256 = "0".repeat(64);
+        cfg.cli.pins.get_mut(&CliKind::Grok).unwrap().sha256 = "0".repeat(64);
         let mut unconfirmed = String::new();
         seat_checks(&cfg, &env, &mut |_, _, detail| {
             unconfirmed.push_str(&detail);
@@ -1307,7 +1307,7 @@ mod seat_tests {
                 "SQUAD_DATA_DIR".into(),
                 t.path().join("data").display().to_string(),
             ),
-            ("SQUAD_SEAT_GPT".into(), "codex".into()),
+            ("SQUAD_SEAT_GPT".into(), "grok".into()),
         ]
         .into();
         let (text, code) = run_with_seats(
