@@ -23,11 +23,11 @@ pub const POSTPROMPT: &str = r####"Create the complete PRD for this project from
 6. Non-functional requirements: performance, security, privacy, accessibility and reliability, with numeric targets.
 7. Technical design: stack with reasons, architecture, data model, key interfaces, third-party services, and folder or module layout.
 8. Phases and milestones: for each phase the goal, a duration estimate, and numbered line items. Each line item states what to build, its dependencies, and its definition of done.
-9. Definition of done: for every milestone and every line item, exactly what done looks like as observable, checkable criteria (a test passes, a metric is met, a demo works). Never write "works well" or "is complete" on its own.
+9. Definition of done: for every milestone and every line item, exactly what done looks like as observable, checkable criteria (a test passes, a metric is met, a demo works). Never write "works well" or "is complete" on its own. Label each line item's acceptance check "Done when:".
 10. Testing plan: unit, integration, end-to-end and manual tests, naming the cases that matter most.
 11. Release and operations: build, deployment, monitoring, analytics, rollback, support, and a launch plan.
 12. Risks: a table of risk, likelihood, impact and mitigation.
-13. Ready-to-code checklist: the first 15 tasks in order, each small enough to finish in one day, each with its own done criteria.
+13. Ready-to-code checklist: the first 15 tasks in order, each small enough to finish in one day, each with its own "Done when:" line.
 
 RULES:
 - Number everything so it can be referenced. Use tables where they help.
@@ -65,14 +65,14 @@ Then write the part headed `# Master PRD`. It must be very verbose and complete:
 6. Functional requirements: numbered FR-001, FR-002 and so on, each testable, each citing its source file.
 7. Non-functional requirements: performance, security, privacy, compliance, accessibility, reliability, observability, with numeric targets.
 8. Architecture and technical design: stack and reasons, components, data model, interfaces and APIs, infrastructure, security design, folder or module layout.
-9. Phases and milestones: for each phase give its goal, entry criteria, duration estimate, dependencies, and numbered line items (for example 2.3.4). Each line item includes: what to build, owner or role, dependencies, inputs, outputs, and a DONE block.
-10. Definition of done: EVERY phase, milestone and line item has a DONE block with observable, checkable criteria (a test passes, a metric is met, a demo works, a document is approved). Never write vague criteria such as "works well" or "is complete".
+9. Phases and milestones: for each phase give its goal, entry criteria, duration estimate, dependencies, and numbered line items (for example 2.3.4). Each line item includes: what to build, owner or role, dependencies, inputs, outputs, and a "Done when:" block.
+10. Definition of done: EVERY phase, milestone and line item has a "Done when:" block with observable, checkable criteria (a test passes, a metric is met, a demo works, a document is approved). Never write vague criteria such as "works well" or "is complete".
 11. Testing and QA plan: unit, integration, end-to-end, security, performance and manual tests, with the cases that matter most.
 12. Release, deployment and operations: environments, CI/CD, monitoring, alerting, rollback, runbooks, support.
 13. Risks and mitigations: table with likelihood, impact, owner, mitigation.
 14. Dependencies and open items: external services, approvals, legal or compliance gates, and unresolved items marked VERIFY.
 15. Traceability matrix: requirement ID, source file and section, phase, and the line item that implements it. Every requirement must map to at least one line item.
-16. Ready-to-code checklist: the first 20 tasks in order, each finishable in a day, each with its own DONE criteria.
+16. Ready-to-code checklist: the first 20 tasks in order, each finishable in a day, each with its own "Done when:" line.
 
 ## Rules
 - NEVER ask questions. Make the best decision, record it, and keep going.
@@ -85,7 +85,7 @@ Then write the part headed `# Master PRD`. It must be very verbose and complete:
 Plan the master PRD so that every check below passes. Then write the part headed `# Audit`, giving PASS or FAIL with evidence for each check:
 1. Every source file is listed in the source map.
 2. Every requirement from the analysis appears in the master PRD.
-3. Every line item has a DONE block.
+3. Every line item has a "Done when:" block.
 4. Every requirement maps to a line item in the traceability matrix.
 5. No section from the structure above is missing.
 
@@ -115,12 +115,14 @@ For each finding use exactly:
 - Problem: {what is wrong, missing or ambiguous}
 - Fix: {the exact change to make}
 
+Label any acceptance check you propose "Done when:".
 The Quote must be copied word for word from the PRD. A finding whose quote is not in the PRD is thrown away."####;
 
 /// Ruling user message after `USER IDEA:\n<idea>\n\n`; `{last}` is the final reviewer letter.
 pub const RULING_INTRO: &str = r####"Below is a PRD, followed by the findings that independent reviewers made about it. Reviewers are labelled A to {last} in random order; a finding's ID is its reviewer letter and number, for example B-D3. Each finding is WRONG (clearly incorrect), EXPAND (too thin) or CLARIFY (ambiguous), and quotes the PRD text it is about.
 
 1. Rule on every finding: ACCEPT when it is real and material, REJECT when it is wrong, already handled, or not worth its cost. Fix every real WRONG. Weigh each EXPAND and CLARIFY against the length it adds. Give a one-line reason. Of duplicates, keep one and rule ACCEPT or REJECT on it; give every other the verdict MERGED, its reason naming the ID it was merged into.
+Label every acceptance check you write "Done when:", also where the PRD says DONE.
 2. Then write the new text of ONLY the top-level sections you changed. Do not rewrite the whole PRD.
 
 Output exactly two parts and nothing else:

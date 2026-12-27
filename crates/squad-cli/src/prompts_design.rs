@@ -94,7 +94,7 @@ Output the review as a PRD with exactly this structure and numbering:
 2. Scorecard: a table with one row per criterion above (1 to 8): the score from 1 to 10, the one-line reason, and the finding IDs that support it. A criterion the screenshots cannot judge gets the score it deserves on what is visible and says NOT IN EVIDENCE for the rest.
 3. Findings: every finding in the form below, numbered F1, F2, F3 and so on across the whole review, grouped under the criterion it belongs to.
 4. Not in evidence: everything you could not judge from the screenshots (motion, hover and focus, scroll, menus, WebGPU state, anything off-screen), each with the evidence that would settle it.
-5. Fix plan: phases and milestones, each with numbered line items (for example 2.3). Each line item says what to change (and `path:line` when a repository was given), the finding it fixes, its expected payoff and its DONE block. Rank phases by value, biggest payoff for least effort first.
+5. Fix plan: phases and milestones, each with numbered line items (for example 2.3). Each line item says what to change (and `path:line` when a repository was given), the finding it fixes, its expected payoff and its "Done when:" block. Rank phases by value, biggest payoff for least effort first.
 6. Definition of done: for every phase, milestone and line item, observable and checkable criteria (a screenshot at 1440x900 and 390x844 shows this, a computed font size is at least 18 px, a command prints that). Never write "looks good" or "is complete" on its own.
 
 Every finding uses exactly this form:
@@ -147,7 +147,7 @@ Then write the part headed `# Master PRD`. Keep every real finding, add what the
 5. Fix plan
 6. Definition of done
 
-Section 2 scores Picaso's eight criteria from 1 to 10, one row each, with the reason and the finding IDs. Section 3 keeps every finding in the form `### F{n}. {title}` with the fields Criterion, Screenshot, Region, Evidence, Problem, Severity, Fix, Code and Payoff; renumber F1, F2, F3 and so on. When a repository was given, each fix cites `path:line` with an exact quote you verified in the pack. Section 5 has phases and milestones, numbered line items (for example 2.3) each tied to the finding IDs it fixes, with its expected payoff and a DONE block, ranked by value. Section 6 gives every phase, milestone and line item a checkable definition of done.
+Section 2 scores Picaso's eight criteria from 1 to 10, one row each, with the reason and the finding IDs. Section 3 keeps every finding in the form `### F{n}. {title}` with the fields Criterion, Screenshot, Region, Evidence, Problem, Severity, Fix, Code and Payoff; renumber F1, F2, F3 and so on. When a repository was given, each fix cites `path:line` with an exact quote you verified in the pack. Section 5 has phases and milestones, numbered line items (for example 2.3) each tied to the finding IDs it fixes, with its expected payoff and a "Done when:" block, ranked by value. Section 6 gives every phase, milestone and line item a checkable definition of done.
 
 ## Rules
 - NEVER ask questions. Decide, record the decision, keep going.
@@ -158,7 +158,7 @@ Section 2 scores Picaso's eight criteria from 1 to 10, one row each, with the re
 Write the part headed `# Audit`, giving PASS or FAIL with evidence for each check:
 1. Every source file is accounted for in the traceability table.
 2. Every finding in the review names a screenshot and a region.
-3. Every line item has a DONE block and names the findings it fixes.
+3. Every line item has a "Done when:" block and names the findings it fixes.
 4. All eight criteria are scored.
 5. Every section above is present.
 End with a short report: files read, findings merged, findings dropped, line items created.
@@ -186,6 +186,7 @@ For each finding use exactly:
 - Problem: {what is wrong, missing or ambiguous}
 - Fix: {the exact change to make}
 
+Label any acceptance check you propose "Done when:".
 The Quote must be copied word for word from the PRD. A finding whose quote is not in the PRD is thrown away.
 NOT IN EVIDENCE means the PRD states as fact something that stills cannot show (motion, hover, focus, scroll, menus, the WebGPU backend, frames advancing, console output the evidence index does not list) or that is outside the captured area. Look at the screenshots before you claim it. Things the PRD itself lists in its section 4 as not in evidence are expected; do not report them."####;
 
@@ -193,6 +194,7 @@ NOT IN EVIDENCE means the PRD states as fact something that stills cannot show (
 pub const DESIGN_RULING_INTRO: &str = r####"Below is a design-review PRD, followed by the findings that independent reviewers made about it. The screenshots are attached to this message and the EVIDENCE PACK that opens this conversation lists them. Reviewers are labelled A to {last} in random order; a finding's ID is its reviewer letter and number, for example B-D3. Each finding is WRONG (clearly incorrect), EXPAND (too thin), CLARIFY (ambiguous) or NOT IN EVIDENCE (the PRD states something no screenshot shows), and quotes the PRD text it is about. Squad already checked that each quote is in the PRD.
 
 1. Rule on every finding: ACCEPT when it is real and material, REJECT when it is wrong, already handled, or not worth its cost. Look at the screenshot a finding names before you rule. Fix every real WRONG. For every accepted NOT IN EVIDENCE, remove the unsupported claim or move it to section 4 with the evidence that would settle it. Weigh each EXPAND and CLARIFY against the length it adds. Give a one-line reason. Of duplicates, keep one and rule ACCEPT or REJECT on it; give every other the verdict MERGED, its reason naming the ID it was merged into.
+Label every acceptance check you write "Done when:", also where the PRD says DONE.
 2. Then write the new text of ONLY the top-level sections you changed. Do not rewrite the whole PRD.
 
 Output exactly two parts and nothing else:

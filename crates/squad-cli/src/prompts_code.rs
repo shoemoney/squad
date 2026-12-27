@@ -37,7 +37,7 @@ pub const REVIEW_POST: &str = r####"Review the repository in the CODE PACK from 
 5. Performance and speed: hot paths, needless allocation or cloning, blocking calls, slow builds, slow test suites.
 6. Maintainability and architecture: coupling, duplication, files that are too big, layering, dead code, simpler designs.
 7. Test gaps: WASTED tests (duplicated, trivially true, testing the framework, slow for no value, never able to fail) and MISSED tests (untested paths, error branches, money or security code without coverage).
-8. Fix plan: phases and milestones, each with numbered line items (for example 2.3). Each line item says what to change (path:line), the finding it fixes, its expected payoff and its DONE block. Rank phases by value, biggest payoff for least effort first.
+8. Fix plan: phases and milestones, each with numbered line items (for example 2.3). Each line item says what to change (path:line), the finding it fixes, its expected payoff and its "Done when:" block. Rank phases by value, biggest payoff for least effort first.
 9. Definition of done: for every phase, milestone and line item, observable and checkable criteria (a test passes, a number drops, a file is gone, a command prints this). Never write "works well" or "is complete" on its own.
 
 Every finding in sections 3 to 7 uses exactly this form, numbered F1, F2, F3 and so on across the whole review:
@@ -70,10 +70,10 @@ pub const FEATURE_POST: &str = r####"Plan this feature for the repository in the
 5. Integration plan: how the NEW parts hook into the existing code, in the order the calls happen, with the exact points of contact (`path:line`).
 6. Data and migration: new or changed data, files, formats, config and settings, how existing data is migrated, and how to roll back.
 7. Tests: the tests to add and the existing tests that must change, with the cases that matter most and where they live.
-8. Phases and milestones: for each phase the goal, a duration estimate, and numbered line items (for example 2.3). Each line item states what to build or change, its dependencies and its DONE block.
+8. Phases and milestones: for each phase the goal, a duration estimate, and numbered line items (for example 2.3). Each line item states what to build or change, its dependencies and its "Done when:" block.
 9. Definition of done: for every phase, milestone and line item, observable and checkable criteria (a test passes, a metric is met, a demo works). Never write "works well" or "is complete" on its own.
 10. Risks: a table of risk, likelihood, impact and mitigation, including what in the existing code could break.
-11. Ready-to-code checklist: the first 15 tasks in order, each small enough to finish in one day, each with its own done criteria.
+11. Ready-to-code checklist: the first 15 tasks in order, each small enough to finish in one day, each with its own "Done when:" line.
 
 RULES:
 - CITATIONS: every `path:line` uses the exact repository-relative path as printed in the pack header `=== path (N lines) ===`, for example `habit_tracker/routes.py:28`. Never a bare file name such as `routes.py:28`, never a shortened or guessed path.
@@ -157,8 +157,8 @@ IDs run F1, F2, F3 and so on across all three subsections, Fix first taking the 
 Every later list of Fix first items, in every section and in the fix plan, keeps the ID order.
 Section 2 is brief: what each part owns and how data flows between them.
 Sections 3 to 7 are an index by topic, a few lines each and no finding repeated in full: the IDs that belong to the topic, split into Fix first and Small stuff. If a topic has none, say so in one line and say what you checked.
-Section 8 plans only the Fix first items: phases and milestones, numbered line items (for example 2.3), each naming the finding IDs it fixes and ending in a one-line DONE block, in the ID order of the findings. A single last line item may sweep up the Small stuff by ID.
-Section 9 gives every phase and milestone a checkable definition of done. A line item's DONE block is its definition of done: refer to it, do not repeat it.
+Section 8 plans only the Fix first items: phases and milestones, numbered line items (for example 2.3), each naming the finding IDs it fixes and ending in a one-line "Done when:" block, in the ID order of the findings. A single last line item may sweep up the Small stuff by ID.
+Section 9 gives every phase and milestone a checkable definition of done. A line item's "Done when:" block is its definition of done: refer to it, do not repeat it.
 
 ## Rules
 - NEVER ask questions. Decide, record the decision, keep going.
@@ -172,7 +172,7 @@ Write the part headed `# Audit`, giving PASS or FAIL with evidence for each chec
 1. Every source file is accounted for in the traceability table.
 2. Every source finding is in exactly one of Fix first, Small stuff, Not checked or Dropped.
 3. Every Fix first item has `path:line` and a quote that is in the pack.
-4. Every line item has a DONE block and names the findings it fixes.
+4. Every line item has a "Done when:" block and names the findings it fixes.
 5. Every section above is present.
 End with a short report: files read, findings merged, findings dropped, line items created.
 
@@ -210,7 +210,7 @@ Then write the part headed `# Master PRD`. Preserve every detail from the source
 10. Risks
 11. Ready-to-code checklist
 
-Existing code is cited by `path:line` with an exact quote you verified in the pack. Everything else is labelled NEW. Section 8 has numbered line items (for example 2.3.4), each with what to build, dependencies and a DONE block. Section 9 gives every phase, milestone and line item a checkable definition of done.
+Existing code is cited by `path:line` with an exact quote you verified in the pack. Everything else is labelled NEW. Section 8 has numbered line items (for example 2.3.4), each with what to build, dependencies and a "Done when:" block. Section 9 gives every phase, milestone and line item a checkable definition of done.
 
 ## Rules
 - NEVER ask questions. Decide, record the decision, keep going.
@@ -223,7 +223,7 @@ Write the part headed `# Audit`, giving PASS or FAIL with evidence for each chec
 1. Every source file is accounted for in the traceability table.
 2. Every claim about existing code has `path:line` and is in the pack.
 3. Everything not in the pack is labelled NEW.
-4. Every line item has a DONE block.
+4. Every line item has a "Done when:" block.
 5. Every section above is present.
 End with a short report: files read, requirements merged, claims dropped or relabelled, line items created.
 
@@ -254,6 +254,7 @@ For each finding use exactly:
 Every `path:line` you write uses the exact repository-relative path from the pack header `=== path (N lines) ===`, never a bare file name.
 In a code review, a claim that something is untested is not checked when a test in the list headed TESTS LEFT OUT OF THIS PACK may cover it, or when that list is not complete for that code (files not listed, or listed without all their names). Otherwise the claim may stay, and it says that only the test names were checked. Flag a claim that is not checked and stands under Fix first as WRONG.
 In a code review, a finding whose harm depends on code that is not in the pack (another caller, the page that shows a message, a config) says so first, is at most LOW and goes under Not checked, never under Fix first or in an early step of the plan; one whose harm is real whatever that code does stays where it is. Counts of callers or uses are "in the files read", and a step that changes a signature or return type says to search the whole repo for other callers first. Look for exactly this mistake and flag it as WRONG: such a finding under Fix first or early in the plan, a caller count given as complete, or a signature or return type change with no search for other callers.
+Label any acceptance check you propose "Done when:".
 The Quote must be copied word for word from the PRD. A finding whose quote is not in the PRD is thrown away.
 NOT IN CODE means the PRD presents something as existing code (a file, type, function, lock, setting, behavior) and the pack does not contain it. Search the pack before you claim it. Squad checks the pack itself: a NOT IN CODE finding whose Missing text IS in the pack is thrown away, and so is any finding whose Code text is not in the pack. If the PRD (or the README, docs or comments it relies on) promises a mechanism the code does not implement, that is a NOT IN CODE finding too: cite the documentation line and put the absent mechanism in Missing. Things the PRD labels NEW are expected to be absent; do not report them."####;
 
@@ -265,6 +266,7 @@ Every `path:line` you write is the exact repository-relative path from the pack 
 1. Rule on every finding: ACCEPT when it is real and material, REJECT when it is wrong, already handled, or not worth its cost. Fix every real WRONG. For every accepted NOT IN CODE, replace the claim with what the code really has (cite `path:line`) or relabel it NEW and specify it. Weigh each EXPAND and CLARIFY against the length it adds. Give a one-line reason. Of duplicates, keep one and rule ACCEPT or REJECT on it; give every other the verdict MERGED, its reason naming the ID it was merged into. In a code review the F numbers are the order to fix: keep them, and keep that order in every section you rewrite. If a ruling changes the order, renumber and rewrite every section that names a changed number.
 In a code review, a claim that something is untested is not checked when a test in the list headed TESTS LEFT OUT OF THIS PACK may cover it, or when that list is not complete for that code (files not listed, or listed without all their names). Otherwise the claim may stay, and it says that only the test names were checked. Put a claim that is not checked under Not checked, never under Fix first.
 In a code review, a finding whose harm depends on code that is not in the pack (another caller, the page that shows a message, a config) says so first, is at most LOW and goes under Not checked, never under Fix first or in an early step of the plan; one whose harm is real whatever that code does stays where it is. Counts of callers or uses are "in the files read", and a step that changes a signature or return type says to search the whole repo for other callers first. Move such a finding when you rule, even if no reviewer flagged it.
+Label every acceptance check you write "Done when:", also where the PRD says DONE.
 
 2. Then write the new text of ONLY the top-level sections you changed. Do not rewrite the whole PRD.
 

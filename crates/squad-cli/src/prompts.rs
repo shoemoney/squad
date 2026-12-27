@@ -1194,6 +1194,32 @@ mod blow_tests {
     }
 
     #[test]
+    fn every_prompt_labels_acceptance_checks_done_when_and_never_done() {
+        let design = pd::design_post();
+        for (name, text) in [
+            ("plan writer", POSTPROMPT),
+            ("plan leader", LEADER_INTRO),
+            ("plan attack", ATTACK_INTRO),
+            ("plan ruling", RULING_INTRO),
+            ("review writer", pc::REVIEW_POST),
+            ("review leader", pc::REVIEW_LEADER_INTRO),
+            ("feature writer", pc::FEATURE_POST),
+            ("feature leader", pc::FEATURE_LEADER_INTRO),
+            ("code attack", pc::CODE_ATTACK_INTRO),
+            ("code ruling", pc::CODE_RULING_INTRO),
+            ("design writer", design.as_str()),
+            ("design leader", pd::DESIGN_LEADER_INTRO),
+            ("design attack", pd::DESIGN_ATTACK_INTRO),
+            ("design ruling", pd::DESIGN_RULING_INTRO),
+        ] {
+            assert!(text.contains("\"Done when:\""), "{name}");
+            for old in ["DONE block", "DONE criteria", "DONE:"] {
+                assert!(!text.contains(old), "{name}: {old}");
+            }
+        }
+    }
+
+    #[test]
     fn a_ruling_without_the_changed_sections_heading_is_read_by_known_section_headings() {
         let v1 = master_doc();
         let (n, name) = (3, MASTER_SECTIONS[2].0);
