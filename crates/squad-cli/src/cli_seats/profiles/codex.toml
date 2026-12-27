@@ -1,2 +1,28 @@
-check_for_update_on_startup=false
-forced_login_method="chatgpt"
+approval_policy = "never"
+forced_login_method = "chatgpt"
+cli_auth_credentials_store = "file"
+check_for_update_on_startup = false
+web_search = "disabled"
+project_doc_max_bytes = 0
+include_environment_context = false
+include_permissions_instructions = false
+include_collaboration_mode_instructions = false
+include_apps_instructions = false
+
+[tools.experimental_request_user_input]
+enabled = false
+
+[skills]
+include_instructions = false
+
+[skills.bundled]
+enabled = false
+
+[history]
+persistence = "none"
+
+[analytics]
+enabled = false
+
+[feedback]
+enabled = false

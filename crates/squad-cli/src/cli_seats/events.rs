@@ -186,34 +186,56 @@ pub fn line(shape: EventShape, raw: &str) -> Option<Parsed> {
     if shape == EventShape::QwenStreamJson {
         return Some(qwen_line(raw));
     }
-    let v: Value = serde_json::from_str(raw).ok()?;
-    let ty = v["type"].as_str()?;
-    let item = &v["item"];
-    let item_type = item["type"].as_str().unwrap_or_default();
+    Some(codex_line(raw))
+}
+/// Codex CLI 0.180.0 `exec --json` survey (native runs against a local mock
+/// provider and the plan): thread.started, turn.started, item.completed,
+/// turn.completed, turn.failed and error. Tool attempts arrive as tool_call or
+/// web_search items. Anything not surveyed is treated like a tool event.
+fn codex_line(raw: &str) -> Parsed {
     let mut p = Parsed::default();
-    if matches!(
-        item_type,
-        "command_execution" | "file_change" | "mcp_tool_call" | "web_search" | "tool_call"
-    ) {
+    let Ok(v) = serde_json::from_str::<Value>(raw) else {
         p.tool_call = true;
-    }
-    if ty == "item.completed" {
-        match item_type {
-            "agent_message" => p.text = item["text"].as_str().unwrap_or_default().into(),
-            "reasoning" => p.thinking = item["text"].as_str().unwrap_or_default().into(),
-            _ => {}
+        return p;
+    };
+    let item = &v["item"];
+    let message = || {
+        v["message"]
+            .as_str()
+            .or_else(|| v["error"]["message"].as_str())
+            .or_else(|| item["message"].as_str())
+            .unwrap_or("CLI turn failed")
+            .to_owned()
+    };
+    match (v["type"].as_str(), item["type"].as_str()) {
+        (Some("thread.started" | "turn.started"), None) => {}
+        (Some("item.completed"), Some("agent_message")) => match item["text"].as_str() {
+            Some(text) => p.text = text.into(),
+            None => p.tool_call = true,
+        },
+        (Some("item.completed"), Some("reasoning")) => {
+            p.thinking = item["text"].as_str().unwrap_or_default().into()
         }
+        // Warnings and reconnects mean the answer may be partial or repeated.
+        (Some("item.completed"), Some("error")) | (Some("error" | "turn.failed"), None) => {
+            p.error = Some(message())
+        }
+        (Some("turn.completed"), None) => {
+            let u = &v["usage"];
+            p.terminal = true;
+            p.usage = Some(crate::openrouter::Usage {
+                prompt_tokens: u["input_tokens"].as_u64(),
+                completion_tokens: u["output_tokens"].as_u64(),
+                cache: Some(Box::new(crate::openrouter::CacheTokens {
+                    read: u["cached_input_tokens"].as_u64(),
+                    write: u["cache_write_input_tokens"].as_u64(),
+                })),
+                cost: Some(0.),
+            });
+        }
+        _ => p.tool_call = true,
     }
-    if matches!(ty, "error" | "turn.failed") {
-        p.error = Some(
-            v["message"]
-                .as_str()
-                .or_else(|| v["error"]["message"].as_str())
-                .unwrap_or("CLI turn failed")
-                .into(),
-        );
-    }
-    Some(p)
+    p
 }
 /// Gemini CLI 0.73.0 `-o stream-json` survey (sources: native captures in
 /// tests/fixtures/cli/gemini/0.73.0 and the pinned bundle's JsonStreamEventType):
@@ -1339,7 +1361,33 @@ mod tests {
         )
         .unwrap();
         assert_eq!(p.text, "answer");
-        assert!(line(EventShape::CodexJson, "bad").is_none());
+        let end = line(
+            EventShape::CodexJson,
+            r#"{"type":"turn.completed","usage":{"input_tokens":3,"output_tokens":2}}"#,
+        )
+        .unwrap();
+        assert!(end.terminal && !end.tool_call);
+        assert_eq!(end.usage.unwrap().completion_tokens, Some(2));
+        for raw in [
+            r#"{"type":"error","message":"Reconnecting... 1/5"}"#,
+            r#"{"type":"turn.failed","error":{"message":"no"}}"#,
+            r#"{"type":"item.completed","item":{"type":"error","message":"fell back"}}"#,
+        ] {
+            let p = line(EventShape::CodexJson, raw).unwrap();
+            assert!(p.error.is_some() && !p.terminal && !p.tool_call);
+        }
+    }
+    #[test]
+    fn unsurveyed_codex_events_are_safety_failures() {
+        for raw in [
+            "bad",
+            r#"{"type":"turn.paused"}"#,
+            r#"{"type":"item.started","item":{"type":"agent_message"}}"#,
+            r#"{"type":"item.completed","item":{"type":"todo_list"}}"#,
+            r#"{"type":"item.completed","item":{"type":"tool_call","tool":"apply_patch"}}"#,
+        ] {
+            assert!(line(EventShape::CodexJson, raw).unwrap().tool_call, "{raw}");
+        }
     }
     #[test]
     fn a_tool_event_is_a_safety_failure() {

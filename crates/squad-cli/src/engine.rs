@@ -3514,6 +3514,12 @@ impl Shared {
         ) {
             self.send_notes(vec![self.writer_only_policy().into()]);
         }
+        if self
+            .seat_kind("leader")
+            .is_some_and(|k| self.member_only(k))
+        {
+            self.send_notes(vec![cli_seats::codex::STAGE_POLICY.into()]);
+        }
         let catalog = self.catalog().await?;
         let leader_model = self.leader_model();
         let info = if self.leader_seat_kind().is_some() {
@@ -3863,6 +3869,12 @@ impl Shared {
             )
         }) {
             self.send_notes(vec![self.writer_only_policy().into()]);
+        }
+        if self
+            .seat_kind("leader")
+            .is_some_and(|k| self.member_only(k))
+        {
+            self.send_notes(vec![cli_seats::codex::STAGE_POLICY.into()]);
         }
         let chars = self.reviewer_system_for().chars().count() + user.chars().count();
         let mut quote = Quote {

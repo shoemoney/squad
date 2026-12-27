@@ -279,6 +279,30 @@ fn seat_recovery(
             h.detail
         );
     }
+    if *kind == CliKind::Codex
+        && let Some(h) = health
+        && let Some(outcome) = &h.outcome
+    {
+        let action = match outcome {
+            health::CliOutcome::ApiBilling | health::CliOutcome::AuthUnknown => {
+                "Run codex login with your ChatGPT plan, then squad doctor --seats"
+            }
+            health::CliOutcome::LoggedOut => {
+                "Run codex once yourself (or codex login) to refresh the plan login, then squad doctor --seats"
+            }
+            health::CliOutcome::Quota => {
+                "Wait for the plan's usage limit to reset, then run squad doctor --seats"
+            }
+            _ => {
+                "Confirm the exact Linux Codex CLI 0.180.0 release folder from docs/cli-seats.md, then run squad doctor --seats"
+            }
+        };
+        return format!(
+            "{}: {}\n1. Keep OpenRouter (recommended; remove the seat line, price shown before sending).\n2. {action}.\n3. Exit doctor.",
+            outcome.label(),
+            h.detail
+        );
+    }
     if *kind == CliKind::Gemini
         && let Some(h) = health
         && h.outcome == Some(health::CliOutcome::UnsupportedAccount)
@@ -430,6 +454,17 @@ async fn seat_checks(
             crate::cli_seats::antigravity::STAGE_POLICY.into(),
         );
         line("Antigravity quota", None, "Needs weekly and five-hour paid quota. Tested with a personal Ultra account; other account types have not been tested. AI credits off.".into());
+    }
+    if cfg
+        .seats
+        .values()
+        .any(|k| *k == crate::cli_seats::CliKind::Codex)
+    {
+        line(
+            "Codex stages",
+            None,
+            crate::cli_seats::codex::STAGE_POLICY.into(),
+        );
     }
     if cfg
         .seats

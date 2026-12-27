@@ -4600,6 +4600,24 @@ async fn cancelled_unrouted_pricing_has_no_cli_vendor_label() {
 }
 
 #[tokio::test]
+async fn codex_is_a_member_seat_that_attacks_but_never_leads() {
+    let t = workspace::test_dir();
+    let mut cfg = phase3_config(t.path(), "http://localhost/", "success");
+    cfg.cli.fake_codex_member_only = true;
+    let (s, _) = shared_fixture(cfg, t.path());
+    assert_eq!(s.attack_seat_kind("member:fake"), Some(CliKind::Codex));
+    assert_eq!(s.leader_seat_kind(), None);
+    assert!(matches!(
+        s.require_writer_only_openrouter("leader", "vendor/own"),
+        Err(QuoteErr::Seat(_))
+    ));
+    assert!(
+        s.require_writer_only_openrouter("member:fake", "vendor/own")
+            .is_ok()
+    );
+}
+
+#[tokio::test]
 async fn agy_unqualified_stages_obey_policy_and_emit_typed_price_approval() {
     for policy in [
         FailurePolicy::Ask,

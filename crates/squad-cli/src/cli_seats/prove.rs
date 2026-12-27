@@ -78,6 +78,17 @@ pub(super) fn version_is_proven_on(
                 && pin.interp.is_none()
                 && pin.interp_sha256.is_none()
         }
+        CliKind::Codex => {
+            let Ok(record) = super::admission::codex() else {
+                return false;
+            };
+            record["admitted"] == true
+                && record["binary_sha256"].as_str() == Some(pin.sha256.as_str())
+                && pin.runtime_sha256.is_some()
+                && record["runtime_sha256"].as_str() == pin.runtime_sha256.as_deref()
+                && pin.interp.is_none()
+                && pin.interp_sha256.is_none()
+        }
         CliKind::Claude => {
             let Ok(record) = super::admission::claude() else {
                 return false;
@@ -130,6 +141,7 @@ pub(super) fn version_is_proven_on(
             && !matches!(
                 kind,
                 CliKind::Muse
+                    | CliKind::Codex
                     | CliKind::Claude
                     | CliKind::Gemini
                     | CliKind::Antigravity
@@ -573,6 +585,7 @@ pub(super) fn inspection_args(kind: CliKind, args: &[&str]) -> bool {
     matches!(
         (kind, args),
         (CliKind::Codex, ["exec", "--help"] | ["features", "list"])
+            | (CliKind::Codex, ["debug", "models", "--bundled"])
             | (CliKind::Antigravity, ["usage", "--json"] | ["models"])
             | (
                 CliKind::Muse,

@@ -821,6 +821,21 @@ pub(crate) async fn call_tracked(
                 // before the CLI (and so any model call) starts.
                 super::gemini_account::check(&ws.home, &call.pin, &settings, &stop, deadline).await?;
             }
+            let prepare = call.kind == super::CliKind::Codex;
+            #[cfg(test)]
+            let prepare = prepare && !settings.fake;
+            if prepare {
+                super::codex::prepare(
+                    &call.pin,
+                    &ws,
+                    &settings,
+                    &stop,
+                    deadline.saturating_duration_since(tokio::time::Instant::now()),
+                    integrity.clone(),
+                    call.model.as_deref(),
+                )
+                .await?;
+            }
             let args = writer_args(&call, &ws, &settings)?;
             ws.write_prompt(&input)?;
             let refs: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -846,7 +861,13 @@ pub(crate) async fn call_tracked(
             };
             #[cfg(test)]
             let shape = settings.fake_shape.unwrap_or(shape);
-            let idle = crate::openrouter::IDLE_TIMEOUT;
+            // Codex prints nothing until a whole message is done, so only the
+            // call budget bounds its silence.
+            let idle = if call.kind == super::CliKind::Codex {
+                call.budget.min(settings.timeout)
+            } else {
+                crate::openrouter::IDLE_TIMEOUT
+            };
             #[cfg(test)]
             let idle = settings.fake_idle.unwrap_or(idle);
             let stream = WriterStream {
@@ -891,7 +912,7 @@ pub(crate) async fn call_tracked(
             if !output.status.success() {
                 let diagnostic = match call.kind {
                     super::CliKind::Claude => claude_diagnostic(&stderr, &raw),
-                    super::CliKind::Gemini | super::CliKind::Antigravity | super::CliKind::Qwen => stream_diagnostic(stream.shape, &stderr, &raw),
+                    super::CliKind::Codex | super::CliKind::Gemini | super::CliKind::Antigravity | super::CliKind::Qwen => stream_diagnostic(stream.shape, &stderr, &raw),
                     _ => stderr.clone(),
                 };
                 let outcome = super::health::classify(call.kind, output.status.code(), &diagnostic);
@@ -904,6 +925,9 @@ pub(crate) async fn call_tracked(
             };
             let mut usage = None;
             let mut served_model = call.model.clone();
+            if call.kind == super::CliKind::Codex {
+                served_model.get_or_insert_with(|| super::codex::DEFAULT_MODEL.into());
+            }
             let mut terminal = false;
             let mut agy_session = super::events::AgySession::default();
             let mut muse_session = super::events::MuseSession::default();
@@ -935,7 +959,7 @@ pub(crate) async fn call_tracked(
             }
             reported_usage = usage.clone();
             // A zero exit without the terminal success event may be a truncated stream.
-            if matches!(stream.shape, super::events::EventShape::MuseJson | super::events::EventShape::GeminiStreamJson | super::events::EventShape::AntigravityStreamJson | super::events::EventShape::QwenStreamJson) && !terminal {
+            if stream.shape.streams() && stream.shape != super::events::EventShape::ClaudeStreamJson && !terminal {
                 return Err(workspace::Error::new(CliOutcome::Protocol, "The CLI stream ended without a final result"));
             }
             // A Muse stream reaching this point has its successful terminal event.

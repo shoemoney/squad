@@ -85,6 +85,7 @@ impl CliKind {
                     && super::admission::muse_records()
                         .is_ok_and(|all| all.iter().any(|r| r["admitted"] == true))
             }
+            Self::Codex => self.record_admitted(super::admission::codex()),
             Self::Claude => self.record_admitted(super::admission::claude()),
             Self::Gemini => self.record_admitted(super::admission::gemini()),
             Self::Antigravity => self.record_admitted(super::admission::agy()),
@@ -95,7 +96,7 @@ impl CliKind {
     fn record_admitted(self, record: Result<&serde_json::Value, &str>) -> bool {
         matches!(
             self,
-            Self::Claude | Self::Gemini | Self::Antigravity | Self::Qwen
+            Self::Codex | Self::Claude | Self::Gemini | Self::Antigravity | Self::Qwen
         ) && cfg!(target_os = "linux")
             && record.is_ok_and(|r| r["admitted"] == true)
     }
@@ -106,6 +107,7 @@ impl CliKind {
                 "Muse Code 1.5.1 (1.5.1-R11278.1)",
                 "Muse Code 1.4.28 (1.4.28-R10562.1)",
             ],
+            Self::Codex => &["codex-cli 0.180.0"],
             Self::Claude => &["2.1.346 (Claude Code)"],
             Self::Gemini => &["0.73.0"],
             Self::Antigravity => &["1.5.30"],
@@ -126,7 +128,12 @@ impl CliKind {
     /// OSes with completed admission evidence for the shipped versions above.
     pub fn admission_platforms(self) -> &'static [&'static str] {
         match self {
-            Self::Muse | Self::Claude | Self::Gemini | Self::Antigravity | Self::Qwen => &["linux"],
+            Self::Codex
+            | Self::Muse
+            | Self::Claude
+            | Self::Gemini
+            | Self::Antigravity
+            | Self::Qwen => &["linux"],
             _ => &[],
         }
     }
@@ -154,7 +161,7 @@ impl CliKind {
                 "Kimi is excluded: paid owned-agent login works, but the 122,935-byte stdin probe under -p did not return the stdin-only marker; transport qualification failed."
             }
             Self::Codex => {
-                "Codex is deferred: preventing all file changes and command execution remains unverified."
+                "Codex requires the qualified Linux 0.180.0 release folder and a ChatGPT plan login. This platform or installation is not admitted."
             }
             Self::Opencode => {
                 "OpenCode is deferred: plan login, prompt input, tool denial and isolation remain unverified."
@@ -176,7 +183,9 @@ impl CliKind {
             // This release's OAuth file has access_token/api_key and no refresh
             // token. Workspace still locks every copy/write-back transaction.
             Self::Muse => Some(false),
-            Self::Codex | Self::Claude | Self::Gemini | Self::Antigravity | Self::Opencode => None,
+            // Codex refresh tokens rotate; the seat copy carries none.
+            Self::Codex => Some(true),
+            Self::Claude | Self::Gemini | Self::Antigravity | Self::Opencode => None,
         }
     }
     pub(crate) fn resolved_concurrency(requested: u8, rotating: bool) -> u8 {
@@ -294,6 +303,16 @@ impl CliKind {
     /// Directory that digest names are relative to: the package root when the
     /// launcher sits in a known package layout, else the launcher's folder.
     pub(super) fn runtime_root(self, bin: &Path) -> &Path {
+        // Codex's release folder holds files beside bin/, so names are relative
+        // to the folder and the digest does not depend on where it was copied.
+        if self == Self::Codex
+            && let Some(parent) = bin.parent()
+            && parent.file_name().is_some_and(|n| n == "bin")
+            && let Some(root) = parent.parent()
+            && root.join("codex-package.json").is_file()
+        {
+            return root;
+        }
         self.package_layout_root(bin)
             .or_else(|| bin.parent())
             .unwrap_or(Path::new("/"))
@@ -323,6 +342,10 @@ impl CliKind {
                 "--ephemeral",
                 "--ignore-rules",
                 "--json",
+                "--effort",
+                "--strict-config",
+                "--skip-git-repo-check",
+                "--no-subagents",
             ],
             Self::Claude => &[
                 "--tools",
@@ -494,6 +517,8 @@ impl CliKind {
     pub fn prompt_token_limit(self) -> u64 {
         match self {
             Self::Muse if self.admitted() => 60_000,
+            // Counts the prompt plus a 16,000-token answer allowance.
+            Self::Codex if self.admitted() => 160_000,
             Self::Claude => 120_000,
             Self::Antigravity => 32_000,
             Self::Gemini if self.admitted() => GEMINI_PROMPT_TOKEN_LIMIT,
@@ -516,6 +541,18 @@ impl CliKind {
             }
             return Ok((
                 super::antigravity::model_args(call.model.as_deref(), call.budget)?
+                    .into_iter()
+                    .map(OsString::from)
+                    .collect(),
+                PromptPath::Stdin,
+            ));
+        }
+        if self == Self::Codex && admitted {
+            if call.kind != self {
+                return Err("Codex argv requires a Codex call".into());
+            }
+            return Ok((
+                super::codex::model_args(call.model.as_deref())?
                     .into_iter()
                     .map(OsString::from)
                     .collect(),
@@ -1126,7 +1163,7 @@ mod tests {
         }
         assert_eq!(CliKind::Muse.login_rotates(), Some(false));
         assert_eq!(CliKind::Kimi.login_rotates(), Some(true));
-        assert_eq!(CliKind::Codex.login_rotates(), None);
+        assert_eq!(CliKind::Codex.login_rotates(), Some(true));
     }
     #[test]
     fn known_package_runtime_inventories_include_chunks_dependencies_and_native_assets() {
@@ -1304,7 +1341,7 @@ mod tests {
                 (kind == CliKind::Muse && cfg!(any(target_os = "linux", target_os = "macos")))
                     || (matches!(
                         kind,
-                        CliKind::Claude | CliKind::Gemini | CliKind::Antigravity
+                        CliKind::Codex | CliKind::Claude | CliKind::Gemini | CliKind::Antigravity
                     ) && cfg!(target_os = "linux"))
             );
         }
@@ -1621,6 +1658,7 @@ mod tests {
             !matches!(
                 kind,
                 CliKind::Muse
+                    | CliKind::Codex
                     | CliKind::Claude
                     | CliKind::Gemini
                     | CliKind::Antigravity
@@ -1814,7 +1852,7 @@ mod phase7_tests {
             assert!(!guide.contains(stale), "stale admission copy: {stale}");
         }
         let records = record["records"].as_array().unwrap();
-        assert_eq!(records.len(), 9);
+        assert_eq!(records.len(), 8);
         let mut names = std::collections::BTreeSet::new();
         for entry in records {
             let name = entry["kind"].as_str().unwrap();
@@ -1889,7 +1927,6 @@ mod phase7_tests {
             names,
             [
                 "grok",
-                "codex",
                 "kimi",
                 "opencode",
                 "copilot",

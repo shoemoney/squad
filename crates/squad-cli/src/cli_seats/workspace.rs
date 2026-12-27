@@ -287,11 +287,15 @@ pub struct Workspace {
     guard: Option<Guard>,
     keep: bool,
     pub(crate) admitted_env: BTreeMap<String, String>,
+    /// Test fakes use a generic login file for the Codex kind.
+    #[cfg(test)]
+    pub(super) generic_login: bool,
 }
 struct Credential {
     real: PathBuf,
     private: PathBuf,
     before: Vec<u8>,
+    write_back: bool,
 }
 /// String values under keys that name a credential, anywhere in a JSON login file.
 pub(super) fn collect_secrets(bytes: &[u8], out: &mut std::collections::BTreeSet<String>) {
@@ -474,6 +478,10 @@ impl Workspace {
         })?;
         let root = runtime_root(env);
         let mut ws = Self::scratch(kind, seat, &root, &home, settings.keep_workspace)?;
+        #[cfg(test)]
+        {
+            ws.generic_login = settings.fake;
+        }
         ws.admitted_env = settings
             .env_pass
             .iter()
@@ -584,6 +592,8 @@ impl Workspace {
             guard: None,
             keep,
             admitted_env: BTreeMap::new(),
+            #[cfg(test)]
+            generic_login: false,
         };
         for p in ["tmp", "config", "data", "cache", "state"] {
             private_dir(&ws.dir.join(p))?;
@@ -611,6 +621,7 @@ impl Workspace {
             )
         })?);
         let mut ws = Self::scratch(kind, "synthetic", &root, &home, false)?;
+        ws.generic_login = true;
         ws.copy_login(
             env,
             &crate::config::data_dir(env).ok_or_else(|| {
@@ -723,7 +734,12 @@ impl Workspace {
                     "Credential file changed; sign in again",
                 ));
             }
-            let before = fs::read(&real).map_err(|_| login_error())?;
+            let mut before = fs::read(&real).map_err(|_| login_error())?;
+            let mut write_back = true;
+            if self.strips_refresh_token() {
+                before = super::codex::private_login(&before, chrono::Utc::now())?;
+                write_back = false;
+            }
             if let Some(p) = private.parent() {
                 private_dir(p)?;
             }
@@ -732,12 +748,32 @@ impl Workspace {
                 real,
                 private,
                 before,
+                write_back,
             });
         }
         if self.credentials.is_empty() {
             return Err(Error::new(CliOutcome::LoggedOut, self.kind.login_command()));
         }
         Ok(())
+    }
+    fn strips_refresh_token(&self) -> bool {
+        #[cfg(test)]
+        if self.generic_login {
+            return false;
+        }
+        self.kind == CliKind::Codex
+    }
+    /// Write the tool-less catalog, then point the owned config at it.
+    pub(super) fn write_codex_catalog(&self, catalog: &str) -> Result<(), Error> {
+        let home = self.home.join(".codex");
+        let path = home.join("squad-models.json");
+        write(&path, catalog)?;
+        let line = serde_json::to_string(&path.to_string_lossy())
+            .map_err(|e| Error::new(CliOutcome::LocalFailure, e.to_string()))?;
+        write(
+            &home.join("config.toml"),
+            &format!("model_catalog_json = {line}\n{CODEX_PROFILE}"),
+        )
     }
     pub(super) fn empty_muse_fixture(&self) -> Result<(), Error> {
         if self.kind != CliKind::Muse || !self.credentials.is_empty() {
@@ -883,7 +919,7 @@ impl Workspace {
         for c in &self.credentials {
             let after = fs::read(&c.private).map_err(|_| login_error());
             match after {
-                Ok(after) if after != c.before => {
+                Ok(after) if c.write_back && after != c.before => {
                     if fs::read(&c.real).ok().as_deref() != Some(c.before.as_slice()) {
                         result = Err(Error::new(
                             CliOutcome::Unconfirmed,
@@ -975,7 +1011,9 @@ pub fn child_env(
     pin: Option<&super::Pin>,
     admitted: &BTreeMap<String, String>,
 ) -> BTreeMap<String, String> {
-    let mut env = if ws.kind == CliKind::Antigravity {
+    // Codex and agy inherit nothing: a passed-through base URL or key would
+    // change which account is billed.
+    let mut env = if matches!(ws.kind, CliKind::Antigravity | CliKind::Codex) {
         BTreeMap::new()
     } else {
         admitted.clone()
