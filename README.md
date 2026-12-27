@@ -369,7 +369,9 @@ Build log: [The alias was the pin](blog/2026-12-21-the-alias-was-the-pin.md), on
 | Copilot CLI, Cursor agent, droid, Mistral Vibe, iFlow | not installed on the checked machines | Nothing | **Deferred** pending local qualification | not offered |
 
 "Leads" means combine and ruling. A stage a seat cannot do runs on OpenRouter
-under your seat failure setting, with the price shown first.
+under your seat failure setting, with the price shown first. An Antigravity
+attacker whose prompt is over its seat's limit sits out that round instead: it
+is shown as sat out with the reason, costs nothing and is not a failure.
 
 **Code Review effort.** Set `SQUAD_CLI_REVIEW_EFFORT=high` (writers and attackers) and `SQUAD_CLI_REVIEW_LEADER_EFFORT=medium` (combine and ruling) in `seats.env` to make Claude Code, Codex and Antigravity seats think harder in Code Review only. Values are `low`, `medium` and `high`; unset keeps low. See [Code Review effort](docs/cli-seats.md#code-review-effort).
 
