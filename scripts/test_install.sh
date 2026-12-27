@@ -215,4 +215,31 @@ grep -q -- '--speed-time 30' install.sh || fail "the stall limit is not 30 secon
 [ "$(grep -c 'wget --no-config' install.sh)" = "$(grep 'wget --no-config' install.sh | grep -c -- '--timeout=30')" ] ||
   fail "a wget call has no time limit"
 
+# J13: install, upgrade, bad download and uninstall, start to finish.
+new_home
+dest="$work/home/.local/bin/squad"
+release 1.0.0
+installer || fail "install"
+[ "$("$dest" --version)" = "squad 1.0.0" ] || fail "install: wrong binary"
+mkdir -p "$work/home/.config/squad"
+: >"$work/home/.config/squad/.env"
+release 1.1.0
+installer || fail "upgrade"
+[ "$("$dest" --version)" = "squad 1.1.0" ] || fail "upgrade: the old binary is still there"
+release 1.2.0
+for archive in "$work/mirror/"*.tar.xz; do printf x >>"$archive"; done
+if installer; then fail "a damaged download was installed"; fi
+said "checksum mismatch" || fail "damaged download: wrong reason"
+rm "$work/mirror/"*
+if installer; then fail "a missing download was installed"; fi
+said "download failed" || fail "missing download: wrong reason"
+[ "$("$dest" --version)" = "squad 1.1.0" ] || fail "a bad download damaged the working copy"
+installer --uninstall || fail "uninstall"
+[ ! -e "$dest" ] || fail "uninstall: still there"
+[ -f "$work/home/.config/squad/.env" ] || fail "uninstall: removed the config"
+printf '#!/bin/sh\necho something-else\n' >"$dest"
+chmod +x "$dest"
+if installer --uninstall; then fail "uninstall removed another program"; fi
+[ -f "$dest" ] || fail "uninstall removed another program"
+
 echo "install.sh checks passed"
