@@ -1052,7 +1052,11 @@ async fn paid_cover_for_a_seat_leader_is_still_priced_on_the_ceiling() {
 async fn oversize() -> (tempfile::TempDir, OfflineServer, Backend) {
     let (t, server, mut b) = claude_fixture().await;
     b.cfg.cli.token_limits.insert(CliKind::Claude, 90_000);
-    std::fs::write(t.path().join("claude/answer"), full_prd("Synthetic", 60_000)).unwrap();
+    std::fs::write(
+        t.path().join("claude/answer"),
+        full_prd("Synthetic", 60_000),
+    )
+    .unwrap();
     (t, server, b)
 }
 
@@ -1068,10 +1072,7 @@ async fn oversize_real_combine_stops_typed_and_never_pays() {
     assert!(error.starts_with("CLI_PROMPT_TOO_BIG"), "{error}");
     assert!(error.contains("Saved in"), "{error}");
     assert!(error.contains("allow_openrouter_fallback: true"), "{error}");
-    assert!(
-        result["members"].as_array().unwrap().len() == 3,
-        "{result}"
-    );
+    assert!(result["members"].as_array().unwrap().len() == 3, "{result}");
     assert_eq!(server.chat_requests("vendor/own"), 0);
 }
 

@@ -537,8 +537,7 @@ struct PendingCombine {
 }
 
 /// Why a Gemini or Antigravity writer does not attack when paid fallback is not allowed.
-pub(crate) const WRITER_ONLY_ATTACK_SKIPPED: &str =
-    "Writer-only CLI seat: its attack is a paid OpenRouter call and fallback is not allowed, so it is left out.";
+pub(crate) const WRITER_ONLY_ATTACK_SKIPPED: &str = "Writer-only CLI seat: its attack is a paid OpenRouter call and fallback is not allowed, so it is left out.";
 /// How long a PRD is assumed to be when the later stages are bounded before it exists: the most
 /// a writer is allowed to produce, so the estimate is a true upper bound.
 const ESTIMATE_PRD_TOKENS: usize = openrouter::MAX_OUTPUT_TOKENS as usize;

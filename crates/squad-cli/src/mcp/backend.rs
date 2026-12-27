@@ -1024,7 +1024,10 @@ impl Backend {
                 && !p.cfg.cli.off
                 && p.view["cliSeats"].as_array().is_some_and(|l| !l.is_empty())
             {
-                p.view["notes"].as_array_mut().unwrap().push(json!(PLAN_SEAT_NOTE));
+                p.view["notes"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push(json!(PLAN_SEAT_NOTE));
             }
             if req.blow() && !p.cfg.cli.off && !req.allow_openrouter_fallback {
                 for member in &p.cfg.members {

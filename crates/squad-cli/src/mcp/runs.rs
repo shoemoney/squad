@@ -495,10 +495,7 @@ fn seat_failure(problems: &[crate::engine::SeatProblem]) -> Stop {
 }
 
 fn too_big(problems: &[engine::SeatProblem]) -> bool {
-    !problems.is_empty()
-        && problems
-            .iter()
-            .all(|p| p.outcome == CliOutcome::TooBig)
+    !problems.is_empty() && problems.iter().all(|p| p.outcome == CliOutcome::TooBig)
 }
 
 /// The real prompt of a later stage does not fit a plan seat: say what was kept and what to do.
