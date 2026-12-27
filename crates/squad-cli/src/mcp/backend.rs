@@ -1084,7 +1084,7 @@ impl Backend {
         if r.can_trim && r.has_tests {
             choices.push("fit: \"no_tests\"");
         }
-        choices.push("focus (only the files or folders you name are read)");
+        choices.push("focus (only the code of the files or folders you name is sent; tests elsewhere are listed by path and test name)");
         let mut text = format!(
             "A model's context window cannot hold the code pack. Choose {}.",
             choices.join(", or ")

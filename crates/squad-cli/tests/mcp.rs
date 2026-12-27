@@ -772,6 +772,11 @@ async fn a_pack_cut_at_the_size_cap_says_why_leaving_out_the_tests_cannot_help()
     );
     let message = q["blockers"][0]["message"].as_str().unwrap();
     assert!(message.contains("focus"), "{message}");
+    // Focus still lists the tests elsewhere, so the offer must not say nothing else is read.
+    assert!(
+        message.contains("tests elsewhere are listed by path and test name"),
+        "{message}"
+    );
     assert!(!message.contains("no_tests"), "{message}");
     // Swap is offered exactly when the report has one.
     assert_eq!(

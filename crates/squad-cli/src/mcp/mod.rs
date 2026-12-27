@@ -211,7 +211,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Plan a new feature against a real repository: Squad reads the whole repo by default, or with focus only the repo-relative files or folders named there (secrets, binaries and symlinks are never read); every writer plans the feature against the real code labelling everything NEW, the leader combines, and Blow it up checks the result against the code. Use focus for a repo too big for the models' windows. include_review offers the newest earlier code review as context. If a model's window cannot hold the code, squad_quote shows the problem and the proposed swap; pass fit: \"swap\" or \"no_tests\" to resolve it (default \"fail\" stops with an error).",
+        description = "Plan a new feature against a real repository: Squad reads the whole repo by default, or with focus only the code of the repo-relative files or folders named there, plus the paths and test names of tests elsewhere in the repo (secrets, binaries and symlinks are never read); every writer plans the feature against the real code labelling everything NEW, the leader combines, and Blow it up checks the result against the code. Use focus for a repo too big for the models' windows. include_review offers the newest earlier code review as context. If a model's window cannot hold the code, squad_quote shows the problem and the proposed swap; pass fit: \"swap\" or \"no_tests\" to resolve it (default \"fail\" stops with an error).",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -232,7 +232,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Code review of a real repository: every writer writes a staff-engineer review (wasted and missed tests, speed, architecture, bugs, security; each finding has path:line, an exact quote, severity, fix and payoff), the leader merges them against the code, and Blow it up checks it, including NOT IN CODE findings. focus limits the review to repo-relative files or folders. fit works as for squad_plan_feature.",
+        description = "Code review of a real repository: every writer writes a staff-engineer review (wasted and missed tests, speed, architecture, bugs, security; each finding has path:line, an exact quote, severity, fix and payoff), the leader merges them against the code, and Blow it up checks it, including NOT IN CODE findings. focus limits the reviewed code to repo-relative files or folders; tests elsewhere in the repo are still listed by path and test name. fit works as for squad_plan_feature.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
