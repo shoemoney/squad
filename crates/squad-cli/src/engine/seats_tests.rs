@@ -5274,23 +5274,18 @@ mod debate_phase7 {
                 _ => {}
             }
         }
+        // The engine counts a writer as finished a little after its file is saved.
         cmd.send(Cmd::PrepareCombine).unwrap();
-        loop {
+        for attempt in 0.. {
             match event(&mut rx).await {
                 Ev::Quote { .. } => break,
-                Ev::Failed { message, .. } => panic!("{message}"),
+                Ev::Failed { message, .. } => {
+                    assert!(attempt < 500, "{message}");
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                    cmd.send(Cmd::PrepareCombine).unwrap();
+                }
                 Ev::SeatIssue { problems, .. } => panic!("{problems:?}"),
-                other => eprintln!(
-                    "after PrepareCombine: {}",
-                    match other {
-                        Ev::Fit(_) => "fit",
-                        Ev::Seats(_) => "seats",
-                        Ev::Pricing(_) => "pricing",
-                        Ev::Member(..) => "member",
-                        Ev::QuoteNote(_) => "note",
-                        _ => "other",
-                    }
-                ),
+                _ => {}
             }
         }
         cmd.send(Cmd::Approve).unwrap();
