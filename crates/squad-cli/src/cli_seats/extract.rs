@@ -80,7 +80,7 @@ pub(super) fn strip_ansi(raw: &str) -> String {
             }
             Some(']') => {
                 while let Some(c) = chars.next() {
-                    if c == '\x07' || (c == '\x1b' && chars.next() == Some('\\')) {
+                    if c == '\x07' || (c == '\x1b' && chars.next_if_eq(&'\\').is_some()) {
                         break;
                     }
                 }
@@ -96,7 +96,7 @@ pub(super) fn strip_ansi(raw: &str) -> String {
             // Hidden text blocks: skip everything up to ESC \.
             Some('P' | 'X' | '^' | '_') => {
                 while let Some(c) = chars.next() {
-                    if c == '\x1b' && chars.next() == Some('\\') {
+                    if c == '\x1b' && chars.next_if_eq(&'\\').is_some() {
                         break;
                     }
                 }
@@ -109,6 +109,13 @@ pub(super) fn strip_ansi(raw: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_doubled_escape_still_ends_a_hidden_block() {
+        for hidden in ["\x1bPh\x1b\x1b\\", "\x1b]0;h\x1b\x1b\\"] {
+            assert_eq!(strip_ansi(&format!("{hidden}PRD")), "PRD", "{hidden:?}");
+        }
+    }
+
     #[test]
     fn a_repeated_instruction_is_not_an_answer() {
         let n = "0123456789abcdef";
