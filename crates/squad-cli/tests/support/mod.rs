@@ -92,6 +92,7 @@ struct State {
     in_flight: AtomicUsize,
     peak: AtomicUsize,
     listing: Mutex<Value>,
+    listed: AtomicUsize,
 }
 
 pub struct OfflineServer {
@@ -134,6 +135,10 @@ impl OfflineServer {
     }
     pub fn set_listing(&self, listing: Value) {
         *self.state.listing.lock().unwrap() = listing;
+    }
+    /// How often the model listing was read: once for every pricing session.
+    pub fn listing_requests(&self) -> usize {
+        self.state.listed.load(std::sync::atomic::Ordering::SeqCst)
     }
     pub fn behave(&self, model: &str, reply: Reply, delay_ms: u64, cost: Option<f64>) {
         self.state.behaviors.lock().unwrap().insert(
@@ -212,6 +217,9 @@ async fn serve(mut socket: tokio::net::TcpStream, state: Arc<State>) {
     let head = String::from_utf8_lossy(&data[..head_end]).to_string();
     let first = head.lines().next().unwrap_or("").to_owned();
     if first.starts_with("GET") && first.contains("/models") {
+        state
+            .listed
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let body = state.listing.lock().unwrap().to_string();
         let reply = format!(
             "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",

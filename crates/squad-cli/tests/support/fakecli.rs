@@ -153,6 +153,7 @@ if MODE == 'muse-proof-fail':
 if os.path.exists(ROOT+'/answer'): answer = open(ROOT+'/answer').read()
 if os.path.exists(ROOT+'/combine-answer') and '# Master PRD' in text and '=== DEFECTS ===' not in text: answer = open(ROOT+'/combine-answer').read()
 if os.path.exists(ROOT+'/review-answer') and '### D{n}.' in text: answer = open(ROOT+'/review-answer').read()
+if os.path.exists(ROOT+'/attacker-answer') and 'Above is a PRD' in text: answer = open(ROOT+'/attacker-answer').read()
 if os.path.exists(ROOT+'/attack-answer'): answer = open(ROOT+('/ruling-answer' if '=== DEFECTS ===' in text else '/attack-answer')).read()
 # A format repair may be answered or failed on its own.
 if 'Reorganise it into that structure' in text:
