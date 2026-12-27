@@ -170,6 +170,20 @@ test.describe('squad -w all', () => {
     } finally { await stack.stop(); }
   });
 
+  test('with browser storage blocked, signing in still works', async ({ browser }) => {
+    const stack = await startStack({ all: true });
+    try {
+      const ctx = await browser.newContext({ ignoreHTTPSErrors: true });
+      await ctx.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } }));
+      const page = await ctx.newPage();
+      await page.goto(stack.url);
+      await page.locator('#token').fill(stack.token);
+      await page.getByRole('button', { name: 'Sign in' }).click();
+      await expect(menuHeading(page)).toBeVisible();
+      await ctx.close();
+    } finally { await stack.stop(); }
+  });
+
   test('squad -y -w all: YOLO is on, no price screen, the whole run goes through', async ({ browser }) => {
     const stack = await startStack({ all: true, args: ['-y'] });
     try {

@@ -342,11 +342,11 @@ document.addEventListener('keydown', (e) => {
 
 // ---------------------------------------------------------------- boot
 
+/** Null when the token is refused; else whether the new session was stored, so a reload keeps it. */
 async function signIn(token) {
   const res = await fetch('/api/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
-  if (!res.ok) return false;
-  keepSession((await res.json()).session);
-  return true;
+  if (!res.ok) return null;
+  return { stored: keepSession((await res.json()).session) };
 }
 
 function message(text, heading = 'Squad') {
@@ -359,13 +359,14 @@ function loginForm() {
   const form = h('form', { class: 'card narrow', onsubmit: async (e) => {
     e.preventDefault();
     err.textContent = '';
-    if (await signIn(input.value)) {
-      // Reload rather than start() in place: after a restart or upgrade this tab may hold old scripts. The reload
-      // cannot loop: it only runs from a submitted form, and a failing state call after it just shows this form.
-      input.value = '';
-      location.replace(location.pathname + location.search);
-    }
-    else err.textContent = 'That token is not valid. Check it and try again.';
+    const signed = await signIn(input.value);
+    if (!signed) { err.textContent = 'That token is not valid. Check it and try again.'; return; }
+    input.value = '';
+    // Reload rather than start() in place: after a restart or upgrade this tab may hold old scripts. The reload
+    // cannot loop: it only runs from a submitted form, and a failing state call after it just shows this form.
+    // With storage blocked a reload would forget the session, so go on in place.
+    if (signed.stored) location.replace(location.pathname + location.search);
+    else await start();
   } },
   h('h1', null, 'Sign in to Squad'),
   h('p', { class: 'lead' }, 'This Squad asks for its access token. It is the token you set with ', h('code', null, '--web-token-file'), ' or ', h('code', null, 'SQUAD_WEB_TOKEN'), ' when you started it.'),

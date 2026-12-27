@@ -35,7 +35,7 @@ const SESSION_KEY = 'squad-session';
 let memory = '';
 export function keepSession(id) {
   memory = id;
-  try { localStorage.setItem(SESSION_KEY, id); } catch { /* storage blocked: this page only */ }
+  try { localStorage.setItem(SESSION_KEY, id); return true; } catch { return false; } // blocked: this page only
 }
 /** The given headers, plus the session when there is one. */
 export function withSession(headers = {}) {
