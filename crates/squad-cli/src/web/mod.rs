@@ -9,6 +9,7 @@ pub mod opts;
 pub mod paths;
 pub mod routes;
 pub mod state;
+mod terminal;
 mod themes;
 pub mod tls;
 
@@ -65,6 +66,7 @@ pub struct Running {
     pub hub: Arc<state::WebHub>,
     pub tls: bool,
     pub public_origin: Option<String>,
+    auth: Arc<auth::AuthState>,
     stop: CancellationToken,
     tasks: Vec<tokio::task::JoinHandle<()>>,
 }
@@ -74,12 +76,24 @@ impl Running {
     pub fn url(&self) -> String {
         match (&self.public_origin, &self.bootstrap_token) {
             (Some(origin), _) => format!("{origin}/"),
-            (None, Some(token)) => {
-                let port = self.addrs.first().map_or(0, SocketAddr::port);
-                format!("http://127.0.0.1:{port}/#token={token}")
-            }
+            (None, Some(token)) => local_url(self.port(), token),
             (None, None) => String::new(),
         }
+    }
+
+    fn port(&self) -> u16 {
+        self.addrs.first().map_or(0, SocketAddr::port)
+    }
+
+    /// Each Enter in the terminal prints a new one-use link (`-w local` only). False when there is
+    /// no terminal to read.
+    fn new_link_on_enter(&self) -> bool {
+        let (auth, port) = (self.auth.clone(), self.port());
+        terminal::on_enter(move || {
+            if let Some(token) = auth.renew() {
+                eprintln!("Squad web: {}", local_url(port, &token));
+            }
+        })
     }
 
     pub async fn shutdown(self) {
@@ -91,6 +105,10 @@ impl Running {
             let _ = tokio::time::timeout(Duration::from_secs(5), task).await;
         }
     }
+}
+
+fn local_url(port: u16, token: &str) -> String {
+    format!("http://127.0.0.1:{port}/#token={token}")
 }
 
 fn host_port(host: &str, port: u16) -> String {
@@ -198,7 +216,7 @@ pub async fn start(mut p: Params) -> Result<Running, String> {
     let auth = auth::AuthState::new(web.bind, hosts, origins, secret);
     let router = routes::router(Arc::new(routes::RouteState {
         hub: hub.clone(),
-        auth,
+        auth: auth.clone(),
         base: cwd,
         allow,
         local,
@@ -226,6 +244,7 @@ pub async fn start(mut p: Params) -> Result<Running, String> {
         hub,
         tls: acceptor_is_tls(&web),
         public_origin,
+        auth,
         stop,
         tasks,
     })
@@ -434,6 +453,9 @@ pub async fn run(config: Config, web: ValidatedWeb, open: Option<PathBuf>) -> Re
         eprintln!(
             "Open that link in your browser within 10 minutes. It works once; Squad keeps you signed in after that."
         );
+        if running.new_link_on_enter() {
+            eprintln!("Press Enter here for a new link.");
+        }
     } else {
         eprintln!(
             "Listening on {} over TLS. Sign in with your token (it is never printed).",

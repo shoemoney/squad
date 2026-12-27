@@ -304,10 +304,17 @@ impl Drop for Squad {
     }
 }
 
+const SQUAD: &str = env!("CARGO_BIN_EXE_squad");
+
 fn spawn(args: &[&str], extra_env: &[(&str, &str)]) -> Squad {
+    spawn_in(SQUAD, args, extra_env, Stdio::null())
+}
+
+/// `program` is squad, or a wrapper that starts it.
+fn spawn_in(program: &str, args: &[&str], extra_env: &[(&str, &str)], stdin: Stdio) -> Squad {
     let home = tempfile::tempdir().unwrap();
     let cwd = tempfile::tempdir().unwrap();
-    let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
+    let mut command = Command::new(program);
     command
         .args(args)
         .current_dir(cwd.path())
@@ -318,7 +325,7 @@ fn spawn(args: &[&str], extra_env: &[(&str, &str)]) -> Squad {
         .env("OPENROUTER_API_KEY", "sk-or-test-key-123456")
         .env("OPENROUTER_BASE_URL", "http://127.0.0.1:9/api/v1/")
         .env("SQUAD_DAILY_MAX_USD", "5")
-        .stdin(Stdio::null())
+        .stdin(stdin)
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
     for (k, v) in extra_env {
@@ -473,6 +480,7 @@ async fn check_local(args: &[&str], yolo: bool) {
         "{said}"
     );
     assert!(said.contains("within 10 minutes"), "{said}");
+    assert!(!said.contains("Press Enter"), "stdin is /dev/null:\n{said}");
     let http = client(None);
     let health = http.get(format!("{base}/healthz")).send().await.unwrap();
     assert_eq!(health.status(), 200);
@@ -777,4 +785,165 @@ fn the_config_folder_env_file_sets_web_options_when_dot_env_is_ignored() {
     std::fs::write(&cfg, "SQUAD_WEB_PORT=2222\n").unwrap();
     let merged = web_env(&env_options(work.path(), None), &env);
     assert_eq!(merged["SQUAD_WEB_PORT"], "2222");
+}
+
+// ---- Enter for a new link ----
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_piped_stdin_never_prints_a_link() {
+    let mut squad = spawn_in(
+        SQUAD,
+        &["-w", "--port", "0", "--no-open"],
+        &[],
+        Stdio::piped(),
+    );
+    let said = squad.until(|l| l.contains("YOLO mode")).join("\n");
+    assert!(!said.contains("Press Enter"), "{said}");
+    let mut stdin = squad.child.stdin.take().unwrap();
+    std::io::Write::write_all(&mut stdin, b"\n\n\n").unwrap();
+    drop(stdin);
+    let more = squad.lines.recv_timeout(Duration::from_secs(2));
+    assert!(more.is_err(), "{more:?}");
+}
+
+/// A real terminal, made the way a shell would: `setsid -c` is Linux's.
+#[cfg(target_os = "linux")]
+mod terminal {
+    use super::*;
+    use rustix::pty::{OpenptFlags, grantpt, openpt, ptsname, unlockpt};
+    use std::{fs::File, io::Write, os::unix::ffi::OsStrExt, time::Instant};
+
+    const LOCAL: [&str; 4] = ["-w", "--port", "0", "--no-open"];
+
+    /// The keyboard's end and the program's end of a new terminal.
+    fn terminal() -> (File, Stdio) {
+        let keys = openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY).unwrap();
+        grantpt(&keys).unwrap();
+        unlockpt(&keys).unwrap();
+        let name = ptsname(&keys, Vec::new()).unwrap();
+        let screen = File::options()
+            .read(true)
+            .write(true)
+            .open(std::ffi::OsStr::from_bytes(name.as_bytes()))
+            .unwrap();
+        (File::from(keys), screen.into())
+    }
+
+    fn in_terminal(args: &[&str]) -> (Squad, File) {
+        let (keys, screen) = terminal();
+        let args: Vec<&str> = ["-c", SQUAD].into_iter().chain(args.to_vec()).collect();
+        (spawn_in("setsid", &args, &[], screen), keys)
+    }
+
+    /// The base address and token of the next link printed.
+    fn link(squad: &Squad) -> (String, String) {
+        let said = squad.until(|l| l.starts_with("Squad web: http"));
+        let url = said.last().and_then(|l| l.strip_prefix("Squad web: "));
+        let (base, token) = url
+            .and_then(|u| u.split_once("/#token="))
+            .unwrap_or_else(|| panic!("no link in {said:?}"));
+        (base.to_owned(), token.to_owned())
+    }
+
+    async fn sign_in(base: &str, token: &str) -> (u16, String) {
+        let response = client(None)
+            .post(format!("{base}/api/session"))
+            .json(&serde_json::json!({ "token": token }))
+            .send()
+            .await
+            .unwrap();
+        let status = response.status().as_u16();
+        let body: serde_json::Value = response.json().await.unwrap();
+        (
+            status,
+            body["session"].as_str().unwrap_or_default().to_owned(),
+        )
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn enter_prints_a_new_link_and_keeps_signed_in_browsers() {
+        let (mut squad, mut keys) = in_terminal(&LOCAL);
+        let (base, first) = link(&squad);
+        let said = squad.until(|l| l.contains("YOLO mode")).join("\n");
+        assert!(said.contains("Press Enter here for a new link."), "{said}");
+        let (status, session) = sign_in(&base, &first).await;
+        assert_eq!(status, 200);
+        keys.write_all(b"\n").unwrap();
+        let (_, unused) = link(&squad);
+        keys.write_all(b"\n").unwrap();
+        let (_, newest) = link(&squad);
+        assert!(first != unused && unused != newest);
+        assert_eq!(sign_in(&base, &unused).await.0, 401, "replaced");
+        assert_eq!(sign_in(&base, &newest).await.0, 200);
+        let still = client(None)
+            .get(format!("{base}/api/state"))
+            .header("x-squad-session", session)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(still.status(), 200);
+        // Ctrl+C is not held up by the thread that reads the terminal.
+        let pressed = Instant::now();
+        keys.write_all(b"\x03").unwrap();
+        assert_eq!(squad.exit(), Some(0));
+        assert!(pressed.elapsed() < Duration::from_secs(5));
+    }
+
+    /// `squad -w &`: reading the terminal from the background would stop the whole process.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_background_job_keeps_serving_when_enter_is_pressed() {
+        let (mut keys, screen) = terminal();
+        let script = r#"set -m; "$0" "$@" & echo "pid=$!" >&2; wait"#;
+        let args: Vec<&str> = ["-c", "bash", "-c", script, SQUAD]
+            .into_iter()
+            .chain(LOCAL)
+            .collect();
+        let squad = spawn_in("setsid", &args, &[], screen);
+        let said = squad.until(|l| l.contains("YOLO mode"));
+        let pid = said
+            .iter()
+            .find_map(|l| l.strip_prefix("pid="))
+            .and_then(|p| rustix::process::Pid::from_raw(p.parse().unwrap()))
+            .unwrap_or_else(|| panic!("no pid in {said:?}"));
+        let base = said
+            .iter()
+            .find_map(|l| l.strip_prefix("Squad web: "))
+            .and_then(|u| u.split_once("/#token="))
+            .map(|(base, _)| base.to_owned())
+            .unwrap_or_else(|| panic!("no link in {said:?}"));
+        keys.write_all(b"\n").unwrap();
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        let health = client(None).get(format!("{base}/healthz")).send().await;
+        let more = squad.lines.try_recv();
+        let _ = rustix::process::kill_process(pid, rustix::process::Signal::KILL);
+        assert!(health.is_ok(), "the server stopped: {health:?}");
+        assert!(more.is_err(), "{more:?}");
+    }
+
+    #[test]
+    fn w_all_offers_no_link_on_enter() {
+        let files = Files::new();
+        let (cert, key) = files.cert_and_key();
+        let token = files.token(&"x".repeat(40));
+        let port = free_port().to_string();
+        let (squad, mut keys) = in_terminal(&[
+            "-w",
+            "all",
+            "--port",
+            &port,
+            "--tls-cert",
+            cert.to_str().unwrap(),
+            "--tls-key",
+            key.to_str().unwrap(),
+            "--public-origin",
+            "https://localhost",
+            "--web-token-file",
+            token.to_str().unwrap(),
+        ]);
+        let said = squad.until(|l| l.contains("YOLO mode")).join("\n");
+        assert!(!said.contains("Press Enter"), "{said}");
+        keys.write_all(b"\n").unwrap();
+        let more = squad.lines.recv_timeout(Duration::from_secs(2));
+        assert!(more.is_err(), "{more:?}");
+    }
 }

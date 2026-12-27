@@ -49,12 +49,15 @@ tempfile.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
-rustix = { version = "1", features = ["process"] }
+rustix = { version = "1", features = ["process", "termios", "event"] }
 
 [dev-dependencies]
 tempfile.workspace = true
 rcgen = { version = "0.13", default-features = false, features = ["ring", "pem"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync", "process", "test-util"] }
+
+[target.'cfg(unix)'.dev-dependencies]
+rustix = { version = "1", features = ["process", "pty"] }
 
 [lints]
 workspace = true

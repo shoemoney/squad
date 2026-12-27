@@ -107,12 +107,12 @@ pub(super) fn rate_key(ip: IpAddr) -> IpAddr {
 pub struct AuthState {
     mode: WebBind,
     limits: Limits,
-    started: Instant,
     clock: Arc<dyn Fn() -> Instant + Send + Sync>,
     hosts: Vec<String>,
     origins: Vec<String>,
-    /// Local: the bootstrap token, until it is used once. Remote: the login token, always.
-    secret: Mutex<Option<Vec<u8>>>,
+    /// Local: the bootstrap token and when it was made, until it is used once. Remote: the login
+    /// token, always.
+    secret: Mutex<Option<(Vec<u8>, Instant)>>,
     sessions: Mutex<HashMap<String, Session>>,
     failures: Mutex<HashMap<IpAddr, VecDeque<Instant>>>,
 }
@@ -148,14 +148,13 @@ impl AuthState {
         Arc::new(Self {
             mode,
             limits,
-            started: clock(),
+            secret: Mutex::new(Some((secret, clock()))),
             clock,
             hosts: hosts.into_iter().map(|h| h.to_ascii_lowercase()).collect(),
             origins: origins
                 .into_iter()
                 .map(|o| o.to_ascii_lowercase())
                 .collect(),
-            secret: Mutex::new(Some(secret)),
             sessions: Mutex::new(HashMap::new()),
             failures: Mutex::new(HashMap::new()),
         })
@@ -295,18 +294,32 @@ impl AuthState {
     fn exchange(&self, token: &str) -> bool {
         let mut secret = self.secret.lock().unwrap_or_else(|e| e.into_inner());
         if self.mode == WebBind::Local
-            && (self.clock)().duration_since(self.started) > self.limits.bootstrap
+            && secret.as_ref().is_some_and(|(_, made)| {
+                (self.clock)().duration_since(*made) > self.limits.bootstrap
+            })
         {
             *secret = None;
         }
         let ok = valid_token(token)
             && secret
-                .as_deref()
-                .is_some_and(|s| constant_time_eq(s, token.as_bytes()));
+                .as_ref()
+                .is_some_and(|(s, _)| constant_time_eq(s, token.as_bytes()));
         if ok && self.mode == WebBind::Local {
             *secret = None;
         }
         ok
+    }
+
+    /// A new one-use link token (`-w local` only). An unused earlier one stops working; sessions
+    /// stay as they are.
+    pub(super) fn renew(&self) -> Option<String> {
+        if self.mode != WebBind::Local {
+            return None;
+        }
+        let token = crate::auth_token::generate();
+        let mut secret = self.secret.lock().unwrap_or_else(|e| e.into_inner());
+        *secret = Some((token.clone().into_bytes(), (self.clock)()));
+        Some(token)
     }
 
     fn bearer_ok(&self, headers: &HeaderMap) -> bool {
@@ -444,7 +457,7 @@ pub async fn session(State(auth): State<Arc<AuthState>>, request: Request) -> Re
         auth.fail(ip);
         let why = match auth.mode {
             WebBind::Local => {
-                "This link has expired or was already used. Start Squad again for a new one."
+                "This link has expired or was already used. Press Enter in the terminal that runs Squad for a new link."
             }
             WebBind::All => "That token is not valid.",
         };
@@ -584,6 +597,20 @@ mod tests {
             .await
             .expect("ends when pushed out")
             .unwrap();
+    }
+
+    #[test]
+    fn a_renewed_link_token_starts_its_own_ten_minutes() {
+        let short = Limits {
+            bootstrap: Duration::from_millis(100),
+            ..Limits::default()
+        };
+        let local = state(WebBind::Local, short);
+        std::thread::sleep(Duration::from_millis(150));
+        let token = local.renew().expect("local mode");
+        assert!(local.exchange(&token));
+        assert!(!local.exchange(&token), "still one use");
+        assert!(state(WebBind::All, short).renew().is_none());
     }
 
     #[test]
