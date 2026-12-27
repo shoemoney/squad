@@ -243,4 +243,50 @@ chmod +x "$dest"
 if installer --uninstall; then fail "uninstall removed another program"; fi
 [ -f "$dest" ] || fail "uninstall removed another program"
 
+# A wrong version from GitHub gets advice about releases, not about mirrors.
+new_home
+release 1.0.0
+fake curl 'while [ $# -gt 1 ]; do
+  [ "$1" != -o ] || out=$2
+  shift
+done
+cp "$TMPDIR/mirror/${1##*/}" "$out"'
+if MIRROR="" installer --version 9.9.9; then fail "GitHub download: the wrong version was installed"; fi
+said "you asked for squad 9.9.9" || fail "GitHub download: wrong reason"
+! grep -qE 'SQUAD_BASE_URL|mirror' "$work/out" || fail "GitHub download: advice about a mirror"
+said "(recommended)" || fail "GitHub download: no recommended choice"
+said "github.com/shoemoney/squad/releases" || fail "GitHub download: does not say where the releases are"
+unfake
+if installer --version 9.9.9; then fail "mirror: the wrong version was installed"; fi
+said SQUAD_BASE_URL || fail "mirror: no advice about the mirror"
+
+# A warning above the ldd answer changes nothing.
+release 1.0.0
+new_home
+fake uname 'case "$1" in -s) echo Linux ;; -m) echo x86_64 ;; esac'
+fake ldd 'echo "warning: cannot change locale" >&2; echo "musl libc (x86_64)" >&2; exit 1'
+if installer; then fail "musl behind a warning was accepted"; fi
+said "musl system" || fail "musl behind a warning: wrong reason"
+fake ldd 'echo "warning: libfoo.so.9.9 cannot be preloaded" >&2; echo "ldd (GNU libc) 2.31"'
+if installer; then fail "old glibc behind a warning was accepted"; fi
+said "glibc 2.31" || fail "old glibc behind a warning: wrong version read"
+# No glibc version at all: the loader file decides.
+touch "$work/libc/ld-musl-x86_64.so.1"
+fake ldd 'echo "cannot tell" >&2; exit 1'
+if installer; then fail "no glibc version and a musl loader was accepted"; fi
+said "musl system" || fail "no glibc version and a musl loader: wrong reason"
+# A glibc answer wins over a warning that names a musl path.
+fake ldd 'echo "warning: /usr/lib/x86_64-linux-musl/x.so ignored" >&2; echo "ldd (GNU libc) 2.43"'
+installer || fail "glibc machine with a warning that names musl was refused"
+rm "$work/libc/"ld-musl-*
+unfake
+
+# The curl that macOS ships can exit 0 after a failed download with --retry.
+new_home
+release 1.0.0
+fake curl 'exit 0'
+if installer; then fail "a download that wrote nothing was installed"; fi
+said "download failed" || fail "curl reported success for nothing: wrong reason"
+unfake
+
 echo "install.sh checks passed"

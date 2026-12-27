@@ -166,7 +166,9 @@ download() {
   local url="$1" headers line status location base authority origin
   require_download_url "$url"
   if [ "$FETCH" = curl ]; then
-    curl "${CURL_OPTIONS[@]}" -fsSL --retry 3 --connect-timeout 20 -o "$2" -- "$url"
+    # The curl in some macOS releases exits 0 when a download with --retry fails,
+    # so the file has to be there too.
+    curl "${CURL_OPTIONS[@]}" -fsSL --retry 3 --connect-timeout 20 -o "$2" -- "$url" && [ -s "$2" ]
   elif [ "$ALLOW_INSECURE" = 1 ]; then
     wget --no-config -q --tries=3 --timeout=30 -O "$2" -- "$url"
   else
@@ -268,26 +270,33 @@ unsupported() {
 }
 
 check_linux_libc() {
-  local out="" ver="" major minor loader musl=0 rest version_pattern='[0-9]+\.[0-9]+'
-  # ldd belongs to the C library in use. A musl loader on its own only means
-  # musl tools are installed, so it counts only when there is no ldd.
+  local out="" line glibc="" ver="" major minor loader musl=0 rest version_pattern='[0-9]+\.[0-9]+'
+  # ldd belongs to the C library in use. Warnings can come before its answer, and
+  # only glibc's answer is a line that starts with "ldd ".
   if have ldd; then
     out=$(ldd --version 2>&1 || true)
-    out=${out%%$'\n'*}
-    case "$out" in *musl*|*Musl*) musl=1 ;; esac
-  else
+    while IFS= read -r line; do
+      case "$line" in "ldd "*) glibc=$line; break ;; esac
+    done <<<"$out"
+    if [ -z "$glibc" ]; then
+      case "$out" in *musl*|*Musl*) musl=1 ;; esac
+    fi
+  fi
+  rest=$glibc
+  while [[ $rest =~ $version_pattern ]]; do
+    ver=${BASH_REMATCH[0]}
+    rest=${rest#*"$ver"}
+  done
+  # A musl loader on its own only means musl tools are installed, so it counts
+  # only when there is no glibc version to go by.
+  if [ -z "$ver" ]; then
     for loader in /lib/ld-musl-*; do [ ! -e "$loader" ] || musl=1; done
-    [ "$musl" = 1 ] || need ldd
+    [ "$musl" = 1 ] || have ldd || need ldd
   fi
   if [ "$musl" = 1 ]; then
     refuse "This looks like a musl system (for example Alpine). The Squad release is built
 for glibc and will not run here." "Use a glibc system (Debian, Ubuntu, Fedora) and run this installer again."
   fi
-  rest=$out
-  while [[ $rest =~ $version_pattern ]]; do
-    ver=${BASH_REMATCH[0]}
-    rest=${rest#*"$ver"}
-  done
   if [ -z "$ver" ]; then
     warn "could not read the glibc version; continuing (Squad needs glibc $MIN_GLIBC or newer)."
     return 0
@@ -579,10 +588,16 @@ main() {
   if [ -n "$VERSION" ]; then
     local offered=${started#squad }
     offered=${offered%% *}
-    [ "$offered" = "${tag#v}" ] || die "you asked for squad ${tag#v}, but the download is squad $offered. Nothing was replaced; any existing copy was kept.
-1. (recommended) Point SQUAD_BASE_URL at a folder that holds ${tag#v}, or unset it to download from GitHub.
+    local advice="1. (recommended) Choose another release: run again with --version <tag> from https://github.com/$REPO/releases
+2. Report the wrong release file at https://github.com/$REPO/issues
+3. Stop here."
+    if [ -n "$BASE_URL" ]; then
+      advice="1. (recommended) Point SQUAD_BASE_URL at a folder that holds ${tag#v}, or unset it to download from GitHub.
 2. To take what the mirror has, run again with --version $offered.
 3. Stop here."
+    fi
+    [ "$offered" = "${tag#v}" ] || die "you asked for squad ${tag#v}, but the download is squad $offered. Nothing was replaced; any existing copy was kept.
+$advice"
   fi
   mv -f "$STAGED" "$dest" || die "cannot replace $dest. Check directory permissions, then retry. Any existing copy was kept."
   STAGED=""
