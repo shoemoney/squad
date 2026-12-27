@@ -8,6 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Added
 
+- Antigravity (`agy`) seats now attack in Blow it up on the Google plan, so a Claude, Codex and agy roster runs for $0 on OpenRouter. Attack prompts may be up to 48,000 estimated tokens (writers stay at 32,000); a larger PRD makes that one attacker sit out with a note instead of asking for money. Combine, ruling, debate and design are still not offered on this seat, and Gemini CLI stays writer-only.
 - Admit Codex CLI 0.180.0 on Linux as a ChatGPT-plan member seat (PRD writer and Blow it up attacker): exact release-folder pin, `gpt-6.3-astra` at low effort, no tools, a private login copy that cannot refresh or overwrite yours, and a 160,000-token prompt cap. Leading, combining, debate and design stay on OpenRouter for this seat.
 - The Codex seat ends its own prompt with a length limit and replaces Codex's coding-agent instructions with one sentence, so an idea PRD no longer runs to about 17,600 words. Other seats and OpenRouter send the same prompts as before.
 - Antigravity (`agy`) seats now attack in Blow it up, as well as writing PRDs. An attack may use up to 48,000 estimated prompt tokens (writing stays at 32,000); when the PRD is larger, Antigravity sits out that attack and nothing is sent or charged. Leading, combining and debate stay on OpenRouter for this seat.

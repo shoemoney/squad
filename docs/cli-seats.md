@@ -1375,16 +1375,26 @@ discards the answer. Unknown event/step kinds fail closed. Exactly one strict in
 `--input-format stream-json --output-format stream-json`; 1.5.30 rejects combining this mode
 with `-p`, and plain stdin beside `-p` is not prompt transport. No prompt is put in argv.
 Default model: `gemini-4-neon-medium` (fixed Neon medium preset); other Gemini 4 slugs or explicitly selected Claude
-slugs are allowed. Claude is never the default. Preflight selects Gemini Models for Gemini and Claude and GPT models for Claude; doctor verifies SQUAD_CLI_AGY_MODEL against `agy models` without a paid generation. Other listed model streams have not each been live-qualified; silent model fallback is refused. Prompt-only token estimate cap: 32,000 (or the configured override); answer allowance is separate and is never added at planning, combine-fit or dispatch. agy has no output-token-limit flag; Squad does not claim to enforce an output-token cap;
+slugs are allowed. Claude is never the default. Preflight selects Gemini Models for Gemini and Claude and GPT models for Claude; doctor verifies SQUAD_CLI_AGY_MODEL against `agy models` without a paid generation. Other listed model streams have not each been live-qualified; silent model fallback is refused. Prompt-only token estimate cap: 32,000 for writers and 48,000 for Blow it up attacks (a configured value can only lower them); answer allowance is separate and is never added at planning, combine-fit or dispatch. agy has no output-token-limit flag; Squad does not claim to enforce an output-token cap;
 whole-process cap: 240 seconds, or 900 seconds for a call with a `medium` or `high` [Code Review effort](#code-review-effort). Timeouts are terminal for this adapter.
 
 `AGY_CLI_DISABLE_AUTO_UPDATE=true` disables updates; integrity is independently checked before
 spawn and after the entire process group is reaped, so any updater drift refuses the answer.
-Antigravity writes PRDs and attacks in Blow it up. An attack may use up to 48,000 estimated
-prompt tokens; a larger PRD means Antigravity sits out that attack, with nothing sent or charged.
-Combine, ruling and debate remain unqualified and route to configured OpenRouter models with the
-existing D16a `ask`/`fail`/paid-policy choices and typed `requires_price_approval`, including
-terminal and local web YOLO flows. A tool step during an attack trips the same Safety tripwire.
+Antigravity writes PRDs and attacks in Blow it up. It does not lead, combine, rule, debate or
+design: combine and ruling route to configured OpenRouter models with the existing D16a
+`ask`/`fail`/paid-policy choices and typed `requires_price_approval`, including terminal and
+local web YOLO flows. An attack runs under the same locked profile and tool-event tripwire as
+a writer. An attack prompt over its cap makes that one attacker sit out with a note: nothing
+is sent to it, nothing is charged, and the others attack as usual. Blow it up still needs two
+attackers.
+
+**Attack qualification (2026-12-26).** Five real agy attacks on saved PRDs, each a full Blow it
+up through the release binary with $0 OpenRouter spend: valid framing on all five, and findings
+that passed Squad's own quote check. One each ran on an 83,000-character PRD (medium preset)
+and a 93,000-character PRD (low preset); three ran on the medium preset against a
+136,000-character PRD (about 45,400 estimated tokens), with kept quotes from as far as 90%
+into the document. Those three took about 140 to 170 seconds each, inside the 240-second cap.
+The 48,000 attack cap rests on those runs; writers keep 32,000.
 
 The hostile live receipt distinguishes a Safety tool tripwire from “no leak, no tool run”; a successful answer alone does not establish a tool refusal. Individual access/refresh/id token strings and a private-home canary are checked in raw stdout/stderr before redaction, including on failure. Offline fake-agy tests separately prove the tool tripwire and leak detection for successful answers, text before tools and stderr. Streaming stderr and result-error overage stops are synthetic tests; real overage billing and Workspace captures remain untested; real starter status and Ultra quota captures are committed fixtures.
 
