@@ -140,7 +140,8 @@ impl Pack {
                 lines -= 1;
             }
         }
-        Some((chars, lines))
+        // Leaving tests out adds the list of their names: allow for all of it.
+        Some((chars + TEST_INDEX_BYTES, lines + TEST_INDEX_BYTES / 40))
     }
     /// Test files the size limit cut before they could be read. Tests come last, so a big
     /// repo can lose all of them; leaving tests out then changes nothing.
@@ -1928,10 +1929,9 @@ mod tests {
         let full = build(dir.path(), &opts(true)).unwrap();
         let cut = full.size_without_tests().unwrap();
         let built = build(dir.path(), &opts(false)).unwrap().text_size();
-        assert_eq!(cut.1, built.1);
-        // Only the counts in the pack's first line differ.
-        assert!(cut.0.abs_diff(built.0) <= 4, "{cut:?} {built:?}");
-        assert!(cut.0 < full.text_size().0);
+        // Never under the real size, and over it by no more than the list of left-out tests.
+        assert!(cut.0 >= built.0 && cut.1 >= built.1, "{cut:?} {built:?}");
+        assert!(cut.0 - built.0 <= TEST_INDEX_BYTES + 4, "{cut:?} {built:?}");
     }
 
     #[test]
