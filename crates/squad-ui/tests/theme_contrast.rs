@@ -90,3 +90,19 @@ fn the_contrast_maths_uses_what_a_basic_terminal_really_shows() {
     );
     assert_eq!(to_rgb(Color::LightBlue), Some((92, 92, 255)));
 }
+
+#[test]
+fn panels_stand_out_from_the_page_in_every_named_theme() {
+    let differ = |name: &str, tier| {
+        let data = named(tier, name).palette.data;
+        assert_ne!(
+            data.background("surface", tier),
+            data.background("background", tier),
+            "{name} {tier:?}"
+        );
+    };
+    for (name, _, _) in data::BUILTINS {
+        differ(name, ColorTier::TrueColor);
+    }
+    differ("one-dark", ColorTier::Indexed256);
+}

@@ -23,6 +23,8 @@ file (see below).
 Palette sources and licence declarations were checked on 2026-12-01. Hex values
 are stored in `crates/squad-ui/src/theme/builtins.rs`. One Dark publishes HSL;
 its values are converted to sRGB by rounding each channel to the nearest byte.
+Its panel colour is the editor's background lightened by 8%, as that theme does
+for a selected gutter line.
 Follow the licence links in the table for each upstream notice.
 
 | Name | Published palette | Licence |
