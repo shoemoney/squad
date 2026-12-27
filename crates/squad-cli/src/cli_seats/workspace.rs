@@ -478,12 +478,22 @@ fn still_a_login(kind: CliKind, before: &[u8], after: &[u8]) -> bool {
         return false;
     }
     let Ok(before) = serde_json::from_slice::<Value>(before) else {
-        // Not JSON, so its parts are unknown: text must at least stay text.
-        return std::str::from_utf8(before).is_err() || std::str::from_utf8(after).is_ok();
+        // Not JSON, so its parts are unknown: text must stay text, and a file less than half
+        // as long was most likely cut while it was written.
+        return after.len() * 2 >= before.len()
+            && (std::str::from_utf8(before).is_err() || std::str::from_utf8(after).is_ok());
     };
     let Ok(after) = serde_json::from_slice::<Value>(after) else {
         return false;
     };
+    let emptied = |value: &Value| {
+        value.as_object().is_some_and(serde_json::Map::is_empty)
+            || value.as_array().is_some_and(Vec::is_empty)
+    };
+    // A file with no named credential has nothing else to be checked by.
+    if emptied(&after) && !emptied(&before) {
+        return false;
+    }
     let mut had = Vec::new();
     credential_strings(&before, "", &mut had);
     had.retain(|(_, old)| !old.is_empty());
@@ -2126,6 +2136,41 @@ mod tests {
                 r#"{"account":{"key":"k1","refresh_token":"r1"}}"#,
                 r#"{"account":{"refresh_token":"r2"}}"#,
                 false,
+            ),
+            (
+                "no credential names, emptied to an empty object",
+                CliKind::Kimi,
+                r#"{"active":"someone","old":[]}"#,
+                "{}",
+                false,
+            ),
+            (
+                "no credential names, emptied to an empty list",
+                CliKind::Kimi,
+                r#"["someone"]"#,
+                "[]",
+                false,
+            ),
+            (
+                "no credential names, changed",
+                CliKind::Kimi,
+                r#"{"active":"someone","old":[]}"#,
+                r#"{"active":null,"old":["someone"]}"#,
+                true,
+            ),
+            (
+                "not JSON, cut short",
+                CliKind::Kimi,
+                "made-up-opaque-login-1",
+                "made-up-op",
+                false,
+            ),
+            (
+                "not JSON, renewed a little shorter",
+                CliKind::Kimi,
+                "made-up-opaque-login-1",
+                "made-up-login-2",
+                true,
             ),
             (
                 "Muse API key alone, emptied",
