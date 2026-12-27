@@ -823,6 +823,21 @@ impl Shared {
         );
         let _ = self.tx.send(Ev::PlanRooms(rooms));
     }
+    /// [`Self::send_plan_rooms`] without the writers left out or moved off their seat.
+    pub(super) fn send_run_rooms(&self) {
+        let nicks: Vec<&str> = self
+            .cfg
+            .members
+            .iter()
+            .filter(|m| !self.writer_skipped(m))
+            .filter(|m| self.seat_kind(&cli_seats::member_seat(&m.nick)).is_some())
+            .map(|m| m.nick.as_str())
+            .collect();
+        let state = self.seats.read().unwrap();
+        let rooms =
+            cli_seats::plan::writer_rooms(&state.router.seats, &state.settings, nicks.into_iter());
+        let _ = self.tx.send(Ev::RunRooms(rooms));
+    }
     /// Over the seat's byte or token limit, or a size its provider already refused.
     fn over_limit(&self, seat: &str, size: &SeatSize) -> bool {
         let overflowed = self

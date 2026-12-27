@@ -2148,7 +2148,11 @@ impl Inner {
             }
             Ev::QuoteNote(lines) => self.notes_pending.extend(lines),
             Ev::Fit(report) => self.fit(report),
-            Ev::Estimate { .. } | Ev::SeatBusy(_) | Ev::PlanRooms(_) | Ev::LeaveTestsOut(_) => {}
+            Ev::Estimate { .. }
+            | Ev::SeatBusy(_)
+            | Ev::PlanRooms(_)
+            | Ev::RunRooms(_)
+            | Ev::LeaveTestsOut(_) => {}
         }
         self.save_costs();
         self.milestones();

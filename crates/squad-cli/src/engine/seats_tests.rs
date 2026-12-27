@@ -8286,21 +8286,32 @@ async fn a_writer_that_left_the_run_no_longer_hides_leaving_out_the_tests() {
         let pack = crate::codepack::build(repo.path(), &PackOptions::default()).unwrap();
         s.install(job, pack, "idea".into(), None);
         assert!(s.quote_members(&request).await.is_err());
-        std::iter::from_fn(|| events.try_recv().ok()).find_map(|ev| match ev {
-            Ev::LeaveTestsOut(fits) => Some(fits),
-            _ => None,
-        })
+        let (mut fits, mut writers) = (None, Vec::new());
+        for ev in std::iter::from_fn(|| events.try_recv().ok()) {
+            match ev {
+                Ev::LeaveTestsOut(said) => fits = Some(said),
+                Ev::RunRooms(rooms) => writers = rooms.into_iter().map(|r| r.0).collect(),
+                _ => {}
+            }
+        }
+        (fits, writers)
     };
+    let both = vec![CliKind::Antigravity, CliKind::Codex];
+    let codex = vec![CliKind::Codex];
     // Too long for the small seat even without the tests.
-    assert_eq!(offered().await, Some(false));
+    assert_eq!(offered().await, (Some(false), both.clone()));
     s.seat_off.lock().unwrap().insert("member:fake".into());
-    assert_eq!(offered().await, Some(true), "moved to OpenRouter");
+    assert_eq!(
+        offered().await,
+        (Some(true), codex.clone()),
+        "moved to OpenRouter"
+    );
     s.seat_off.lock().unwrap().clear();
     s.seat_skip.lock().unwrap().insert("member:fake".into());
-    assert_eq!(offered().await, Some(true), "left out of the run");
+    assert_eq!(offered().await, (Some(true), codex), "left out of the run");
     // A new job writes with the whole roster again.
     s.forget_code();
-    assert_eq!(offered().await, Some(false));
+    assert_eq!(offered().await, (Some(false), both));
 }
 
 #[tokio::test]
