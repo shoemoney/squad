@@ -166,7 +166,9 @@ download() {
   local url="$1" headers line status location base authority origin
   require_download_url "$url"
   if [ "$FETCH" = curl ]; then
-    curl "${CURL_OPTIONS[@]}" -fsSL --retry 3 --connect-timeout 20 -o "$2" -- "$url"
+    # The curl in some macOS releases exits 0 when a download with --retry fails,
+    # so the file has to be there too.
+    curl "${CURL_OPTIONS[@]}" -fsSL --retry 3 --connect-timeout 20 -o "$2" -- "$url" && [ -s "$2" ]
   elif [ "$ALLOW_INSECURE" = 1 ]; then
     wget --no-config -q --tries=3 --timeout=30 -O "$2" -- "$url"
   else

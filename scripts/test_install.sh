@@ -281,4 +281,12 @@ installer || fail "glibc machine with a warning that names musl was refused"
 rm "$work/libc/"ld-musl-*
 unfake
 
+# The curl that macOS ships can exit 0 after a failed download with --retry.
+new_home
+release 1.0.0
+fake curl 'exit 0'
+if installer; then fail "a download that wrote nothing was installed"; fi
+said "download failed" || fail "curl reported success for nothing: wrong reason"
+unfake
+
 echo "install.sh checks passed"
