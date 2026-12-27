@@ -21,8 +21,10 @@ use crate::{
     money::{Ledger, SharedLedger},
 };
 use hyper_util::rt::TokioIo;
+use socket2::{Domain, Protocol, Socket, Type};
 use std::{
     convert::Infallible,
+    io,
     net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr},
     path::PathBuf,
     sync::{Arc, Mutex},
@@ -255,7 +257,7 @@ fn acceptor_is_tls(web: &ValidatedWeb) -> bool {
 }
 
 async fn bind(web: &ValidatedWeb) -> Result<Vec<TcpListener>, String> {
-    let fail = |addr: SocketAddr, e: std::io::Error| {
+    let fail = |addr: SocketAddr, e: io::Error| {
         format!(
             "Squad web cannot listen on {addr}: {e}. Pick another port with --port, or stop the program using it."
         )
@@ -274,23 +276,59 @@ async fn bind(web: &ValidatedWeb) -> Result<Vec<TcpListener>, String> {
                     TcpListener::bind(addr).await.map_err(|e| fail(addr, e))?,
                 ]);
             }
-            // Both families: `::` first (usually dual-stack), then 0.0.0.0 for systems where it is not.
+            // One listener per family: whether `::` also takes IPv4 is a system setting, so ask
+            // for neither to depend on it.
             let v6 = SocketAddr::new(IpAddr::V6(Ipv6Addr::UNSPECIFIED), web.port);
             let v4 = SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), web.port);
-            let mut out = Vec::new();
-            let first_v6 = TcpListener::bind(v6).await;
-            let had_v6 = first_v6.is_ok();
-            if let Ok(listener) = first_v6 {
-                out.push(listener);
-            }
-            match TcpListener::bind(v4).await {
-                Ok(listener) => out.push(listener),
-                Err(e) if !had_v6 => return Err(fail(v4, e)),
-                Err(_) => {}
-            }
-            Ok(out)
+            each_family([(v6, listen(v6)), (v4, listen(v4))]).map_err(|(addr, e)| fail(addr, e))
         }
     }
+}
+
+/// A listener for this address's family only.
+fn listen(addr: SocketAddr) -> io::Result<TcpListener> {
+    let socket = Socket::new(Domain::for_address(addr), Type::STREAM, Some(Protocol::TCP))?;
+    if addr.is_ipv6() {
+        socket.set_only_v6(true)?;
+    }
+    // As `TcpListener::bind` does: a restart need not wait for old connections to time out.
+    #[cfg(unix)]
+    socket.set_reuse_address(true)?;
+    socket.set_nonblocking(true)?;
+    socket.bind(&addr.into())?;
+    socket.listen(1024)?;
+    TcpListener::from_std(socket.into())
+}
+
+/// Keep what could be bound. A family this machine does not have is skipped, unless it is the
+/// only one left; any other error is real.
+fn each_family<T>(
+    tried: [(SocketAddr, io::Result<T>); 2],
+) -> Result<Vec<T>, (SocketAddr, io::Error)> {
+    let mut open = Vec::new();
+    let mut missing = None;
+    for (addr, result) in tried {
+        match result {
+            Ok(listener) => open.push(listener),
+            Err(e) if no_such_family(&e) => missing = Some((addr, e)),
+            Err(e) => return Err((addr, e)),
+        }
+    }
+    match missing {
+        Some(failed) if open.is_empty() => Err(failed),
+        _ => Ok(open),
+    }
+}
+
+fn no_such_family(e: &io::Error) -> bool {
+    #[cfg(unix)]
+    if matches!(
+        e.raw_os_error(),
+        Some(libc::EAFNOSUPPORT | libc::EPROTONOSUPPORT)
+    ) {
+        return true;
+    }
+    e.kind() == io::ErrorKind::AddrNotAvailable
 }
 
 async fn accept_loop(
@@ -625,6 +663,61 @@ mod tests {
         assert!(slots.acquire(b).is_some());
         drop(held);
         assert!(slots.acquire(a).is_some());
+    }
+}
+
+#[cfg(test)]
+mod bind_tests {
+    use super::*;
+
+    fn all(port: u16) -> ValidatedWeb {
+        let mut web = ValidatedWeb::local(port);
+        web.bind = WebBind::All;
+        web
+    }
+
+    /// A port taken on one family only, or `None` where this machine lacks that family.
+    fn taken(addr: &str) -> Option<(std::net::TcpListener, u16)> {
+        let holder = std::net::TcpListener::bind(addr).ok()?;
+        let port = holder.local_addr().ok()?.port();
+        Some((holder, port))
+    }
+
+    #[tokio::test]
+    async fn each_family_has_its_own_listener() {
+        if taken("[::1]:0").is_none() {
+            return;
+        }
+        let port = taken("0.0.0.0:0").unwrap().1;
+        let open = bind(&all(port)).await.unwrap();
+        let addrs: Vec<String> = open
+            .iter()
+            .map(|l| l.local_addr().unwrap().to_string())
+            .collect();
+        assert_eq!(addrs, [format!("[::]:{port}"), format!("0.0.0.0:{port}")]);
+    }
+
+    #[tokio::test]
+    async fn a_port_taken_on_either_family_is_reported() {
+        for (held, named) in [("[::1]:0", "[::]"), ("127.0.0.1:0", "0.0.0.0")] {
+            let Some((_holder, port)) = taken(held) else {
+                continue;
+            };
+            let error = bind(&all(port)).await.expect_err(held);
+            assert!(error.contains(&format!("{named}:{port}")), "{error}");
+        }
+    }
+
+    #[test]
+    fn a_missing_family_is_skipped_and_any_other_error_is_not() {
+        let at: SocketAddr = "0.0.0.0:1".parse().unwrap();
+        let missing = || io::Error::from(io::ErrorKind::AddrNotAvailable);
+        let busy = || io::Error::from(io::ErrorKind::AddrInUse);
+        let one = each_family([(at, Err(missing())), (at, Ok(4))]);
+        assert_eq!(one.unwrap(), [4]);
+        assert!(each_family::<u8>([(at, Err(missing())), (at, Err(missing()))]).is_err());
+        assert!(each_family([(at, Ok(6)), (at, Err(busy()))]).is_err());
+        assert!(each_family([(at, Err(busy())), (at, Ok(4))]).is_err());
     }
 }
 
