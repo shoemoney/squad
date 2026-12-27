@@ -2,12 +2,13 @@
 //! phases (writers, combine, Blow it up; or the debate turns, ruling and summary).
 use super::types::FitChoice;
 use crate::{
+    cli_seats::{FailurePolicy, health::CliOutcome},
     config::Config,
     debate::{
         rules::{self, Side, Turn},
         runner::{DebateCmd, DebateEv, Decision, SummaryJob, TurnEv},
     },
-    engine::{self, Cmd, CombineEv, Ev, Kind, MemberEv, PackInfo, RuleEv},
+    engine::{self, Cmd, CombineEv, Ev, Kind, MemberEv, PackInfo, RuleEv, SeatCommand},
     files,
     modes::Mode,
     money::{self, Cost, Micros, SharedLedger},
@@ -493,21 +494,74 @@ fn seat_failure(problems: &[crate::engine::SeatProblem]) -> Stop {
     Stop::Failed(format!("{}: {}", e.code, e.message))
 }
 
-/// Wait for the quote of `kind` (answering a fit problem as the client chose).
+fn too_big(problems: &[engine::SeatProblem]) -> bool {
+    !problems.is_empty()
+        && problems
+            .iter()
+            .all(|p| p.outcome == CliOutcome::TooBig)
+}
+
+/// The real prompt of a later stage does not fit a plan seat: say what was kept and what to do.
+fn prompt_too_big(run: &RunHandle, kind: Kind, who: &str, detail: &str) -> Stop {
+    let (stage, saved) = if kind == Kind::Combine {
+        (
+            "combine",
+            "every finished writer PRD (and code-pack.md for a repository run)",
+        )
+    } else {
+        (
+            "Blow it up",
+            "the writer PRDs and the Ultimate PRD (v1 stays the final version)",
+        )
+    };
+    let folder = run
+        .with(|i| i.folder.clone())
+        .map(|p| p.display().to_string())
+        .unwrap_or_else(|| "the run folder".into());
+    let detail = detail.split(" Next:").next().unwrap_or(detail);
+    Stop::Failed(format!(
+        "CLI_PROMPT_TOO_BIG: {who}: the real {stage} prompt is too big for its plan seat ({detail}). It was not sent and OpenRouter was not used. Saved in {folder}: {saved}. Next: read them with squad_run_result; then either call squad_quote again with the same arguments plus allow_openrouter_fallback: true and max_usd, which buys only the stages a seat cannot take, or narrow the job (focus) and keep use_cli_seats: true."
+    ))
+}
+
+/// Wait for the quote of `kind` (answering a fit problem as the client chose, and moving a seat
+/// whose real prompt is too big to OpenRouter when the call allowed that). Returns the price and
+/// the writers left out of the stage.
 async fn priced(
     run: &RunHandle,
     s: &mut Session,
     cancel: &mut watch::Receiver<bool>,
     kind: Kind,
     fit: FitChoice,
-) -> Result<Micros, Stop> {
+    fallback: bool,
+) -> Result<(Micros, Vec<(String, String)>), Stop> {
     let mut swapped = false;
+    let mut moved = std::collections::HashSet::new();
     loop {
         match s.recv(cancel).await {
             Wait::Cancelled => return Err(Stop::Cancelled),
             Wait::Closed => return Err(Stop::Failed("The engine stopped unexpectedly.".into())),
+            Wait::Got(Ev::SeatIssue { problems, .. }) if too_big(&problems) => {
+                let problem = &problems[0];
+                if !fallback || !moved.insert(problem.seat.clone()) {
+                    return Err(prompt_too_big(run, kind, &problem.who, &problem.detail));
+                }
+                run.warn(format!(
+                    "{}: the real prompt is too big for its plan seat, so it runs on OpenRouter (you allowed the fallback).",
+                    problem.who
+                ));
+                s.send(Cmd::Seat(SeatCommand::UseOpenRouter {
+                    kind,
+                    seat: problem.seat.clone(),
+                }));
+            }
             Wait::Got(Ev::SeatIssue { problems, .. }) => return Err(seat_failure(&problems)),
-            Wait::Got(Ev::Quote { kind: k, quote, .. }) if k == kind => return Ok(quote.total()),
+            Wait::Got(Ev::Quote {
+                kind: k,
+                quote,
+                skipped,
+                ..
+            }) if k == kind => return Ok((quote.total(), skipped)),
             Wait::Got(Ev::Failed { kind: k, message }) if k == kind => {
                 return Err(Stop::Failed(message));
             }
@@ -624,7 +678,8 @@ async fn prd_phases(
     // Combine.
     run.note("combine", "All writers are in; pricing the combine.");
     s.send(Cmd::PrepareCombine);
-    let need = priced(run, s, &mut cancel, Kind::Combine, plan.fit).await?;
+    let fallback = plan.cfg.cli.on_failure == FailurePolicy::OpenRouter;
+    let (need, _) = priced(run, s, &mut cancel, Kind::Combine, plan.fit, fallback).await?;
     over_budget(run, "the combine", need)?;
     s.send(Cmd::Approve);
     run.note("combine", "The Squad Leader is combining the PRDs.");
@@ -675,7 +730,7 @@ async fn prd_phases(
     // Blow it up.
     run.note("blow-it-up", "Pricing Blow it up.");
     s.send(Cmd::PrepareBlow);
-    let need = priced(run, s, &mut cancel, Kind::Blow, plan.fit).await?;
+    let (need, left_out) = priced(run, s, &mut cancel, Kind::Blow, plan.fit, fallback).await?;
     over_budget(run, "Blow it up", need)?;
     run.with(|i| {
         i.attackers = plan
@@ -685,16 +740,28 @@ async fn prd_phases(
             .map(|m| Lane {
                 nick: m.nick.clone(),
                 model: m.model.clone(),
-                state: "waiting".into(),
+                state: if left_out.iter().any(|(nick, _)| *nick == m.nick) {
+                    "skipped".into()
+                } else {
+                    "waiting".into()
+                },
             })
             .collect();
     });
+    for (nick, reason) in &left_out {
+        run.warn(format!("{nick} does not attack: {reason}"));
+    }
     s.send(Cmd::Approve);
     run.note("blow-it-up", "Every writer is attacking the Ultimate PRD.");
+    // A ruling prompt is only known once the attacks are in.
+    let mut oversize = None;
     loop {
         match s.recv(&mut cancel).await {
             Wait::Cancelled => return Err(Stop::Cancelled),
             Wait::Closed => return Err(Stop::Failed("The engine stopped unexpectedly.".into())),
+            Wait::Got(Ev::SeatIssue { problems, .. }) if too_big(&problems) => {
+                oversize = Some((problems[0].who.clone(), problems[0].detail.clone()));
+            }
             Wait::Got(Ev::Attack(i, ev)) if i < n => {
                 let nick = plan.cfg.members[i].nick.clone();
                 match ev {
@@ -754,6 +821,9 @@ async fn prd_phases(
                     found.blow_cost = Some(cost);
                     save_costs(run, plan, found);
                     found.findings = findings.and_then(|f| f.path);
+                    if let Some((who, detail)) = &oversize {
+                        return Err(prompt_too_big(run, Kind::Blow, who, detail));
+                    }
                     return Err(Stop::Failed(format!(
                         "The ruling failed: {}",
                         first_line(&reason)
