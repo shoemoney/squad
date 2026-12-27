@@ -291,6 +291,8 @@ pub enum MemberEv {
         reason: String,
         cost: Cost,
     },
+    /// An attacker left out of the round before any call, and why. Not a failure.
+    SatOut(String),
 }
 
 /// The question call before a combine started with [`Cmd::PrepareCombineAsking`]. It ends with
@@ -558,6 +560,9 @@ struct PendingBlow {
     idea: String,
     ultimate: String,
     attackers: Vec<AttackRun>,
+    /// (index, nick, reason) of members that sit this round out: told to the screens once the
+    /// round is approved, and kept in the findings file.
+    sat_out: Vec<(usize, String, String)>,
     leader: CallPlan,
     /// The most the paid cover of a routed ruling was quoted at.
     ruling_cover: Micros,
@@ -4054,8 +4059,6 @@ impl Shared {
         let (mut attackers, mut skipped) = (Vec::new(), Vec::new());
         let mut unfit: Vec<FitRow> = Vec::new();
         let mut sat_out = Vec::new();
-        // Attackers in an estimate's price only: see the Antigravity case below.
-        let mut priced_only = 0;
         for (index, member) in self.cfg.members.iter().enumerate() {
             if self.writer_skipped(member) {
                 continue;
@@ -4119,9 +4122,8 @@ impl Shared {
                         Some(Arc::new(attack.clone())),
                     )
                     .await;
-                // The real PRD may be shorter than the expected size and fit after all. An
-                // up-front price must hold for that run, so it covers this attack whenever
-                // even the shortest PRD fits, without counting it toward the two attackers.
+                // An estimate only has stand-in texts, and the real PRD may be shorter and fit.
+                // So it counts this attacker whenever even the shortest PRD would fit.
                 if estimate
                     && kind == cli_seats::CliKind::Antigravity
                     && matches!(&planned, Err(QuoteErr::Seat(p))
@@ -4139,7 +4141,10 @@ impl Shared {
                         .await;
                     if shortest.is_ok() {
                         planned = shortest;
-                        priced_only += 1;
+                        let _ = self.tx.send(Ev::QuoteNote(vec![format!(
+                            "{}: Antigravity sits out the attack if the real PRD is too large for its seat.",
+                            member.nick
+                        )]));
                     }
                 }
                 match planned {
@@ -4167,19 +4172,10 @@ impl Shared {
                             true,
                         );
                         let reason = format!(
-                            "Antigravity sits out this attack: the PRD is too large for its seat (about {} prompt tokens, limit {}). Nothing was sent to it and it costs nothing.",
-                            size.est_tokens, size.limit_tokens
+                            "Antigravity sits out this attack: the prompt is too large for its seat ({}). Nothing was sent to it and it costs nothing.",
+                            too_big_why(&size)
                         );
-                        if !estimate {
-                            let _ = self.tx.send(Ev::Attack(
-                                index,
-                                MemberEv::Failed {
-                                    reason: reason.clone(),
-                                    cost: Cost::default(),
-                                },
-                            ));
-                        }
-                        sat_out.push(reason.clone());
+                        sat_out.push((index, member.nick.clone(), reason.clone()));
                         skipped.push((member.nick.clone(), reason));
                     }
                     Err(error) => return Err(error),
@@ -4321,15 +4317,14 @@ impl Shared {
                 .unwrap_or(leader_chars),
             _ => leader_chars,
         };
-        // The estimate gates on the expected size, so it counts attackers as the real quote does.
-        if attackers.len() - priced_only < 2 {
+        if attackers.len() < 2 {
             if !writer_only.is_empty() {
                 return Err(QuoteErr::Seat(writer_only));
             }
             return Err(std::iter::once(
                 "Blow it up needs at least two members that can be priced, so nothing was sent.",
             )
-            .chain(sat_out.iter().map(String::as_str))
+            .chain(sat_out.iter().map(|(_, _, why)| why.as_str()))
             .collect::<Vec<_>>()
             .join(" ")
             .into());
@@ -4455,6 +4450,7 @@ impl Shared {
                 idea: idea.to_owned(),
                 ultimate: ultimate.to_owned(),
                 attackers,
+                sat_out,
                 leader,
                 ruling_cover,
                 total,
@@ -4549,6 +4545,7 @@ impl Shared {
             idea,
             ultimate,
             attackers,
+            sat_out,
             leader,
             ruling_cover,
             ..
@@ -4558,6 +4555,11 @@ impl Shared {
         let user = prompts::attack_user_message_for(mode, &idea, &ultimate);
         let reviewer_system = self.reviewer_system_for();
         let ctx = self.ctx();
+        for (index, _, reason) in &sat_out {
+            let _ = self
+                .tx
+                .send(Ev::Attack(*index, MemberEv::SatOut(reason.clone())));
+        }
         let handles: Vec<_> = attackers
             .into_iter()
             .map(|run| {
@@ -4606,7 +4608,7 @@ impl Shared {
                 let text = findings_text(
                     &idea,
                     &reviewers,
-                    &unanswered,
+                    (&unanswered, &sat_out),
                     outcome,
                     rulings,
                     raw,
@@ -4827,11 +4829,28 @@ fn patch_report(spliced: &prompts::Spliced) -> String {
     text
 }
 
+/// Which of the sizes in [`SeatSize`] kept a prompt from being sent.
+fn too_big_why(size: &seats::SeatSize) -> String {
+    if size.est_tokens > size.limit_tokens {
+        format!(
+            "about {} prompt tokens, limit {}",
+            size.est_tokens, size.limit_tokens
+        )
+    } else if size.bytes > size.cap_bytes {
+        format!("{} bytes, byte limit {}", size.bytes, size.cap_bytes)
+    } else {
+        "it is as large as a prompt that already overflowed it".to_owned()
+    }
+}
+
+/// The members with no findings: (nick, reason) unanswered, (index, nick, reason) sat out.
+type Absent<'a> = (&'a [(String, String)], &'a [(usize, String, String)]);
+
 /// `<idea>-blow-it-up.md`: every reviewer's defects, then the leader's rulings.
 fn findings_text(
     idea: &str,
     reviewers: &[Reviewer],
-    unanswered: &[(String, String)],
+    (unanswered, sat_out): Absent,
     outcome: &str,
     rulings: Option<&str>,
     raw: Option<&str>,
@@ -4868,6 +4887,9 @@ fn findings_text(
     }
     for (nick, reason) in unanswered {
         text.push_str(&format!("\n### {nick}: did not answer\n\n{reason}\n"));
+    }
+    for (_, nick, reason) in sat_out {
+        text.push_str(&format!("\n### {nick}: sat out\n\n{reason}\n"));
     }
     if let Some(rulings) = rulings {
         text.push_str(&format!(

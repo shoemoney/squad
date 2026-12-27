@@ -1181,6 +1181,13 @@ async fn antigravity_attacks_over_mcp_unless_the_prd_is_too_large() {
         let text = status.to_string();
         assert_eq!(text.contains("sits out"), !attacks, "{status}");
         assert!(!text.contains("Writer-only CLI seat"), "{status}");
+        // The lane says why, and sitting out neither fails the run nor leaves it unfinished.
+        assert_eq!(status["status"], "completed", "{status}");
+        let result = b.run_result(&run.id).unwrap();
+        for lane in [lane, &result["attackers"][2]] {
+            let reason = lane["reason"].as_str().unwrap_or_default();
+            assert_eq!(reason.contains("sits out"), !attacks, "{status} {result}");
+        }
     }
 }
 

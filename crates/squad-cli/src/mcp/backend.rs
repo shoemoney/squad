@@ -1828,6 +1828,7 @@ impl Backend {
                     nick: m.nick.clone(),
                     model: m.model.clone(),
                     state: "waiting".into(),
+                    reason: None,
                 })
                 .collect(),
         };

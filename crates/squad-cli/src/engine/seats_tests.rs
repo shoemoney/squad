@@ -4690,20 +4690,145 @@ async fn agy_attack_is_planned_free_when_it_fits_and_sits_out_when_it_does_not()
     assert!(skipped[0].1.contains("sits out"), "{}", skipped[0].1);
     assert!(skipped[0].1.contains("limit 48000"), "{}", skipped[0].1);
     assert!(!quote.lines.iter().any(|l| l.label.starts_with("fake ")));
-    let mut told = false;
-    while let Ok(ev) = rx.try_recv() {
-        told |= matches!(ev, Ev::Attack(0, MemberEv::Failed { .. }));
-    }
-    assert!(told);
-
-    // An up-front bound says nothing about who sits out.
-    s.quote_blow("idea", &"x".repeat(150_000), true)
-        .await
-        .unwrap();
+    // Pricing alone says nothing on the attack lanes: a declined price leaves no trace.
     while let Ok(ev) = rx.try_recv() {
         assert!(!matches!(ev, Ev::Attack(..)));
     }
     assert!(server.chat_bodies().is_empty());
+}
+
+/// Price and run one round with an agy attacker and two OpenRouter attackers.
+async fn agy_round(
+    ultimate: &str,
+    mode: &str,
+    timeout: Option<Duration>,
+) -> (tempfile::TempDir, Vec<Ev>, String) {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let finding = "### D1. Gap\n- Type: WRONG\n- Section: 1\n- Quote: \"the marker sentence to quote\"\n- Problem: p\n- Fix: f\n";
+    server.answer_when(
+        None,
+        "the marker sentence to quote",
+        support::Reply::Text(finding.into()),
+        None,
+    );
+    let mut cfg = agy_attack_config(t.path(), &server.base_url, mode);
+    if let Some(timeout) = timeout {
+        cfg.cli.timeout = timeout;
+    }
+    std::fs::write(t.path().join("fixture/answer"), finding).unwrap();
+    let (s, mut rx) = shared_fixture(cfg, t.path());
+    let (_, _, pending) = s.quote_blow("idea", ultimate, false).await.unwrap();
+    let folder = OutputDir::create(t.path(), "agy-round").unwrap();
+    s.run_blow(pending, folder.clone()).await;
+    let events = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+    let findings = std::fs::read_to_string(folder.blow_file()).unwrap();
+    (t, events, findings)
+}
+
+fn agy_spawns(t: &std::path::Path) -> usize {
+    std::fs::read_to_string(t.join("fixture/spawns")).map_or(0, |s| s.lines().count())
+}
+
+fn ultimate_of(chars: usize) -> String {
+    format!("the marker sentence to quote\n{}", "x".repeat(chars))
+}
+
+#[tokio::test]
+async fn agy_attack_between_the_writer_and_attack_caps_really_runs() {
+    let (t, events, findings) = agy_round(&ultimate_of(120_000), "agy-ok", None).await;
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Ev::Attack(0, MemberEv::Done { text, .. }) if text.contains("D1. Gap")
+    )));
+    assert_eq!(agy_spawns(t.path()), 1);
+    // The attack framing survived from the quote to the CLI.
+    let sent = std::fs::read_to_string(t.path().join("fixture/assert.json")).unwrap();
+    assert!(
+        sent.contains("=== END PRD ==="),
+        "attack parts were dropped"
+    );
+    assert!(findings.contains("(fake, vendor/own)"), "{findings}");
+    assert!(!findings.contains("sat out"), "{findings}");
+}
+
+#[tokio::test]
+async fn agy_over_the_attack_cap_sits_out_once_while_the_others_attack() {
+    let (t, events, findings) = agy_round(&ultimate_of(150_000), "agy-ok", None).await;
+    let lane: Vec<_> = events
+        .iter()
+        .filter_map(|e| match e {
+            Ev::Attack(0, ev) => Some(ev),
+            _ => None,
+        })
+        .collect();
+    assert!(matches!(lane[..], [MemberEv::SatOut(_)]), "{lane:?}");
+    for other in [1, 2] {
+        assert!(events.iter().any(|e| matches!(
+            e,
+            Ev::Attack(i, MemberEv::Done { .. }) if *i == other
+        )));
+    }
+    assert_eq!(agy_spawns(t.path()), 0);
+    let why = crate::files::sat_out(&findings, "fake").expect(&findings);
+    assert!(why.contains("limit 48000"), "{why}");
+    assert!(crate::files::sat_out(&findings, "peer").is_none());
+    assert!(!findings.contains("fake: did not answer"), "{findings}");
+}
+
+#[tokio::test]
+async fn agy_attack_timeout_is_unanswered_never_finished() {
+    let (t, events, findings) = agy_round(
+        &ultimate_of(10),
+        "agy-timeout",
+        Some(Duration::from_secs(3)),
+    )
+    .await;
+    assert_eq!(agy_spawns(t.path()), 1);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Ev::Attack(0, MemberEv::Failed { .. })))
+    );
+    assert!(!events.iter().any(|e| matches!(
+        e,
+        Ev::Attack(0, MemberEv::Done { .. } | MemberEv::SatOut(_))
+    )));
+    assert!(findings.contains("### fake: did not answer"), "{findings}");
+    assert!(!findings.contains("(fake, vendor/own)"), "{findings}");
+}
+
+#[tokio::test]
+async fn agy_sit_out_reason_names_what_triggered_it() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let cfg = agy_attack_config(t.path(), &server.base_url, "agy-ok");
+    let (s, _) = shared_fixture(cfg, t.path());
+    let why = || async {
+        s.quote_blow("idea", "Ultimate", false).await.unwrap().1[0]
+            .1
+            .clone()
+    };
+    s.cli_overflowed
+        .lock()
+        .unwrap()
+        .insert("member:fake".into(), 1);
+    assert!(why().await.contains("already overflowed"));
+    s.cli_overflowed.lock().unwrap().clear();
+    s.seats.write().unwrap().settings.max_prompt_bytes = 100;
+    let bytes = why().await;
+    assert!(bytes.contains("byte limit 100"), "{bytes}");
+    assert!(!bytes.contains("prompt tokens"), "{bytes}");
+    s.seats.write().unwrap().settings.max_prompt_bytes = 1 << 20;
+    s.seats
+        .write()
+        .unwrap()
+        .settings
+        .token_limits
+        .insert(CliKind::Antigravity, 10);
+    assert!(why().await.contains("prompt tokens, limit 10"));
 }
 
 #[tokio::test]
@@ -4725,6 +4850,14 @@ async fn agy_attack_cap_is_separate_from_the_writer_cap_and_can_only_be_lowered(
             .token_limits
             .insert(CliKind::Antigravity, n);
     };
+    set(60_000);
+    assert_eq!((limit(None), limit(Some(&attack))), (32_000, 48_000));
+    let values = std::collections::BTreeMap::from([(
+        "SQUAD_CLI_AGY_MAX_PROMPT_TOKENS".to_owned(),
+        "60000".to_owned(),
+    )]);
+    let (_, parsed) = cli_seats::configure::parse(&values, &[], Default::default()).unwrap();
+    assert_eq!(parsed.token_limits[&CliKind::Antigravity], 48_000);
     set(40_000);
     assert_eq!((limit(None), limit(Some(&attack))), (32_000, 40_000));
     set(1_000);
@@ -4741,9 +4874,8 @@ async fn agy_unqualified_stages_obey_policy_and_emit_typed_price_approval() {
         let t = workspace::test_dir();
         let server =
             support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
-        let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+        let mut cfg = agy_attack_config(t.path(), &server.base_url, "agy-ok");
         cfg.seats.insert("leader".into(), CliKind::Antigravity);
-        cfg.seats.insert("member:fake".into(), CliKind::Antigravity);
         cfg.cli.on_failure = policy;
         let (s, mut rx) = shared_fixture(cfg, t.path());
         // Attacks run on the plan; combine and ruling on agy stay refused.
@@ -4756,16 +4888,28 @@ async fn agy_unqualified_stages_obey_policy_and_emit_typed_price_approval() {
             s.require_writer_only_openrouter("member:fake", "vendor/own")
                 .is_ok()
         );
-        assert_eq!(
-            s.require_writer_only_openrouter("leader", "vendor/own")
-                .is_err(),
-            policy != FailurePolicy::OpenRouter
-        );
         if policy != FailurePolicy::OpenRouter {
-            assert!(matches!(
-                s.quote_blow("idea", "Ultimate", false).await,
-                Err(QuoteErr::Seat(_))
-            ));
+            for error in [
+                s.quote_blow("idea", "Ultimate", false).await.err(),
+                s.quote_combine("idea", s.stand_ins(), false).await.err(),
+            ] {
+                let Some(QuoteErr::Seat(problems)) = error else {
+                    panic!("combine and ruling on agy must be refused")
+                };
+                assert_eq!(problems[0].seat, "leader");
+                assert_eq!(problems[0].outcome, CliOutcome::NotAdmitted);
+            }
+        } else {
+            s.announce_blow("idea", "Ultimate", &mut None, &mut None)
+                .await;
+            assert!(std::iter::from_fn(|| rx.try_recv().ok()).any(|ev| matches!(
+                ev,
+                Ev::Quote {
+                    kind: Kind::Blow,
+                    requires_price_approval: true,
+                    ..
+                }
+            )));
         }
         match policy {
             FailurePolicy::Ask => assert!(matches!(
@@ -7891,6 +8035,41 @@ async fn the_estimate_and_the_real_quote_count_attackers_the_same_way() {
         let refused = s.quote_blow("idea", &prd, estimate).await;
         assert!(refused.is_err(), "estimate: {estimate}");
     }
+}
+
+#[tokio::test]
+async fn an_estimate_counts_an_agy_attacker_that_only_the_stand_in_is_too_large_for() {
+    let mut covered = Vec::new();
+    for policy in [FailurePolicy::Fail, FailurePolicy::OpenRouter] {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/peer"]).await;
+        let mut cfg = agy_attack_config(t.path(), &server.base_url, "agy-ok");
+        cfg.members.truncate(2);
+        cfg.cli.on_failure = policy;
+        // Room for a short PRD, not for the stand-in.
+        cfg.cli.token_limits.insert(CliKind::Antigravity, 8_000);
+        let (s, mut rx) = shared_fixture(cfg, t.path());
+        let prd = "x".repeat(60_000);
+        let Ok((quote, skipped, pending)) = s.quote_blow("idea", &prd, true).await else {
+            panic!("the estimate counts the attacker")
+        };
+        assert!(skipped.is_empty(), "{skipped:?}");
+        assert_eq!(pending.attackers.len(), 2);
+        assert!(pending.attackers[0].plan.cli.is_some());
+        let mut notes = Vec::new();
+        while let Ok(ev) = rx.try_recv() {
+            if let Ev::QuoteNote(lines) = ev {
+                notes.extend(lines);
+            }
+        }
+        assert!(
+            notes.iter().any(|n| n.contains("sits out the attack if")),
+            "{notes:?}"
+        );
+        covered.push(quote.extra.as_ref().map_or(0, |line| line.micros));
+    }
+    // Its paid cover is priced only when the fallback is allowed.
+    assert!(covered[1] > covered[0], "{covered:?}");
 }
 
 #[tokio::test]

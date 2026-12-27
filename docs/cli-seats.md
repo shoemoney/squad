@@ -171,7 +171,7 @@ or **Back / Esc** to exit.
 **Muse is the first admitted kind**, qualified on 2026-12-13 under D7. The
 release then verified was `Muse Code 1.4.28 (1.4.28-R10562.1)`, still accepted.
 `Muse Code 1.5.1 (1.5.1-R11278.1)`, the recommended release, was qualified the
-same way on 2026-12-22. Claude Code 2.1.346 adds Linux token-only admission. Gemini CLI 0.73.0 is also admitted on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login. Antigravity CLI 1.5.30 adds the qualified Linux personal-account writer seat. Codex CLI 0.180.0 adds the Linux ChatGPT-plan member seat. Other kinds remain
+same way on 2026-12-22. Claude Code 2.1.346 adds Linux token-only admission. Gemini CLI 0.73.0 is also admitted on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login. Antigravity CLI 1.5.30 adds the qualified Linux personal-account member seat (writer and Blow it up attacker). Codex CLI 0.180.0 adds the Linux ChatGPT-plan member seat. Other kinds remain
 unadmitted. Writer dispatch and live seat choices now use this admission.
 
 The shared prover uses an empty child environment, private HOME/XDG roots,
@@ -1400,7 +1400,9 @@ design: combine and ruling route to configured OpenRouter models with the existi
 local web YOLO flows. An attack runs under the same locked profile and tool-event tripwire as
 a writer. An attack prompt over its cap makes that one attacker sit out with a note: nothing
 is sent to it, nothing is charged, and the others attack as usual. Blow it up still needs two
-attackers.
+attackers. Once the round is approved, the terminal and web lanes show it as "sat out" with the
+reason (tokens, bytes, or an earlier overflow), the findings file records it, and a reopened run
+shows it again.
 
 **Attack qualification (2026-12-26).** Five real agy attacks on saved PRDs, each a full Blow it
 up through the release binary with $0 OpenRouter spend: valid framing on all five, and findings

@@ -63,6 +63,18 @@ pub struct Lane {
     pub nick: String,
     pub model: String,
     pub state: String,
+    /// Why a skipped model was left out.
+    pub reason: Option<String>,
+}
+
+impl Lane {
+    fn json(&self) -> Value {
+        let mut lane = json!({"nick": self.nick, "model": self.model, "state": self.state});
+        if let Some(reason) = &self.reason {
+            lane["reason"] = json!(reason);
+        }
+        lane
+    }
 }
 
 struct Inner {
@@ -173,6 +185,15 @@ impl RunHandle {
             }
         });
     }
+    /// An attacker that was left out: not a failure, and the reason stays with its lane.
+    fn skip_attacker(&self, index: usize, reason: &str) {
+        self.with(|i| {
+            if let Some(lane) = i.attackers.get_mut(index) {
+                lane.state = "skipped".into();
+                lane.reason = Some(reason.to_owned());
+            }
+        });
+    }
     fn add_spent(&self, micros: Micros) {
         self.with(|i| i.spent += micros);
     }
@@ -221,13 +242,15 @@ impl RunHandle {
     pub fn result_value(&self) -> Option<Value> {
         self.with(|i| i.result.clone())
     }
+    fn attacker_lanes(&self) -> Vec<Value> {
+        self.with(|i| i.attackers.iter().map(Lane::json).collect())
+    }
     pub fn status_json(&self, max_micros_note: bool) -> Value {
         let _ = max_micros_note;
         let requested = self.cancel_requested();
         self.with(|i| {
             // From the moment a cancel is accepted until the drain ends, never report "running".
             let cancelling = requested && i.status == Status::Running;
-            let lane = |l: &Lane| json!({"nick": l.nick, "model": l.model, "state": l.state});
             let tail: Vec<Value> = i
                 .log
                 .iter()
@@ -243,8 +266,8 @@ impl RunHandle {
                 "phase": if cancelling { "cancelling" } else { i.phase.as_str() },
                 "startedAt": self.started,
                 "finishedAt": i.finished,
-                "writers": i.writers.iter().map(lane).collect::<Vec<_>>(),
-                "attackers": i.attackers.iter().map(lane).collect::<Vec<_>>(),
+                "writers": i.writers.iter().map(Lane::json).collect::<Vec<_>>(),
+                "attackers": i.attackers.iter().map(Lane::json).collect::<Vec<_>>(),
                 "debateTurns": {"done": i.turns.0, "of": i.turns.1},
                 "spentUsd": usd(i.spent),
                 "maxUsd": self.max_micros.map(usd),
@@ -753,16 +776,17 @@ async fn prd_phases(
             .map(|m| Lane {
                 nick: m.nick.clone(),
                 model: m.model.clone(),
-                state: if left_out.iter().any(|(nick, _)| *nick == m.nick) {
-                    "skipped".into()
-                } else {
-                    "waiting".into()
-                },
+                state: "waiting".into(),
+                reason: None,
             })
             .collect();
     });
     for (nick, reason) in &left_out {
+        if let Some(index) = plan.cfg.members.iter().position(|m| m.nick == *nick) {
+            run.skip_attacker(index, reason);
+        }
         run.warn(format!("{nick} does not attack: {reason}"));
+        run.note("blow-it-up", format!("{nick} does not attack: {reason}"));
     }
     s.send(Cmd::Approve);
     run.note("blow-it-up", "Every writer is attacking the Ultimate PRD.");
@@ -781,6 +805,7 @@ async fn prd_phases(
                 let nick = plan.cfg.members[i].nick.clone();
                 match ev {
                     MemberEv::Running => run.lane(true, i, "attacking"),
+                    MemberEv::SatOut(reason) => run.skip_attacker(i, &reason),
                     MemberEv::Done { cost, .. } => {
                         run.add_spent(cost.micros);
                         found.attack_cost[i] = Some(cost);
@@ -968,6 +993,7 @@ fn prd_result(run: &RunHandle, plan: &PrdDrive, found: &Found, status: Status) -
             "keptV1Reason": found.kept_v1,
         })),
         "members": members,
+        "attackers": run.attacker_lanes(),
         "costUsd": usd(total),
         "warnings": run.with(|i| i.warnings.clone()),
         "notice": "This is a proposal written by models. It is not evidence that anything was built or tested.",

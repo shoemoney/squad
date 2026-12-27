@@ -198,6 +198,10 @@ pub enum Attack {
         reason: String,
         cost: Cost,
     },
+    /// Left out of this round before any call: not a failure.
+    SatOut {
+        reason: String,
+    },
 }
 
 /// Where Blow it up stands (step 2).
@@ -1242,6 +1246,7 @@ impl App {
                     format!("down: {}", plain::ellipsize(reason, 40)),
                     theme.error(),
                 ),
+                Attack::SatOut { reason } => ("-", format!("sat out: {reason}"), theme.warning()),
             };
             let line = format!("{mark} {nick:<10} {text}");
             Paragraph::new(Line::styled(
@@ -1287,7 +1292,7 @@ impl App {
         let attackers = self
             .members
             .iter()
-            .filter(|m| !matches!(m.attack, Attack::Idle))
+            .filter(|m| !matches!(m.attack, Attack::Idle | Attack::SatOut { .. }))
             .count();
         let finished = self
             .members
@@ -1647,6 +1652,8 @@ impl App {
                         }
                         State::Failed { reason, cost }
                     }
+                    // Only attackers sit out.
+                    MemberEv::SatOut(_) => return,
                 };
                 self.yolo_advance();
             }
@@ -1925,6 +1932,7 @@ impl App {
                 }
                 Attack::Failed { reason, cost }
             }
+            MemberEv::SatOut(reason) => Attack::SatOut { reason },
         };
     }
 
@@ -2222,7 +2230,12 @@ impl App {
             text: f.text.clone(),
             path: Some(f.path.clone()),
         });
-        if self.findings.is_some() {
+        if let Some(findings) = &self.findings {
+            for member in &mut self.members {
+                if let Some(reason) = crate::files::sat_out(&findings.text, &member.member.nick) {
+                    member.attack = Attack::SatOut { reason };
+                }
+            }
             self.blow = BlowState::Done {
                 kept_v1: self
                     .v2
@@ -4990,6 +5003,7 @@ impl App {
                 }
                 Attack::Done { .. } => ("✓", theme.quiet_chrome()),
                 Attack::Failed { .. } => ("×", theme.error()),
+                Attack::SatOut { .. } => ("-", theme.warning()),
             };
             let name = match &view.via {
                 Some(via) => format!(
@@ -5933,6 +5947,10 @@ impl App {
                     ]),
                     "The round went on without it.".to_owned(),
                 ),
+                Attack::SatOut { reason } => (
+                    Line::from(Span::styled("- sat out this attack", theme.warning())),
+                    reason.clone(),
+                ),
             };
             lines.push(who(status));
             lines.push(Line::styled(hint, theme.chrome()));
@@ -6309,7 +6327,10 @@ impl App {
                         Span::raw(format!(
                             " the members are attacking · {} · {done} of {} finished",
                             elapsed(*since),
-                            self.members.len()
+                            self.members
+                                .iter()
+                                .filter(|m| !matches!(m.attack, Attack::SatOut { .. }))
+                                .count()
                         )),
                     ]),
                     "Tab to any member to watch its attack live.".to_owned(),
@@ -7740,6 +7761,59 @@ mod cost_text_tests {
 #[cfg(test)]
 mod seat_tests {
     use super::*;
+    #[test]
+    fn a_sat_out_attacker_is_shown_after_approval_and_on_reopen() {
+        use crate::files::{OutputDir, SavedFile, SavedRun};
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let members = ["agy", "peer"]
+            .map(|nick| crate::config::Member {
+                nick: nick.into(),
+                model: "vendor/own".into(),
+            })
+            .to_vec();
+        let mut app = App::new(Look::plain(), members, tx);
+        app.start_blow_view();
+        app.screen = Screen::Results;
+        app.engine(Ev::Attack(0, MemberEv::SatOut("too large".into())));
+        app.engine(Ev::Attack(1, MemberEv::Running));
+        assert!(matches!(app.members[0].attack, Attack::SatOut { .. }));
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(120, 40)).unwrap();
+        terminal
+            .draw(|f| app.render(f.area(), f.buffer_mut()))
+            .unwrap();
+        let text: String = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        assert!(text.contains("sat out: too large"), "{text}");
+        assert!(text.contains("0 of 1 "), "{text}");
+
+        app.load(&SavedRun {
+            dir: OutputDir {
+                path: "/tmp/sat-out".into(),
+                name: "sat-out".into(),
+            },
+            idea: "idea".into(),
+            plans: vec![None, None],
+            ultimate: None,
+            v2: None,
+            findings: Some(SavedFile {
+                text: "\n## Dropped: quote not found in the PRD\n\n### agy: sat out\n\ntoo large\n"
+                    .into(),
+                path: "/tmp/sat-out/findings.md".into(),
+            }),
+            idea_guessed: false,
+            costs: None,
+        });
+        assert!(
+            matches!(&app.members[0].attack, Attack::SatOut { reason } if reason == "too large")
+        );
+        assert!(matches!(app.members[1].attack, Attack::Idle));
+    }
     fn problem(who: &str) -> crate::engine::SeatProblem {
         crate::engine::SeatProblem {
             leader_capacity_writers: None,

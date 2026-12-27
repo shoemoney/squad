@@ -273,6 +273,15 @@ pub struct SavedRun {
     pub costs: Option<RunCosts>,
 }
 
+/// Why `nick` sat the last Blow it up round out, as its findings file says.
+pub fn sat_out(findings: &str, nick: &str) -> Option<String> {
+    // Only Squad's own closing sections: reviewers and the leader write free text around them.
+    let tail = &findings[findings.rfind("\n## Dropped: ")?..];
+    let tail = &tail[..tail.find("\n## The leader").unwrap_or(tail.len())];
+    let after = &tail[tail.find(&format!("\n### {nick}: sat out\n\n"))?..];
+    after.lines().nth(3).map(str::to_owned)
+}
+
 /// `<name>-<nick>.prd.md`, or the PRD a fallback model wrote for that member.
 fn read_member(dir: &OutputDir, nick: &str) -> Option<SavedFile> {
     read(dir.member_file(nick, None)).or_else(|| {
