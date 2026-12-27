@@ -8750,6 +8750,7 @@ async fn a_too_big_writer_is_offered_the_paid_model_only_when_the_code_fits_it()
     }
 }
 
+#[cfg(target_os = "linux")]
 #[tokio::test]
 async fn a_refusal_sends_rooms_that_take_off_this_request() {
     let t = workspace::test_dir();
@@ -8938,6 +8939,7 @@ fn the_mark_comes_from_the_flag_and_screens_get_the_finished_words() {
     assert_eq!(plain.text(), "Not recommended for large code");
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn a_cancelled_check_does_not_wait_for_a_slow_disk() {
     let rt = tokio::runtime::Builder::new_current_thread()

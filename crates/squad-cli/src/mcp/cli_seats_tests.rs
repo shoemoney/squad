@@ -2060,10 +2060,10 @@ async fn nested_folders_are_listed_once_and_never_inside_each_other() {
     for (path, kb) in [
         ("crates/a/src/one.rs", 100),
         ("crates/a/src/two.rs", 90),
-        ("crates/b/src/one.rs", 60),
-        ("crates/b/src/two.rs", 15),
-        ("other/a/one.rs", 20),
-        ("other/crates/two.rs", 15),
+        ("crates/b/src/one.rs", 10),
+        ("crates/b/src/two.rs", 8),
+        ("other/a/one.rs", 10),
+        ("other/crates/two.rs", 5),
     ] {
         source_file(t.path(), path, line, kb);
     }
@@ -2147,4 +2147,20 @@ async fn one_big_file_deep_down_is_found_without_listing_every_level_again() {
     );
     assert_eq!(paths(&data["largest"]), [deep], "{data}");
     assert_eq!(data["suggestedFocus"], json!([]), "{data}");
+}
+
+#[tokio::test]
+async fn a_suggestion_keeps_the_byte_limit_when_that_is_what_refuses() {
+    let (t, _server, mut b) = fixture("ok", true).await;
+    let long = format!("// {}\n", "a long line of source ".repeat(8));
+    // Many tokens for each byte, so the room counted in tokens is generous for long lines.
+    source_file(t.path(), "short/list.rs", "x\n", 100);
+    source_file(t.path(), "long/one.rs", &long, 210);
+    source_file(t.path(), "ok/fine.rs", &long, 20);
+    b.cfg.cli.token_limits.insert(CliKind::Muse, 1_000_000);
+    b.cfg.cli.max_prompt_bytes = 200_000;
+    let e = refused(&b, Tool::CodeReview, code_args(Tool::CodeReview)).await;
+    let data = e.data.unwrap();
+    assert_eq!(data["suggestedFocus"], json!(["ok/"]), "{data}");
+    suggestion_fits(&b, &data).await;
 }

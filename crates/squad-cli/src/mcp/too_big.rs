@@ -3,7 +3,7 @@
 use super::backend::McpError;
 use crate::{
     cli_seats::{health::CliOutcome, plan},
-    codepack::{self, PackOptions},
+    codepack,
     engine::{PackInfo, SeatProblem, SeatSize},
     money,
 };
@@ -27,7 +27,8 @@ struct Fit<'a> {
     tokens: u64,
     room_kb: u64,
     room_tokens: u64,
-    room_bytes: u64,
+    /// What the seat's byte limit leaves for the job in the prompt.
+    spare_bytes: usize,
 }
 
 fn fit<'a>(problem: &'a SeatProblem, size: &SeatSize, job: &Job) -> Option<Fit<'a>> {
@@ -51,13 +52,16 @@ fn fit<'a>(problem: &'a SeatProblem, size: &SeatSize, job: &Job) -> Option<Fit<'
     let room_tokens = size.room(tokens, sent);
     let room_bytes =
         (u128::from(bytes) * u128::from(room_tokens) / u128::from(tokens.max(1))) as u64;
+    let spare_bytes = size
+        .cap_bytes
+        .saturating_sub(size.bytes.saturating_sub(sent));
     Some(Fit {
         problem,
         kb: bytes.div_ceil(1024),
         tokens,
         room_kb: room_bytes / 1024,
         room_tokens,
-        room_bytes,
+        spare_bytes,
     })
 }
 
@@ -123,16 +127,6 @@ pub(super) fn explain(
     base
 }
 
-/// Whether the code of these paths, packed as a focused run would pack it, fits the seat.
-fn packs_into(repo: &Path, only: &[String], f: &Fit) -> bool {
-    let options = PackOptions {
-        include_tests: true,
-        only: only.to_vec(),
-    };
-    codepack::build(repo, &options)
-        .is_ok_and(|pack| plan::code_tokens(f.problem.kind, pack.text_size()) <= f.room_tokens)
-}
-
 /// The largest files or folders in the scope, and some that fit the seat together.
 fn scope(repo: &Path, focus: &[String], f: &Fit) -> (Vec<Value>, Vec<String>) {
     let inside = |path: &str| {
@@ -164,20 +158,30 @@ fn scope(repo: &Path, focus: &[String], f: &Fit) -> (Vec<Value>, Vec<String>) {
         .take(6)
         .map(|(path, bytes)| json!({"path": path, "kb": bytes.div_ceil(1024)}))
         .collect();
-    let mut left = f.room_bytes;
+    // Measure the real files as they will be packed: short lines take far more than their size.
+    let mut sizes = HashMap::new();
+    let mut with = |path: &str, mut total: (usize, usize)| {
+        let only = [path.to_owned()];
+        for (file, _) in files.iter().filter(|f| codepack::under_only(&f.0, &only)) {
+            let (chars, lines) = *sizes
+                .entry(file.clone())
+                .or_insert_with(|| codepack::packed_size(repo, file).unwrap_or_default());
+            total = (total.0 + chars, total.1 + lines);
+        }
+        total
+    };
+    let mut total = (codepack::own_chars(&files), 0);
     let (mut queue, mut suggested) = (top, Vec::new());
-    // Each try reads the files, so stop after a few that turn out not to fit.
-    let mut misses = 0;
-    while !queue.is_empty() && suggested.len() < 5 && misses < 8 {
+    while !queue.is_empty() && suggested.len() < 5 {
         let (path, bytes) = queue.remove(0);
-        if bytes <= left {
-            suggested.push(path.clone());
-            if packs_into(repo, &suggested, f) {
-                left -= bytes;
+        // No seat counts fewer than a token for four bytes, so these need no reading.
+        if bytes / 4 <= f.room_tokens {
+            let more = with(&path, total);
+            if plan::code_tokens(f.problem.kind, more) <= f.room_tokens && more.0 <= f.spare_bytes {
+                total = more;
+                suggested.push(path);
                 continue;
             }
-            suggested.pop();
-            misses += 1;
         }
         if path.ends_with('/') {
             queue.extend(children(&path));
