@@ -1772,12 +1772,15 @@ pub fn suggest_paths(files: &[(String, u64)], input: &str) -> Suggestions {
     let prefix = prefix.to_lowercase();
     let mut sizes = std::collections::BTreeMap::<String, u64>::new();
     for (path, bytes) in files {
-        let Some(rest) = path.strip_prefix(dir) else {
+        let Some((real, rest)) = path
+            .split_at_checked(dir.len())
+            .filter(|(real, _)| real.eq_ignore_ascii_case(dir))
+        else {
             continue;
         };
         let name = rest.find('/').map_or(rest, |i| &rest[..=i]);
         if name.to_lowercase().starts_with(&prefix) {
-            *sizes.entry(format!("{dir}{name}")).or_default() += bytes;
+            *sizes.entry(format!("{real}{name}")).or_default() += bytes;
         }
     }
     let mut found: Vec<_> = sizes.into_iter().collect();
@@ -2301,6 +2304,10 @@ mod tests {
                 "crates/cli/src/web/static/",
             ]
         );
+        // Without case in the folders too, but answered in the real one.
+        let found = suggest_paths(&files, "CRATES/cli/SRC/web");
+        assert_eq!(found.continuing, 2);
+        assert_eq!(found.paths[0].0, "crates/cli/src/web/");
         let found = suggest_paths(&files, "cli/src/web");
         assert_eq!(found.continuing, 0);
         assert_eq!(

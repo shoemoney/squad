@@ -1052,7 +1052,9 @@ impl PathPick {
             .map(|m| m.0.clone())
             .collect();
         let target = codepack::common_prefix(&names);
-        if target.len() > self.last().trim_start_matches("./").len() {
+        let typed = self.last().trim_start_matches("./");
+        // As long as before but in the real case is a step too.
+        if target.len() >= typed.len() && target != typed {
             self.replace_last(&target);
         }
     }
@@ -1554,6 +1556,10 @@ mod tests {
         pick.refresh();
         press(&mut pick, KeyCode::Tab);
         assert_eq!(pick.typed, "crates/cli/src/web/");
+        pick.typed = "CRATES/CLI/SRC/".into();
+        pick.refresh();
+        press(&mut pick, KeyCode::Tab);
+        assert_eq!(pick.typed, "crates/cli/src/");
         assert_eq!(PathPick::new(None, &[]).hints(), &[("Esc", "Back")]);
     }
 

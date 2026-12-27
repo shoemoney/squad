@@ -2402,6 +2402,7 @@ impl App {
         self.seat_problems.clear();
         self.pending_notes.clear();
         self.pending_seats = None;
+        self.run_rooms = None;
         self.quote_notes.clear();
         self.quote_seats = None;
         self.from_disk = false;
