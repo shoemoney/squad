@@ -82,6 +82,7 @@ pub(super) async fn run(
         bin: pin.bin.clone(),
         pin: pin.clone(),
         model: Some(super::super::prove::QWEN_TOKENPLAN_MODEL.into()),
+        effort: None,
         budget: Duration::from_secs(180),
         flags_ok: true,
         auth: health::Auth::Plan,

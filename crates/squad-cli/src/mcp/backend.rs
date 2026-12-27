@@ -1120,7 +1120,7 @@ impl Backend {
     }
 
     fn seat_lines(seats: &crate::cli_seats::plan::SeatQuote) -> Value {
-        json!(seats.cli.iter().map(|line| json!({"who":line.who,"kind":line.kind.bin_name(),"model":line.model,"version":line.version})).collect::<Vec<_>>())
+        json!(seats.cli.iter().map(|line| json!({"who":line.who,"kind":line.kind.bin_name(),"model":line.model,"version":line.version,"effort":line.effort})).collect::<Vec<_>>())
     }
 
     async fn price_prd(&self, req: &Req) -> Result<Result<Priced, Value>, McpError> {

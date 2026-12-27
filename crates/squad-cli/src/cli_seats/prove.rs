@@ -681,10 +681,16 @@ pub fn qwen_model_args(model: Option<&str>, wall_secs: u64) -> Result<Vec<String
 
 /// Pinned Claude print command: stdin only, no execution or session persistence.
 pub fn claude_model_args(model: Option<&str>) -> Result<Vec<String>, String> {
+    claude_model_args_at(model, super::Effort::Low)
+}
+pub fn claude_model_args_at(
+    model: Option<&str>,
+    effort: super::Effort,
+) -> Result<Vec<String>, String> {
     let mut args: Vec<String> = [
         "-p",
         "--effort",
-        "low",
+        effort.as_str(),
         "--tools",
         "",
         "--permission-prompts",

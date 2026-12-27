@@ -32,6 +32,14 @@ pub fn reinstall_guidance() -> String {
     )
 }
 pub fn model_args(model: Option<&str>, budget: Duration) -> Result<Vec<String>, String> {
+    model_args_within(model, budget, run::CLI_ACCOUNT_WALL_LIMIT)
+}
+/// `limit` is the supervisor's wall bound, so agy's own timer agrees with it.
+pub fn model_args_within(
+    model: Option<&str>,
+    budget: Duration,
+    limit: Duration,
+) -> Result<Vec<String>, String> {
     let model = model.unwrap_or(DEFAULT_MODEL);
     if !super::kinds::valid_model(model)
         || !(model.starts_with("gemini-4-") || model.starts_with("claude-"))
@@ -51,7 +59,7 @@ pub fn model_args(model: Option<&str>, budget: Duration) -> Result<Vec<String>, 
         "--model".into(),
         model.into(),
         "--print-timeout".into(),
-        format!("{}s", budget.as_secs().clamp(1, 240)),
+        format!("{}s", budget.as_secs().clamp(1, limit.as_secs())),
     ])
 }
 /// Session-mode stdin bypasses slash expansion and keeps prompt bytes out of argv.

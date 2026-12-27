@@ -595,13 +595,20 @@ async fn seat_checks(
                 && (seat.starts_with("member:") || seat == "leader")
             {
                 format!(
-                    "{} (configured); effective backend {}\n    Pin: {pin}; version: {version}\n    Checks: {checks}\n    Admission: admitted kind; {}\n    Seat next step: {}",
+                    "{} (configured); effective backend {}\n    Pin: {pin}; version: {version}\n    Checks: {checks}\n    Effort: {}; Code Review: {}\n    Admission: admitted kind; {}\n    Seat next step: {}",
                     kind.bin_name(),
                     if ready {
                         format!("{} plan quota", kind.bin_name())
                     } else {
                         "blocked; nothing sent".into()
                     },
+                    crate::cli_seats::effort_label(&cfg.cli, crate::modes::Mode::Plan, seat, *kind),
+                    crate::cli_seats::effort_label(
+                        &cfg.cli,
+                        crate::modes::Mode::Review,
+                        seat,
+                        *kind
+                    ),
                     if ready {
                         "version proven"
                     } else {

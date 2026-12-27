@@ -3584,6 +3584,7 @@ mod seat_review_tests {
                 kind: CliKind::Muse,
                 model: "default".into(),
                 version: "fixture".into(),
+                effort: "low".into(),
             }],
             savings: Savings {
                 baseline_typical: Some(37_300),

@@ -99,8 +99,12 @@ pub(crate) fn seat_record(
             Auth::Unknown => "unknown",
         },
     };
-    serde_json::json!({"seat":call.seat,"kind":call.kind.bin_name(),"version":call.pin.version,"model":call.model,
-        "flags_ok":call.flags_ok && outcome != Some(&CliOutcome::BadFlags),"auth":auth})
+    let mut record = serde_json::json!({"seat":call.seat,"kind":call.kind.bin_name(),"version":call.pin.version,"model":call.model,
+        "flags_ok":call.flags_ok && outcome != Some(&CliOutcome::BadFlags),"auth":auth});
+    if let Some(effort) = call.effort {
+        record["effort"] = effort.as_str().into();
+    }
+    record
 }
 pub(crate) struct Turn {
     folder: Option<PathBuf>,

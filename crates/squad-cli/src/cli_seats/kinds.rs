@@ -540,10 +540,14 @@ impl CliKind {
                 return Err("Antigravity argv requires an agy call".into());
             }
             return Ok((
-                super::antigravity::model_args(call.model.as_deref(), call.budget)?
-                    .into_iter()
-                    .map(OsString::from)
-                    .collect(),
+                super::antigravity::model_args_within(
+                    call.model.as_deref(),
+                    call.budget,
+                    super::run::account_wall_limit(self, call.effort),
+                )?
+                .into_iter()
+                .map(OsString::from)
+                .collect(),
                 PromptPath::Stdin,
             ));
         }
@@ -552,10 +556,13 @@ impl CliKind {
                 return Err("Codex argv requires a Codex call".into());
             }
             return Ok((
-                super::codex::model_args(call.model.as_deref())?
-                    .into_iter()
-                    .map(OsString::from)
-                    .collect(),
+                super::codex::model_args_at(
+                    call.model.as_deref(),
+                    call.effort.unwrap_or(super::Effort::Low),
+                )?
+                .into_iter()
+                .map(OsString::from)
+                .collect(),
                 PromptPath::Stdin,
             ));
         }
@@ -563,7 +570,10 @@ impl CliKind {
             if call.kind != Self::Claude {
                 return Err("Claude argv requires a Claude call".into());
             }
-            let args = super::prove::claude_model_args(call.model.as_deref())?;
+            let args = super::prove::claude_model_args_at(
+                call.model.as_deref(),
+                call.effort.unwrap_or(super::Effort::Low),
+            )?;
             return Ok((
                 args.into_iter().map(OsString::from).collect(),
                 PromptPath::Stdin,
@@ -1281,6 +1291,7 @@ mod tests {
                 bin: pin.bin.clone(),
                 pin,
                 model: None,
+                effort: None,
                 budget: std::time::Duration::from_secs(1),
             };
             assert!(k.argv(&call, Path::new("/tmp/ws")).is_err());
@@ -1476,6 +1487,7 @@ mod tests {
                 interp_sha256: None,
             },
             model: Some("gemini-3.8-flash".into()),
+            effort: None,
             budget: std::time::Duration::from_secs(60),
         };
         let (args, prompt) = CliKind::Gemini.argv(&call, Path::new("/ws")).unwrap();
@@ -1511,6 +1523,7 @@ mod tests {
                 interp_sha256: None,
             },
             model: None,
+            effort: None,
             budget: std::time::Duration::from_secs(90),
         };
         let (args, prompt) = CliKind::Qwen
@@ -1610,6 +1623,7 @@ mod tests {
                 interp_sha256: None,
             },
             model: Some("muse-wonder-1.0".into()),
+            effort: None,
             budget: std::time::Duration::from_secs(60),
         };
         let root = Path::new("/private/squad-proof");
@@ -1729,6 +1743,7 @@ mod record_gate_tests {
                     interp_sha256: None,
                 },
                 model: None,
+                effort: None,
                 budget: std::time::Duration::from_secs(60),
             };
             assert!(
@@ -1911,6 +1926,7 @@ mod phase7_tests {
                     bin: pin.bin.clone(),
                     pin,
                     model: None,
+                    effort: None,
                     budget: std::time::Duration::from_secs(60),
                     flags_ok: true,
                     auth: crate::cli_seats::health::Auth::Plan,

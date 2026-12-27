@@ -7323,3 +7323,83 @@ async fn a_maximum_cjk_block_at_the_byte_cap_never_fails_after_the_answers() {
         });
     }
 }
+
+/// The argv and price line of every role, per mode, through the engine's own quote.
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn review_effort_reaches_review_seats_only() {
+    use crate::cli_seats::Effort;
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "success");
+    let pin = cfg.cli.pins[&CliKind::Codex].clone();
+    cfg.seats.clear();
+    for (seat, kind) in [
+        ("member:opus", CliKind::Claude),
+        ("member:gemini", CliKind::Antigravity),
+        ("member:gpt", CliKind::Codex),
+        ("leader", CliKind::Claude),
+    ] {
+        cfg.seats.insert(seat.into(), kind);
+        cfg.cli.pins.insert(kind, pin.clone());
+        cfg.cli.token_limits.insert(kind, 1_000_000);
+    }
+    cfg.cli.review_effort = Some(Effort::High);
+    cfg.cli.review_leader_effort = Some(Effort::Medium);
+    let (s, _rx) = shared_fixture(cfg, t.path());
+    for mode in [Mode::Plan, Mode::Feature, Mode::Review] {
+        if mode != Mode::Plan {
+            let job = CodeJob {
+                mode,
+                repo: t.path().into(),
+                opts: PackOptions {
+                    include_tests: true,
+                    only: vec![],
+                },
+                feature: "a feature".into(),
+                context: None,
+            };
+            let pack = crate::codepack::Pack::from_saved("demo", t.path(), String::new());
+            s.install(job, pack, "idea".into(), None);
+        }
+        let review = mode == Mode::Review;
+        for (seat, high) in [
+            ("member:opus", "high"),
+            ("member:gemini", "high"),
+            ("member:gpt", "high"),
+            ("leader", "medium"),
+        ] {
+            let (plan, line) = s
+                .plan_seat(seat, "vendor/own", None, "system", "user")
+                .await
+                .unwrap();
+            let call = plan.cli.unwrap();
+            let argv: Vec<String> = call
+                .kind
+                .argv(&call, t.path())
+                .unwrap()
+                .0
+                .into_iter()
+                .map(|a| a.into_string().unwrap())
+                .collect();
+            let want = if review { high } else { "low" };
+            let flag = |name: &str| {
+                let at = argv.iter().position(|a| a == name).unwrap();
+                argv[at + 1].as_str()
+            };
+            if call.kind == CliKind::Antigravity {
+                // Outside a review agy keeps its configured model and 240s bound.
+                let want = if review { "high" } else { "medium" };
+                assert_eq!(flag("--model"), format!("gemini-4-neon-{want}"));
+                assert_eq!(
+                    flag("--print-timeout"),
+                    if review { "900s" } else { "240s" }
+                );
+                assert_eq!(line.unwrap().effort, want, "{mode:?} {seat}");
+            } else {
+                assert_eq!(flag("--effort"), want, "{mode:?} {seat}");
+                assert_eq!(line.unwrap().effort, want, "{mode:?} {seat}");
+            }
+        }
+    }
+}
