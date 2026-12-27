@@ -8343,6 +8343,13 @@ async fn a_code_ruling_is_priced_with_its_whole_frame() {
     let mut cfg = config(t.path(), &server.base_url, "success");
     cfg.seats.clear();
     cfg.leader = "vendor/own".into();
+    cfg.members = ["one", "two"]
+        .into_iter()
+        .map(|nick| Member {
+            nick: nick.into(),
+            model: "vendor/own".into(),
+        })
+        .collect();
     for mode in [Mode::Feature, Mode::Review] {
         let (s, _rx) = shared_fixture(cfg.clone(), t.path());
         let job = CodeJob {
