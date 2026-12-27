@@ -170,7 +170,7 @@ pub(super) const CLI_ACCOUNT_WALL_LIMIT: Duration = Duration::from_secs(240);
 // A high-effort agy review was measured at 339s.
 const AGY_REVIEW_WALL_LIMIT: Duration = Duration::from_secs(900);
 pub(super) fn account_wall_limit(kind: super::CliKind, effort: Option<super::Effort>) -> Duration {
-    if kind == super::CliKind::Antigravity && effort.is_some() {
+    if kind == super::CliKind::Antigravity && super::Effort::raised(effort) {
         AGY_REVIEW_WALL_LIMIT
     } else {
         CLI_ACCOUNT_WALL_LIMIT
@@ -185,6 +185,18 @@ pub(crate) fn supervised_budget(
         budget.min(account_wall_limit(kind, effort))
     } else {
         budget
+    }
+}
+/// How long a streaming call may print nothing. Codex prints nothing until a
+/// whole message is done, and agy at a raised effort thinks silently for
+/// minutes, so only the call budget bounds those.
+fn idle_limit(kind: super::CliKind, effort: Option<super::Effort>, budget: Duration) -> Duration {
+    let silent = kind == super::CliKind::Codex
+        || (kind == super::CliKind::Antigravity && super::Effort::raised(effort));
+    if silent {
+        budget
+    } else {
+        crate::openrouter::IDLE_TIMEOUT
     }
 }
 struct ProbeWait(CancellationToken);
@@ -835,7 +847,7 @@ pub(crate) async fn call_tracked(
                 super::antigravity::check_account(&call.pin, &ws, &settings, &stop, deadline, call.model.as_deref()).await?;
                 // A review effort swaps the model's suffix: check the result is listed.
                 if call.effort.is_some() {
-                    super::antigravity::check_model(&call.pin, &ws, &settings, &stop, call.model.as_deref()).await?;
+                    super::antigravity::check_model(&call.pin, &ws, &settings, &stop, deadline, call.model.as_deref()).await?;
                 }
             }
             if call.kind == super::CliKind::Gemini {
@@ -883,16 +895,7 @@ pub(crate) async fn call_tracked(
             };
             #[cfg(test)]
             let shape = settings.fake_shape.unwrap_or(shape);
-            // Codex prints nothing until a whole message is done, so only the
-            // call budget bounds its silence.
-            // agy at a raised effort thinks without printing for minutes, too.
-            let silent_thinking = call.kind == super::CliKind::Antigravity
-                && call.effort.is_some_and(|e| e != super::Effort::Low);
-            let idle = if call.kind == super::CliKind::Codex || silent_thinking {
-                call.budget.min(settings.timeout)
-            } else {
-                crate::openrouter::IDLE_TIMEOUT
-            };
+            let idle = idle_limit(call.kind, call.effort, call.budget.min(settings.timeout));
             #[cfg(test)]
             let idle = settings.fake_idle.unwrap_or(idle);
             let stream = WriterStream {
@@ -3787,6 +3790,48 @@ pub(crate) mod writer_tests {
         let error = invoke(&call, &settings, &env, None).await.unwrap_err();
         assert_eq!(error.cli, Some(CliOutcome::BadFlags), "{}", error.message);
         assert_eq!(spawns(t.path()), 0);
+    }
+    #[test]
+    fn agy_low_effort_keeps_both_limits_and_raised_effort_widens_both() {
+        use super::super::{CliKind, Effort};
+        let budget = Duration::from_secs(1800);
+        for (effort, wall, idle) in [
+            (None, 240, crate::openrouter::IDLE_TIMEOUT),
+            (Some(Effort::Low), 240, crate::openrouter::IDLE_TIMEOUT),
+            (Some(Effort::Medium), 900, budget),
+            (Some(Effort::High), 900, budget),
+        ] {
+            assert_eq!(
+                supervised_budget(CliKind::Antigravity, effort, budget),
+                Duration::from_secs(wall),
+                "{effort:?}"
+            );
+            assert_eq!(idle_limit(CliKind::Antigravity, effort, budget), idle);
+        }
+    }
+    #[tokio::test]
+    async fn agy_model_check_stops_at_the_call_deadline() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = agy_fixture(t.path(), "agy-slow-models");
+        let stop = CancellationToken::new();
+        let ws = std::sync::Arc::new(
+            Workspace::create(call.kind, "deadline", &env, &settings, true, &stop)
+                .await
+                .unwrap(),
+        );
+        let check = |deadline| {
+            super::super::antigravity::check_model(&call.pin, &ws, &settings, &stop, deadline, None)
+        };
+        let probes = t.path().join("fixture/probes");
+        let error = check(tokio::time::Instant::now()).await.unwrap_err();
+        assert_eq!(error.outcome, CliOutcome::Timeout, "{}", error.message);
+        assert!(!probes.exists(), "no process may start once time is up");
+        let start = std::time::Instant::now();
+        let error = check(tokio::time::Instant::now() + Duration::from_secs(2))
+            .await
+            .unwrap_err();
+        assert_eq!(error.outcome, CliOutcome::Timeout, "{}", error.message);
+        assert!(start.elapsed() < Duration::from_secs(15));
     }
     #[tokio::test]
     async fn agy_production_stream_and_terminal_failures() {

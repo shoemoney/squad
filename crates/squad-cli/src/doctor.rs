@@ -595,7 +595,7 @@ async fn seat_checks(
                 && (seat.starts_with("member:") || seat == "leader")
             {
                 format!(
-                    "{} (configured); effective backend {}\n    Pin: {pin}; version: {version}\n    Checks: {checks}\n    Effort: {}; Code Review: {}\n    Admission: admitted kind; {}\n    Seat next step: {}",
+                    "{} (configured); effective backend {}\n    Pin: {pin}; version: {version}\n    Checks: {checks}\n    Effort: {}{}\n    Admission: admitted kind; {}\n    Seat next step: {}",
                     kind.bin_name(),
                     if ready {
                         format!("{} plan quota", kind.bin_name())
@@ -603,12 +603,9 @@ async fn seat_checks(
                         "blocked; nothing sent".into()
                     },
                     crate::cli_seats::effort_label(&cfg.cli, crate::modes::Mode::Plan, seat, *kind),
-                    crate::cli_seats::effort_label(
-                        &cfg.cli,
-                        crate::modes::Mode::Review,
-                        seat,
-                        *kind
-                    ),
+                    crate::cli_seats::review_stages(&cfg.cli, seat, *kind)
+                        .map(|stages| format!("; Code Review: {stages}"))
+                        .unwrap_or_default(),
                     if ready {
                         "version proven"
                     } else {
@@ -1210,6 +1207,39 @@ mod seat_tests {
         // Positive control: the same fixture really can trip the assertion.
         assert!(std::process::Command::new(&bin).status().unwrap().success());
         assert_eq!(fs::read_to_string(&trace).unwrap(), "spawned");
+    }
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn doctor_shows_a_review_effort_only_for_stages_the_seat_can_run() {
+        let t = crate::cli_seats::workspace::test_dir();
+        let mut env: BTreeMap<String, String> = [
+            ("OPENROUTER_API_KEY", "synthetic-key"),
+            ("SQUAD_MODEL_A", "vendor/a"),
+            ("SQUAD_SEAT_A", "agy"),
+            ("SQUAD_LEADER_SEAT", "agy"),
+            ("SQUAD_CLI_REVIEW_EFFORT", "high"),
+            ("SQUAD_CLI_REVIEW_LEADER_EFFORT", "high"),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_owned(), v.to_owned()))
+        .collect();
+        for (key, dir) in [("HOME", "home"), ("SQUAD_DATA_DIR", "data")] {
+            env.insert(key.into(), t.path().join(dir).display().to_string());
+        }
+        let cfg = crate::config::from_entries(&[], &env, None).unwrap();
+        let mut output = String::new();
+        seat_checks(&cfg, &env, &mut |_, _, detail| {
+            output.push_str(&detail);
+            output.push('\n');
+        })
+        .await;
+        for want in [
+            "Code Review: high (writer only; attacks use OpenRouter)",
+            "Code Review: no CLI stage (combine and ruling use OpenRouter)",
+        ] {
+            assert!(output.contains(want), "{output}");
+        }
+        assert_eq!(output.matches("Code Review: high").count(), 1, "{output}");
     }
     #[tokio::test]
     async fn doctor_without_a_pin_recommends_confirmation_and_has_no_back() {

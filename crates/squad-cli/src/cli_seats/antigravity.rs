@@ -401,18 +401,20 @@ pub(super) async fn check_model(
     ws: &Arc<Workspace>,
     settings: &CliSettings,
     cancel: &CancellationToken,
+    deadline: tokio::time::Instant,
     model: Option<&str>,
 ) -> Result<(), Error> {
     model_args(model, Duration::from_secs(30)).map_err(|e| Error::new(CliOutcome::BadFlags, e))?;
-    let output = run::probe(
-        pin,
-        &["models"],
-        ws,
-        settings,
-        cancel,
-        Duration::from_secs(30),
-    )
-    .await?;
+    let left = deadline
+        .saturating_duration_since(tokio::time::Instant::now())
+        .min(Duration::from_secs(30));
+    if left.is_zero() {
+        return Err(Error::new(
+            CliOutcome::Timeout,
+            "No time was left to check the agy model; nothing was sent",
+        ));
+    }
+    let output = run::probe(pin, &["models"], ws, settings, cancel, left).await?;
     let model = model.unwrap_or(DEFAULT_MODEL);
     let text = String::from_utf8_lossy(&output.stdout);
     if !output.status.success()

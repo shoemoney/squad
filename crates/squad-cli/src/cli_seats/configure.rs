@@ -295,8 +295,13 @@ mod tests {
             assert!(is_seat_key(key), "a launch .env must not set {key}");
             for value in ["low", "medium", "high"] {
                 let (_, cli) = read(key, value).unwrap();
-                let set = cli.review_effort.or(cli.review_leader_effort).unwrap();
-                assert_eq!(set.as_str(), value);
+                let (own, other) = if key == "SQUAD_CLI_REVIEW_EFFORT" {
+                    (cli.review_effort, cli.review_leader_effort)
+                } else {
+                    (cli.review_leader_effort, cli.review_effort)
+                };
+                assert_eq!(own.map(Effort::as_str), Some(value), "{key}");
+                assert_eq!(other, None, "{key}");
             }
             let (_, cli) = read(key, "").unwrap();
             assert!(cli.review_effort.is_none() && cli.review_leader_effort.is_none());

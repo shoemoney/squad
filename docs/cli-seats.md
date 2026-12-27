@@ -422,14 +422,16 @@ debates are unaffected. They do not change OpenRouter calls.
 | Muse, Gemini CLI, Qwen | nothing: their effort is fixed |
 
 The price screen ends each seat line with `effort …`, and says when a setting does
-not apply to that seat. `squad doctor --seats` shows the effort outside and inside
-Code Review.
+not apply to that seat. `squad doctor --seats` shows the effort outside Code
+Review, and inside it only for the stages the seat can run: a Google seat writes
+but does not attack or lead, and a Codex seat does not lead. The saved run record
+holds the effort each seat was sent, set or not, for the CLIs that have one.
 
 High effort takes longer and uses more plan quota. On one 105 KB review prompt,
-`gemini-4-neon-high` took about 340 seconds. While a review effort is set, an
-Antigravity review call may therefore run for 900 seconds instead of 240 (and, at
-`medium` or `high`, stay silent that long while it thinks). Cancel still stops it at
-once. The Gemini CLI bound stays at 240 seconds.
+`gemini-4-neon-high` took about 340 seconds. With a review effort of `medium` or
+`high`, an Antigravity review call may therefore run for 900 seconds instead of
+240, and stay silent that long while it thinks. `low` and unset keep the 240-second
+bound. Cancel still stops it at once. The Gemini CLI bound stays at 240 seconds.
 
 ## Private probe substrate
 
@@ -1337,7 +1339,7 @@ discards the answer. Unknown event/step kinds fail closed. Exactly one strict in
 with `-p`, and plain stdin beside `-p` is not prompt transport. No prompt is put in argv.
 Default model: `gemini-4-neon-medium` (fixed Neon medium preset); other Gemini 4 slugs or explicitly selected Claude
 slugs are allowed. Claude is never the default. Preflight selects Gemini Models for Gemini and Claude and GPT models for Claude; doctor verifies SQUAD_CLI_AGY_MODEL against `agy models` without a paid generation. Other listed model streams have not each been live-qualified; silent model fallback is refused. Prompt-only token estimate cap: 32,000 (or the configured override); answer allowance is separate and is never added at planning, combine-fit or dispatch. agy has no output-token-limit flag; Squad does not claim to enforce an output-token cap;
-whole-process cap: 240 seconds, or 900 seconds for a call with a [Code Review effort](#code-review-effort). Timeouts are terminal for this adapter.
+whole-process cap: 240 seconds, or 900 seconds for a call with a `medium` or `high` [Code Review effort](#code-review-effort). Timeouts are terminal for this adapter.
 
 `AGY_CLI_DISABLE_AUTO_UPDATE=true` disables updates; integrity is independently checked before
 spawn and after the entire process group is reaped, so any updater drift refuses the answer.
