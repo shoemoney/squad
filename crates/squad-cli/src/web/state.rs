@@ -3774,7 +3774,7 @@ mod seat_review_tests {
             cost: Cost::default(),
             findings: crate::engine::Findings {
                 text: String::new(),
-                path: PathBuf::from("f.md"),
+                path: None,
             },
         }));
         let blow = hub.snapshot()["blow"].to_string();
