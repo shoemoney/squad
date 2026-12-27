@@ -525,8 +525,8 @@ pub struct App {
     plan_rooms: Vec<(crate::cli_seats::CliKind, u64)>,
     /// The realistic token count of the last code pack.
     code_tokens: u64,
-    /// The pack's characters and lines without its tests, when leaving them out changes it.
-    code_without_tests: Option<(usize, usize)>,
+    /// Leaving out the tests would get the code past every writer that refused it.
+    leaving_tests_out_fits: bool,
     /// The pack's characters and lines, and its path when it is one file.
     code_size: (usize, usize),
     code_only_file: Option<String>,
@@ -631,7 +631,7 @@ impl App {
             seat_issue: None,
             seats_view: None,
             plan_rooms: Vec::new(),
-            code_without_tests: None,
+            leaving_tests_out_fits: false,
             code_size: (0, 0),
             code_only_file: None,
             code_tokens: 0,
@@ -1443,6 +1443,7 @@ impl App {
                 }
             }
             Ev::PlanRooms(rooms) => self.plan_rooms = rooms,
+            Ev::LeaveTestsOut(fits) => self.leaving_tests_out_fits = fits,
             Ev::SeatBusy(kind) => self.seat_busy = kind.map(|kind| (kind, self.clock)),
             Ev::Pricing(kind) => {
                 self.seat_busy = None;
@@ -1466,7 +1467,7 @@ impl App {
                     .map_or(info.est_tokens, |&(kind, _)| {
                         crate::cli_seats::plan::code_tokens(kind, info.size)
                     });
-                self.code_without_tests = info.without_tests;
+                self.leaving_tests_out_fits = false;
                 self.code_size = info.size;
                 self.code_only_file = info.only_file.clone();
                 self.code_info = Some(crate::files::CodeInfo {
@@ -4247,7 +4248,7 @@ impl App {
                     } else {
                         "Limit to some folders or files (type-ahead)"
                     };
-                    trim_first(&mut options, limit, self.leaving_tests_out_fits());
+                    trim_first(&mut options, limit, self.leaving_tests_out_fits);
                 }
                 options
             })
@@ -4260,14 +4261,6 @@ impl App {
             .iter()
             .any(|(kind, room)| crate::cli_seats::plan::code_tokens(*kind, self.code_size) > *room);
         self.code_only_file.as_deref().filter(|_| over)
-    }
-    /// The pack holds tests, and without them every writer's plan seat takes the code.
-    fn leaving_tests_out_fits(&self) -> bool {
-        self.code_without_tests.is_some_and(|size| {
-            self.plan_rooms
-                .iter()
-                .all(|(kind, room)| crate::cli_seats::plan::code_tokens(*kind, size) <= *room)
-        })
     }
     /// A new pricing screen starts with no wait of an earlier one on it.
     fn show_pricing(&mut self, kind: Kind) {
@@ -9015,7 +9008,6 @@ mod phase2_seat_choices {
             tokens: 70_000,
             est_tokens: 50_000,
             size: (159_000, 3_000),
-            without_tests: None,
             only_file: Some("web/state.rs".into()),
             bytes: 140_000,
             hash: "abc".into(),
@@ -9211,12 +9203,11 @@ mod phase2_seat_choices {
                 .iter()
                 .any(|o| o.starts_with("Leave out"))
         };
-        app.set_plan_rooms(vec![(crate::cli_seats::CliKind::Muse, 1_000)]);
-        // No tests in the pack, then tests whose removal still leaves it too big.
+        // Offered only once the engine says it would get the code through.
         assert!(!offers_tests(&app));
-        app.code_without_tests = Some((100_000, 100));
+        app.engine(Ev::LeaveTestsOut(false));
         assert!(!offers_tests(&app));
-        app.code_without_tests = Some((100, 2));
+        app.engine(Ev::LeaveTestsOut(true));
         let options = app.seat_options();
         assert_eq!(
             options,

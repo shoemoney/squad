@@ -126,6 +126,8 @@ pub fn writer_rooms<'a>(
     let mut rooms: Vec<_> = nicks
         .filter(|_| !settings.off)
         .filter_map(|nick| seats.get(&super::member_seat(nick)).copied())
+        // No limit means the seat takes nothing and says so itself.
+        .filter(|kind| settings.token_limit(*kind, false) > 0)
         .map(|kind| {
             // The prompt and the answer share the limit with the code.
             let other = fit_reserve(kind, u64::MAX) + crate::money::TYPICAL_PROMPT_TOKENS;
@@ -134,7 +136,7 @@ pub fn writer_rooms<'a>(
                 settings.token_limit(kind, false).saturating_sub(other),
             )
         })
-        .filter(|(_, room)| *room > 0)
+        // A limit below the reserve leaves no room, which is not the same as no seat.
         .collect();
     rooms.sort_by_key(|(_, room)| *room);
     rooms
@@ -168,6 +170,15 @@ pub fn combine_fits(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_limit_below_the_reserve_keeps_the_seat_with_no_room() {
+        let kind = CliKind::Claude;
+        let seats = [("member:a".to_owned(), kind)].into_iter().collect();
+        let mut settings = super::super::CliSettings::default();
+        settings.token_limits.insert(kind, 1_000);
+        let rooms = writer_rooms(&seats, &settings, ["a"].into_iter());
+        assert_eq!(rooms, [(kind, 0)]);
+    }
     #[test]
     fn agy_combine_fit_uses_prompt_only_boundary() {
         assert!(combine_fits(CliKind::Antigravity, 32_000, 100, 32_000, 100));

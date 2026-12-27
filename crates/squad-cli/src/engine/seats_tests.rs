@@ -8214,6 +8214,45 @@ async fn the_paid_model_is_judged_by_what_the_refused_call_really_needs() {
     assert!(!offered("leader", 15_000, true).await);
 }
 
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn leaving_out_the_tests_is_offered_only_when_it_saves_enough() {
+    let t = workspace::test_dir();
+    let mut cfg = config(t.path(), "http://localhost/", "success");
+    let kind = CliKind::Antigravity;
+    cfg.seats.insert("member:fake".into(), kind);
+    let pin = cfg.cli.pins[&CliKind::Codex].clone();
+    cfg.cli.pins.insert(kind, pin);
+    let (s, mut events) = shared_fixture(cfg, t.path());
+    // Lines of source, lines of tests, and the length of the request.
+    for (source, tests, request, expected) in [
+        (1_200, 2_000, 10, true),
+        // A long request is what pushes it over, and one small test saves too little.
+        (1_800, 1, 36_000, false),
+    ] {
+        let repo = tempfile::tempdir_in(t.path()).unwrap();
+        let line = "let value = 1; // padding text\n";
+        std::fs::write(repo.path().join("a.rs"), line.repeat(source)).unwrap();
+        std::fs::create_dir(repo.path().join("tests")).unwrap();
+        std::fs::write(repo.path().join("tests/it.rs"), line.repeat(tests)).unwrap();
+        let job = CodeJob {
+            mode: Mode::Feature,
+            repo: repo.path().into(),
+            opts: PackOptions::default(),
+            feature: String::new(),
+            context: None,
+        };
+        let pack = crate::codepack::build(repo.path(), &PackOptions::default()).unwrap();
+        s.install(job, pack, "idea".into(), None);
+        assert!(s.quote_members(&"x".repeat(request)).await.is_err());
+        let said = std::iter::from_fn(|| events.try_recv().ok()).find_map(|ev| match ev {
+            Ev::LeaveTestsOut(fits) => Some(fits),
+            _ => None,
+        });
+        assert_eq!(said, Some(expected), "{source} {tests} {request}");
+    }
+}
+
 #[tokio::test]
 async fn codex_size_counts_the_length_limit_it_adds_to_the_prompt() {
     let t = workspace::test_dir();

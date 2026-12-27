@@ -861,6 +861,33 @@ impl Shared {
         }
         problems
     }
+    /// Whether the pack without its tests clears the limits of every writer just refused,
+    /// judged by the size that was refused, so a long request counts too.
+    pub(super) fn leaving_tests_out_fits(
+        &self,
+        system: &str,
+        user: &str,
+        refused: &[SeatProblem],
+    ) -> bool {
+        let Some(ctx) = self.ctx().filter(|c| c.job.opts.include_tests) else {
+            return false;
+        };
+        let Some(less) = ctx.pack.size_without_tests() else {
+            return false;
+        };
+        let full = ctx.pack.text_size();
+        refused.iter().all(|p| {
+            let size = self.seat_size(p.kind, system, user, openrouter::MAX_OUTPUT_TOKENS);
+            let saved = cli_seats::plan::code_tokens(p.kind, full)
+                .saturating_sub(cli_seats::plan::code_tokens(p.kind, less));
+            let reduced = SeatSize {
+                bytes: size.bytes.saturating_sub(full.0.saturating_sub(less.0)),
+                est_tokens: size.est_tokens.saturating_sub(saved),
+                ..size
+            };
+            !self.over_limit(&p.seat, &reduced)
+        })
+    }
     /// The health check, saying so when another Squad run holds the seat.
     async fn check_seat_health(
         &self,
