@@ -1837,7 +1837,7 @@ impl Backend {
                 let only_ceiling = blockers.iter().all(|(c, _)| *c == "MAX_USD_REQUIRED");
                 view["wouldStart"] = json!(blockers.is_empty());
                 let held = self.over_confirm_line(worst);
-                view["startWith"] = json!({"max_usd": usd(worst.max(1)), "needsSelfConfirm": held, "onlyMissingCeiling": only_ceiling && worst > 0});
+                view["startWith"] = json!({"max_usd": usd(worst), "needsSelfConfirm": held, "onlyMissingCeiling": only_ceiling && worst > 0});
                 view["receiptNote"] = if held {
                     json!(
                         "No receipt: this server refuses a run this large, and a receipt would not change that."

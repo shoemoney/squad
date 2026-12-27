@@ -1099,6 +1099,25 @@ async fn money_notes_agree_with_the_fields_beside_them() {
     );
 }
 
+#[tokio::test]
+async fn a_free_quote_says_zero_and_a_start_with_zero_runs() {
+    let (_t, server, b) = claude_fixture().await;
+    let mut a = args();
+    let view = quote(&b, a.clone()).await;
+    assert_eq!(view["startWith"]["max_usd"], json!(0.0), "{view}");
+    a["max_usd"] = view["startWith"]["max_usd"].clone();
+    a["receipt_id"] = view["receiptId"].clone();
+    let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    assert_eq!(
+        run.status().word(),
+        "completed",
+        "{}",
+        run.status_json(false)["error"]
+    );
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+}
 
 /// The writers answer with PRDs far past the expected size, and the seat cap admits the
 /// expected combine but not the real one.
