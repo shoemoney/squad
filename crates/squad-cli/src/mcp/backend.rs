@@ -117,7 +117,7 @@ pub fn default_next_step(code: &str) -> Option<&'static str> {
             "wait for a run to end (squad_runs_list), or cancel one with squad_run_cancel."
         }
         "NOT_READY" => {
-            "poll squad_run_status until the phase is done, then call squad_run_result again."
+            "call squad_run_status with this runId and wait_seconds (240 in Claude Code; 50 where the client cuts calls after a minute, as Codex does by default). It answers as soon as the run ends; then call squad_run_result again. (recommended)"
         }
         "INTERNAL" => "retry once; if it repeats, read the server log and report it.",
         _ => return None,
@@ -2099,7 +2099,7 @@ impl Backend {
         view["runId"] = json!(run_id);
         view["status"] = json!("running");
         view["next"] = json!(
-            "Poll squad_run_status, then read squad_run_result. Pass wait: true to hold the call open with progress notifications instead."
+            "Call squad_run_status with this runId and wait_seconds (240 in Claude Code; 50 where the client cuts calls after a minute, as Codex does by default) until the run ends, then read squad_run_result. wait: true on the start call also works, if the client keeps a call open for the whole run."
         );
         Ok((view, Some(handle)))
     }
@@ -2135,7 +2135,7 @@ impl Backend {
                 None => Err(McpError::new(
                     "NOT_READY",
                     format!(
-                        "Run {id} is still {}. Poll squad_run_status or call with wait.",
+                        "Run {id} is still {}.",
                         run.status_json(false)["phase"]
                             .as_str()
                             .unwrap_or("running")
@@ -2389,7 +2389,7 @@ fn saved_list(base: &Path) -> Vec<Value> {
 fn saved_status(base: &Path, id: &str) -> Result<Value, McpError> {
     let (debate, dir) = saved_dir(base, id)?;
     Ok(
-        json!({"runId": id, "status": "saved", "mode": if debate { "debate" } else { "prd" }, "folder": dir.display().to_string(), "modifiedAt": modified(&dir), "note": "Saved by an earlier server process; read it with squad_run_result."}),
+        json!({"runId": id, "status": "saved", "mode": if debate { "debate" } else { "prd" }, "folder": dir.display().to_string(), "modifiedAt": modified(&dir), "note": "Saved by an earlier server process; read it with squad_run_result.", "next": format!("Call squad_run_result with run_id \"{id}\". (recommended)")}),
     )
 }
 

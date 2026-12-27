@@ -57,7 +57,7 @@ Project JSON (`.mcp.json`):
 ```
 
 A long call can outlast Claude Code's default tool timeout. Use `wait: false` (the default), then
-`squad_run_status` and `squad_run_result`; or raise `MCP_TOOL_TIMEOUT` (milliseconds) when you use `wait: true`.
+`squad_run_status` with `wait_seconds: 240` and `squad_run_result`; or raise `MCP_TOOL_TIMEOUT` (milliseconds) when you use `wait: true`.
 [Claude Code MCP documentation](https://code.claude.com/docs/en/mcp).
 
 ## Codex CLI
