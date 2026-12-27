@@ -1105,6 +1105,9 @@ async fn a_free_quote_says_zero_and_a_start_with_zero_runs() {
     let mut a = args();
     let view = quote(&b, a.clone()).await;
     assert_eq!(view["startWith"]["max_usd"], json!(0.0), "{view}");
+    let notes = view["notes"].to_string();
+    assert!(!notes.contains("Writers: typical"), "{notes}");
+    assert!(notes.contains("spends plan quota"), "{notes}");
     a["max_usd"] = view["startWith"]["max_usd"].clone();
     a["receipt_id"] = view["receiptId"].clone();
     let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();

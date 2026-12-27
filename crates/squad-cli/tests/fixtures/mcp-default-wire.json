@@ -24,7 +24,7 @@
     },
     "maxUsd": null,
     "notes": [
-      "Writers: typical about $0.1661 (most runs land near this; the worst case above is the most it can cost).",
+      "Writers: typical about $0.1661 (most runs land near this; worstCaseUsd is the most it can cost).",
       "Total typical for the whole run (writers, combine and Blow it up): about $0.2507; the worst case is $13.88."
     ],
     "pack": null,
@@ -173,7 +173,7 @@
     "maxUsd": null,
     "message": "No max_usd was given, so this is a quote only. The complete worst case is $13.88; pass max_usd of at least that to start.",
     "notes": [
-      "Writers: typical about $0.1661 (most runs land near this; the worst case above is the most it can cost).",
+      "Writers: typical about $0.1661 (most runs land near this; worstCaseUsd is the most it can cost).",
       "Total typical for the whole run (writers, combine and Blow it up): about $0.2507; the worst case is $13.88."
     ],
     "pack": null,
@@ -445,7 +445,7 @@
     "maxUsd": 100.0,
     "next": "Poll squad_run_status, then read squad_run_result. Pass wait: true to hold the call open with progress notifications instead.",
     "notes": [
-      "Writers: typical about $0.1661 (most runs land near this; the worst case above is the most it can cost).",
+      "Writers: typical about $0.1661 (most runs land near this; worstCaseUsd is the most it can cost).",
       "Total typical for the whole run (writers, combine and Blow it up): about $0.2507; the worst case is $13.88."
     ],
     "pack": null,

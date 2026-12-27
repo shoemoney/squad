@@ -1409,9 +1409,15 @@ impl Backend {
             .map_or(writers_total, |w| w.min(writers_total))
             + later_typical)
             .min(worst);
+        // The engine's note is written for the price screen, where the worst case is "above".
+        // A free run has nothing to say here: the seat note already covers plan quota.
+        if worst == 0 {
+            notes.retain(|n| !n.starts_with("Typical cost: about "));
+        }
         for n in notes.iter_mut() {
             if let Some(rest) = n.strip_prefix("Typical cost: about ") {
-                *n = format!("Writers: typical about {rest}");
+                *n = format!("Writers: typical about {rest}")
+                    .replace("the worst case above", "worstCaseUsd");
             }
         }
         notes.push(format!(

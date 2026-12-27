@@ -2451,6 +2451,11 @@ async fn the_quote_labels_the_writers_typical_and_adds_the_total() {
             .any(|n| n.starts_with("Writers: typical about $")),
         "{notes:?}"
     );
+    assert!(
+        notes.iter().any(|n| n.contains("worstCaseUsd is the most")),
+        "{notes:?}"
+    );
+    assert!(notes.iter().all(|n| !n.contains("above")), "{notes:?}");
     let total = notes
         .iter()
         .find(|n| n.starts_with("Total typical for the whole run"))
