@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# Checks install.sh: syntax, shellcheck (when installed), and the checksum sidecar reader.
+# Checks install.sh: syntax, shellcheck (when installed), the checksum sidecar
+# reader, and real runs against a made-up release.
+# The stand-in commands are single-quoted on purpose, and installer has no
+# arguments for a plain install.
+# shellcheck disable=SC2016,SC2119,SC2120
 set -euo pipefail
 cd "$(dirname "$0")/.."
 bash -n install.sh
@@ -7,6 +11,7 @@ if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning install.sh;
 
 # Load only checksum_from_file and die, never run main.
 eval "$(sed -n '/^die() {/,/^}/p;/^checksum_from_file() {/,/^}/p' install.sh)"
+# shellcheck disable=SC2034 # die reads these
 RED="" RESET=""
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
@@ -21,4 +26,75 @@ if (checksum_from_file "$tmp" squad-cli-x.tar.xz) >/dev/null 2>&1; then echo "FA
 
 printf '%s\n' "$a" > "$tmp"
 [ "$(checksum_from_file "$tmp" squad-cli-x.tar.xz)" = "$a" ] || { echo "FAIL: bare hash refused"; exit 1; }
+# Everything below runs the real installer against a made-up release in a throwaway home.
+work=$(mktemp -d)
+server=""
+# shellcheck disable=SC2329 # called by the trap
+finish() {
+  [ -z "$server" ] || kill "$server" 2>/dev/null || true
+  rm -rf "$work" "$tmp"
+}
+trap finish EXIT
+mkdir -p "$work/libc" "$work/fake" "$work/cwd" "$work/home"
+# The musl loader lives in /lib; point this copy at a folder the tests control.
+sed "s|/lib/ld-musl-|$work/libc/ld-musl-|" install.sh >"$work/install.sh"
+
+fail() {
+  echo "FAIL: $*"
+  [ ! -f "$work/out" ] || sed 's/^/  | /' "$work/out"
+  exit 1
+}
+said() { grep -qF -- "$1" "$work/out"; }
+# fake <command> <body>: a stand-in that comes first on PATH.
+fake() {
+  printf '#!/bin/sh\n%s\n' "$2" >"$work/fake/$1"
+  chmod +x "$work/fake/$1"
+}
+unfake() { rm -f "$work/fake/"*; }
+new_home() {
+  rm -rf "${work:?}/home" "${work:?}/cwd"
+  mkdir -p "$work/home" "$work/cwd"
+}
+# installer [args]: output lands in $work/out. MIRROR and MODIFY override the defaults.
+installer() {
+  (cd "$work/cwd" && env -i HOME="$work/home" PATH="$work/fake:/usr/bin:/bin" SHELL=/bin/bash TMPDIR="$work" \
+    SQUAD_BASE_URL="${MIRROR-file://$work/mirror}" SQUAD_INSTALL_ALLOW_INSECURE=1 SQUAD_MODIFY_PATH="${MODIFY:-0}" \
+    bash "$work/install.sh" "$@") >"$work/out" 2>&1
+}
+# release <version> [script body]: what the mirror serves.
+release() {
+  local target name
+  rm -rf "$work/mirror" "$work/pack"
+  mkdir -p "$work/mirror"
+  for target in x86_64-unknown-linux-gnu aarch64-apple-darwin; do
+    name="squad-cli-$target"
+    mkdir -p "$work/pack/$name"
+    printf '#!/bin/sh\n%s\n' "${2:-echo squad $1}" >"$work/pack/$name/squad"
+    chmod +x "$work/pack/$name/squad"
+    tar -cJf "$work/mirror/$name.tar.xz" -C "$work/pack" "$name"
+    if command -v sha256sum >/dev/null 2>&1; then
+      (cd "$work/mirror" && sha256sum "$name.tar.xz" >"$name.tar.xz.sha256")
+    else
+      (cd "$work/mirror" && shasum -a 256 "$name.tar.xz" >"$name.tar.xz.sha256")
+    fi
+  done
+}
+
+# J1: a machine with no release gets build steps that work.
+refused() {
+  if installer; then fail "$1: installed anyway"; fi
+  ! said setup.sh || fail "$1: points at the deleted setup.sh"
+  said "cargo install --locked --path crates/squad-cli" || fail "$1: no build steps"
+  said "(recommended)" || fail "$1: no recommended choice"
+}
+[ -f crates/squad-cli/Cargo.toml ] || fail "the build steps name a folder that is gone"
+fake uname 'case "$1" in -s) echo Linux ;; -m) echo riscv64 ;; esac'
+refused "unsupported system"
+fake uname 'case "$1" in -s) echo Linux ;; -m) echo x86_64 ;; esac'
+fake ldd 'echo "musl libc (x86_64)"'
+refused "musl"
+fake ldd 'echo "ldd (GNU libc) 2.31"'
+refused "old glibc"
+unfake
+
 echo "install.sh checks passed"

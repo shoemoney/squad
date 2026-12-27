@@ -242,22 +242,28 @@ detect_target() {
   unsupported "$os" "$arch"
 }
 
-unsupported() {
+# refuse <why> <recommended choice>: no release runs here. Says what to do and exits.
+refuse() {
   lines >&2 <<EOF
-Squad has no prebuilt release for $1 on $2.
+$1
 
 Prebuilt releases exist for:
   - macOS on Apple silicon (arm64)
   - Linux x86_64 with glibc $MIN_GLIBC or newer
 
-No supported installer exists for this platform. setup.sh supports only the platforms above.
-1. Recommended: use one of the supported machines above and rerun this installer.
-2. Review manual source-build prerequisites (support is not guaranteed):
-   https://github.com/$REPO/blob/main/README.md
-3. Exit; nothing was installed.
+Nothing was installed. What you can do:
+1. (recommended) $2
+2. Build from source. This needs Rust (https://rustup.rs) and is not tested here:
+     git clone https://github.com/$REPO && cd squad
+     cargo install --locked --path crates/squad-cli
+3. Stop here.
 This installer made no model call and created no model charge.
 EOF
   exit 1
+}
+
+unsupported() {
+  refuse "Squad has no prebuilt release for $1 on $2." "Use a supported machine and run this installer again."
 }
 
 check_linux_libc() {
@@ -270,14 +276,8 @@ check_linux_libc() {
     case "$out" in *musl*|*Musl*) musl=1 ;; esac
   fi
   if [ "$musl" = 1 ]; then
-    lines >&2 <<EOF
-This looks like a musl system (for example Alpine). The Squad release is built
-for glibc and will not run here, so it was not installed.
-
-Use a glibc distribution (Debian, Ubuntu, Fedora) or build from source:
-  git clone https://github.com/$REPO && cd squad && ./setup.sh
-EOF
-    exit 1
+    refuse "This looks like a musl system (for example Alpine). The Squad release is built
+for glibc and will not run here." "Use a glibc system (Debian, Ubuntu, Fedora) and run this installer again."
   fi
   rest=$out
   while [[ $rest =~ $version_pattern ]]; do
@@ -292,14 +292,8 @@ EOF
   minor=${ver#*.}
   if [ "$major" -lt "${MIN_GLIBC%%.*}" ] ||
     { [ "$major" -eq "${MIN_GLIBC%%.*}" ] && [ "$minor" -lt "${MIN_GLIBC#*.}" ]; }; then
-    lines >&2 <<EOF
-This system has glibc $ver, and the Squad release needs glibc $MIN_GLIBC or newer
-(Ubuntu 22.04, Debian 12, Fedora 36 or later). It was not installed.
-
-Upgrade the OS, or build from source:
-  git clone https://github.com/$REPO && cd squad && ./setup.sh
-EOF
-    exit 1
+    refuse "This system has glibc $ver, and the Squad release needs glibc $MIN_GLIBC or newer." \
+      "Upgrade to Ubuntu 22.04, Debian 12, Fedora 36 or later and run this installer again."
   fi
 }
 
