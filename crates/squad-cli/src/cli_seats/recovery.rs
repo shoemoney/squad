@@ -85,7 +85,7 @@ pub fn choices(outcome: &CliOutcome, linux: bool, skip: bool) -> Vec<RecoveryOpt
             }
             CliOutcome::LoggedOut | CliOutcome::AuthUnknown | CliOutcome::ApiBilling => vec![
                 RecoveryOption::new(
-                    "Sign in with your plan (show setup-token guide; recommended)",
+                    "Sign in with your plan (show setup-token guide) (recommended)",
                     RecoveryAction::LoginGuide,
                 ),
                 RecoveryOption::new(
@@ -118,18 +118,22 @@ pub fn cli_detail(outcome: &CliOutcome, linux: bool) -> String {
     cli_text(detail(outcome, linux))
 }
 pub fn cli_text(text: &str) -> String {
-    text.replace("show the isolation guide", "read docs/cli-seats.md")
-        .replace("show the guide", "read docs/cli-seats.md")
-        .replace("or Back", "or exit doctor")
-        .replace("return Back", "exit doctor")
-        .replace(
-            "confirm another binary path",
-            "install/confirm the qualified Claude binary path, then run squad doctor --seats",
-        )
-        .replace(
-            "Try again (recommended)",
-            "run squad doctor --seats again (recommended)",
-        )
+    text.replace(
+        "then confirm its binary path",
+        "then run squad doctor --seats",
+    )
+    .replace("show the isolation guide", "read docs/cli-seats.md")
+    .replace("show the guide", "read docs/cli-seats.md")
+    .replace("or Back", "or exit doctor")
+    .replace("return Back", "exit doctor")
+    .replace(
+        "confirm another binary path",
+        "install/confirm the qualified Claude binary path, then run squad doctor --seats",
+    )
+    .replace(
+        "Try again (recommended)",
+        "Run squad doctor --seats again (recommended)",
+    )
 }
 
 /// Keep retry available, but recommend the priced fallback after an inconclusive retry.
@@ -170,6 +174,64 @@ mod tests {
         }
     }
     #[test]
+    fn doctor_text_only_names_things_a_command_line_user_can_do() {
+        let missing = cli_detail(&CliOutcome::Missing, true);
+        assert!(
+            missing.contains("install Claude Code then run squad doctor --seats, or exit doctor"),
+            "{missing}"
+        );
+        let retry = cli_detail(&CliOutcome::DoctorUnknown, true);
+        assert!(
+            retry.contains(". Run squad doctor --seats again (recommended)"),
+            "{retry}"
+        );
+    }
+    #[test]
+    fn every_problem_has_one_recommended_choice_first_and_clean_doctor_text() {
+        use CliOutcome::*;
+        use RecoveryAction::{
+            Back, EnterPath, IsolationGuide, LoginGuide, OpenRouter, Recheck, Skip,
+        };
+        for (outcome, linux_actions) in [
+            (Missing, [OpenRouter, EnterPath]),
+            (NotAdmitted, [OpenRouter, IsolationGuide]),
+            (Unconfirmed, [OpenRouter, EnterPath]),
+            (Unproven, [OpenRouter, EnterPath]),
+            (LoggedOut, [LoginGuide, OpenRouter]),
+            (AuthUnknown, [LoginGuide, OpenRouter]),
+            (ApiBilling, [LoginGuide, OpenRouter]),
+            (ManagedSettings, [OpenRouter, IsolationGuide]),
+            (DoctorUnknown, [Recheck, OpenRouter]),
+        ] {
+            for linux in [true, false] {
+                assert!(specialized(&outcome, linux));
+                let text = cli_detail(&outcome, linux);
+                for app_only in [
+                    "Back",
+                    "show the guide",
+                    "confirm its binary path",
+                    ". run ",
+                ] {
+                    assert!(!text.contains(app_only), "{text}");
+                }
+                let list = choices(&outcome, linux, true);
+                let picks = list
+                    .iter()
+                    .filter(|o| o.label.contains("recommended"))
+                    .count();
+                assert_eq!(picks, 1, "{outcome:?}");
+                assert!(list[0].label.ends_with(" (recommended)"), "{outcome:?}");
+                let actions: Vec<_> = list.into_iter().map(|o| o.action).collect();
+                let first = if linux {
+                    linux_actions
+                } else {
+                    [OpenRouter, IsolationGuide]
+                };
+                assert_eq!(actions, [&first[..], &[Skip, Back]].concat(), "{outcome:?}");
+            }
+        }
+    }
+    #[test]
     fn inconclusive_retries_recommend_router_but_preserve_retry() {
         let text = detail(&CliOutcome::DoctorUnknown, true);
         assert!(text.contains("temporary check failure") && text.contains("Team/Enterprise"));
@@ -181,6 +243,17 @@ mod tests {
         assert!(choices[0].contains("OpenRouter") && choices[0].contains("recommended"));
         assert!(choices.iter().any(|c| c == "Try again"));
         assert_eq!(choices.last().unwrap(), "Back");
+    }
+    #[test]
+    fn the_sign_in_mark_can_be_moved_like_every_other() {
+        let mut list = choices(&CliOutcome::LoggedOut, true, false);
+        repeated_choices(&mut list);
+        let marked: Vec<_> = list
+            .iter()
+            .filter(|o| o.label.contains("recommended"))
+            .collect();
+        assert_eq!(marked.len(), 1);
+        assert_eq!(marked[0].action, RecoveryAction::OpenRouter);
     }
     #[test]
     fn claude_recovery_text_and_options_follow_each_cause() {

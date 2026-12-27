@@ -881,7 +881,7 @@ pub(super) fn spawn_error(error: CallRefusal) -> workspace::Error {
     let outcome = match error {
         CallRefusal::Timeout => CliOutcome::Timeout,
         CallRefusal::Cancelled => CliOutcome::Cancelled,
-        CallRefusal::Storage => CliOutcome::LocalFailure,
+        CallRefusal::Storage | CallRefusal::Corrupt => CliOutcome::LocalFailure,
         CallRefusal::Cap { cap: 0, .. } => CliOutcome::CallsOff,
         CallRefusal::Cap { .. } => CliOutcome::CallCap,
     };

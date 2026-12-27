@@ -9,6 +9,7 @@ use tokio_util::sync::CancellationToken;
 pub enum CallRefusal {
     Cap { used: u64, cap: u64 },
     Storage,
+    Corrupt,
     Cancelled,
     Timeout,
 }
@@ -19,6 +20,7 @@ impl std::fmt::Display for CallRefusal {
             Self::Cap { used, cap } => write!(f, "Used {used} of {cap} CLI calls today (SQUAD_CLI_DAILY_MAX_CALLS). Resets at 00:00 local time tomorrow. Nothing was sent."),
             Self::Timeout => f.write_str("Timed out waiting for the CLI call counter. Nothing was sent; try again or Back."),
             Self::Storage => f.write_str("Squad cannot save its daily CLI call record, so it will not start a CLI. Nothing was sent."),
+            Self::Corrupt => f.write_str("Squad cannot read its daily CLI call count (cli-calls.json in its data folder), so it will not start a CLI. Run squad doctor for the fix. Nothing was sent."),
             Self::Cancelled => f.write_str("CLI call cancelled before dispatch. Nothing was sent."),
         }
     }
@@ -66,8 +68,8 @@ impl CallCounter {
         cap: u64,
         cancel: &CancellationToken,
     ) -> Result<u64, CallRefusal> {
-        let _guard = self.spawn_guard(cancel).await?;
-        self.count_locked(cap, cancel).await
+        let guard = self.spawn_guard(cancel).await?;
+        self.count_locked(&guard, cap, cancel).await
     }
     /// Queue local dispatches before inventory and the bounded interprocess wait.
     pub(super) async fn local_guard(
@@ -123,8 +125,10 @@ impl CallCounter {
             super::lock::LockError::Storage(_) => CallRefusal::Storage,
         })
     }
+    /// Asking for the lock makes an unlocked count a compile error.
     pub(super) async fn count_locked(
         &self,
+        _held: &super::lock::Guard,
         cap: u64,
         cancel: &CancellationToken,
     ) -> Result<u64, CallRefusal> {
@@ -155,6 +159,11 @@ impl CallCounter {
         temporary
             .persist(&self.path)
             .map_err(|_| CallRefusal::Storage)?;
+        // The swap itself is only safe once the folder is on disk too.
+        #[cfg(unix)]
+        fs::File::open(parent)
+            .and_then(|folder| folder.sync_all())
+            .map_err(|_| CallRefusal::Storage)?;
         Ok(calls)
     }
     pub async fn today(&self, cancel: &CancellationToken) -> Result<u64, CallRefusal> {
@@ -173,9 +182,9 @@ impl CallCounter {
         // Writers replace the complete record atomically. Reading that snapshot
         // needs no lock and works in a read-only directory.
         let data = fs::read(&self.path).map_err(|_| CallRefusal::Storage)?;
-        let r: Record = serde_json::from_slice(&data).map_err(|_| CallRefusal::Storage)?;
+        let r: Record = serde_json::from_slice(&data).map_err(|_| CallRefusal::Corrupt)?;
         if chrono::NaiveDate::parse_from_str(&r.day, "%Y-%m-%d").is_err() {
-            return Err(CallRefusal::Storage);
+            return Err(CallRefusal::Corrupt);
         }
         Ok(
             if r.day == chrono::Local::now().format("%Y-%m-%d").to_string() {
@@ -272,12 +281,56 @@ mod tests {
         }
     }
     #[test]
+    fn a_run_budget_refuses_unlisted_kinds_and_keeps_kinds_apart() {
+        use crate::cli_seats::CliKind;
+        let budget = RunBudget::new([(CliKind::Claude, 2), (CliKind::Codex, 1)].into());
+        assert!(!budget.claim(CliKind::Muse));
+        assert!(budget.claim(CliKind::Claude));
+        assert!(budget.claim(CliKind::Claude));
+        assert!(!budget.claim(CliKind::Claude));
+        assert!(budget.claim(CliKind::Codex));
+        assert!(!budget.claim(CliKind::Codex));
+    }
+    #[tokio::test]
+    async fn raising_the_limit_wakes_a_waiter_and_a_dropped_wait_uses_no_slot() {
+        use std::time::Duration;
+        let limit = std::sync::Arc::new(Limiter::new(0));
+        let gave_up =
+            tokio::time::timeout(Duration::from_millis(30), limit.clone().acquire_owned());
+        assert!(gave_up.await.is_err());
+
+        let waiter = tokio::spawn(limit.clone().acquire_owned());
+        tokio::task::yield_now().await;
+        limit.resize(1);
+        let permit = tokio::time::timeout(Duration::from_secs(5), waiter)
+            .await
+            .unwrap()
+            .unwrap();
+        drop(permit);
+        assert_eq!(limit.available_permits(), 1);
+    }
+    #[test]
     fn cap_messages_distinguish_disabled_and_reached() {
         let off = CallRefusal::Cap { used: 0, cap: 0 }.to_string();
         assert!(off.contains("CLI calls are turned off (SQUAD_CLI_DAILY_MAX_CALLS=0)"));
         assert!(!off.contains("cap reached"));
         let reached = CallRefusal::Cap { used: 7, cap: 7 }.to_string();
         assert!(reached.contains("Used 7 of 7") && reached.contains("00:00 local time tomorrow"));
+    }
+    #[tokio::test(start_paused = true)]
+    async fn a_held_lock_times_out_without_counting() {
+        let t = crate::cli_seats::workspace::test_dir();
+        let stop = CancellationToken::new();
+        let counter = CallCounter::open(t.path());
+        let _held = counter
+            .spawn_guard(&stop)
+            .await
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(
+            counter.count_spawn(200, &stop).await,
+            Err(CallRefusal::Timeout)
+        );
+        assert!(!t.path().join("cli-calls.json").exists());
     }
     #[tokio::test]
     async fn cancelling_a_counter_lock_wait_never_counts() {
@@ -342,13 +395,16 @@ mod tests {
         assert_eq!(c.count_spawn(200, &stop).await, Err(CallRefusal::Cancelled));
         assert_eq!(c.today(&CancellationToken::new()).await, Ok(1));
     }
-    #[tokio::test]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn concurrent_writers_cannot_pass_the_cap() {
         let t = crate::cli_seats::workspace::test_dir();
         let mut tasks = tokio::task::JoinSet::new();
+        // Everyone waits here, then all 20 go at once.
+        let gate = std::sync::Arc::new(tokio::sync::Barrier::new(20));
         for _ in 0..20 {
-            let path = t.path().to_owned();
+            let (path, gate) = (t.path().to_owned(), gate.clone());
             tasks.spawn(async move {
+                gate.wait().await;
                 CallCounter::open(&path)
                     .count_spawn(7, &CancellationToken::new())
                     .await
@@ -379,7 +435,15 @@ mod tests {
         assert_eq!(counter.today(&c).await, Ok(0));
         assert_eq!(fs::read_dir(t.path()).unwrap().count(), 0);
         fs::write(t.path().join("cli-calls.json"), "bad").unwrap();
-        assert_eq!(counter.today(&c).await, Err(CallRefusal::Storage));
+        assert_eq!(counter.today(&c).await, Err(CallRefusal::Corrupt));
+        fs::write(
+            t.path().join("cli-calls.json"),
+            r#"{"day":"soon","calls":1}"#,
+        )
+        .unwrap();
+        assert_eq!(counter.today(&c).await, Err(CallRefusal::Corrupt));
+        let message = CallRefusal::Corrupt.to_string();
+        assert!(message.contains("cli-calls.json") && message.contains("squad doctor"));
         fs::write(
             t.path().join("cli-calls.json"),
             format!(

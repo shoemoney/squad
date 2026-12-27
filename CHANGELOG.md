@@ -33,6 +33,19 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Tests now cover raising the concurrent-seat limit while a call waits, and giving up a wait.
+- Tests now cover the per-run call budget for unlisted and separate seat kinds.
+- A test now proves that giving up on a busy call counter counts nothing.
+- An empty or malformed answer code is refused instead of accepted.
+- Counting a plan call now requires holding the counter lock, so a later change cannot count without it.
+- Longer terminal codes are removed whole from answers, so they no longer leave a stray letter such as the B in "PRDB".
+- The test for the daily call limit now starts 20 counts at once on four threads, so it fails if the lock is removed.
+- Tests now cover all nine Claude recovery problems: one recommended choice, listed first, the expected actions, and doctor text without app-only words.
+- The sign-in choice marks its recommendation the same way as every other, so moving the mark can no longer leave it saying "recommended" twice.
+- `squad doctor` no longer asks you to "confirm its binary path" when Claude is missing, and its retry advice starts with a capital letter.
+- The daily CLI call count also syncs its folder, so a power cut cannot bring back yesterday's smaller number.
+- A reply that only repeats the answer instruction is refused as having no text, instead of being saved as the words "Your answer".
+- A damaged `cli-calls.json` is now reported as unreadable, naming the file and pointing to `squad doctor`, instead of saying Squad cannot save it.
 - MCP can quote and run plan, feature and code review jobs on plan seats whenever the terminal app can: it gates a seat on the expected PRD size, not the writers' maximum, instead of refusing with `CLI_UNHEALTHY`. A real prompt that is too big stops the run with `CLI_PROMPT_TOO_BIG` (or moves that stage to OpenRouter with `allow_openrouter_fallback: true`), and without that consent a Gemini writer is left out of Blow it up instead of refusing the run.
 - MCP no longer fails a healthy run whose plan seat stays silent for more than 10 minutes (the Codex seat answers only when done): with seats on, the silence limit follows the seat time limit.
 - Keep a complete Muse answer when Muse restarts it mid-stream (its stream guard does this for some Chinese or Japanese text). The abandoned draft is no longer glued in front of the finished answer and rejected as badly framed.

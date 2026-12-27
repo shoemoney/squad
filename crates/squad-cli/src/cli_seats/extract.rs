@@ -6,10 +6,12 @@ pub fn markers(nonce: &str) -> (String, String) {
         format!("<<<END_SQUAD_ANSWER:{nonce}>>>"),
     )
 }
+/// The stand-in between the markers; a reply that only repeats it has no answer.
+const PLACEHOLDER: &str = "Your answer";
 pub fn instructions(nonce: &str) -> String {
     let (start, end) = markers(nonce);
     format!(
-        "\nReturn only the finished answer between these exact markers, once each:\n{start}\nYour answer\n{end}\nDo not use tools."
+        "\nReturn only the finished answer between these exact markers, once each:\n{start}\n{PLACEHOLDER}\n{end}\nDo not use tools."
     )
 }
 /// How an answer may be closed.
@@ -22,12 +24,15 @@ pub enum Closing {
     EndOrRepeatedStart,
 }
 pub fn answer(raw: &str, nonce: &str, closing: Closing) -> Result<String, CliOutcome> {
+    if nonce.is_empty() || !nonce.bytes().all(|b| b.is_ascii_alphanumeric()) {
+        return Err(CliOutcome::Protocol);
+    }
     let raw = strip_ansi(raw);
     let (start, end) = markers(nonce);
     if closing == Closing::EndOrRepeatedStart
         && let Some(text) = closed_with_start(&raw, &start, &end)
     {
-        return Ok(text);
+        return accept(text);
     }
     if raw.matches(&start).count() != 1 || raw.matches(&end).count() != 1 {
         return Err(CliOutcome::Protocol);
@@ -37,11 +42,13 @@ pub fn answer(raw: &str, nonce: &str, closing: Closing) -> Result<String, CliOut
     if to < from {
         return Err(CliOutcome::Protocol);
     }
-    let text = raw[from..to].trim();
-    if text.is_empty() {
+    accept(raw[from..to].trim().to_owned())
+}
+fn accept(text: String) -> Result<String, CliOutcome> {
+    if text.is_empty() || text == PLACEHOLDER {
         Err(CliOutcome::NoText)
     } else {
-        Ok(text.to_owned())
+        Ok(text)
     }
 }
 /// Exactly: start marker alone on the first non-blank line, text, start marker
@@ -78,6 +85,22 @@ pub(super) fn strip_ansi(raw: &str) -> String {
                     }
                 }
             }
+            // Longer codes such as ESC ( B: skip through the final character.
+            Some(' '..='/') => {
+                for c in chars.by_ref() {
+                    if ('0'..='~').contains(&c) {
+                        break;
+                    }
+                }
+            }
+            // Hidden text blocks: skip everything up to ESC \.
+            Some('P' | 'X' | '^' | '_') => {
+                while let Some(c) = chars.next() {
+                    if c == '\x1b' && chars.next() == Some('\\') {
+                        break;
+                    }
+                }
+            }
             _ => {}
         }
     }
@@ -86,6 +109,41 @@ pub(super) fn strip_ansi(raw: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_repeated_instruction_is_not_an_answer() {
+        let n = "0123456789abcdef";
+        let (a, _) = markers(n);
+        for raw in [instructions(n), format!("{a}\nYour answer\n{a}")] {
+            assert_eq!(
+                answer(&raw, n, Closing::EndOrRepeatedStart),
+                Err(CliOutcome::NoText),
+                "{raw:?}"
+            );
+        }
+    }
+    #[test]
+    fn longer_terminal_codes_leave_nothing_behind() {
+        assert_eq!(strip_ansi("PRD\x1b(B\x1b[m"), "PRD");
+        for code in [
+            "\x1bPhidden\x1b\\",
+            "\x1bXhidden\x1b\\",
+            "\x1b^hidden\x1b\\",
+            "\x1b_hidden\x1b\\",
+        ] {
+            assert_eq!(strip_ansi(&format!("P{code}RD")), "PRD", "{code:?}");
+        }
+    }
+    #[test]
+    fn an_empty_or_odd_answer_code_is_refused() {
+        for n in ["", " ", "a>b"] {
+            let (a, b) = markers(n);
+            assert_eq!(
+                answer(&format!("{a}\nPRD\n{b}"), n, Closing::EndMarker),
+                Err(CliOutcome::Protocol),
+                "{n:?}"
+            );
+        }
+    }
     #[test]
     fn sentinel_rules() {
         let n = "0123456789abcdef";

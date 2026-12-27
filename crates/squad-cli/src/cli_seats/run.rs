@@ -1451,7 +1451,7 @@ async fn supervise(
         None => None,
     };
     let mut inventory_attempts = 0;
-    let _spawn_guard = loop {
+    let spawn_guard = loop {
         if counter.is_some() && ws.kind == super::CliKind::Muse {
             if inventory_attempts == 3 {
                 return Err(workspace::Error::new(
@@ -1492,7 +1492,7 @@ async fn supervise(
             "CLI cancelled before dispatch",
         ));
     }
-    if let Some(counter) = counter {
+    if let (Some(counter), Some(held)) = (counter, spawn_guard.as_ref()) {
         if settings
             .run_call_budget
             .as_ref()
@@ -1507,7 +1507,7 @@ async fn supervise(
             ));
         }
         counter
-            .count_locked(settings.daily_max_calls, cancel)
+            .count_locked(held, settings.daily_max_calls, cancel)
             .await
             .map_err(super::prove::spawn_error)?;
     }
@@ -1517,7 +1517,7 @@ async fn supervise(
             format!("Could not start CLI {}: {e}", pin.bin.display()),
         )
     })?;
-    drop(_spawn_guard);
+    drop(spawn_guard);
     drop(local_guard);
     if let Some(flag) = stream.and_then(|s| s.dispatched.as_ref()) {
         flag.store(true, std::sync::atomic::Ordering::SeqCst);
