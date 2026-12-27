@@ -108,5 +108,5 @@ of exactly twelve colour strings. `light` is an optional boolean; when omitted,
 the background determines the dark/light group and basic-terminal mapping. Without `inherits`,
 every colour key and the member array is required. Unknown keys, invalid values,
 bad TOML and missing parents name the file and line in the diagnostic.
-Unreadable custom backgrounds are rejected. If a named theme cannot be loaded, Squad falls back to
+Backgrounds that are unreadable in 24-bit or 256 colours are rejected. If a named theme cannot be loaded, Squad falls back to
 the detected dark/light default (or mono) and says why on the start menu.

@@ -136,3 +136,14 @@ fn every_kind_of_mistake_names_the_file_line_and_reason() {
         assert!(why.contains(expected), "{source:?} gave {why:?}");
     }
 }
+
+#[test]
+fn a_theme_that_only_clashes_in_256_colours_is_refused_with_its_line() {
+    let source = "inherits = \"dracula\"\nbackground = \"#000010\"\n\
+                  surface = \"#ffffff\"\ntext = \"#ffffff\"\n";
+    let why = data::parse("clash", source, Path::new("clash.toml")).unwrap_err();
+    assert_eq!(
+        why,
+        "clash.toml:4: text: no readable foreground on surface with 256 colours"
+    );
+}
