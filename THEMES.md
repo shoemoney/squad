@@ -65,8 +65,9 @@ role mapping moves its OKLCH lightness to the closest readable shade; the
 published palette data is unchanged. This applies particularly to Solarized's
 base text and accents, Dracula's comments/red on its surface, Gruvbox light's
 yellow/green, One Dark's quiet text, Monokai's comments, Nord's red, and Kanagawa's
-muted violet. The safety test audits every role in every editor theme, not just
-these examples.
+muted violet. `crates/squad-ui/tests/theme_contrast.rs` checks every role in every
+built-in theme at each colour depth, and `theme_files.rs` beside it checks theme
+files.
 
 Without true colour, each foreground uses the nearest readable entry in the
 256-colour or standard ANSI-16 table. ANSI-16 backgrounds use black or white so
