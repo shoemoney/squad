@@ -7821,7 +7821,10 @@ mod seat_tests {
         ));
         for stream in [false, true] {
             if stream {
-                app.members[0].pane.transcript.answer("a draft the writer sent\n");
+                app.members[0]
+                    .pane
+                    .transcript
+                    .answer("a draft the writer sent\n");
             }
             app.tab = 0;
             let mut narrow =
