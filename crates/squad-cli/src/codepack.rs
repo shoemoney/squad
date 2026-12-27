@@ -1088,6 +1088,8 @@ const TEST_INDEX_LINE_BYTES: usize = TEST_INDEX_BYTES / 3;
 /// Names stop here, so the rest of the list still has room for the paths of more files.
 const TEST_INDEX_NAMED_BYTES: usize = TEST_INDEX_BYTES * 3 / 4;
 
+const CANCELLED: &str = "Reading the repo was cancelled.";
+
 const OUTSIDE_WHY: &str = "outside the paths you chose";
 const TESTS_OFF_WHY: &str = "tests left out by your choice";
 const TOO_BIG_WHY: &str = "over 1 MB";
@@ -1358,7 +1360,7 @@ fn left_out_tests(
     skipped: &[Skipped],
     packed: &[(Class, String, String, u64)],
     cancel: &AtomicBool,
-) -> String {
+) -> Result<String, String> {
     let mut tests: Vec<&str> = skipped
         .iter()
         .filter(|s| {
@@ -1370,7 +1372,7 @@ fn left_out_tests(
         .filter(|p| classify(p) == Class::Test && is_code(p) && path_reason(p).is_none())
         .collect();
     if tests.is_empty() {
-        return String::new();
+        return Ok(String::new());
     }
     let crates: HashSet<&str> = skipped
         .iter()
@@ -1424,11 +1426,14 @@ fn left_out_tests(
         let mentions = mentioned(&words, &wanted);
         found.push((named, mentions, same, path, test_names(path, &text)));
     }
+    if cancel.load(Ordering::Relaxed) {
+        return Err(CANCELLED.to_owned());
+    }
     found.sort_by_key(|(named, mentions, same, path, names)| {
         let near = (!named, std::cmp::Reverse(*mentions), !same);
         (near, names.is_empty(), *path)
     });
-    render_test_index(total, found, &wanted)
+    Ok(render_test_index(total, found, &wanted))
 }
 
 fn render_test_index(
@@ -1522,7 +1527,7 @@ pub fn build_cancellable(
     let mut total_read: u64 = 0;
     for path in candidates {
         if cancel.load(Ordering::Relaxed) {
-            return Err("Reading the repo was cancelled.".to_owned());
+            return Err(CANCELLED.to_owned());
         }
         let skip = |why: String| Skipped {
             path: path.clone(),
@@ -1620,7 +1625,7 @@ pub fn build_cancellable(
         ));
     }
     kept.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
-    let test_index = left_out_tests(&root, &canon_root, &skipped, &kept, cancel);
+    let test_index = left_out_tests(&root, &canon_root, &skipped, &kept, cancel)?;
     let mut files = Vec::new();
     let mut body = String::with_capacity(kept.iter().map(|k| k.2.len() + k.2.len() / 8 + 80).sum());
     let mut total_bytes = 0;
@@ -2825,6 +2830,21 @@ mod tests {
         );
         let pack = build(r, &PackOptions::default()).unwrap();
         assert!(index_of(&pack).contains("- tests/huge.rs\n"));
+    }
+
+    #[test]
+    fn a_cancel_while_listing_tests_is_an_error_not_a_short_list() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "tests/it.rs", "#[test]\nfn works() {}\n");
+        let skipped = [Skipped {
+            path: "tests/it.rs".to_owned(),
+            why: OUTSIDE_WHY.to_owned(),
+        }];
+        let stop = AtomicBool::new(true);
+        let canon = r.canonicalize().unwrap();
+        let listed = left_out_tests(r, &canon, &skipped, &[], &stop);
+        assert_eq!(listed, Err(CANCELLED.to_owned()));
     }
 
     #[test]
