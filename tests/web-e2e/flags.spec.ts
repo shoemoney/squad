@@ -208,6 +208,32 @@ test.describe('squad -w all', () => {
     } finally { await stack.stop(); }
   });
 
+  test('signing in again in a second tab brings the first one back, and signing out there follows too', async ({ browser }) => {
+    const stack = await startStack({ all: true });
+    try {
+      const ctx = await browser.newContext({ ignoreHTTPSErrors: true });
+      const first = await ctx.newPage();
+      await first.goto(stack.url);
+      await first.locator('#token').fill(stack.token);
+      await first.getByRole('button', { name: 'Sign in' }).click();
+      await expect(menuHeading(first)).toBeVisible();
+      const second = await ctx.newPage();
+      await second.goto(stack.url);
+      await expect(menuHeading(second)).toBeVisible();
+      await second.evaluate(async () => { await fetch('/api/logout', { method: 'POST', headers: { 'X-Squad-Session': localStorage.getItem('squad-session') ?? '' } }); });
+      await expect(first.locator('.conn')).toContainText('You are signed out');
+      await second.reload();
+      await second.locator('#token').fill(stack.token);
+      await second.getByRole('button', { name: 'Sign in' }).click();
+      await expect(menuHeading(second)).toBeVisible();
+      await expect(menuHeading(first)).toBeVisible();
+      await expect(first.locator('.conn')).toBeHidden();
+      await second.evaluate(() => localStorage.removeItem('squad-session'));
+      await expect(first.getByRole('heading', { name: 'Sign in to Squad' })).toBeVisible();
+      await ctx.close();
+    } finally { await stack.stop(); }
+  });
+
   test('squad -y -w all: YOLO is on, no price screen, the whole run goes through', async ({ browser }) => {
     const stack = await startStack({ all: true, args: ['-y'] });
     try {

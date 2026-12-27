@@ -45,6 +45,11 @@ export function withSession(headers = {}) {
   return session ? { ...headers, 'X-Squad-Session': session } : headers;
 }
 
+// Another tab signed in or out: start over, so this tab shows the session it sends.
+window.addEventListener('storage', (e) => {
+  if ((e.key === SESSION_KEY || e.key === null) && stored() !== session) location.reload();
+});
+
 export class ApiError extends Error {
   constructor(message, status) { super(message); this.status = status; }
 }
