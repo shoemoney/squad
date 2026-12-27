@@ -156,8 +156,7 @@ struct Web {
     port: u16,
     token: String,
     http: reqwest::Client,
-    cookie: String,
-    csrf: String,
+    session: String,
 }
 
 async fn boot_with(extra: &[(&str, &str)], yolo: bool, allow: Vec<PathBuf>) -> Web {
@@ -198,8 +197,7 @@ async fn boot_with(extra: &[(&str, &str)], yolo: bool, allow: Vec<PathBuf>) -> W
             .timeout(Duration::from_secs(10))
             .build()
             .unwrap(),
-        cookie: String::new(),
-        csrf: String::new(),
+        session: String::new(),
     };
     web.sign_in().await;
     web
@@ -219,14 +217,8 @@ impl Web {
             .await
             .unwrap();
         assert_eq!(response.status(), 200);
-        self.cookie = response.headers()["set-cookie"]
-            .to_str()
-            .unwrap()
-            .split(';')
-            .next()
-            .unwrap()
-            .to_owned();
-        self.csrf = response.json::<Value>().await.unwrap()["csrf"]
+        assert!(!response.headers().contains_key("set-cookie"));
+        self.session = response.json::<Value>().await.unwrap()["session"]
             .as_str()
             .unwrap()
             .to_owned();
@@ -235,7 +227,7 @@ impl Web {
     fn get(&self, path: &str) -> reqwest::RequestBuilder {
         self.http
             .get(format!("{}{path}", self.base))
-            .header("cookie", &self.cookie)
+            .header("x-squad-session", &self.session)
     }
 
     async fn state(&self) -> Value {
@@ -252,8 +244,7 @@ impl Web {
         let response = self
             .http
             .post(format!("{}/api/cmd", self.base))
-            .header("cookie", &self.cookie)
-            .header("x-squad-session", &self.csrf)
+            .header("x-squad-session", &self.session)
             .json(&json!({ "action": action }))
             .send()
             .await
@@ -418,45 +409,45 @@ async fn unauthenticated_requests_get_401_and_the_shell_is_public() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_wrong_host_origin_or_csrf_header_is_403_and_nothing_is_sent() {
+async fn a_wrong_host_or_origin_is_403_and_no_session_is_401() {
     let web = boot().await;
     let action = json!({"action": {"type": "submit", "idea": "bees"}});
-    let post = |host: Option<&str>, origin: Option<&str>, csrf: Option<&str>| {
-        let mut r = web
-            .http
-            .post(format!("{}/api/cmd", web.base))
-            .header("cookie", &web.cookie)
-            .json(&action);
+    let post = |host: Option<&str>, origin: Option<&str>, session: Option<&str>| {
+        let mut r = web.http.post(format!("{}/api/cmd", web.base)).json(&action);
         if let Some(h) = host {
             r = r.header("host", h);
         }
         if let Some(o) = origin {
             r = r.header("origin", o);
         }
-        if let Some(c) = csrf {
+        if let Some(c) = session {
             r = r.header("x-squad-session", c);
         }
         r
     };
     // Rebinding: a hostile name pointing at 127.0.0.1.
     assert_eq!(
-        raw_status(&web, post(Some("evil.example.com"), None, Some(&web.csrf))).await,
+        raw_status(
+            &web,
+            post(Some("evil.example.com"), None, Some(&web.session))
+        )
+        .await,
         403
     );
     assert_eq!(
         raw_status(
             &web,
-            post(None, Some("https://evil.example.com"), Some(&web.csrf))
+            post(None, Some("https://evil.example.com"), Some(&web.session))
         )
         .await,
         403
     );
-    assert_eq!(raw_status(&web, post(None, None, None)).await, 403);
-    assert_eq!(raw_status(&web, post(None, None, Some("wrong"))).await, 403);
+    assert_eq!(raw_status(&web, post(None, None, None)).await, 401);
+    assert_eq!(raw_status(&web, post(None, None, Some("wrong"))).await, 401);
     // The real Origin passes the check (and the idea starts).
     let good = format!("http://127.0.0.1:{}", web.port);
     assert_eq!(
-        raw_status(&web, post(None, Some(&good), Some(&web.csrf))).await,
+        raw_status(&web, post(None, Some(&good), Some(&web.session))).await,
         200
     );
     // Host check also applies to the public shell.
@@ -482,7 +473,7 @@ async fn the_local_bootstrap_token_works_once_and_logout_ends_the_session() {
         .await
         .unwrap();
     assert_eq!(again.status(), 401, "the token was already used");
-    // A second browser with no cookie is still locked out.
+    // A second browser with no session is still locked out.
     let other = reqwest::Client::new()
         .get(format!("{}/api/state", web.base))
         .send()
@@ -493,8 +484,7 @@ async fn the_local_bootstrap_token_works_once_and_logout_ends_the_session() {
     let out = web
         .http
         .post(format!("{}/api/logout", web.base))
-        .header("cookie", &web.cookie)
-        .header("x-squad-session", &web.csrf)
+        .header("x-squad-session", &web.session)
         .send()
         .await
         .unwrap();
@@ -520,6 +510,27 @@ async fn twenty_failed_logins_a_minute_lock_the_address_out() {
         assert_eq!(attempt().await, 401);
     }
     assert_eq!(attempt().await, 429);
+    web.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn login_headers_never_use_up_the_sign_in_tries_in_local_mode() {
+    let web = boot().await;
+    for _ in 0..25 {
+        let status = raw_status(
+            &web,
+            web.http
+                .get(format!("{}/api/state", web.base))
+                .header("authorization", "Basic c29tZW9uZTplbHNl"),
+        )
+        .await;
+        assert_eq!(status, 401);
+    }
+    let sign_in = web
+        .http
+        .post(format!("{}/api/session", web.base))
+        .json(&json!({ "token": "z".repeat(40) }));
+    assert_eq!(raw_status(&web, sign_in).await, 401, "not locked out");
     web.stop().await;
 }
 
@@ -707,8 +718,7 @@ async fn a_request_id_makes_a_repeat_harmless() {
     let send = |id: &str| {
         web.http
             .post(format!("{}/api/cmd", web.base))
-            .header("cookie", &web.cookie)
-            .header("x-squad-session", &web.csrf)
+            .header("x-squad-session", &web.session)
             .json(&json!({"request_id": id, "action": {"type": "approve", "key": key}}))
             .send()
     };
@@ -736,8 +746,7 @@ async fn a_request_id_makes_a_repeat_harmless() {
     let stale = web
         .http
         .post(format!("{}/api/cmd", web.base))
-        .header("cookie", &web.cookie)
-        .header("x-squad-session", &web.csrf)
+        .header("x-squad-session", &web.session)
         .json(&json!({"expected_revision": 1, "action": {"type": "prepare_combine"}}))
         .send()
         .await
@@ -1201,7 +1210,7 @@ fn events_request(web: &Web, last: Option<u64>) -> reqwest::RequestBuilder {
     let mut request = web
         .http
         .get(format!("{}/api/events", web.base))
-        .header("cookie", &web.cookie)
+        .header("x-squad-session", &web.session)
         .timeout(Duration::from_secs(40));
     if let Some(last) = last {
         request = request.header("last-event-id", last.to_string());
@@ -1239,6 +1248,31 @@ async fn the_event_stream_starts_with_a_snapshot_and_carries_a_whole_run() {
         streamed.contains("gemini section 1 body"),
         "{streamed:.100}"
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn signing_out_closes_the_open_event_stream() {
+    use futures_util::StreamExt;
+    let web = boot().await;
+    let mut stream = events_request(&web, None)
+        .send()
+        .await
+        .unwrap()
+        .bytes_stream();
+    stream.next().await.expect("the snapshot").unwrap();
+    let out = web
+        .http
+        .post(format!("{}/api/logout", web.base))
+        .header("x-squad-session", &web.session);
+    assert_eq!(raw_status(&web, out).await, 200);
+    let closed = tokio::time::timeout(Duration::from_secs(5), async {
+        while stream.next().await.is_some() {}
+    });
+    assert!(
+        closed.await.is_ok(),
+        "the stream stayed open after sign-out"
+    );
+    web.stop().await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -1382,8 +1416,7 @@ async fn handoff_and_themes_are_served() {
     let ok = web
         .http
         .post(format!("{}/api/open-folder", web.base))
-        .header("cookie", &web.cookie)
-        .header("x-squad-session", &web.csrf)
+        .header("x-squad-session", &web.session)
         .json(&json!({"path": "../"}))
         .send()
         .await
@@ -1513,6 +1546,38 @@ async fn all_mode_serves_tls_and_refuses_plain_http_and_foreign_hosts() {
             .unwrap();
         assert_eq!(r.status().as_u16(), expected);
     }
+    // Bad login headers lock the address out, but never a session that is already signed in.
+    let session = https
+        .post(format!("{origin}/api/session"))
+        .json(&json!({"token": secret}))
+        .send()
+        .await
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap()["session"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let mut last = 0;
+    for _ in 0..25 {
+        last = https
+            .get(format!("{origin}/api/state"))
+            .bearer_auth("nope".repeat(10))
+            .send()
+            .await
+            .unwrap()
+            .status()
+            .as_u16();
+    }
+    assert_eq!(last, 429);
+    let owner = https
+        .get(format!("{origin}/api/state"))
+        .header("x-squad-session", session)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(owner.status(), 200);
     running.shutdown().await;
 }
 
@@ -1576,70 +1641,38 @@ async fn connections_past_the_cap_are_dropped_at_once() {
     web.stop().await;
 }
 
+/// A browser sends a cookie to every port on a host, so the session must never be one.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_reloaded_page_gets_the_csrf_value_back_from_its_cookie() {
+async fn signing_in_sets_no_cookie_and_the_session_only_works_in_its_header() {
     let web = boot().await;
     let fresh = reqwest::Client::new();
-    let url = format!("{}/api/session", web.base);
-    assert_eq!(fresh.get(&url).send().await.unwrap().status(), 401);
-    let body: Value = fresh
-        .get(&url)
-        .header("cookie", &web.cookie)
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .unwrap();
-    let csrf = body["csrf"].as_str().unwrap();
-    assert_eq!(csrf, web.csrf);
-    let post = fresh
-        .post(format!("{}/api/cmd", web.base))
-        .header("cookie", &web.cookie)
-        .header("x-squad-session", csrf)
-        .json(&json!({"action": {"type": "yolo", "on": false}}))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(post.status(), 200);
-    web.stop().await;
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn the_session_cookie_is_named_for_the_port() {
-    let web = boot().await;
-    assert!(
-        web.cookie
-            .starts_with(&format!("squad_session_{}=", web.port)),
-        "{}",
-        web.cookie
-    );
-    web.stop().await;
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn bad_bearer_attempts_never_lock_out_a_valid_cookie() {
-    let web = boot().await;
-    for _ in 0..25 {
-        let status = raw_status(
-            &web,
-            reqwest::Client::new()
-                .get(format!("{}/api/state", web.base))
-                .header("authorization", "Bearer nope"),
-        )
-        .await;
-        assert!(status == 401 || status == 429);
+    let url = format!("{}/api/state", web.base);
+    for name in [
+        format!("squad_session_{}", web.port),
+        "x-squad-session".to_owned(),
+    ] {
+        let status = fresh
+            .get(&url)
+            .header("cookie", format!("{name}={}", web.session))
+            .send()
+            .await
+            .unwrap()
+            .status();
+        assert_eq!(status, 401, "{name}");
     }
-    let locked = raw_status(
-        &web,
-        reqwest::Client::new()
-            .get(format!("{}/api/state", web.base))
-            .header("authorization", "Bearer nope"),
-    )
-    .await;
-    assert_eq!(locked, 429);
-    // The owner, from the same address, with a live cookie, is still served.
-    assert_eq!(web.get("/api/state").send().await.unwrap().status(), 200);
+    for response in [
+        web.get("/api/session").send().await.unwrap(),
+        web.get("/api/state").send().await.unwrap(),
+        web.http
+            .post(format!("{}/api/logout", web.base))
+            .header("x-squad-session", &web.session)
+            .send()
+            .await
+            .unwrap(),
+    ] {
+        assert_eq!(response.status(), 200);
+        assert!(!response.headers().contains_key("set-cookie"));
+    }
     web.stop().await;
 }
 
