@@ -804,6 +804,16 @@ pub(crate) async fn call_tracked(
         .map(str::to_owned)
         .unwrap_or_else(|| format!("{:016x}", rand::random::<u64>()));
     let tail = user_text_for(user, &nonce, attack);
+    let mut live = super::extract::LiveView::new(&nonce);
+    let mut show = move |mut delta: crate::openrouter::Delta, last: bool| {
+        delta.text = live.push(&delta.text);
+        if last {
+            delta.text.push_str(&live.finish());
+        }
+        if !delta.is_empty() {
+            on_delta(delta);
+        }
+    };
     let input = format!("{}\n\n{system}\n\n{tail}", prefix.unwrap_or_default());
     let suffix = if call.kind == super::CliKind::Codex {
         super::codex::SUFFIX_CHARS
@@ -1097,9 +1107,10 @@ pub(crate) async fn call_tracked(
     });
     loop {
         tokio::select! {
-            Some(delta) = rx.recv() => on_delta(delta),
+            Some(delta) = rx.recv() => show(delta, false),
             result = &mut task => {
-                while let Ok(delta) = rx.try_recv() { on_delta(delta); }
+                while let Ok(delta) = rx.try_recv() { show(delta, false); }
+                show(Default::default(), true);
                 return result.map_err(|_| failure(workspace::Error::new(CliOutcome::LocalFailure,"CLI supervisor failed")))?;
             }
         }
@@ -4230,6 +4241,33 @@ else:
             assert_eq!(spawns(t.path()), 1);
             assert_group_dead(t.path());
         }
+    }
+    #[tokio::test]
+    async fn agy_live_text_never_shows_the_answer_markers() {
+        let t = workspace::test_dir();
+        let (call, settings, env) = agy_fixture(t.path(), "agy-ok");
+        let mut seen = String::new();
+        call_tracked(
+            &call,
+            None,
+            "system",
+            "user",
+            16000,
+            &settings,
+            &env,
+            std::sync::Arc::new(crate::cli_seats::calls::Limiter::new(1)),
+            &crate::config::ApiKey::new("synthetic-key".into()),
+            None,
+            None,
+            None,
+            None,
+            None,
+            |d| seen.push_str(&d.text),
+        )
+        .await
+        .unwrap();
+        assert!(seen.contains("synthetic PRD"), "{seen}");
+        assert!(!seen.contains("SQUAD_ANSWER"), "{seen}");
     }
     #[tokio::test]
     async fn agy_credit_stderr_stops_immediately_even_with_success() {
