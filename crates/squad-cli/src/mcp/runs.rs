@@ -568,7 +568,12 @@ fn prompt_too_big(run: &RunHandle, kind: Kind, who: &str, detail: &str) -> Stop 
         .with(|i| i.folder.clone())
         .map(|p| p.display().to_string())
         .unwrap_or_else(|| "the run folder".into());
-    let detail = detail.split(" Next:").next().unwrap_or(detail);
+    // The caller says the cover note itself, and gives the next step an MCP client can take.
+    let detail = detail
+        .split(engine::RULING_COVER_NOT_SENT)
+        .next()
+        .unwrap_or(detail);
+    let detail = detail.split(" Next:").next().unwrap_or(detail).trim_end();
     Stop::Failed(format!(
         "CLI_PROMPT_TOO_BIG: {who}: the real {stage} prompt is too big for its plan seat ({detail}). It was not sent and OpenRouter was not used. Saved in {folder}: {saved}. Next: read them with squad_run_result; then either call squad_quote again with the same arguments plus allow_openrouter_fallback: true and max_usd, which buys only the stages a seat cannot take, or narrow the job (focus) and keep use_cli_seats: true."
     ))
@@ -1478,6 +1483,15 @@ mod cover_tests {
         };
         assert!(both.starts_with("CLI_PROMPT_TOO_BIG") && both.contains(unsent));
         assert!(after_unsent_cover(None, None).is_none());
+        // The seat's problem carries the note too, for the terminal: MCP says it once.
+        let run = RunHandle::new("test-cover".into(), "squad_plan_idea", Some(100), 0, vec![]);
+        let detail = format!("too big\n{unsent}\nNext: price Blow it up again.");
+        let stop = prompt_too_big(&run, Kind::Blow, "Squad Leader", &detail);
+        let Some(Stop::Failed(said)) = after_unsent_cover(Some(unsent), Some(stop)) else {
+            panic!("a message")
+        };
+        assert_eq!(said.matches(engine::RULING_COVER_NOT_SENT).count(), 1, "{said}");
+        assert!(!said.contains("price Blow it up again"), "{said}");
     }
 }
 

@@ -4767,16 +4767,19 @@ impl Shared {
         let completion = match chain.result {
             Ok((completion, _)) => completion,
             Err(reason) => {
+                // The recovery screens show the seat's problem, so the note must be in it.
+                let reason = match unsent {
+                    Some(note) => format!(
+                        "{reason}\n{note}\nNext: price Blow it up again to approve the new cover."
+                    ),
+                    None => reason,
+                };
                 self.failed_seat(
                     &leader,
                     Kind::Blow,
                     (chain.cli, chain.out_of_credits),
                     &reason,
                 );
-                let reason = match unsent {
-                    Some(note) => format!("{reason}\n{note}"),
-                    None => reason,
-                };
                 let findings = save_findings(
                     &format!("The leader's call failed ({reason}). Ultimate v1 stays."),
                     None,

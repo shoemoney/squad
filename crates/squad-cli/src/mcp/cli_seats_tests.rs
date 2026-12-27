@@ -1260,6 +1260,27 @@ async fn plan_seat_note_leaves_out_stages_that_only_carry_cover() {
 }
 
 #[tokio::test]
+async fn plan_seat_note_ignores_a_skipped_writer() {
+    let (_t, _server, mut b) = claude_fixture().await;
+    // c has no seat and no price, so it is left out of the whole run.
+    b.cfg.seats.remove("member:c");
+    b.cfg.members[2].model = "vendor/unlisted".into();
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    a["allow_openrouter_fallback"] = json!(true);
+    let view = quote(&b, a).await;
+    assert_eq!(view["skippedWriters"][0]["nick"], "c", "{view}");
+    let note = view["notes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .find(|note| note.starts_with("Plan seat calls cost"))
+        .unwrap();
+    assert!(!note.contains("Blow it up"), "{note}");
+}
+
+#[tokio::test]
 async fn a_leader_seat_that_cannot_lead_names_the_ways_on() {
     let (_t, server, mut b) = claude_fixture().await;
     b.cfg.seats.insert("leader".into(), CliKind::Antigravity);

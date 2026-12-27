@@ -340,8 +340,13 @@ fn plan_seat_note(view: &Value, fallback: bool, cfg: &Config) -> String {
     };
     let leads = on_plan("Squad Leader").is_some();
     // A Gemini writer only writes: with paid cover its attack is bought on OpenRouter.
+    let skipped = |nick: &str| {
+        view["skippedWriters"]
+            .as_array()
+            .is_some_and(|lines| lines.iter().any(|line| line["nick"] == nick))
+    };
     let blow_on_plans = leads
-        && cfg.members.iter().all(|m| {
+        && cfg.members.iter().filter(|m| !skipped(&m.nick)).all(|m| {
             on_plan(&m.nick).is_some_and(|line| {
                 !fallback || line["kind"] != crate::cli_seats::CliKind::Gemini.bin_name()
             })

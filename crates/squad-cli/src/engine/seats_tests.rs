@@ -8243,13 +8243,25 @@ async fn a_paid_ruling_cover_dearer_than_the_approved_one_is_not_sent() {
     let folder = OutputDir::create(t.path(), "ruling-cover").unwrap();
     s.run_blow(pending, folder).await;
     assert!(server.chat_bodies().is_empty());
-    let failed = std::iter::from_fn(|| rx.try_recv().ok())
+    let events: Vec<Ev> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+    let failed = events
+        .iter()
         .find_map(|ev| match ev {
             Ev::Rule(RuleEv::Failed { reason, .. }) => Some(reason),
             _ => None,
         })
         .expect("the ruling fails");
     assert!(failed.contains(RULING_COVER_NOT_SENT), "{failed}");
+    // The terminal and browser recovery screens show the seat's problem.
+    let detail = events
+        .iter()
+        .find_map(|ev| match ev {
+            Ev::SeatIssue { problems, .. } => Some(&problems[0].detail),
+            _ => None,
+        })
+        .expect("the seat's problem");
+    assert!(detail.contains(RULING_COVER_NOT_SENT), "{detail}");
+    assert!(detail.contains("price Blow it up again"), "{detail}");
 }
 
 #[tokio::test]
