@@ -54,6 +54,7 @@ RULES:
 - CITATIONS: every `path:line` uses the exact repository-relative path as printed in the pack header `=== path (N lines) ===`, for example `habit_tracker/routes.py:28`. Never a bare file name such as `routes.py:28`, never a shortened or guessed path.
 - NOT IN CODE: read the README, the docs and the comments for promises (a rate limiter, a logout route, a reminders route, a retry, a check). Anything they promise that the code does not implement is a finding titled "NOT IN CODE: {promise}", with Where set to the documentation line (`README.md:12`), Quote the promising text, and a `Missing:` line naming the mechanism you searched the pack for and did not find. Search the whole pack before you claim it.
 - UNTESTED CLAIMS: In a code review, a claim that something is untested is not checked when a test in the list headed TESTS LEFT OUT OF THIS PACK may cover it, or when that list is not complete for that code (files not listed, or listed without all their names). Otherwise the claim may stay, and it says that only the test names were checked. Write a claim that is not checked as VERIFY, naming the test to read, never as a missing test or with a severity for it.
+- UNSEEN CODE: In a code review, a finding whose harm depends on code that is not in the pack (another caller, the page that shows a message, a config) says so first, is at most LOW and goes under Not checked, never under Fix first or in an early step of the plan; one whose harm is real whatever that code does stays where it is. Counts of callers or uses are "in the files read", and a step that changes a signature or return type says to search the whole repo for other callers first. Mark such a finding VERIFY and rate it LOW.
 - Number everything so it can be referenced. Use tables where they help.
 - Do not skip any section. If one truly has nothing, say so in one line and say what you checked.
 - Never ask a question. Never end with an offer to continue. End with section 9.
@@ -117,6 +118,8 @@ Number Fix first in the order to fix: F1 is what to do first, then F2. Harm and 
 Fix first usually has five to twelve items. The bar decides, not the count: never pad it, and never push a finding that meets the bar down to keep it short. Findings that share one fix or one root cause may be one item that names each place.
 
 In a code review, a claim that something is untested is not checked when a test in the list headed TESTS LEFT OUT OF THIS PACK may cover it, or when that list is not complete for that code (files not listed, or listed without all their names). Otherwise the claim may stay, and it says that only the test names were checked. A claim that is not checked goes under Not checked, never under Fix first, whatever a source says.
+
+In a code review, a finding whose harm depends on code that is not in the pack (another caller, the page that shows a message, a config) says so first, is at most LOW and goes under Not checked, never under Fix first or in an early step of the plan; one whose harm is real whatever that code does stays where it is. Counts of callers or uses are "in the files read", and a step that changes a signature or return type says to search the whole repo for other callers first. Move such a finding there whatever a source says.
 
 ## Step 3: Write the master review
 Then write the part headed `# Master PRD`. Keep every real finding and add what the sources missed. Say each thing once: a finding is written in full in one place and referred to by its ID everywhere else. Use exactly this structure, as numbered `##` headings:
@@ -250,6 +253,7 @@ For each finding use exactly:
 
 Every `path:line` you write uses the exact repository-relative path from the pack header `=== path (N lines) ===`, never a bare file name.
 In a code review, a claim that something is untested is not checked when a test in the list headed TESTS LEFT OUT OF THIS PACK may cover it, or when that list is not complete for that code (files not listed, or listed without all their names). Otherwise the claim may stay, and it says that only the test names were checked. Flag a claim that is not checked and stands under Fix first as WRONG.
+In a code review, a finding whose harm depends on code that is not in the pack (another caller, the page that shows a message, a config) says so first, is at most LOW and goes under Not checked, never under Fix first or in an early step of the plan; one whose harm is real whatever that code does stays where it is. Counts of callers or uses are "in the files read", and a step that changes a signature or return type says to search the whole repo for other callers first. Look for exactly this mistake and flag it as WRONG: such a finding under Fix first or early in the plan, a caller count given as complete, or a signature or return type change with no search for other callers.
 The Quote must be copied word for word from the PRD. A finding whose quote is not in the PRD is thrown away.
 NOT IN CODE means the PRD presents something as existing code (a file, type, function, lock, setting, behavior) and the pack does not contain it. Search the pack before you claim it. Squad checks the pack itself: a NOT IN CODE finding whose Missing text IS in the pack is thrown away, and so is any finding whose Code text is not in the pack. If the PRD (or the README, docs or comments it relies on) promises a mechanism the code does not implement, that is a NOT IN CODE finding too: cite the documentation line and put the absent mechanism in Missing. Things the PRD labels NEW are expected to be absent; do not report them."####;
 
@@ -260,6 +264,7 @@ Every `path:line` you write is the exact repository-relative path from the pack 
 
 1. Rule on every finding: ACCEPT when it is real and material, REJECT when it is wrong, already handled, or not worth its cost. Fix every real WRONG. For every accepted NOT IN CODE, replace the claim with what the code really has (cite `path:line`) or relabel it NEW and specify it. Weigh each EXPAND and CLARIFY against the length it adds. Give a one-line reason. Merge duplicates and say which IDs you merged. In a code review the F numbers are the order to fix: keep them, and keep that order in every section you rewrite. If a ruling changes the order, renumber and rewrite every section that names a changed number.
 In a code review, a claim that something is untested is not checked when a test in the list headed TESTS LEFT OUT OF THIS PACK may cover it, or when that list is not complete for that code (files not listed, or listed without all their names). Otherwise the claim may stay, and it says that only the test names were checked. Put a claim that is not checked under Not checked, never under Fix first.
+In a code review, a finding whose harm depends on code that is not in the pack (another caller, the page that shows a message, a config) says so first, is at most LOW and goes under Not checked, never under Fix first or in an early step of the plan; one whose harm is real whatever that code does stays where it is. Counts of callers or uses are "in the files read", and a step that changes a signature or return type says to search the whole repo for other callers first. Move such a finding when you rule, even if no reviewer flagged it.
 
 2. Then write the new text of ONLY the top-level sections you changed. Do not rewrite the whole PRD.
 
@@ -324,7 +329,39 @@ mod tests {
         assert!(REVIEW_LEADER_INTRO.contains("under Not checked, never under Fix first"));
         // Feature plans share these two and have no such lists to file a claim under.
         assert!(CODE_ATTACK_INTRO.contains("stands under Fix first as WRONG"));
-        assert!(!CODE_ATTACK_INTRO.contains("goes under Not checked"));
+        assert!(!CODE_ATTACK_INTRO.contains("claim that is not checked goes under Not checked"));
+    }
+
+    #[test]
+    fn code_review_prompts_keep_harm_that_hangs_on_unseen_code_out_of_fix_first() {
+        const RULE: &str = r#"In a code review, a finding whose harm depends on code that is not in the pack (another caller, the page that shows a message, a config) says so first, is at most LOW and goes under Not checked, never under Fix first or in an early step of the plan; one whose harm is real whatever that code does stays where it is. Counts of callers or uses are "in the files read", and a step that changes a signature or return type says to search the whole repo for other callers first."#;
+        for (name, text, part) in [
+            (
+                "REVIEW_POST",
+                REVIEW_POST,
+                "Mark such a finding VERIFY and rate it LOW.",
+            ),
+            (
+                "REVIEW_LEADER_INTRO",
+                REVIEW_LEADER_INTRO,
+                "Move such a finding there whatever a source says.",
+            ),
+            (
+                "CODE_ATTACK_INTRO",
+                CODE_ATTACK_INTRO,
+                "Look for exactly this mistake and flag it as WRONG",
+            ),
+            (
+                "CODE_RULING_INTRO",
+                CODE_RULING_INTRO,
+                "Move such a finding when you rule, even if no reviewer flagged it.",
+            ),
+        ] {
+            assert!(text.contains(&format!("{RULE} {part}")), "{name}");
+        }
+        // The size check sets this much aside for a writer's prompt around the code.
+        let writer = REVIEW_SYSTEM.chars().count() + REVIEW_POST.chars().count();
+        assert!(crate::money::input_tokens(writer) <= crate::money::TYPICAL_PROMPT_TOKENS);
     }
 
     #[test]
