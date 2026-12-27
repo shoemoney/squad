@@ -20,11 +20,16 @@ pub fn free_line(seats: Option<&SeatQuote>, total: u64) -> Option<String> {
 
 /// Reviews are not PRDs.
 pub fn words(mode: Mode, text: &str) -> String {
-    if matches!(mode, Mode::Review | Mode::Design) {
-        text.replace("PRDs", "reviews").replace("PRD", "review")
-    } else {
-        text.to_owned()
+    if !matches!(mode, Mode::Review | Mode::Design) {
+        return text.to_owned();
     }
+    // A path keeps its name: /work/PRD-tools is no review.
+    text.split_inclusive(char::is_whitespace)
+        .map(|word| match word.contains('/') {
+            true => word.to_owned(),
+            false => word.replace("PRDs", "reviews").replace("PRD", "review"),
+        })
+        .collect()
 }
 
 /// The engine's own words are shared with the MCP server, so the screens reword them on the
@@ -229,6 +234,16 @@ pub(crate) mod tests {
                 "Worst case up to $0.2734; spent $0.0831.",
             ]
         );
+    }
+
+    #[test]
+    fn a_review_rewords_prds_but_never_a_path() {
+        let said = "/work/PRD-tools is not a folder. No PRD written, two PRDs missing.";
+        assert_eq!(
+            words(Mode::Review, said),
+            "/work/PRD-tools is not a folder. No review written, two reviews missing."
+        );
+        assert_eq!(words(Mode::Plan, said), said);
     }
 
     use super::*;

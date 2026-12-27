@@ -1088,6 +1088,18 @@ const TEST_INDEX_LINE_BYTES: usize = TEST_INDEX_BYTES / 3;
 /// Names stop here, so the rest of the list still has room for the paths of more files.
 const TEST_INDEX_NAMED_BYTES: usize = TEST_INDEX_BYTES * 3 / 4;
 
+/// Characters and lines one of [`readable_files`] takes in a pack: its header, its numbered lines
+/// and the empty line after them. None when it cannot be read.
+pub fn packed_size(root: &Path, path: &str) -> Option<(usize, usize)> {
+    let full = root.join(path);
+    let meta = std::fs::symlink_metadata(&full).ok()?;
+    let bytes = read_pinned(&full, &meta, MAX_SOURCE_BYTES)?;
+    let text = String::from_utf8_lossy(&bytes);
+    let lines = text.lines().count();
+    let header = path.chars().count() + 30;
+    Some((header + text.chars().count() + lines * 7 + 2, lines + 2))
+}
+
 /// The most characters a pack of some of `files` holds besides their numbered lines: its opening
 /// and, when the repository has tests, the list of those left out.
 pub fn own_chars(files: &[(String, u64)]) -> usize {
