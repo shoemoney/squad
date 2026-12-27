@@ -717,6 +717,35 @@ pub struct FitView {
     /// Typing the paths to keep (comma separated), when the choice was made.
     paths: Option<String>,
     suggestions: Vec<String>,
+    plans: Option<PlanSize>,
+}
+
+/// How big the code is against what the plan seats take.
+#[derive(Clone, Copy, Debug)]
+pub struct PlanSize {
+    pub code_tokens: u64,
+    /// The smallest writer seat and the code it takes, when known.
+    pub smallest: Option<(crate::cli_seats::CliKind, u64)>,
+}
+
+impl PlanSize {
+    fn lines(&self) -> [String; 2] {
+        let code = format!(
+            "This code is about {} tokens.",
+            codepack::fmt_tokens(self.code_tokens)
+        );
+        let room = self.smallest.map_or_else(
+            || "That is more than your plans take in one run.".into(),
+            |(kind, room)| {
+                format!(
+                    "Your plans take up to about {} per run ({} is the smallest).",
+                    codepack::fmt_tokens(room),
+                    kind.seat_name()
+                )
+            },
+        );
+        [code, room]
+    }
 }
 
 impl FitView {
@@ -752,7 +781,14 @@ impl FitView {
             selected: 0,
             paths: None,
             suggestions: Vec::new(),
+            plans: None,
         }
+    }
+
+    /// Opened from a plan seat that refused the prompt, not from the paid size check.
+    pub fn for_plans(mut self, plans: PlanSize) -> Self {
+        self.plans = Some(plans);
+        self
     }
 
     fn pick(&mut self, index: usize) -> FitAct {
@@ -872,29 +908,31 @@ impl FitView {
     pub fn draw(&self, theme: &Theme, body: Rect, buf: &mut Buffer) {
         let mut y = body.y;
         let r = &self.report;
-        put(
-            buf,
-            body,
-            y,
-            "The code is too big for some models",
-            theme.chrome(),
-        );
-        y += 1;
-        put(
-            buf,
-            body,
-            y,
-            &plain::ellipsize(
-                &format!(
+        let width = usize::from(body.width.saturating_sub(2));
+        let (title, size) = match &self.plans {
+            Some(plans) => ("The code is too big for your plans", plans.lines().to_vec()),
+            None => (
+                "The code is too big for some models",
+                vec![format!(
                     "Each call needs about {} tokens (code {}, prompt, room to answer).",
                     codepack::fmt_tokens(r.needed),
                     codepack::fmt_tokens(r.pack_tokens)
-                ),
-                usize::from(body.width.saturating_sub(2)),
+                )],
             ),
-            theme.quiet_chrome(),
-        );
-        y += 2;
+        };
+        put(buf, body, y, title, theme.chrome());
+        y += 1;
+        for line in size {
+            put(
+                buf,
+                body,
+                y,
+                &plain::ellipsize(&line, width),
+                theme.quiet_chrome(),
+            );
+            y += 1;
+        }
+        y += 1;
         for row in &r.too_small {
             put(
                 buf,

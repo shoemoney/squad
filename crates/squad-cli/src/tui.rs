@@ -81,10 +81,16 @@ pub async fn run(config: Config, open: Option<Open>, yolo_flag: bool) -> Result<
         .and_then(|p| std::fs::read_to_string(p).ok().map(|t| (p.to_owned(), t)))
         .and_then(|(p, t)| crate::config::parse_env(&t, &p).ok())
         .unwrap_or_default();
+    let plan_rooms = crate::cli_seats::plan::writer_rooms(
+        &config.seats,
+        &config.cli,
+        members.iter().map(|m| m.nick.as_str()),
+    );
     let (cmd_tx, mut ev_rx) = engine::spawn(config, cwd, ledger)?;
     let look = Look::detect(&look_file);
     let mut app = App::new(look, members, cmd_tx.clone());
     app.set_base(cwd_for_menu);
+    app.set_plan_rooms(plan_rooms);
     app.set_env_file(env_file_flag);
     // A foreign launch-folder file is never written to, so the toggle cannot plant SET_YOLO=1 in it.
     let yolo_save = (config_trust != crate::config::EnvTrust::LaunchForeign)

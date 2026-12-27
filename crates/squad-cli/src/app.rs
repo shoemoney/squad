@@ -6,7 +6,7 @@ use crate::{
     ask::Answer,
     askui::{self, Ask, AskAct, AskView},
     codepack,
-    codeui::{self, FitAct, FitView, RepoAct, RepoView},
+    codeui::{self, FitAct, FitView, PlanSize, RepoAct, RepoView},
     config::Member,
     debate::{self, Debate},
     design,
@@ -521,6 +521,10 @@ pub struct App {
     pub mode: Mode,
     repo: Option<RepoView>,
     fit: Option<FitView>,
+    /// What each writer's plan seat takes, smallest first.
+    plan_rooms: Vec<(crate::cli_seats::CliKind, u64)>,
+    /// The realistic token count of the last code pack.
+    code_tokens: u64,
     /// What `run.json` keeps about a code run's pack; set when the pack is read or a run is opened.
     code_info: Option<crate::files::CodeInfo>,
     /// Lines about the pack and caching that arrived just before a quote.
@@ -619,6 +623,8 @@ impl App {
             inconclusive_retries: Default::default(),
             seat_issue: None,
             seats_view: None,
+            plan_rooms: Vec::new(),
+            code_tokens: 0,
             seats_cursor: Default::default(),
             seats_back: None,
             seat_selected: 0,
@@ -1440,6 +1446,7 @@ impl App {
                 }
             }
             Ev::Pack(info) => {
+                self.code_tokens = info.est_tokens;
                 self.code_info = Some(crate::files::CodeInfo {
                     mode: info.mode.key().to_owned(),
                     repo: info.repo.display().to_string(),
@@ -3199,6 +3206,10 @@ impl App {
     }
 
     /// Where the working folder is, so the saved-plan picker can find `./squad-prds/`.
+    pub fn set_plan_rooms(&mut self, rooms: Vec<(crate::cli_seats::CliKind, u64)>) {
+        self.plan_rooms = rooms;
+    }
+
     pub fn set_base(&mut self, base: PathBuf) {
         self.base = base;
     }
@@ -4336,7 +4347,10 @@ impl App {
                             has_tests: false,
                             tests_cut: 0,
                         };
-                        let mut view = FitView::new(report, root.as_deref());
+                        let mut view = FitView::new(report, root.as_deref()).for_plans(PlanSize {
+                            code_tokens: self.code_tokens,
+                            smallest: self.plan_rooms.first().copied(),
+                        });
                         view.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
                         self.fit = Some(view);
                         self.seat_issue = None;
@@ -8764,6 +8778,52 @@ mod phase2_seat_choices {
         assert!(app.seat_path.is_none());
         assert!(rx.try_recv().is_err());
     }
+    #[test]
+    fn the_folder_screen_from_a_too_big_seat_shows_the_real_size_and_limit() {
+        use crate::cli_seats::CliKind;
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.mode = Mode::Review;
+        app.code_tokens = 2_270_000;
+        app.set_plan_rooms(vec![
+            (CliKind::Antigravity, 32_000),
+            (CliKind::Claude, 116_000),
+        ]);
+        app.seat_issue = Some((
+            Kind::Members,
+            crate::engine::SeatProblem {
+                leader_capacity_writers: None,
+                during_run: false,
+                out_of_credits: false,
+                proof: false,
+                seat: "member:opus".into(),
+                who: "opus".into(),
+                kind: CliKind::Claude,
+                outcome: crate::cli_seats::health::CliOutcome::TooBig,
+                detail: "too big".into(),
+                candidate: None,
+                openrouter_model: "vendor/own".into(),
+            },
+        ));
+        app.key_seat(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert_eq!(app.screen, Screen::Fit);
+        app.key_fit(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
+        let area = Rect::new(0, 0, 100, 30);
+        let mut buf = Buffer::empty(area);
+        app.fit
+            .as_ref()
+            .unwrap()
+            .draw(&app.look.theme, area, &mut buf);
+        let text: String = buf.content().iter().map(|c| c.symbol()).collect();
+        for expected in [
+            "This code is about 2.27M tokens.",
+            "Your plans take up to about 32.0k per run (Gemini is the smallest).",
+        ] {
+            assert!(text.contains(expected), "{text}");
+        }
+        assert!(!text.contains("about 0 tokens"), "{text}");
+    }
+
     #[test]
     fn code_size_choices_include_both_trims_and_path_choice_opens_typeahead() {
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();

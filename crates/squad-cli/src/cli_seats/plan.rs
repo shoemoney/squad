@@ -104,6 +104,25 @@ pub fn answer_reserve(kind: CliKind, out: u64) -> u64 {
     })
 }
 
+/// The most code each writer's plan seat takes in one call, smallest first.
+pub fn writer_rooms<'a>(
+    seats: &super::SeatMap,
+    settings: &super::CliSettings,
+    nicks: impl Iterator<Item = &'a str>,
+) -> Vec<(CliKind, u64)> {
+    let mut rooms: Vec<_> = nicks
+        .filter(|_| !settings.off)
+        .filter_map(|nick| seats.get(&super::member_seat(nick)).copied())
+        .map(|kind| {
+            let limit = settings.token_limit(kind, false);
+            (kind, limit.saturating_sub(fit_reserve(kind, u64::MAX)))
+        })
+        .filter(|(_, room)| *room > 0)
+        .collect();
+    rooms.sort_by_key(|(_, room)| *room);
+    rooms
+}
+
 /// Largest B-arm writer wordCounts across committed r3-pair-1..13.json:
 /// idea 8,283 (pair 11), feature 5,098 (pair 5), review 3,773 (pair 13).
 /// Six characters/word plus 5%, rounded up to the next 100 characters.

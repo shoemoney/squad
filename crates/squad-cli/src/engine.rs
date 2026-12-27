@@ -174,6 +174,8 @@ pub struct PackInfo {
     pub skipped: usize,
     pub lines: usize,
     pub tokens: u64,
+    /// The realistic count, for showing the size against a plan seat's limit.
+    pub est_tokens: u64,
     pub bytes: u64,
     pub hash: String,
 }
@@ -1452,6 +1454,7 @@ impl Shared {
             skipped: pack.skipped.len(),
             lines: pack.lines(),
             tokens: pack.tokens,
+            est_tokens: pack.est_tokens,
             bytes: pack.bytes,
             hash: pack.hash.clone(),
         };
