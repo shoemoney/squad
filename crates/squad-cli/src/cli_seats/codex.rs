@@ -12,8 +12,11 @@ pub const MODELS: &[&str] = &["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-sol"];
 /// Stage policy shown wherever Codex seats are configured or priced.
 pub const STAGE_POLICY: &str = "Codex is a member seat: it writes PRDs and attacks in Blow it up. Combine, ruling, debate and design use OpenRouter under the seat failure policy, with prices shown.";
 /// Replaces the coding-agent instructions Codex sends as its developer message.
-/// Those tell the model to keep going and add more, and tripled a PRD's length.
-const BASE_INSTRUCTIONS: &str = "You have no tools. Give your whole answer in one reply, in the structure the request asks for. State each fact once and refer to it by number afterwards. Keep the whole reply at or below 7,000 words: budget the words for every section before writing, tighten the wording to fit, and never drop a required section or a real finding.";
+/// Those tell the model to keep going and add more.
+const BASE_INSTRUCTIONS: &str = "You have no tools. Give your whole answer in one reply, in the structure the request asks for.";
+/// Ends every Codex seat prompt. Without it an idea PRD ran to about 17,600
+/// words, and a limit placed only in the developer message was ignored.
+const LENGTH_LIMIT: &str = "LENGTH LIMIT for the reply requested above. It overrides any wording there that asks for more detail. Aim for 5,000 words and never exceed 6,500, counting tables and code blocks. Give each section its share of that before writing, and stop adding rows, examples and sub-cases once the share is used. State each fact once and refer to it by number. Keep every required section and every real finding: shorten their text instead of dropping any.";
 /// A copied login must outlive the longest call, because it cannot be refreshed.
 const LOGIN_MARGIN_SECS: i64 = 3600;
 const BUNDLED: [&str; 3] = ["debug", "models", "--bundled"];
@@ -130,6 +133,11 @@ pub(super) async fn prepare(
     let catalog = patch_catalog(&output.stdout, model.unwrap_or(DEFAULT_MODEL))
         .map_err(|e| Error::new(CliOutcome::BadFlags, e))?;
     ws.write_codex_catalog(&catalog)
+}
+
+/// The prompt as the seat sends it on stdin.
+pub(super) fn input(prompt: &str) -> String {
+    format!("{prompt}\n\n{LENGTH_LIMIT}")
 }
 
 fn refused(outcome: CliOutcome, message: &str) -> Error {
@@ -279,6 +287,13 @@ mod tests {
             let error = patch_catalog(bundled.as_bytes(), DEFAULT_MODEL).unwrap_err();
             assert!(error.contains(field), "{error}");
         }
+    }
+
+    #[test]
+    fn seat_prompt_keeps_the_request_and_ends_with_the_length_limit() {
+        let sent = input("the request");
+        assert!(sent.starts_with("the request\n\n"));
+        assert!(sent.ends_with(LENGTH_LIMIT));
     }
 
     #[test]
