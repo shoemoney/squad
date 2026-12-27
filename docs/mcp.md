@@ -250,7 +250,7 @@ For example, call `squad_quote` with:
 
 With `--allow-cli`, inspect `cliSeats` (who, kind, model and pinned version), `worstCaseUsd` (the
 OpenRouter remainder), `counterfactualUsd` (all-OpenRouter typical estimate for PRD/review runs and worst-case estimate for debates, null
-when unavailable), and the existing blockers. Without `--allow-cli`, quote/start and roster replies retain their original fields. Quote inspection does not start a
+when unavailable; the OpenRouter money notes are worked out from it), and the existing blockers. Without `--allow-cli`, quote/start and roster replies retain their original fields. Quote inspection does not start a
 model call. Plan quota is separate from USD. Muse notices disclose its
 Contributor-mode limitation before use. Start with the same arguments and the
 returned `receiptId` as `receipt_id`. Receipts are one-use, expire after 15

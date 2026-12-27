@@ -1164,6 +1164,7 @@ impl Backend {
                     p.view["counterfactualUsd"] = original.view["typicalUsd"].clone();
                 }
             }
+            Self::money_notes(&mut p.view);
         }
         Ok(priced)
     }
@@ -1178,49 +1179,65 @@ impl Backend {
         }
     }
 
+    /// The OpenRouter money notes, from the same numbers as the fields beside them. The
+    /// engine's own lines price later stages at their ceilings, so they are not used here.
+    fn money_notes(view: &mut Value) {
+        if view["cliSeats"].as_array().is_none_or(Vec::is_empty) {
+            return;
+        }
+        let micros = |key: &str| view[key].as_f64().map(money::usd_up);
+        let numbers = micros("counterfactualUsd").zip(micros("typicalUsd"));
+        // A debate has no typical figure, only the most it can cost.
+        let (about, saved) = if view["tool"] == Tool::Debate.name() {
+            ("at most", "up to ")
+        } else {
+            ("about", "")
+        };
+        let lines = match numbers {
+            Some((all, left)) => {
+                let saving = all.saturating_sub(left);
+                let pct = (saving * 100 + all / 2)
+                    .checked_div(all)
+                    .unwrap_or(0)
+                    .min(100);
+                let typical = if saved.is_empty() { " typical" } else { "" };
+                vec![
+                    format!(
+                        "If these seats were OpenRouter: {about} {}{typical}",
+                        money::fmt_usd(saving)
+                    ),
+                    format!(
+                        "Estimated OpenRouter saving: {saved}{} ({pct}%)",
+                        money::fmt_usd(saving)
+                    ),
+                ]
+            }
+            None => vec!["OpenRouter baseline unavailable".into()],
+        };
+        if let Some(notes) = view["notes"].as_array_mut() {
+            notes.extend(lines.into_iter().map(Value::String));
+        }
+    }
+
     fn merge_seat_notes(
         notes: &mut Vec<String>,
         lines: &Value,
         seats: &crate::cli_seats::plan::SeatQuote,
-        totals: &mut crate::cli_seats::plan::Savings,
     ) {
-        totals.openrouter_typical += seats.savings.openrouter_typical;
-        totals.baseline_typical = totals
-            .baseline_typical
-            .zip(seats.savings.baseline_typical)
-            .map(|(a, b)| a + b);
-        totals.cli_typical = totals
-            .cli_typical
-            .zip(seats.savings.cli_typical)
-            .map(|(a, b)| a + b);
-        totals.pct = totals.baseline_typical.filter(|n| *n > 0).map(|n| {
-            (n.saturating_sub(totals.openrouter_typical)
-                .saturating_mul(100)
-                .saturating_add(n / 2)
-                / n)
-                .min(100) as u8
-        });
-        notes.retain(|n| {
-            !n.starts_with("If these seats were OpenRouter:")
-                && !n.starts_with("Estimated OpenRouter saving:")
-                && n != "OpenRouter baseline unavailable"
-        });
-        let merged = crate::cli_seats::plan::SeatQuote {
-            cli: seats.cli.clone(),
-            savings: totals.clone(),
-        };
-        notes.retain(|n| !n.contains("on your plans · $0 OpenRouter · spends plan quota"));
-        for note in merged.notes() {
-            if !note.contains("on your plans · $0 OpenRouter · spends plan quota")
-                && !notes.contains(&note)
-            {
+        const COUNT: &str = "on your plans · $0 OpenRouter · spends plan quota";
+        notes.retain(|n| !n.contains(COUNT));
+        for note in seats.notes() {
+            let money = note.starts_with("If these seats were OpenRouter:")
+                || note.starts_with("Estimated OpenRouter saving:")
+                || note == "OpenRouter baseline unavailable";
+            if !money && !note.contains(COUNT) && !notes.contains(&note) {
                 notes.push(note);
             }
         }
         let count = lines.as_array().map_or(0, Vec::len);
         if count > 0 {
             notes.push(format!(
-                "{count} {} on your plans · $0 OpenRouter · spends plan quota",
+                "{count} {} {COUNT}",
                 if count == 1 { "seat" } else { "seats" }
             ));
         }
@@ -1292,11 +1309,6 @@ impl Backend {
         let (mut notes, mut pack, mut applied, mut swaps) =
             (Vec::new(), None, None::<&str>, Vec::new());
         let mut cli_lines = json!([]);
-        let mut seat_totals = crate::cli_seats::plan::Savings {
-            baseline_typical: Some(0),
-            cli_typical: Some(0),
-            ..Default::default()
-        };
         let (writers, skipped) = loop {
             match s
                 .next()
@@ -1307,7 +1319,7 @@ impl Backend {
                 Ev::QuoteNote(n) => notes.extend(n),
                 Ev::Seats(seats) => {
                     cli_lines = Self::seat_lines(&seats);
-                    Self::merge_seat_notes(&mut notes, &cli_lines, &seats, &mut seat_totals);
+                    Self::merge_seat_notes(&mut notes, &cli_lines, &seats);
                 }
                 Ev::Pack(p) => pack = Some(p),
                 Ev::Quote {
@@ -1370,7 +1382,7 @@ impl Backend {
                 }
                 Ev::Seats(seats) => {
                     Self::merge_seat_lines(&mut cli_lines, &seats);
-                    Self::merge_seat_notes(&mut notes, &cli_lines, &seats, &mut seat_totals);
+                    Self::merge_seat_notes(&mut notes, &cli_lines, &seats);
                 }
                 Ev::Estimate {
                     combine,
@@ -1461,11 +1473,6 @@ impl Backend {
         let id = crate::debate::runner::next_id();
         s.debate(DebateCmd::Prepare(setup.clone(), id));
         let mut cli_lines = json!([]);
-        let mut seat_totals = crate::cli_seats::plan::Savings {
-            baseline_typical: Some(0),
-            cli_typical: Some(0),
-            ..Default::default()
-        };
         let mut notes = Vec::new();
         let quote = loop {
             match s
@@ -1475,7 +1482,7 @@ impl Backend {
             {
                 Ev::Debate(DebateEv::Seats(seats)) => {
                     cli_lines = Self::seat_lines(&seats);
-                    Self::merge_seat_notes(&mut notes, &cli_lines, &seats, &mut seat_totals);
+                    Self::merge_seat_notes(&mut notes, &cli_lines, &seats);
                 }
                 Ev::Debate(DebateEv::SeatIssue { problems, .. }) => {
                     return Err(Self::seat_error(&problems));
@@ -1502,7 +1509,7 @@ impl Backend {
                 {
                     Ev::Debate(DebateEv::Seats(seats)) => {
                         Self::merge_seat_lines(&mut cli_lines, &seats);
-                        Self::merge_seat_notes(&mut notes, &cli_lines, &seats, &mut seat_totals);
+                        Self::merge_seat_notes(&mut notes, &cli_lines, &seats);
                     }
                     Ev::Debate(DebateEv::SeatIssue { problems, .. }) => {
                         return Err(Self::seat_error(&problems));

@@ -1053,6 +1053,53 @@ async fn paid_cover_for_a_seat_leader_is_still_priced_on_the_ceiling() {
     );
 }
 
+/// The dollar amounts in the two OpenRouter money notes.
+fn money_notes(view: &Value) -> Vec<String> {
+    view["notes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|n| n.as_str())
+        .filter(|n| n.contains("OpenRouter:") || n.contains("OpenRouter saving:"))
+        .map(|n| n.split_once(": ").unwrap().1.to_owned())
+        .collect()
+}
+
+#[tokio::test]
+async fn money_notes_agree_with_the_fields_beside_them() {
+    let (_t, _server, b) = claude_fixture().await;
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    let view = quote(&b, a).await;
+    let all = crate::money::fmt_usd(crate::money::usd_up(
+        view["counterfactualUsd"].as_f64().unwrap(),
+    ));
+    assert_eq!(
+        money_notes(&view),
+        [format!("about {all} typical"), format!("{all} (100%)")],
+        "{view}"
+    );
+
+    let (_t, _server, b) = fixture("ok", true).await;
+    let a = json!({"question":"Tabs or spaces?","model_a":"vendor/own","model_b":"vendor/repair","judge":"vendor/own","rounds":1,"use_cli_seats":true,"max_usd":1});
+    let view = b
+        .quote(crate::mcp::types::QuoteArgs {
+            tool: Tool::Debate.name().into(),
+            args: a,
+        })
+        .await
+        .unwrap();
+    let all = crate::money::fmt_usd(crate::money::usd_up(
+        view["counterfactualUsd"].as_f64().unwrap(),
+    ));
+    assert_eq!(
+        money_notes(&view),
+        [format!("at most {all}"), format!("up to {all} (100%)")],
+        "{view}"
+    );
+}
+
+
 /// The writers answer with PRDs far past the expected size, and the seat cap admits the
 /// expected combine but not the real one.
 async fn oversize() -> (tempfile::TempDir, OfflineServer, Backend) {
