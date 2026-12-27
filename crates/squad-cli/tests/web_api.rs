@@ -644,6 +644,24 @@ async fn a_linked_artifact_folder_is_neither_listed_nor_opened() {
     web.stop().await;
 }
 
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn completion_offers_an_allowed_folder_listed_after_many_refused_ones() {
+    let web = boot().await;
+    let outside = tempfile::tempdir().unwrap();
+    for i in 0..45 {
+        std::os::unix::fs::symlink(outside.path(), web.cwd.path().join(format!("a{i:02}")))
+            .unwrap();
+    }
+    std::fs::create_dir(web.cwd.path().join("zed")).unwrap();
+    let typed = format!("{}/", web.cwd.path().display());
+    let asked = format!("/api/repo/complete?q={}", urlenc(&typed));
+    let found = web.get(&asked).send().await.unwrap();
+    let found = found.json::<Value>().await.unwrap();
+    assert_eq!(found["items"], json!([format!("{typed}zed/")]));
+    web.stop().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn an_extra_allowed_path_is_honoured() {
     let extra = tempfile::tempdir().unwrap();

@@ -49,6 +49,7 @@ const ASSETS: &[(&str, &str, &str)] = &[
 ];
 const MAX_DOC_BYTES: u64 = 8 * 1024 * 1024;
 const MAX_BODY_BYTES: usize = 1024 * 1024;
+const MAX_COMPLETIONS_SCANNED: usize = 1000;
 
 pub struct RouteState {
     pub hub: Arc<WebHub>,
@@ -219,7 +220,10 @@ async fn events(
             .text("heartbeat"),
     );
     (
-        [("x-accel-buffering", "no"), ("cache-control", "no-cache")],
+        [
+            ("x-accel-buffering", "no"),
+            ("cache-control", "no-cache, no-store"),
+        ],
         sse,
     )
 }
@@ -324,7 +328,8 @@ async fn repo_complete(State(app): State<Shared>, Query(q): Query<Q>) -> Json<Va
     let input = q.q.unwrap_or_default();
     let allow = app.allow.clone();
     let items = tokio::task::spawn_blocking(move || {
-        crate::codepack::complete_dirs(&input, 40)
+        // Filter before cutting down, or folders that sort late are never offered.
+        crate::codepack::complete_dirs(&input, MAX_COMPLETIONS_SCANNED)
             .into_iter()
             // Never name a folder the browser could not open anyway.
             .filter(|c| {
@@ -405,8 +410,13 @@ pub fn render_markdown(markdown: &str) -> String {
     use pulldown_cmark::{CowStr, Event, Options, Parser, Tag};
     fn safe(url: &str) -> bool {
         let lower = url.trim().to_ascii_lowercase();
+        // `//host` leaves this site without naming a scheme.
+        if lower.starts_with("//") {
+            return false;
+        }
         match lower.split_once(':') {
-            Some((scheme, _)) if !scheme.contains('/') => {
+            // After `/`, `?` or `#` a colon is part of the address, not the end of a scheme.
+            Some((scheme, _)) if !scheme.contains(['/', '?', '#']) => {
                 matches!(scheme, "http" | "https" | "mailto")
             }
             _ => true,
@@ -454,17 +464,47 @@ fn no_artifact(why: paths::NoArtifact) -> Response {
     }
 }
 
+#[derive(Debug, PartialEq)]
+enum DocError {
+    TooLarge,
+    Unreadable,
+}
+
+/// The document's text. The limit holds while reading, so a file that grows cannot pass it.
+fn read_capped(source: impl std::io::Read) -> Result<String, DocError> {
+    use std::io::Read;
+    let mut bytes = Vec::new();
+    source
+        .take(MAX_DOC_BYTES + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|_| DocError::Unreadable)?;
+    if bytes.len() as u64 > MAX_DOC_BYTES {
+        return Err(DocError::TooLarge);
+    }
+    String::from_utf8(bytes).map_err(|_| DocError::Unreadable)
+}
+
 async fn doc(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
     let path = match paths::confine_artifact(&app.base, q.path.as_deref().unwrap_or_default()) {
         Ok(p) => p,
         Err(why) => return no_artifact(why),
     };
-    let ok = std::fs::metadata(&path).is_ok_and(|m| m.is_file() && m.len() <= MAX_DOC_BYTES);
-    let Some(markdown) = ok.then(|| std::fs::read_to_string(&path).ok()).flatten() else {
-        return auth::error(
-            StatusCode::NOT_FOUND,
-            "That file is not a readable document.",
-        );
+    // Only a regular file is opened: opening a pipe would wait for its writer.
+    let opened = path.is_file().then(|| std::fs::File::open(&path).ok());
+    let markdown = match opened.flatten().map(read_capped) {
+        Some(Ok(markdown)) => markdown,
+        Some(Err(DocError::TooLarge)) => {
+            return auth::error(
+                StatusCode::NOT_FOUND,
+                "That file is over 8 MiB, the most the web page opens. Read it on the computer that runs Squad.",
+            );
+        }
+        _ => {
+            return auth::error(
+                StatusCode::NOT_FOUND,
+                "That file is not a readable document.",
+            );
+        }
     };
     let html = render_markdown(&markdown);
     Json(json!({"path": q.path, "markdown": markdown, "html": html})).into_response()
@@ -493,16 +533,16 @@ async fn handoff(State(app): State<Shared>, Query(q): Query<Q>) -> Response {
 }
 
 async fn open_folder(State(app): State<Shared>, body: axum::body::Body) -> Response {
-    let body = match auth::read_body(body, MAX_BODY_BYTES).await {
-        Ok(body) => body,
-        Err(response) => return response,
-    };
     if !app.local {
         return auth::error(
             StatusCode::FORBIDDEN,
             "Opening a folder only works when Squad runs on this computer (-w local).",
         );
     }
+    let body = match auth::read_body(body, MAX_BODY_BYTES).await {
+        Ok(body) => body,
+        Err(response) => return response,
+    };
     let raw = serde_json::from_slice::<Value>(&body)
         .ok()
         .and_then(|v| v.get("path").and_then(Value::as_str).map(str::to_owned))
@@ -547,6 +587,49 @@ async fn themes() -> Json<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reading_stops_at_the_limit_however_much_there_is() {
+        let endless = std::io::repeat(b'a');
+        assert_eq!(read_capped(endless), Err(DocError::TooLarge));
+        assert_eq!(read_capped(&b"plan"[..]).as_deref(), Ok("plan"));
+    }
+
+    #[test]
+    fn links_keep_colons_in_their_address_and_never_leave_by_two_slashes() {
+        let html = render_markdown("[a](#step:2) [b](page?a:b) [c](//host/x) [d](javascript:x)");
+        for kept in [r##"href="#step:2""##, r#"href="page?a:b""#] {
+            assert!(html.contains(kept), "{html}");
+        }
+        assert_eq!(html.matches(r##"href="#""##).count(), 2, "{html}");
+    }
+
+    #[tokio::test]
+    async fn a_remote_open_folder_is_refused_before_its_body_is_read() {
+        let (cmd, _commands) = tokio::sync::mpsc::unbounded_channel();
+        let (_events, events) = tokio::sync::mpsc::unbounded_channel();
+        let folder = tempfile::tempdir().unwrap();
+        let config = super::super::state::HubConfig {
+            members: Vec::new(),
+            base: folder.path().into(),
+            cap_usd: 1.0,
+            yolo_file: None,
+            env_file: None,
+            allow: Vec::new(),
+        };
+        let ledger = Arc::new(std::sync::Mutex::new(crate::money::Ledger::in_memory()));
+        let app = Arc::new(RouteState {
+            hub: WebHub::start(config, cmd, events, ledger, false, false),
+            auth: AuthState::new(super::super::WebBind::All, vec![], vec![], vec![b'a'; 32]),
+            base: folder.path().into(),
+            allow: Vec::new(),
+            local: false,
+        });
+        let never = stream::pending::<Result<axum::body::Bytes, std::io::Error>>();
+        let body = axum::body::Body::from_stream(never);
+        let answer = tokio::time::timeout(Duration::from_secs(1), open_folder(State(app), body));
+        assert_eq!(answer.await.unwrap().status(), StatusCode::FORBIDDEN);
+    }
 
     #[tokio::test]
     async fn a_scan_that_crashed_is_an_error_and_not_an_empty_history() {
