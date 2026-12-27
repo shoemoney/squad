@@ -6,6 +6,9 @@ pub fn markers(nonce: &str) -> (String, String) {
         format!("<<<END_SQUAD_ANSWER:{nonce}>>>"),
     )
 }
+/// Spaces and line ends a marker line may carry and still be recognised. It also bounds the held
+/// line, so each character costs the same however long the line is.
+const PADDING: usize = 64;
 /// Keeps the two marker lines of one call out of the live view. Text passes through as it
 /// arrives; only a line that could still turn out to be a marker is held back.
 pub struct LiveView {
@@ -38,7 +41,9 @@ impl LiveView {
                     shown.push_str(&self.line);
                 }
                 self.line.clear();
-            } else if !self.markers.iter().any(|m| m.starts_with(held)) {
+            } else if self.line.len() > self.markers[1].len() + PADDING
+                || !self.markers.iter().any(|m| m.starts_with(held))
+            {
                 shown.push_str(&self.line);
                 self.line.clear();
                 self.passing = true;
@@ -298,6 +303,16 @@ mod missing_markers_tests {
             ),
             Err(super::CliOutcome::Protocol)
         );
+    }
+    #[test]
+    fn live_text_stops_holding_a_line_too_long_to_be_a_marker() {
+        use crate::cli_seats::extract::{LiveView, markers};
+        let (start, _) = markers("abc");
+        for long in [" ".repeat(4096), format!("{start}{}", " ".repeat(4096))] {
+            assert_eq!(LiveView::new("abc").push(&long), long);
+        }
+        let padded = format!("    {start}  \r\nPRD\n");
+        assert_eq!(LiveView::new("abc").push(&padded), "PRD\n");
     }
     #[test]
     fn live_text_hides_marker_lines_however_they_are_split() {
