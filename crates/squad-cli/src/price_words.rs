@@ -1,6 +1,10 @@
 //! What the price screen says, shared by the terminal and the web page. The MCP server keeps
 //! the engine's notes as they are.
-use crate::{cli_seats::plan::SeatQuote, engine::Kind, modes::Mode};
+use crate::{
+    cli_seats::{CliKind, plan::SeatQuote},
+    engine::Kind,
+    modes::Mode,
+};
 
 /// The one money line when the whole quote is $0 because it runs on plans.
 pub fn free_line(seats: Option<&SeatQuote>, total: u64) -> Option<String> {
@@ -82,15 +86,20 @@ fn seat_notes(seats: &SeatQuote, free: bool) -> Vec<String> {
                 })
             }
         };
-        let effort = if line.effort.contains(' ') {
-            format!("effort {}", line.effort)
-        } else {
-            format!("{} effort", line.effort)
-        };
-        let plan = line.kind.seat_name();
-        out.push(format!("{who}: {plan} plan, {}, {effort}", line.model));
+        let words = seat_words(line.kind, &line.model, &line.effort);
+        out.push(format!("{who}: {words}"));
     }
     out
+}
+
+/// What a plan seat runs, as the price screen and doctor say it.
+pub fn seat_words(kind: CliKind, model: &str, effort: &str) -> String {
+    let effort = if effort.contains(' ') {
+        format!("effort {effort}")
+    } else {
+        format!("{effort} effort")
+    };
+    format!("{} plan, {model}, {effort}", kind.seat_name())
 }
 
 /// What happens after approval. Times are only given where they were measured: an idea's
@@ -131,10 +140,7 @@ pub fn after(kind: Kind, asking: bool, mode: Mode, seats: Option<&SeatQuote>) ->
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::cli_seats::{
-        CliKind,
-        plan::{CliLine, Savings},
-    };
+    use crate::cli_seats::plan::{CliLine, Savings};
 
     pub(crate) fn seats(effort: &str) -> SeatQuote {
         let line = |who: &str, kind, model: &str| CliLine {
