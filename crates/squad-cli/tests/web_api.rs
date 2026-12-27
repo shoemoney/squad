@@ -160,6 +160,13 @@ struct Web {
 }
 
 async fn boot_with(extra: &[(&str, &str)], yolo: bool, allow: Vec<PathBuf>) -> Web {
+    let mut web = start_web(extra, yolo, allow).await;
+    web.sign_in().await;
+    web
+}
+
+/// A running server whose one-use link nobody has opened yet.
+async fn start_web(extra: &[(&str, &str)], yolo: bool, allow: Vec<PathBuf>) -> Web {
     let server = OfflineServer::start(&ids()).await;
     priced_listing(&server);
     plan_server(&server);
@@ -185,7 +192,7 @@ async fn boot_with(extra: &[(&str, &str)], yolo: bool, allow: Vec<PathBuf>) -> W
     .unwrap();
     let port = running.addrs[0].port();
     let token = running.bootstrap_token.clone().unwrap();
-    let mut web = Web {
+    Web {
         running: Some(running),
         server,
         cwd,
@@ -198,9 +205,7 @@ async fn boot_with(extra: &[(&str, &str)], yolo: bool, allow: Vec<PathBuf>) -> W
             .build()
             .unwrap(),
         session: String::new(),
-    };
-    web.sign_in().await;
-    web
+    }
 }
 
 async fn boot() -> Web {
@@ -494,22 +499,16 @@ async fn the_local_bootstrap_token_works_once_and_logout_ends_the_session() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn twenty_failed_logins_a_minute_lock_the_address_out() {
-    let web = boot().await;
-    let attempt = || async {
-        web.http
+async fn wrong_tokens_never_lock_the_owner_out_in_local_mode() {
+    let mut web = start_web(&[], false, Vec::new()).await;
+    for _ in 0..30 {
+        let wrong = web
+            .http
             .post(format!("{}/api/session", web.base))
-            .json(&json!({ "token": "z".repeat(40) }))
-            .send()
-            .await
-            .unwrap()
-            .status()
-            .as_u16()
-    };
-    for _ in 0..20 {
-        assert_eq!(attempt().await, 401);
+            .json(&json!({ "token": "z".repeat(40) }));
+        assert_eq!(raw_status(&web, wrong).await, 401);
     }
-    assert_eq!(attempt().await, 429);
+    web.sign_in().await;
     web.stop().await;
 }
 
@@ -1608,6 +1607,13 @@ async fn all_mode_serves_tls_and_refuses_plain_http_and_foreign_hosts() {
         .await
         .unwrap();
     assert_eq!(owner.status(), 200);
+    let locked = https
+        .post(format!("{origin}/api/session"))
+        .json(&json!({"token": secret}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(locked.status(), 429, "sign-in is locked too");
     running.shutdown().await;
 }
 

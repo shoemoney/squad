@@ -193,6 +193,11 @@ impl AuthState {
     }
 
     fn fail(&self, ip: IpAddr) {
+        // The local link token is long and random: counting tries protects nothing there, and
+        // another program on this computer could use them up.
+        if self.mode == WebBind::Local {
+            return;
+        }
         let mut failures = self.failures.lock().unwrap_or_else(|e| e.into_inner());
         let now = (self.clock)();
         if failures.len() >= MAX_TRACKED_ADDRESSES {
@@ -370,9 +375,9 @@ pub async fn guard(
     // the owner's address cannot lock the owner out.
     let headers = request.headers();
     let session = session_of(&auth, headers);
-    // Only a header Squad would accept counts as a try: none in local mode, Bearer in `-w all`.
-    // Anything else would use up the tries the owner needs to sign in.
-    let login_header = auth.mode == WebBind::All && bearer(headers).is_some();
+    // Only a Bearer header is a try at Squad's token. Anything else would use up the tries the
+    // owner needs to sign in.
+    let login_header = bearer(headers).is_some();
     let authed = if session.is_some() {
         Authed { session }
     } else if login_header && auth.blocked(ip) {
@@ -472,12 +477,12 @@ mod tests {
 
     #[test]
     fn the_failure_map_is_capped_and_ipv6_is_keyed_by_slash_64() {
-        let auth = state(WebBind::Local, Limits::default());
+        let auth = state(WebBind::All, Limits::default());
         for i in 0..(MAX_TRACKED_ADDRESSES as u32 + 500) {
             auth.fail(IpAddr::from(std::net::Ipv4Addr::from(i + 1)));
         }
         assert!(auth.tracked() <= MAX_TRACKED_ADDRESSES);
-        let fresh = state(WebBind::Local, Limits::default());
+        let fresh = state(WebBind::All, Limits::default());
         for i in 0..FAILURES_PER_MINUTE as u16 {
             let ip: IpAddr = format!("2001:db8:1:2:{i:x}::{i:x}").parse().unwrap();
             fresh.fail(ip);
