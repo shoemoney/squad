@@ -8750,6 +8750,53 @@ async fn a_too_big_writer_is_offered_the_paid_model_only_when_the_code_fits_it()
     }
 }
 
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn naming_the_other_seats_gives_up_on_a_held_one() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "success");
+    // Turns the health check on for a fake seat.
+    cfg.cli.fake_gemini_endpoints = Some("http://127.0.0.1:1".into());
+    cfg.cli.refused_sizes = Some(Default::default());
+    cfg.members.push(Member {
+        nick: "other".into(),
+        model: "vendor/own".into(),
+    });
+    cfg.seats.insert("member:other".into(), CliKind::Codex);
+    let _held = workspace::Workspace::create(
+        CliKind::Codex,
+        "holder",
+        &cfg.cli.fake_env,
+        &cfg.cli,
+        true,
+        &tokio_util::sync::CancellationToken::new(),
+    )
+    .await
+    .unwrap();
+    let (s, mut events) = shared_fixture(cfg, t.path());
+    s.cli_overflowed
+        .lock()
+        .unwrap()
+        .insert("member:other".into(), 0);
+    let refused = tokio::time::timeout(Duration::from_secs(9), s.quote_members("idea"))
+        .await
+        .expect("the size answer waited for a held seat");
+    let Err(QuoteErr::Seat(problems)) = refused else {
+        panic!("expected a too-big seat")
+    };
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert_eq!(problems[0].seat, "member:other");
+    let mut waits = Vec::new();
+    while let Ok(event) = events.try_recv() {
+        if let Ev::SeatBusy(seat) = event {
+            waits.push(seat);
+        }
+    }
+    assert_eq!(waits, [Some(CliKind::Codex), None]);
+    assert!(!t.path().join("fixture/spawns").exists());
+}
+
 #[tokio::test]
 async fn a_held_seat_is_named_and_a_too_big_request_does_not_wait_for_it() {
     use crate::app::Look;

@@ -2001,3 +2001,29 @@ async fn a_review_repair_carries_no_code_pack_and_stays_at_low_effort() {
     );
     assert!(turns.iter().any(|t| t["effort"] == "high"), "{record}");
 }
+
+#[tokio::test]
+async fn a_slow_check_of_another_seat_is_dropped_and_leaves_no_process() {
+    let (t, _server, mut b) = fixture("slow-version", true).await;
+    // Turns the health check on for a fake seat.
+    b.cfg.cli.fake_gemini_endpoints = Some("http://127.0.0.1:1".into());
+    let pin = b.cfg.cli.pins[&CliKind::Muse].clone();
+    b.cfg.cli.pins.insert(CliKind::Claude, pin);
+    b.cfg.cli.token_limits.insert(CliKind::Claude, 1);
+    b.cfg.seats.insert("member:a".into(), CliKind::Claude);
+    let quote = b.quote(crate::mcp::types::QuoteArgs {
+        tool: Tool::PlanIdea.name().into(),
+        args: args(),
+    });
+    let e = tokio::time::timeout(Duration::from_secs(9), quote)
+        .await
+        .expect("the size answer waited for a slow check")
+        .expect_err("the job is too big");
+    assert_eq!(e.code, "CLI_PROMPT_TOO_BIG", "{}", e.message);
+    let pid = std::fs::read_to_string(t.path().join("fixture/slow-pid")).expect("the check ran");
+    let pid = rustix::process::Pid::from_raw(pid.parse().unwrap()).unwrap();
+    assert!(
+        rustix::process::test_kill_process(pid).is_err(),
+        "the check's process is still there"
+    );
+}

@@ -128,6 +128,8 @@ pub struct SeatSize {
     pub est_tokens: u64,
     pub limit_tokens: u64,
 }
+/// The longest a too-big refusal waits to learn what else is wrong with the other seats.
+const OTHER_SEATS_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 impl SeatSize {
     /// The limit that was hit, and only that one.
     pub(super) fn facts(&self, counted: &str) -> String {
@@ -894,7 +896,8 @@ impl Shared {
         }
         problems
     }
-    /// The seats not among `refused` that cannot run for a reason of their own.
+    /// The seats not among `refused` that cannot run for a reason of their own. A seat that is
+    /// busy or slow to check is not named: the size answer does not wait for it.
     pub(super) async fn other_seat_problems(
         &self,
         system: &str,
@@ -919,18 +922,54 @@ impl Shared {
             // Only its health: the leader's real prompts are sized when they exist.
             seats.push(("leader".into(), self.leader_model(), ""));
         }
-        let mut problems = Vec::new();
+        // One kind's seats share a login, so they go one after another; kinds go side by side.
+        let mut kinds = std::collections::BTreeMap::<CliKind, Vec<_>>::new();
         for (seat, model, user) in seats {
-            if refused.iter().any(|p| p.seat == seat) {
-                continue;
-            }
-            if let Err(QuoteErr::Seat(mut found)) =
-                self.plan_seat(&seat, &model, None, system, user).await
+            if let Some(kind) = self.seat_kind(&seat)
+                && !refused.iter().any(|p| p.seat == seat)
             {
-                problems.append(&mut found);
+                kinds.entry(kind).or_default().push((seat, model, user));
             }
         }
-        problems
+        // Cancelling, not dropping, ends a check: its process is reaped and a wait for a seat
+        // is reported over.
+        let stop = self.run_cancel.lock().unwrap().child_token();
+        let mode = self.mode();
+        let checks = futures_util::future::join_all(kinds.into_values().map(|seats| async {
+            let mut found = Vec::new();
+            for (seat, model, user) in seats {
+                let result = self
+                    .plan_seat_capped_with_cancel(
+                        &seat,
+                        &model,
+                        None,
+                        system,
+                        user,
+                        None,
+                        openrouter::MAX_OUTPUT_TOKENS,
+                        Some(&stop),
+                        mode,
+                        true,
+                    )
+                    .await;
+                if stop.is_cancelled() {
+                    break;
+                }
+                if let Err(QuoteErr::Seat(mut problems)) = result {
+                    found.append(&mut problems);
+                }
+            }
+            found
+        }));
+        tokio::pin!(checks);
+        let found = tokio::select! {
+            found = &mut checks => found,
+            () = tokio::time::sleep(OTHER_SEATS_WAIT) => {
+                stop.cancel();
+                checks.await
+            }
+        };
+        found.into_iter().flatten().collect()
     }
     /// Whether the pack without its tests clears the limits of every writer just refused,
     /// judged by the size that was refused, so a long request counts too.
