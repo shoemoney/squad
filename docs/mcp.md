@@ -103,7 +103,9 @@ When a model cannot hold the pack, `squad_quote` reports the problem and the pro
 - `"no_tests"`: leave the tests out of the pack, price again, and start.
 
 Pass `fit` to `squad_quote` too to see the price after the choice. To read less, use `focus` (both
-`squad_plan_feature` and `squad_code_review` take it): only the files and folders you name are read.
+`squad_plan_feature` and `squad_code_review` take it): only the code of the files and folders you name is sent.
+Test files elsewhere in the repo are still read to list them (at most 8 KB of paths and test names, never
+their contents, under `TESTS LEFT OUT OF THIS PACK`), so the models do not report tested code as untested.
 
 Squad reads at most 6 MB of code, and tests are read last, so in a big repo the size limit can cut every test
 before it is read. `fit.testsCutBySize` counts them; `fit.choices.no_tests` then says why leaving tests out
