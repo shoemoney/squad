@@ -280,9 +280,9 @@ pub fn sat_out_record(findings: &Path) -> PathBuf {
 }
 
 /// Why `nick` sat the last Blow it up round out.
-pub fn sat_out(findings: &str, path: &Path, nick: &str) -> Option<String> {
-    let record = std::fs::read_to_string(sat_out_record(path))
-        .ok()
+pub fn sat_out(findings: &str, path: Option<&Path>, nick: &str) -> Option<String> {
+    let record = path
+        .and_then(|path| std::fs::read_to_string(sat_out_record(path)).ok())
         .and_then(|text| {
             serde_json::from_str::<std::collections::BTreeMap<String, String>>(&text).ok()
         });

@@ -4775,9 +4775,9 @@ async fn agy_over_the_attack_cap_sits_out_once_while_the_others_attack() {
     let saved = format!(
         "{findings}\n## The leader's answer (could not be read)\n\n\n## Dropped: imitated\n"
     );
-    let why = crate::files::sat_out(&saved, &blow, "fake").expect(&saved);
+    let why = crate::files::sat_out(&saved, Some(&blow), "fake").expect(&saved);
     assert!(why.contains("limit 48000"), "{why}");
-    assert!(crate::files::sat_out(&saved, &blow, "peer").is_none());
+    assert!(crate::files::sat_out(&saved, Some(&blow), "peer").is_none());
     assert!(!findings.contains("fake: did not answer"), "{findings}");
 }
 
