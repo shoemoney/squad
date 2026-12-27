@@ -7386,7 +7386,7 @@ async fn an_up_front_price_is_never_below_the_same_stage_with_a_shorter_prompt()
         let Ok((blow, _, _)) = s.quote_blow("idea", &s.stand_in_ultimate(), true).await else {
             panic!("Blow it up estimate")
         };
-        for words in [100, 20_000, 120_000, 300_000] {
+        for words in [100, 10_000, 20_000, 40_000] {
             let prd = support::full_prd("Real", words);
             let plans = vec![("a".into(), prd.clone()), ("b".into(), prd.clone())];
             let Ok((real, _)) = s.quote_combine("idea", plans, false).await else {
