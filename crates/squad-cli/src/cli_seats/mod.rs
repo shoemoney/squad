@@ -143,18 +143,20 @@ pub fn sent_effort(kind: CliKind, model: Option<&str>, effort: Option<Effort>) -
 pub fn writer_only(kind: CliKind) -> bool {
     kind == CliKind::Gemini
 }
+/// Whether the Squad Leader stays on this kind of seat. The others are sent to OpenRouter.
+pub fn can_lead(settings: &CliSettings, kind: CliKind) -> bool {
+    !writer_only(kind) && kind != CliKind::Antigravity && !settings.member_only(kind)
+}
 /// Doctor's Code Review effort, for the stages this seat can really run.
 /// None for seats that take no part in a Code Review.
 pub fn review_stages(settings: &CliSettings, seat: &str, kind: CliKind) -> Option<String> {
     let label = || effort_label(settings, Mode::Review, seat, kind);
     if seat == LEADER {
-        Some(
-            if writer_only(kind) || kind == CliKind::Antigravity || settings.member_only(kind) {
-                "no CLI stage (combine and ruling use OpenRouter)".into()
-            } else {
-                format!("{} (combine and ruling)", label())
-            },
-        )
+        Some(if !can_lead(settings, kind) {
+            "no CLI stage (combine and ruling use OpenRouter)".into()
+        } else {
+            format!("{} (combine and ruling)", label())
+        })
     } else if !seat.starts_with("member:") {
         None
     } else if writer_only(kind) {

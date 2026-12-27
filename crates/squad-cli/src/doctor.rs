@@ -214,7 +214,7 @@ fn route(cfg: &Config, seat: &str, model: &str) -> String {
         "; Squad asks before using it"
     };
     let leader = seat == cli_seats::LEADER;
-    if leader && !matches!(kind, CliKind::Claude | CliKind::Muse) {
+    if leader && !cli_seats::can_lead(&cfg.cli, kind) {
         return format!(
             "OpenRouter, {model} ({plan} plan seat is not offered as Squad Leader{asks})"
         );
@@ -1276,6 +1276,34 @@ mod seat_tests {
             has_line(&text, line);
         }
         assert!(!text.contains("CLI calls today"), "{text}");
+    }
+    #[tokio::test]
+    async fn plain_doctor_keeps_a_leader_the_engine_keeps() {
+        use crate::cli_seats::FailurePolicy;
+        let t = tempfile::tempdir().unwrap();
+        let env = plain_env(t.path());
+        let mut cfg = plain_config(&env, &[("leader", "grok")]);
+        let text = plain(t.path(), &env, cfg.clone()).await;
+        has_line(
+            &text,
+            "info Squad Leader: Grok plan seat (grok), not admitted here, so it cannot run",
+        );
+        cfg.cli.on_failure = FailurePolicy::OpenRouter;
+        let text = plain(t.path(), &env, cfg).await;
+        has_line(
+            &text,
+            "info Squad Leader: Grok plan seat (grok), not admitted here, so it cannot run; if the plan call fails: OpenRouter vendor/leader",
+        );
+        // A kind that only writes and attacks is sent to OpenRouter.
+        let mut codex = plain_config(&env, &[("leader", "codex")]);
+        codex.cli.fake_real_codex = true;
+        let text = plain(t.path(), &env, codex).await;
+        for line in [
+            "info Squad Leader: OpenRouter, vendor/leader (ChatGPT plan seat is not offered as Squad Leader; Squad asks before using it)",
+            "info Format repair model: OpenRouter, vendor/format",
+        ] {
+            has_line(&text, line);
+        }
     }
     #[tokio::test]
     async fn plain_doctor_reports_an_unreadable_call_count_and_seats_report_is_not_doubled() {
