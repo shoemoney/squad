@@ -447,7 +447,10 @@ do_uninstall() {
   out=$("$target" --version 2>/dev/null || true)
   case "$out" in
     squad*) ;;
-    *) die "$target does not look like Squad ('squad --version' printed '${out:-nothing}'). Left it alone." ;;
+    *) die "$target does not look like Squad ('squad --version' printed '${out:-nothing}'). Left it alone.
+1. (recommended) If it is a broken Squad, run this installer again to replace it, then --uninstall.
+2. If you are sure you do not need the file, delete it yourself: rm -- $(printf '%q' "$target")
+3. Stop here and keep it." ;;
   esac
   if [ "$DRY_RUN" = 1 ]; then
     say "[dry run] would remove $target ($out)"
@@ -545,10 +548,18 @@ main() {
   if [ "$(uname -s)" = Darwin ] && have xattr; then
     xattr -d com.apple.quarantine "$STAGED" 2>/dev/null || true
   fi
+  local started why=""
+  if ! started=$("$STAGED" --version 2>"$TMP/version.err") || [[ $started != "squad "* ]]; then
+    IFS= read -r why <"$TMP/version.err" || true
+    die "the downloaded squad did not start on this machine${why:+ ($why)}. Nothing was replaced; any existing copy was kept.
+1. (recommended) Install an earlier release: run again with --version <tag> from https://github.com/$REPO/releases
+2. If $dir does not allow programs to run, choose another with --dir <path>.
+3. Stop here."
+  fi
   mv -f "$STAGED" "$dest" || die "cannot replace $dest. Check directory permissions, then retry. Any existing copy was kept."
   STAGED=""
 
-  ok "Installed $("$dest" --version 2>/dev/null || echo squad) to $dest"
+  ok "Installed $started to $dest"
   say "Run squad --version and squad --help for this version; read documentation at its release tag."
 
   if ! on_path "$dir"; then

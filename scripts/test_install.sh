@@ -118,4 +118,21 @@ said "musl system" || fail "no ldd but a musl loader: not treated as musl"
 rm "$work/libc/"ld-musl-*
 unfake
 
+# J3: a release that cannot start never replaces a working one.
+new_home
+dest="$work/home/.local/bin/squad"
+release 1.0.0
+installer || fail "first install"
+release 2.0.0 'echo "cannot load" >&2; exit 127'
+if installer; then fail "a broken release was installed"; fi
+! said "Installed squad" || fail "broken release: claims success"
+[ "$("$dest" --version)" = "squad 1.0.0" ] || fail "broken release: the working copy was lost"
+said "cannot load" || fail "broken release: does not say why"
+[ -z "$(find "$work/home/.local/bin" -name '.squad.new.*')" ] || fail "broken release: left a staged file"
+# A broken copy that is already there can still be dealt with.
+printf '#!/bin/sh\nexit 127\n' >"$dest"
+if installer --uninstall; then fail "uninstall removed a file it cannot identify"; fi
+said "rm -- $dest" || fail "uninstall: no way to remove a broken copy"
+said "(recommended)" || fail "uninstall: no recommended choice"
+
 echo "install.sh checks passed"
