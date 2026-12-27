@@ -4526,10 +4526,13 @@ fn too_big_why(size: &seats::SeatSize) -> String {
     }
 }
 
+/// The members with no findings: (nick, reason) unanswered, (index, nick, reason) sat out.
+type Absent<'a> = (&'a [(String, String)], &'a [(usize, String, String)]);
+
 fn findings_text(
     idea: &str,
     reviewers: &[Reviewer],
-    (unanswered, sat_out): (&[(String, String)], &[(usize, String, String)]),
+    (unanswered, sat_out): Absent,
     outcome: &str,
     rulings: Option<&str>,
     raw: Option<&str>,
