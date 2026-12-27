@@ -457,16 +457,17 @@ fn main_credentials<'a>(kind: CliKind, found: Vec<(String, &'a str)>) -> Vec<(St
             .cloned()
             .collect()
     };
-    let own = match kind {
-        CliKind::Grok => "key",
-        CliKind::Muse => "apikey",
-        _ => "",
-    };
-    let tokens = pick(&|key| key.ends_with("accesstoken") || key.ends_with("refreshtoken"));
+    let tokens = pick(&|key| {
+        key.ends_with("accesstoken")
+            || key.ends_with("refreshtoken")
+            // Grok calls its access token just "key".
+            || (kind == CliKind::Grok && key == "key")
+    });
     if !tokens.is_empty() {
         return tokens;
     }
-    let own = pick(&|key| key == own);
+    // Only a fallback: a Muse OAuth login may drop its API key.
+    let own = pick(&|key| kind == CliKind::Muse && key == "apikey");
     if own.is_empty() { found } else { own }
 }
 /// Whether `after` can still sign in the way `before` did. A CLI killed while writing, or one
@@ -2110,6 +2111,20 @@ mod tests {
                 CliKind::Grok,
                 r#"{"account":{"key":"k1","client_secret":"s1"}}"#,
                 r#"{"account":{"key":"","client_secret":"s1"}}"#,
+                false,
+            ),
+            (
+                "Grok key emptied beside a refresh token",
+                CliKind::Grok,
+                r#"{"account":{"key":"k1","refresh_token":"r1"}}"#,
+                r#"{"account":{"key":"","refresh_token":"r1"}}"#,
+                false,
+            ),
+            (
+                "Grok key dropped beside a refresh token",
+                CliKind::Grok,
+                r#"{"account":{"key":"k1","refresh_token":"r1"}}"#,
+                r#"{"account":{"refresh_token":"r2"}}"#,
                 false,
             ),
             (
