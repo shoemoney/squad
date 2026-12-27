@@ -764,12 +764,7 @@ impl CliKind {
                 "/etc/antigravity",
                 "/Library/Application Support/Antigravity",
             ],
-            Self::Codex => &[
-                "/etc/codex/hooks.json",
-                "/etc/codex/config.toml",
-                "/etc/codex/requirements.toml",
-                "/etc/codex/skills",
-            ],
+            Self::Codex => &["/etc/codex"],
             Self::Gemini => &[
                 "/etc/gemini-cli/policies",
                 "/Library/Application Support/GeminiCli/policies",
@@ -1036,31 +1031,6 @@ pub fn valid_model(model: &str) -> bool {
         && !model.chars().any(|c| c.is_whitespace() || c.is_control())
 }
 #[cfg(test)]
-fn argv_draft(model: Option<&str>) -> Result<Vec<String>, String> {
-    if model.is_some_and(|m| !valid_model(m)) {
-        return Err("Invalid CLI model".into());
-    }
-    let mut args: Vec<String> = [
-        "exec",
-        "--disable",
-        "shell_tool",
-        "--sandbox",
-        "read-only",
-        "--skip-git-repo-check",
-        "--ephemeral",
-        "--ignore-rules",
-        "--json",
-    ]
-    .into_iter()
-    .map(str::to_owned)
-    .collect();
-    if let Some(m) = model {
-        args.extend(["--model".into(), m.into()]);
-    }
-    args.push("-".into());
-    Ok(args)
-}
-#[cfg(test)]
 mod tests {
     use super::*;
     #[test]
@@ -1289,13 +1259,13 @@ mod tests {
     #[test]
     fn a_model_starting_with_a_dash_is_refused() {
         for m in ["--yolo", "two words", "bad\nmodel"] {
-            assert!(argv_draft(Some(m)).is_err());
+            assert!(super::super::codex::model_args(Some(m)).is_err());
         }
     }
     #[test]
-    fn codex_argv_draft_is_allow_listed_by_captured_help() {
-        let args = argv_draft(Some("gpt-sol")).unwrap();
-        let help = include_str!("../../tests/fixtures/cli/codex/help-0.177.3.txt");
+    fn every_codex_flag_sent_is_in_the_captured_0_180_0_exec_help() {
+        let args = super::super::codex::model_args(None).unwrap();
+        let help = include_str!("../../tests/fixtures/cli/codex/help-exec-0.180.0.txt");
         let documented: std::collections::BTreeSet<_> = help
             .split(|c: char| c.is_whitespace() || matches!(c, ',' | '[' | ']' | '=' | '<'))
             .filter(|s| s.starts_with("--"))
@@ -1303,26 +1273,9 @@ mod tests {
         for flag in args.iter().filter(|s| s.starts_with("--")) {
             assert!(
                 documented.contains(flag.as_str()),
-                "{flag} must exist in captured help"
+                "{flag} is not in exec --help"
             );
         }
-        assert_eq!(
-            args,
-            [
-                "exec",
-                "--disable",
-                "shell_tool",
-                "--sandbox",
-                "read-only",
-                "--skip-git-repo-check",
-                "--ephemeral",
-                "--ignore-rules",
-                "--json",
-                "--model",
-                "gpt-sol",
-                "-"
-            ]
-        );
         for f in CliKind::Codex.forbidden_flags() {
             assert!(!args.iter().any(|a| a == f));
         }

@@ -305,8 +305,11 @@ Next choices:
 ## Codex CLI 0.180.0 pinned member seat
 
 Squad admits one exact Linux release, `codex-cli 0.180.0`
-(x86_64 musl). Any other version, or a changed file anywhere in the release
-folder, is refused with these instructions. There is no local prove path.
+(x86_64 musl). Any other version, or a change to a pinned file, is refused with
+these instructions. The pin covers `bin/codex`, `bin/codex-exec-server`,
+`bin/codex-code-mode-host`, `codex-package.json` and everything under
+`codex-resources/` and `codex-path/`. Other files added to the folder are not
+checked. There is no local prove path.
 
 A normal Codex install updates itself, so keep a private read-only copy of the
 whole release folder:
@@ -328,8 +331,12 @@ effort; `gpt-6.2-sol` and `gpt-6.1-sol` can be picked instead. Users cannot add
 flags. Squad writes its own `config.toml` and model catalog into a private
 `CODEX_HOME`. The catalog is built at run time from the pinned binary's
 `codex debug models --bundled` output with the tool fields switched off; if a
-field Squad patches is missing, the seat refuses. No tools are offered to the
-model.
+field Squad patches is missing, or the entry has a field 0.180.0 did not have,
+the seat refuses. No tools are offered to the
+model. Any tool event, any event type Squad has not surveyed, or a stream
+without a successful `turn.completed` fails the call. A reconnect notice is
+forgiven only when the turn then completes and the framed answer arrived once,
+whole.
 
 **Length.** Left alone, `gpt-6.3-astra` wrote an idea PRD of about 17,600 words
 where Opus wrote 5,000. Verbosity was already `low`. The seat therefore ends
@@ -352,9 +359,13 @@ a complete 4,443-word answer.
 combine, rule, debate or design; those use OpenRouter under the seat failure
 policy, with prices shown.
 
+**Leftovers.** If Squad is killed, its private seat folder (with the login copy)
+is removed by the next Squad start or seat call, once the owning process is gone.
+
 The opt-in live smoke spends four ChatGPT-plan calls and no OpenRouter money:
 
 ```sh
+cargo build -p squad-cli   # the script runs target/debug/squad; or set SQUAD_SMOKE_BINARY
 SQUAD_CLI_SMOKE=codex scripts/dev/cli-seat-smoke.sh \
   ~/.local/share/squad-seats/codex-0.180.0/bin/codex /private/evidence
 ```
