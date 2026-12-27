@@ -33,6 +33,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Tests now cover the per-run call budget for unlisted and separate seat kinds.
 - A test now proves that giving up on a busy call counter counts nothing.
 - An empty or malformed answer code is refused instead of accepted.
 - Counting a plan call now requires holding the counter lock, so a later change cannot count without it.

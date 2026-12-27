@@ -281,6 +281,17 @@ mod tests {
         }
     }
     #[test]
+    fn a_run_budget_refuses_unlisted_kinds_and_keeps_kinds_apart() {
+        use crate::cli_seats::CliKind;
+        let budget = RunBudget::new([(CliKind::Claude, 2), (CliKind::Codex, 1)].into());
+        assert!(!budget.claim(CliKind::Muse));
+        assert!(budget.claim(CliKind::Claude));
+        assert!(budget.claim(CliKind::Claude));
+        assert!(!budget.claim(CliKind::Claude));
+        assert!(budget.claim(CliKind::Codex));
+        assert!(!budget.claim(CliKind::Codex));
+    }
+    #[test]
     fn cap_messages_distinguish_disabled_and_reached() {
         let off = CallRefusal::Cap { used: 0, cap: 0 }.to_string();
         assert!(off.contains("CLI calls are turned off (SQUAD_CLI_DAILY_MAX_CALLS=0)"));
