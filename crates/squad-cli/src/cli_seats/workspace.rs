@@ -1130,7 +1130,7 @@ impl Workspace {
                 }
             }
         }
-        if let Err(e) = copy_back(&compare, hold_back, || {}) {
+        if let Err(e) = copy_back(&self.credentials, &compare, hold_back, || {}) {
             result = Err(e);
         }
         for c in &self.credentials {
@@ -1198,18 +1198,20 @@ impl Drop for Workspace {
     }
 }
 
-/// Replace each real login with its renewed bytes: all of them, or none when one changed
-/// elsewhere or `hold_back` says another file of this login is not fit to copy. `staged` runs
-/// once the new files are on disk, which is where a test writes as the person's own CLI would.
-/// An entry without bytes is only compared.
+/// Replace each real login with its renewed bytes: all of them, or none when a file of this
+/// login changed elsewhere or `hold_back` says one is not fit to copy. `staged` runs once any new
+/// files are on disk, which is where a test writes as the person's own CLI would. `changed` holds
+/// the files the CLI changed; an entry without bytes is only compared.
 fn copy_back(
-    logins: &[(&Credential, Option<Vec<u8>>)],
+    credentials: &[Credential],
+    changed: &[(&Credential, Option<Vec<u8>>)],
     hold_back: bool,
     staged: impl FnOnce(),
 ) -> Result<(), Error> {
     // Written and synced first: the last look at the real files is then just before the renames.
-    let files: Vec<_> = logins
+    let files: Vec<_> = changed
         .iter()
+        .filter(|_| !hold_back)
         .filter_map(|(c, after)| after.as_ref().map(|after| (c, stage(&c.real, after))))
         .collect();
     staged();
@@ -1218,14 +1220,18 @@ fn copy_back(
         fs::symlink_metadata(&c.real).is_ok_and(|m| m.is_file())
             && fs::read(&c.real).ok().as_deref() == Some(c.before.as_slice())
     };
-    if !logins.iter().all(|(c, _)| unchanged(c)) {
+    // Writing one file needs all of them as they were copied, or the login is a mix of two. With
+    // nothing to write, only a file the CLI itself changed can be in conflict.
+    let same = if files.is_empty() {
+        changed.iter().all(|(c, _)| unchanged(c))
+    } else {
+        credentials.iter().filter(|c| c.write_back).all(unchanged)
+    };
+    if !same {
         return Err(Error::new(
             CliOutcome::Unconfirmed,
             "CLI login changed elsewhere; sign in again",
         ));
-    }
-    if hold_back {
-        return Ok(());
     }
     let files = files
         .into_iter()
@@ -2249,16 +2255,16 @@ mod tests {
             r#"{"session_token":"s2"}"#,
         ];
         const CUT: &str = r#"{"session_"#;
-        // What the CLI leaves in each copy (None: removed), what the person's own CLI writes to
-        // the second real file, what the real files then hold, and whether that is an error.
+        // What the CLI leaves in each copy (None: removed), which real file the person's own CLI
+        // writes, what the real files then hold, and whether that is an error.
         type Case = (
             &'static str,
             [Option<&'static str>; 2],
-            Option<&'static str>,
+            Option<usize>,
             [&'static str; 2],
             bool,
         );
-        let cases: [Case; 7] = [
+        let cases: [Case; 12] = [
             (
                 "both renewed",
                 [Some(NEW[0]), Some(NEW[1])],
@@ -2292,9 +2298,44 @@ mod tests {
             (
                 "second changed elsewhere",
                 [Some(NEW[0]), Some(NEW[1])],
-                Some("theirs"),
+                Some(1),
                 [OLD[0], "theirs"],
                 true,
+            ),
+            (
+                "first renewed alone, second changed elsewhere",
+                [Some(NEW[0]), Some(OLD[1])],
+                Some(1),
+                [OLD[0], "theirs"],
+                true,
+            ),
+            (
+                "second renewed alone, first changed elsewhere",
+                [Some(OLD[0]), Some(NEW[1])],
+                Some(0),
+                ["theirs", OLD[1]],
+                true,
+            ),
+            (
+                "second removed and changed elsewhere",
+                [Some(NEW[0]), None],
+                Some(1),
+                [OLD[0], "theirs"],
+                true,
+            ),
+            (
+                "first removed and changed elsewhere",
+                [None, Some(NEW[1])],
+                Some(0),
+                ["theirs", OLD[1]],
+                true,
+            ),
+            (
+                "nothing renewed, signed in elsewhere",
+                [Some(OLD[0]), Some(OLD[1])],
+                Some(1),
+                [OLD[0], "theirs"],
+                false,
             ),
         ];
         for (name, left, theirs, expected, error) in cases {
@@ -2322,8 +2363,8 @@ mod tests {
                     None => fs::remove_file(&c.private).unwrap(),
                 }
             }
-            if let Some(theirs) = theirs {
-                fs::write(&reals[1], theirs).unwrap();
+            if let Some(i) = theirs {
+                fs::write(&reals[i], "theirs").unwrap();
             }
             assert_eq!(w.finish().is_err(), error, "{name}");
             for (real, expected) in reals.iter().zip(expected) {
@@ -2338,9 +2379,21 @@ mod tests {
     async fn a_login_written_while_ours_was_staged_is_not_overwritten() {
         let (_t, w, real) = copied(CliKind::Kimi, "token-1").await;
         let renewed = [(&w.credentials[0], Some(b"token-2".to_vec()))];
-        let e = copy_back(&renewed, false, || fs::write(&real, "theirs").unwrap()).unwrap_err();
+        let theirs = || fs::write(&real, "theirs").unwrap();
+        let e = copy_back(&w.credentials, &renewed, false, theirs).unwrap_err();
         assert_eq!(e.outcome, CliOutcome::Unconfirmed);
         assert_eq!(fs::read(&real).unwrap(), b"theirs");
+    }
+    #[tokio::test]
+    async fn a_held_back_login_stages_nothing_beside_the_real_file() {
+        let (_t, w, real) = copied(CliKind::Kimi, "token-1").await;
+        let renewed = [(&w.credentials[0], Some(b"token-2".to_vec()))];
+        let dir = real.parent().unwrap();
+        let mut beside = 0;
+        let count = || beside = fs::read_dir(dir).unwrap().count();
+        copy_back(&w.credentials, &renewed, true, count).unwrap();
+        assert_eq!(beside, 1);
+        assert_eq!(fs::read(&real).unwrap(), b"token-1");
     }
     #[tokio::test]
     async fn a_link_put_where_the_login_was_is_left_alone() {
