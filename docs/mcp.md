@@ -221,7 +221,11 @@ with `allow_openrouter_fallback: true` is still priced on the maximum.
 The real prompt is checked again when the PRDs exist. If it is too big for the seat, the run ends
 `failed` with `CLI_PROMPT_TOO_BIG`, naming the run folder, what is saved there and what to do next, and
 nothing is sent to OpenRouter. With `allow_openrouter_fallback: true` that stage alone moves to OpenRouter,
-still under `max_usd`.
+on the seat's own OpenRouter model only (no fallback models), still under `max_usd`. The next stage goes back
+to the plan seat.
+
+A price given before the PRDs exist is the highest the stage can cost: where a model's window or long-prompt
+price tier makes a shorter prompt dearer than the longest one, the quote carries the dearer figure.
 
 Gemini seats only write. Without fallback consent their Blow it up attack is left out
 (the quote's `notes` and the run's `warnings` say so) and the other writers go on. The round still needs two

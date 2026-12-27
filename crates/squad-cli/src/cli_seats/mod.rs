@@ -205,6 +205,9 @@ pub struct CliSettings {
     pub env_pass: Vec<String>,
     pub keep_workspace: bool,
     pub off: bool,
+    /// Set only by the MCP server for a call without paid fallback consent: a seat that cannot
+    /// attack sits out of Blow it up instead of stopping it. Never configured from env.
+    pub(crate) skip_paid_attackers: bool,
     #[cfg(test)]
     pub fake: bool,
     #[cfg(test)]
@@ -264,6 +267,7 @@ impl Default for CliSettings {
             env_pass: Vec::new(),
             keep_workspace: false,
             off: false,
+            skip_paid_attackers: false,
             #[cfg(test)]
             fake: false,
             #[cfg(test)]

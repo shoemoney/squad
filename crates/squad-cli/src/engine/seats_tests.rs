@@ -2543,7 +2543,7 @@ async fn phase3_member_paid_policy_and_bound_are_once_per_seat() {
             }
         );
         let existing = s
-            .extra_line(&catalog, std::slice::from_ref(plan), chars, true, true)
+            .extra_line(&catalog, std::slice::from_ref(plan), chars, true, true, 0)
             .map_or(0, |l| l.micros);
         assert_eq!(
             q.extra.as_ref().map_or(0, |l| l.micros) - existing,
@@ -7879,5 +7879,218 @@ async fn the_estimate_and_the_real_quote_count_attackers_the_same_way() {
     for estimate in [false, true] {
         let refused = s.quote_blow("idea", &prd, estimate).await;
         assert!(refused.is_err(), "estimate: {estimate}");
+    }
+}
+
+#[tokio::test]
+async fn writer_only_attacker_stops_a_fail_policy_unless_mcp_withheld_the_fallback() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+    cfg.members.push(Member {
+        nick: "google".into(),
+        model: "vendor/own".into(),
+    });
+    cfg.seats.insert("member:google".into(), CliKind::Gemini);
+    cfg.cli.on_failure = FailurePolicy::Fail;
+    // A terminal or web session: the policy alone never drops an attacker.
+    let (s, _rx) = shared_fixture(cfg.clone(), t.path());
+    let Err(QuoteErr::Seat(problems)) = s.quote_blow("idea", "Ultimate", false).await else {
+        panic!("expected the writer-only stop")
+    };
+    assert_eq!(problems[0].kind, CliKind::Gemini);
+    cfg.cli.skip_paid_attackers = true;
+    let (s, _rx) = shared_fixture(cfg, t.path());
+    let Ok((_, skipped, _)) = s.quote_blow("idea", "Ultimate", false).await else {
+        panic!("expected the other writers to go on")
+    };
+    assert_eq!(skipped[0].0, "google");
+}
+
+/// A model with a 200,000-token window and a dearer long-prompt tier: a ceiling-sized prompt
+/// leaves it little room to answer, so a shorter one can cost more.
+fn narrow_listing() -> serde_json::Value {
+    let mut own = support::price_entry("vendor/own", "0.000003", "0.000015");
+    own["context_length"] = serde_json::json!(200_000);
+    own["top_provider"]["context_length"] = serde_json::json!(200_000);
+    own["pricing"]["overrides"] = serde_json::json!([
+        {"min_prompt_tokens": 100_000, "prompt": "0.000006", "completion": "0.0000225"}
+    ]);
+    serde_json::json!({"data":[
+        own,
+        support::price_entry("vendor/peer", "0.000001", "0.000004"),
+        support::price_entry("vendor/repair", "0.000001", "0.000004")
+    ]})
+}
+
+#[tokio::test]
+async fn an_up_front_price_is_never_below_the_same_stage_with_a_shorter_prompt() {
+    for seated in [true, false] {
+        let t = workspace::test_dir();
+        let server =
+            support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+        server.set_listing(narrow_listing());
+        let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+        cfg.cli.on_failure = FailurePolicy::OpenRouter;
+        cfg.cli.token_limits.insert(CliKind::Codex, 1_000_000);
+        if !seated {
+            cfg.seats.remove("leader");
+        }
+        let (s, _rx) = shared_fixture(cfg, t.path());
+        let Ok((combine, _)) = s.quote_combine("idea", s.stand_ins(), true).await else {
+            panic!("combine estimate")
+        };
+        let Ok((blow, _, _)) = s.quote_blow("idea", &s.stand_in_ultimate(), true).await else {
+            panic!("Blow it up estimate")
+        };
+        for words in [100, 10_000, 20_000, 40_000] {
+            let prd = support::full_prd("Real", words);
+            let plans = vec![("a".into(), prd.clone()), ("b".into(), prd.clone())];
+            let Ok((real, _)) = s.quote_combine("idea", plans, false).await else {
+                panic!("combine at {words}")
+            };
+            assert!(
+                combine.total() >= real.total(),
+                "seated {seated}, combine at {words}: {} < {}",
+                combine.total(),
+                real.total()
+            );
+        }
+        for words in [100, 20_000, 60_000] {
+            let prd = support::full_prd("Real", words);
+            let Ok((real, _, _)) = s.quote_blow("idea", &prd, false).await else {
+                panic!("Blow it up at {words}")
+            };
+            assert!(
+                blow.total() >= real.total(),
+                "seated {seated}, Blow it up at {words}: {} < {}",
+                blow.total(),
+                real.total()
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_swap_is_still_proposed_up_front_when_the_paid_cover_cannot_hold_the_ceiling() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    server.set_listing(narrow_listing());
+    let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+    cfg.cli.on_failure = FailurePolicy::OpenRouter;
+    cfg.cli.token_limits.insert(CliKind::Codex, 1_000_000);
+    // Three PRD stand-ins are past 200,000 tokens less the answer's room.
+    cfg.members.push(Member {
+        nick: "third".into(),
+        model: "vendor/peer".into(),
+    });
+    let (s, _rx) = shared_fixture(cfg, t.path());
+    let pack = Arc::new(codepack::Pack::from_saved(
+        "swap-test",
+        t.path(),
+        "code ".repeat(100),
+    ));
+    *s.code.lock().unwrap() = Some(Arc::new(CodeCtx {
+        job: CodeJob {
+            mode: Mode::Feature,
+            repo: t.path().into(),
+            opts: Default::default(),
+            feature: "feature".into(),
+            context: None,
+        },
+        text: pack.text.clone(),
+        tokens: pack.tokens,
+        est_tokens: pack.est_tokens,
+        chars: pack.chars(),
+        pack,
+        idea: "feature".into(),
+        evidence: None,
+        images: Arc::new(Vec::new()),
+    }));
+    s.estimating
+        .store(true, std::sync::atomic::Ordering::Relaxed);
+    let Err(QuoteErr::Fit(report)) = s.quote_combine("idea", s.stand_ins(), false).await else {
+        panic!("expected a fit choice")
+    };
+    assert_eq!(report.too_small[0].who, "Squad Leader");
+}
+
+#[tokio::test]
+async fn a_paid_ruling_cover_dearer_than_the_approved_one_is_not_sent() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+    cfg.cli.on_failure = FailurePolicy::OpenRouter;
+    cfg.cli.token_limits.insert(CliKind::Codex, 20_000);
+    let ultimate = support::full_prd("Ultimate", 130);
+    let attack = format!(
+        "### D1. Scope\n- Type: CLARIFY\n- Section: 3\n- Quote: \"Ultimate section 3 body.\"\n- Problem: {}\n- Fix: define offline\n",
+        "word ".repeat(6000)
+    );
+    std::fs::write(t.path().join("fixture/attack-answer"), attack).unwrap();
+    let (s, _rx) = shared_fixture(cfg, t.path());
+    let Ok((_, _, mut pending)) = s.quote_blow("idea", &ultimate, false).await else {
+        panic!("Blow it up price")
+    };
+    pending.ruling_cover = 0;
+    let folder = OutputDir::create(t.path(), "ruling-cover").unwrap();
+    s.run_blow(pending, folder).await;
+    assert!(server.chat_bodies().is_empty());
+}
+
+#[tokio::test]
+async fn typical_cost_leaves_out_an_attacker_that_sits_out() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+    cfg.members.push(Member {
+        nick: "google".into(),
+        model: "vendor/own".into(),
+    });
+    cfg.seats.insert("member:google".into(), CliKind::Gemini);
+    cfg.cli.on_failure = FailurePolicy::Fail;
+    let (s, _rx) = shared_fixture(cfg.clone(), t.path());
+    let counted = s.later_cost(true, false).await.unwrap();
+    cfg.cli.skip_paid_attackers = true;
+    let (s, _rx) = shared_fixture(cfg, t.path());
+    let left_out = s.later_cost(true, false).await.unwrap();
+    assert!(left_out < counted, "{left_out} >= {counted}");
+}
+
+/// The cap sits between a short PRD and the expected size: the estimate must still cover the
+/// Antigravity attack the real run will make.
+#[tokio::test]
+async fn an_antigravity_attack_never_costs_more_than_its_up_front_price() {
+    for policy in [FailurePolicy::OpenRouter, FailurePolicy::Fail] {
+        let t = workspace::test_dir();
+        let server =
+            support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+        let mut cfg = agy_attack_config(t.path(), &server.base_url, "agy-ok");
+        cfg.cli.on_failure = policy;
+        cfg.cli.token_limits.insert(CliKind::Antigravity, 8_000);
+        let (s, _rx) = shared_fixture(cfg, t.path());
+        let Ok((up_front, skipped, priced)) =
+            s.quote_blow("idea", &s.stand_in_ultimate(), true).await
+        else {
+            panic!("estimate, {policy:?}")
+        };
+        assert!(skipped.is_empty(), "{skipped:?}");
+        assert!(priced.attackers.iter().any(|a| a.index == 0));
+        let prd = support::full_prd("Real", 100);
+        let Ok((real, skipped, blow)) = s.quote_blow("idea", &prd, false).await else {
+            panic!("real quote, {policy:?}")
+        };
+        assert!(skipped.is_empty(), "{skipped:?}");
+        assert!(blow.attackers.iter().any(|a| a.index == 0));
+        assert!(
+            up_front.total() >= real.total(),
+            "{policy:?}: {} < {}",
+            up_front.total(),
+            real.total()
+        );
     }
 }

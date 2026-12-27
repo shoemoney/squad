@@ -633,10 +633,29 @@ impl Shared {
         env
     }
     pub(crate) fn seat_kind(&self, seat: &str) -> Option<CliKind> {
-        if self.mode() == Mode::Design || self.seat_off.lock().unwrap().contains(seat) {
+        if self.mode() == Mode::Design
+            || self.seat_off.lock().unwrap().contains(seat)
+            || self.moved(seat)
+        {
             return None;
         }
         self.seats.read().unwrap().router.route(seat)
+    }
+    /// Moved to OpenRouter for the stage being priced and run.
+    pub(super) fn moved(&self, seat: &str) -> bool {
+        self.stage_paid.lock().unwrap().contains_key(seat)
+    }
+    /// A plan seat that fails or cannot take a prompt has a paid cover to price.
+    pub(super) fn paid_cover(&self) -> bool {
+        matches!(
+            self.seats.read().unwrap().settings.on_failure,
+            cli_seats::FailurePolicy::OpenRouter | cli_seats::FailurePolicy::Fallbacks
+        )
+    }
+    /// A writer-only seat whose paid attack nobody allowed.
+    fn attack_sits_out(&self, seat: &str, model: &str) -> bool {
+        self.seats.read().unwrap().settings.skip_paid_attackers
+            && self.require_writer_only_openrouter(seat, model).is_err()
     }
     pub(super) fn attack_seat_kind(&self, seat: &str) -> Option<CliKind> {
         self.seat_kind(seat).filter(|k| !cli_seats::writer_only(*k))
@@ -1147,8 +1166,23 @@ impl Shared {
         plan: &CallPlan,
         own: &str,
         chars: usize,
+        // `chars` only bounds the prompt this cover will be sent.
+        ceiling: bool,
     ) -> Result<(), QuoteErr> {
-        let steps = self.seat_paid_steps(catalog, plan, own, chars)?;
+        let mut steps = self.seat_paid_steps(catalog, plan, own, chars)?;
+        if ceiling {
+            for step in &mut steps {
+                // Both efforts are the same, so the cover needs no role of its own here.
+                step.plan.max_micros = self
+                    .dearest_plan(
+                        catalog.priced(&step.model)?,
+                        chars,
+                        plan.max_tokens,
+                        money::LEADER_EFFORT,
+                    )?
+                    .max_micros;
+            }
+        }
         if steps.is_empty() {
             return Ok(());
         }
@@ -1318,17 +1352,19 @@ impl Shared {
                     self.seat_kind(&cli_seats::member_seat(&m.nick)).is_some(),
                     self.attack_seat_kind(&cli_seats::member_seat(&m.nick))
                         .is_some(),
+                    self.attack_sits_out(&cli_seats::member_seat(&m.nick), &m.model),
                 )
             })
             .collect();
         let n = members.len() as u64;
+        let attacks = members.iter().filter(|(.., sits_out)| !sits_out).count() as u64;
         let mut usd = 0.;
         let prompt = money::TYPICAL_PROMPT_TOKENS;
         if leader_cli == counterfactual {
             let info = catalog.priced(&model).ok()?;
             let writer_hot = members
                 .iter()
-                .any(|(m, cli, _)| m == &model && (counterfactual || !cli));
+                .any(|(m, cli, ..)| m == &model && (counterfactual || !cli));
             usd += money::typical_call_usd(
                 info,
                 prompt + n * money::TYPICAL_PRD_TOKENS,
@@ -1338,8 +1374,8 @@ impl Shared {
             );
         }
         if blow {
-            for (model, _, cli) in &members {
-                if *cli == counterfactual {
+            for (model, _, cli, sits_out) in &members {
+                if *cli == counterfactual && !sits_out {
                     let info = catalog.priced(model).ok()?;
                     usd += money::typical_call_usd(
                         info,
@@ -1354,7 +1390,7 @@ impl Shared {
                 let info = catalog.priced(&model).ok()?;
                 usd += money::typical_call_usd(
                     info,
-                    prompt + money::TYPICAL_ULTIMATE_TOKENS + n * money::TYPICAL_ATTACK_OUT,
+                    prompt + money::TYPICAL_ULTIMATE_TOKENS + attacks * money::TYPICAL_ATTACK_OUT,
                     pack,
                     true,
                     money::TYPICAL_RULING_OUT,

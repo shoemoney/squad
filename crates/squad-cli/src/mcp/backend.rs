@@ -5,7 +5,6 @@ use super::{
     types::*,
 };
 use crate::{
-    cli_seats,
     codepack::{self, PackOptions},
     config::{self, Config},
     debate::{
@@ -329,7 +328,52 @@ struct Receipt {
     made: Instant,
     used: bool,
 }
-const PLAN_SEAT_NOTE: &str = "Plan seats cost $0 on OpenRouter. Run this job on them with use_cli_seats: true, max_usd of at least startWith.max_usd and no allow_openrouter_fallback. Anything left in worstCaseUsd is OpenRouter work: writers without a seat, and format repair only if a plan writer's PRD misses a section.";
+/// What plan seats leave on OpenRouter, read from the stages this quote actually priced.
+fn plan_seat_note(view: &Value, fallback: bool) -> String {
+    let stages = &view["stages"];
+    let mut paid = Vec::new();
+    for (key, what) in [("writers", "writing"), ("debate", "debate calls")] {
+        let names: Vec<&str> = stages[key]["calls"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|call| call["usd"].as_f64().is_some_and(|usd| usd > 0.0))
+            .filter_map(|call| call["label"].as_str())
+            .collect();
+        if !names.is_empty() {
+            paid.push(format!("{what} by {}", names.join(", ")));
+        }
+    }
+    for (key, what) in [
+        ("combineWorstCaseUsd", "the combine"),
+        ("blowItUpWorstCaseUsd", "Blow it up"),
+        ("summaryWorstCaseUsd", "the debate summary"),
+    ] {
+        if stages[key].as_f64().is_some_and(|usd| usd > 0.0) {
+            paid.push(what.to_owned());
+        }
+    }
+    if stages["writers"]["contingent"]
+        .as_array()
+        .is_some_and(|lines| !lines.is_empty())
+    {
+        paid.push("format repair, only if a PRD misses a section".to_owned());
+    }
+    if fallback {
+        paid.push("the cover you allowed, only if a plan seat fails".to_owned());
+    }
+    let paid = if paid.is_empty() {
+        "nothing".to_owned()
+    } else {
+        paid.join("; ")
+    };
+    let start = if fallback {
+        "Start with use_cli_seats: true, allow_openrouter_fallback: true and max_usd of at least startWith.max_usd; a plan seat that cannot do its call moves to its own OpenRouter model."
+    } else {
+        "Start with use_cli_seats: true and max_usd of at least startWith.max_usd; without allow_openrouter_fallback no seat's work moves to OpenRouter."
+    };
+    format!("Plan seat calls cost $0 on OpenRouter. {start} OpenRouter work in this quote: {paid}.")
+}
 const RECEIPT_TTL: Duration = Duration::from_secs(15 * 60);
 const MAX_ACTIVE_RUNS: usize = 8;
 
@@ -445,6 +489,10 @@ impl Backend {
     pub(super) fn cli_allowed(&self) -> bool {
         self.opts.allow_cli
     }
+    /// Whether tool descriptions may offer plan seats: not while the operator switched them off.
+    pub(super) fn offers_seats(&self) -> bool {
+        self.opts.allow_cli && !self.cfg.cli.off
+    }
 
     /// Every call starts from the server settings; no prior call can grant consent.
     fn call_config(&self, req: &Req) -> Config {
@@ -453,6 +501,10 @@ impl Backend {
             || !req.use_cli_seats
             || req.max_usd.is_none()
             || matches!(req.spec, Spec::Design { .. });
+        cfg.cli.skip_paid_attackers = !req.allow_openrouter_fallback;
+        // Only the seats this job can use, so a run without one keeps the short silence limit.
+        cfg.seats
+            .retain(|seat, _| Self::uses_seat(req, &self.cfg, seat));
         cfg.cli.on_failure = if req.allow_openrouter_fallback {
             crate::cli_seats::FailurePolicy::OpenRouter
         } else {
@@ -481,8 +533,6 @@ impl Backend {
     async fn fingerprint(&self, req: &Req) -> String {
         let mut cfg = self.call_config(req);
         // Only this roster's seats and installations can affect its receipt.
-        cfg.seats
-            .retain(|seat, _| Self::uses_seat(req, &self.cfg, seat));
         let kinds: std::collections::HashSet<_> = cfg.seats.values().copied().collect();
         cfg.cli.pins.retain(|kind, _| kinds.contains(kind));
         cfg.cli.models.retain(|kind, _| kinds.contains(kind));
@@ -1021,22 +1071,8 @@ impl Backend {
                 && !p.cfg.cli.off
                 && p.view["cliSeats"].as_array().is_some_and(|l| !l.is_empty())
             {
-                p.view["notes"]
-                    .as_array_mut()
-                    .unwrap()
-                    .push(json!(PLAN_SEAT_NOTE));
-            }
-            if req.blow() && !p.cfg.cli.off && !req.allow_openrouter_fallback {
-                for member in &p.cfg.members {
-                    let seat = p.cfg.seats.get(&cli_seats::member_seat(&member.nick));
-                    if seat.copied().is_some_and(cli_seats::writer_only) {
-                        p.view["notes"].as_array_mut().unwrap().push(json!(format!(
-                            "{}: {} Pass allow_openrouter_fallback: true to include it.",
-                            member.nick,
-                            engine::WRITER_ONLY_ATTACK_SKIPPED
-                        )));
-                    }
-                }
+                let note = plan_seat_note(&p.view, req.allow_openrouter_fallback);
+                p.view["notes"].as_array_mut().unwrap().push(json!(note));
             }
             if !self.opts.allow_cli {
                 p.view.as_object_mut().unwrap().remove("cliSeats");
@@ -1276,6 +1312,13 @@ impl Backend {
                 .map_err(|e| McpError::new("PRICING_FAILED", e))?
             {
                 Ev::SeatIssue { problems, .. } => return Err(Self::seat_error(&problems)),
+                Ev::QuoteNote(more) => {
+                    for note in more {
+                        if !notes.contains(&note) {
+                            notes.push(note);
+                        }
+                    }
+                }
                 Ev::Seats(seats) => {
                     Self::merge_seat_lines(&mut cli_lines, &seats);
                     Self::merge_seat_notes(&mut notes, &cli_lines, &seats, &mut seat_totals);

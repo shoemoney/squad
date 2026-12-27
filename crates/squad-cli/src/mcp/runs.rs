@@ -563,7 +563,7 @@ async fn priced(
                     "{}: the real prompt is too big for its plan seat, so it runs on OpenRouter (you allowed the fallback).",
                     problem.who
                 ));
-                s.send(Cmd::Seat(SeatCommand::UseOpenRouter {
+                s.send(Cmd::Seat(SeatCommand::PayStage {
                     kind,
                     seat: problem.seat.clone(),
                 }));
@@ -772,7 +772,9 @@ async fn prd_phases(
         match s.recv(&mut cancel).await {
             Wait::Cancelled => return Err(Stop::Cancelled),
             Wait::Closed => return Err(Stop::Failed("The engine stopped unexpectedly.".into())),
-            Wait::Got(Ev::SeatIssue { problems, .. }) if too_big(&problems) => {
+            // With the fallback allowed the ruling already went to OpenRouter, so its failure
+            // is the paid call's own.
+            Wait::Got(Ev::SeatIssue { problems, .. }) if !fallback && too_big(&problems) => {
                 oversize = Some((problems[0].who.clone(), problems[0].detail.clone()));
             }
             Wait::Got(Ev::Attack(i, ev)) if i < n => {
@@ -837,9 +839,16 @@ async fn prd_phases(
                     if let Some((who, detail)) = &oversize {
                         return Err(prompt_too_big(run, Kind::Blow, who, detail));
                     }
+                    // Several attempts report as a list: the last one says why it ended.
                     return Err(Stop::Failed(format!(
-                        "The ruling failed: {}",
-                        first_line(&reason)
+                        "The ruling failed: {}. Spent on OpenRouter in this run: {}. The Ultimate PRD (v1) is saved and stays the final version.",
+                        reason
+                            .trim()
+                            .lines()
+                            .last()
+                            .unwrap_or_default()
+                            .trim_end_matches('.'),
+                        money::fmt_usd(run.spent())
                     )));
                 }
                 _ => {}
