@@ -1431,6 +1431,7 @@ impl App {
                     debate.event(ev, self.clock);
                 }
             }
+            Ev::PlanRooms(rooms) => self.plan_rooms = rooms,
             Ev::Pricing(kind) => {
                 self.pending_notes.clear();
                 match kind {
@@ -2546,6 +2547,7 @@ impl App {
                 self.rule_stats = None;
                 self.yolo_total = None;
                 self.submitted = idea.clone();
+                let opts = self.repo.as_ref().map(RepoView::options);
                 match (
                     self.mode,
                     self.repo
@@ -2561,7 +2563,7 @@ impl App {
                         self.send(Cmd::SubmitCode(CodeJob {
                             mode: Mode::Feature,
                             repo,
-                            opts: codepack::PackOptions::default(),
+                            opts: opts.unwrap_or_default(),
                             feature: idea,
                             context,
                         }));
@@ -2671,7 +2673,8 @@ impl App {
         self.notice = None;
         self.use_review = false;
         self.review_prd = None;
-        self.repo = Some(RepoView::open(mode, &self.base));
+        let room = self.plan_rooms.first().copied();
+        self.repo = Some(RepoView::open(mode, &self.base).with_room(room));
         self.screen = Screen::Repo;
     }
 
@@ -2690,6 +2693,7 @@ impl App {
                 self.repo = None;
             }
             RepoAct::Read => {
+                let opts = repo.options();
                 let Some(root) = root else {
                     return;
                 };
@@ -2704,7 +2708,7 @@ impl App {
                     self.send(Cmd::SubmitCode(CodeJob {
                         mode: Mode::Review,
                         repo: root,
-                        opts: codepack::PackOptions::default(),
+                        opts,
                         feature: String::new(),
                         context: None,
                     }));
@@ -8822,6 +8826,64 @@ mod phase2_seat_choices {
             assert!(text.contains(expected), "{text}");
         }
         assert!(!text.contains("about 0 tokens"), "{text}");
+    }
+
+    fn repo_screen(app: &mut App) -> String {
+        for _ in 0..500 {
+            app.update(Msg::Tick);
+            if !app.repo.as_ref().is_some_and(RepoView::is_scanning) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let area = Rect::new(0, 0, 120, 30);
+        let mut buf = Buffer::empty(area);
+        app.render(area, &mut buf);
+        buf.content().iter().map(|c| c.symbol()).collect()
+    }
+
+    #[test]
+    fn a_repo_too_big_for_the_plans_recommends_choosing_folders() {
+        use crate::cli_seats::CliKind;
+        let t = tempfile::tempdir().unwrap();
+        for folder in ["big", "small"] {
+            std::fs::create_dir(t.path().join(folder)).unwrap();
+        }
+        std::fs::write(t.path().join("big/a.rs"), "fn a() {}\n".repeat(400)).unwrap();
+        for n in 0..5 {
+            std::fs::write(t.path().join(format!("small/{n}.rs")), "fn b() {}\n").unwrap();
+        }
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.set_base(t.path().to_owned());
+        app.set_plan_rooms(vec![(CliKind::Claude, 700)]);
+        app.open_repo(Mode::Review);
+        let screen = repo_screen(&mut app);
+        assert!(
+            screen.contains("Choose folders or files (recommended)"),
+            "{screen}"
+        );
+        assert!(
+            screen.contains("up to about 700 per run (Claude"),
+            "{screen}"
+        );
+        assert!(!screen.contains("Read this repo (recommended)"), "{screen}");
+
+        let key =
+            |app: &mut App, code| app.update(Msg::Key(KeyEvent::new(code, KeyModifiers::NONE)));
+        key(&mut app, KeyCode::Enter);
+        for c in "small/".chars() {
+            key(&mut app, KeyCode::Char(c));
+        }
+        key(&mut app, KeyCode::Enter);
+        let screen = repo_screen(&mut app);
+        assert!(screen.contains("Only         small/"), "{screen}");
+        assert!(!screen.contains("Too big"), "{screen}");
+        assert!(rx.try_recv().is_err(), "choosing folders sends nothing");
+        key(&mut app, KeyCode::Enter);
+        assert!(
+            matches!(rx.try_recv().unwrap(), Cmd::SubmitCode(job) if job.opts.only == ["small/"])
+        );
     }
 
     #[test]

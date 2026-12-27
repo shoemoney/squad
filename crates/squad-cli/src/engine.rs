@@ -382,6 +382,8 @@ pub enum Ev {
     SeatsConfig(Option<cli_seats::walkthrough::View>),
     /// Pricing was cancelled by the user; no recovery decision is needed.
     PricingCancelled(Kind),
+    /// The seats changed: what each writer's plan now takes, smallest first.
+    PlanRooms(Vec<(cli_seats::CliKind, u64)>),
     Seats(cli_seats::plan::SeatQuote),
     SeatIssue {
         kind: Kind,
@@ -739,6 +741,7 @@ pub fn spawn_tuned(
                             if shared.configure_seats(cli_seats::walkthrough::Action::Save, &mut seats_draft, &cancel).await {
                                 // Only a successful save invalidates previous routing.
                                 pending = None; combine = None; retry = None; blow = None;
+                                shared.send_plan_rooms();
                             }
                             continue;
                         }
@@ -1230,7 +1233,10 @@ impl Shared {
                     .await
             }
             SeatCommand::Reload => match shared.reload_seats() {
-                Ok(()) => shared.announce_members(idea, pending, fit).await,
+                Ok(()) => {
+                    shared.send_plan_rooms();
+                    shared.announce_members(idea, pending, fit).await
+                }
                 Err(message) => {
                     let _ = shared.tx.send(Ev::Failed {
                         kind: Kind::Members,

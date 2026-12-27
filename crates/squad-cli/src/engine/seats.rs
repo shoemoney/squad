@@ -792,6 +792,15 @@ impl Shared {
             ),
         )
     }
+    pub(super) fn send_plan_rooms(&self) {
+        let state = self.seats.read().unwrap();
+        let rooms = cli_seats::plan::writer_rooms(
+            &state.router.seats,
+            &state.settings,
+            self.cfg.members.iter().map(|m| m.nick.as_str()),
+        );
+        let _ = self.tx.send(Ev::PlanRooms(rooms));
+    }
     /// The Codex seat adds its length limit after the prompt is built.
     pub(super) fn suffix_chars(kind: CliKind) -> usize {
         if kind == CliKind::Codex {

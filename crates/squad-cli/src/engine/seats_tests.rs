@@ -1115,11 +1115,15 @@ async fn reload_changes_the_next_quote_without_restarting() {
     .unwrap();
     cmd.send(Cmd::Seat(crate::engine::SeatCommand::Reload))
         .unwrap();
+    // The first screen's plan limits follow the seats without a restart.
+    let mut rooms = None;
     loop {
         match event(&mut rx).await {
+            Ev::PlanRooms(sent) => rooms = Some(sent),
             Ev::Quote { quote, .. } => {
                 assert_eq!(quote.lines.len(), 1);
                 assert_eq!(quote.lines[0].model, "vendor/own");
+                assert_eq!(rooms, Some(vec![]));
                 break;
             }
             Ev::Failed { message, .. } => panic!("{message}"),

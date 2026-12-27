@@ -78,6 +78,8 @@ enum Focus {
     Options,
     Path,
     Skipped,
+    /// Typing the folders and files to read.
+    Only,
 }
 
 /// The repository screen: the folder, what reading it would include, and the three choices.
@@ -99,6 +101,11 @@ pub struct RepoView {
     before_edit: String,
     /// The folder is inside a git repository.
     is_git: bool,
+    /// The smallest writer's plan seat and the code it takes per run.
+    room: Option<(crate::cli_seats::CliKind, u64)>,
+    /// The folders and files to read; empty reads everything.
+    only: Vec<String>,
+    picking: Option<PathPick>,
 }
 
 #[derive(Debug)]
@@ -119,6 +126,7 @@ enum RepoChoice {
     /// Shown so the numbers stay put, but there is nothing to read.
     Unavailable,
     Change,
+    Limit,
     Back,
 }
 
@@ -139,9 +147,32 @@ impl RepoView {
             scroll: 0,
             before_edit: String::new(),
             is_git: true,
+            room: None,
+            only: Vec::new(),
+            picking: None,
         };
         view.rescan();
         view
+    }
+
+    /// Say what the plan seats take, so a repo too big for them is not recommended.
+    pub fn with_room(mut self, room: Option<(crate::cli_seats::CliKind, u64)>) -> Self {
+        self.room = room;
+        self
+    }
+
+    /// How to read the folder shown.
+    pub fn options(&self) -> codepack::PackOptions {
+        codepack::PackOptions {
+            only: self.only.clone(),
+            ..Default::default()
+        }
+    }
+
+    /// The seat the code on screen does not fit, if any.
+    fn too_big_for(&self) -> Option<(crate::cli_seats::CliKind, u64)> {
+        let pack = self.pack()?;
+        self.room.filter(|(_, room)| pack.est_tokens > *room)
     }
 
     /// Read the folder in the path box again.
@@ -158,12 +189,9 @@ impl RepoView {
         let (tx, rx) = std::sync::mpsc::channel();
         let flag = cancel.clone();
         let done = finished.clone();
+        let options = self.options();
         std::thread::spawn(move || {
-            let result = codepack::build_cancellable(
-                Path::new(&typed),
-                &codepack::PackOptions::default(),
-                &flag,
-            );
+            let result = codepack::build_cancellable(Path::new(&typed), &options, &flag);
             // Publish only after the result is queued, so a waiter cannot observe
             // "finished" and then find the channel empty.
             if tx.send(result).is_ok() {
@@ -255,6 +283,16 @@ impl RepoView {
     fn items(&self) -> Vec<(RepoChoice, String)> {
         let back = (RepoChoice::Back, "← Back".to_owned());
         match &self.scan {
+            // "Change folder" stays on 2, the number it has while reading.
+            Ok(_) if self.too_big_for().is_some() => vec![
+                (
+                    RepoChoice::Limit,
+                    "Choose folders or files (recommended)".to_owned(),
+                ),
+                (RepoChoice::Change, "Change folder".to_owned()),
+                (RepoChoice::Read, "Read all of it anyway".to_owned()),
+                back,
+            ],
             Ok(_) if self.is_git => vec![
                 (RepoChoice::Read, "Read this repo (recommended)".to_owned()),
                 (RepoChoice::Change, "Change folder".to_owned()),
@@ -309,6 +347,11 @@ impl RepoView {
                 self.refresh_suggestions();
                 RepoAct::None
             }
+            Some(RepoChoice::Limit) => {
+                self.picking = Some(PathPick::new(self.root()));
+                self.focus = Focus::Only;
+                RepoAct::None
+            }
             Some(RepoChoice::Back) => RepoAct::Back,
             Some(RepoChoice::Unavailable) | None => RepoAct::None,
         }
@@ -349,7 +392,7 @@ impl RepoView {
                     self.selected = (self.selected + 1) % n;
                     RepoAct::None
                 }
-                KeyCode::Char(d @ '1'..='3') => self.choose(usize::from(d as u8 - b'1')),
+                KeyCode::Char(d @ '1'..='4') => self.choose(usize::from(d as u8 - b'1')),
                 KeyCode::Char('c') => {
                     let at = self.items().iter().position(|i| i.0 == RepoChoice::Change);
                     at.map_or(RepoAct::None, |i| self.choose(i))
@@ -381,6 +424,25 @@ impl RepoView {
                 }
                 RepoAct::None
             }
+            Focus::Only => {
+                let Some(pick) = &mut self.picking else {
+                    self.focus = Focus::Options;
+                    return RepoAct::None;
+                };
+                match key.code {
+                    KeyCode::Esc => self.focus = Focus::Options,
+                    KeyCode::Enter => {
+                        let chosen = pick.chosen();
+                        if !chosen.is_empty() {
+                            self.only = chosen;
+                            self.focus = Focus::Options;
+                            self.rescan();
+                        }
+                    }
+                    _ => pick.key(key),
+                }
+                RepoAct::None
+            }
             Focus::Path => {
                 match key.code {
                     KeyCode::Esc => {
@@ -400,6 +462,7 @@ impl RepoView {
                                 )));
                                 self.path = root.display().to_string();
                             }
+                            self.only.clear();
                             self.rescan();
                             self.focus = Focus::Options;
                             self.selected = 0;
@@ -458,6 +521,12 @@ impl RepoView {
             return &[("Esc", "Stop reading"), ("2", "Change folder")];
         }
         match self.focus {
+            Focus::Options if self.too_big_for().is_some() => &[
+                ("Enter", "Choose"),
+                ("1-4", "Jump"),
+                ("s", "Files left out"),
+                ("Esc", "Back"),
+            ],
             Focus::Options => &[
                 ("Enter", "Choose"),
                 ("1-3", "Jump"),
@@ -471,6 +540,12 @@ impl RepoView {
                 ("Esc", "Cancel"),
             ],
             Focus::Skipped => &[("↑/↓", "Scroll"), ("Enter", "Back")],
+            Focus::Only => &[
+                ("Type", "Paths, comma separated"),
+                ("Tab", "Complete"),
+                ("Enter", "Read these"),
+                ("Esc", "Back"),
+            ],
         }
     }
 
@@ -521,6 +596,12 @@ impl RepoView {
             return;
         }
         y += 1;
+        if self.focus == Focus::Only
+            && let Some(pick) = &self.picking
+        {
+            pick.draw(theme, body, buf, y);
+            return;
+        }
         match &self.scan {
             Err(message) if message.is_empty() => {
                 if let Some(s) = &self.scanning {
@@ -577,11 +658,28 @@ impl RepoView {
             }
             Ok(pack) => {
                 y = draw_summary(theme, pack, self.is_git, body, buf, y);
+                let width = usize::from(body.width.saturating_sub(2));
+                if !self.only.is_empty() {
+                    let only = format!("Only         {}", self.only.join(", "));
+                    put(buf, body, y, &plain::ellipsize(&only, width), theme.body());
+                    y += 1;
+                }
+                if let Some((kind, room)) = self.too_big_for() {
+                    let text = format!(
+                        "Too big for your plans: they take up to about {} per run ({} is the smallest).",
+                        codepack::fmt_tokens(room),
+                        kind.seat_name()
+                    );
+                    for row in wrap(&text, width) {
+                        put(buf, body, y, &row, theme.warning());
+                        y += 1;
+                    }
+                }
             }
         }
         y += 1;
-        if y + 3 <= body.bottom() {
-            let items = self.items();
+        let items = self.items();
+        if usize::from(y) + items.len() <= usize::from(body.bottom()) {
             let labels: Vec<&str> = items.iter().map(|i| i.1.as_str()).collect();
             start::draw_options(theme, body, buf, y, &labels, self.selected);
         } else {
@@ -590,7 +688,9 @@ impl RepoView {
                 buf,
                 body,
                 body.bottom().saturating_sub(1),
-                if self.scan.is_ok() {
+                if self.too_big_for().is_some() {
+                    "Enter chooses folders (recommended) · c change folder · Esc back"
+                } else if self.scan.is_ok() {
                     "Enter reads this folder · c change folder · Esc back"
                 } else {
                     "c change folder (recommended) · Esc back"
