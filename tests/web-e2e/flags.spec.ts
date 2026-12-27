@@ -184,6 +184,30 @@ test.describe('squad -w all', () => {
     } finally { await stack.stop(); }
   });
 
+  test('a signed-out tab cannot act, even once another tab has signed in again', async ({ browser }) => {
+    const stack = await startStack({ all: true });
+    try {
+      const ctx = await browser.newContext({ ignoreHTTPSErrors: true });
+      const page = await ctx.newPage();
+      await page.goto(stack.url);
+      await page.locator('#token').fill(stack.token);
+      await page.getByRole('button', { name: 'Sign in' }).click();
+      await expect(menuHeading(page)).toBeVisible();
+      await page.evaluate(async () => { await fetch('/api/logout', { method: 'POST', headers: { 'X-Squad-Session': localStorage.getItem('squad-session') ?? '' } }); });
+      await expect(page.locator('.conn')).toContainText('You are signed out');
+      const refused = await page.evaluate(async (token) => {
+        // What another tab does on signing in (no storage event reaches the tab that writes).
+        const fresh = await (await fetch('/api/session', { method: 'POST', body: JSON.stringify({ token }) })).json();
+        localStorage.setItem('squad-session', fresh.session);
+        const core = '/assets/core.js';
+        return (await import(core)).act({ type: 'yolo', on: true }, { quiet: true }).then(() => 'accepted', (e: Error) => e.message);
+      }, stack.token);
+      expect(refused).toBe('Sign in first.');
+      expect((await state(page)).yolo.on).toBe(false);
+      await ctx.close();
+    } finally { await stack.stop(); }
+  });
+
   test('squad -y -w all: YOLO is on, no price screen, the whole run goes through', async ({ browser }) => {
     const stack = await startStack({ all: true, args: ['-y'] });
     try {

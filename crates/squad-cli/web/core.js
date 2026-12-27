@@ -32,16 +32,17 @@ export function emit(kind, data) { for (const fn of [...listeners]) fn(kind, dat
 // would be sent to every other service on the same host. It outlives the tab and the browser: a local
 // link works once, so losing the session would mean restarting Squad.
 const SESSION_KEY = 'squad-session';
-let memory = '';
+const stored = () => { try { return localStorage.getItem(SESSION_KEY) || ''; } catch { return ''; } };
+// A tab sends only the session it is showing: once that ends, a newer one another tab stored must not
+// let this tab act behind a page that no longer updates.
+let session = stored();
 export function keepSession(id) {
-  memory = id;
+  session = id;
   try { localStorage.setItem(SESSION_KEY, id); return true; } catch { return false; } // blocked: this page only
 }
 /** The given headers, plus the session when there is one. */
 export function withSession(headers = {}) {
-  let id = memory;
-  try { id = localStorage.getItem(SESSION_KEY) || memory; } catch { /* storage blocked */ }
-  return id ? { ...headers, 'X-Squad-Session': id } : headers;
+  return session ? { ...headers, 'X-Squad-Session': session } : headers;
 }
 
 export class ApiError extends Error {
