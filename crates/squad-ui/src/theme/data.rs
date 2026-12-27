@@ -323,8 +323,8 @@ pub fn parse(name: &str, source: &str, path: &Path) -> Result<ThemeData, String>
     // A custom file must have a readable mapping on every surface before it can
     // replace the current theme. Report the role that failed with its source line.
     for (tier, depth) in [
-        (ColorTier::TrueColor, "24-bit colour"),
-        (ColorTier::Indexed256, "256 colours"),
+        (ColorTier::TrueColor, "24-bit color"),
+        (ColorTier::Indexed256, "256 colors"),
     ] {
         for role in ROLES
             .iter()

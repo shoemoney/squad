@@ -144,7 +144,7 @@ fn a_theme_that_only_clashes_in_256_colours_is_refused_with_its_line() {
     let why = data::parse("clash", source, Path::new("clash.toml")).unwrap_err();
     assert_eq!(
         why,
-        "clash.toml:4: text: no readable foreground on surface with 256 colours"
+        "clash.toml:4: text: no readable foreground on surface with 256 colors"
     );
 }
 

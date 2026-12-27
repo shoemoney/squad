@@ -27,7 +27,8 @@ if (checksum_from_file "$tmp" squad-cli-x.tar.xz) >/dev/null 2>&1; then echo "FA
 printf '%s\n' "$a" > "$tmp"
 [ "$(checksum_from_file "$tmp" squad-cli-x.tar.xz)" = "$a" ] || { echo "FAIL: bare hash refused"; exit 1; }
 # Everything below runs the real installer against a made-up release in a throwaway home.
-work=$(mktemp -d)
+# The real path: on a Mac the temporary folder is reached through a link.
+work=$(cd "$(mktemp -d)" && pwd -P)
 server=""
 # shellcheck disable=SC2329 # called by the trap
 finish() {

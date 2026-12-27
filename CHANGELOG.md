@@ -36,6 +36,27 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- The web page no longer uses a cookie to keep you signed in, so other services on the same computer never receive your sign-in. You may need to sign in once more after updating. A script that used the cookie must send the `x-squad-session` header with the `session` value from `POST /api/session`.
+- Closing the browser no longer signs you out of a local web session.
+- In local mode, another program's login headers can no longer block your sign-in.
+- An open web page stops getting live updates when you sign out or your session ends, and tells you what to do.
+- The installer no longer points to `./setup.sh`, which does not exist. It shows build steps that work.
+- The installer no longer refuses Ubuntu and Debian machines that have musl tools installed.
+- A new version that cannot start no longer replaces your working one.
+- Adding Squad to your PATH no longer glues the line onto the last line of your shell profile.
+- The installer turns a relative `--dir` into a full path and explains what to do with a `~` your shell did not expand.
+- The installer checks that the download is the `--version` you asked for, also from a mirror.
+- `install.sh --dry-run` works without a connection, and a stalled download gives up instead of hanging.
+- The plan reader uses your theme for code, links and quote bars, and shows no color with `NO_COLOR` or the `mono` theme.
+- Added and removed lines have different colors in the `dark` and `light` themes and on 16-color terminals.
+- A misspelled theme name or a mistake in a theme file is explained on the start screen, with the line to fix.
+- A custom theme that would be unreadable on a 256-color terminal is refused, with the line to fix.
+- A theme based on `mono` no longer colors the model names, and `one-dark` panels stand out from the background.
+- A reopened older run no longer shows a made-up sit-out reason when the Squad Leader quotes Squad's own headings.
+- A Gemini CLI attacker left out of an MCP run still shows why after the run is reopened.
+- If saving who sat out fails on a second Blow it up round, the first round's reasons are no longer shown as this round's.
+- The web page's "The fight so far" list says which model sat out and why, also after reopening a run.
+- An empty `.git` folder above the folder you start Squad in no longer counts as that folder's git root, so a CLI installed beside it is accepted.
 - Plan seats no longer refuse to start with "Unsafe CLI workspace root" because another program briefly put an empty `.git`, `.agents` or `.codex` folder above their workspace, as Codex's Linux sandbox does in `/tmp`.
 - Some up-front estimates are now higher, with or without plan seats, because two were too low. A format repair on a fallback model is priced for the shortest PRD as well as the longest, since a short one leaves more room for the answer. A Code Review, Plan a New Feature or Design Review ruling is priced with the whole of its real prompt.
 - A paid cover for the ruling that turns out dearer than you approved is no longer dropped without a word: the failed ruling says so and how to price it again.
