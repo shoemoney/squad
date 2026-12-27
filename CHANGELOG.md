@@ -57,6 +57,9 @@ All notable changes to Squad will be documented in this file, following
 - When the installer gets the wrong version, its advice now matches where you downloaded it from.
 - The installer recognises a musl system even when `ldd` prints a warning first.
 - On some Macs, a failed download is now reported as a failed download, not as a missing checksum.
+- Code reviews no longer call a test missing just because you sent only part of the repo: the models get a short list of the test files that were left out, with their test names.
+- A code review gives one fix order: F1 is what to do first, everywhere in the report.
+- A plan for an idea says up front how much work it is and the smallest version worth building first.
 - A code review that is too big for your plans says so before you start, with the size and what your smallest plan takes, and recommends choosing folders instead of paying.
 - The folder picker lists only what Squad would read, biggest folders first, with sizes.
 - When another Squad run is using a seat, the price check says which seat it waits for and for how long. Code that is too big is refused without waiting.
