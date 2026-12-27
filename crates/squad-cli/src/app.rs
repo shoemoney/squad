@@ -1455,7 +1455,12 @@ impl App {
                 }
             }
             Ev::Pack(info) => {
-                self.code_tokens = info.est_tokens;
+                self.code_tokens = self
+                    .plan_rooms
+                    .first()
+                    .map_or(info.est_tokens, |&(kind, _)| {
+                        crate::cli_seats::plan::code_tokens(kind, info.size)
+                    });
                 self.code_without_tests = info.without_tests;
                 self.code_info = Some(crate::files::CodeInfo {
                     mode: info.mode.key().to_owned(),
@@ -2682,8 +2687,8 @@ impl App {
         self.notice = None;
         self.use_review = false;
         self.review_prd = None;
-        let room = self.plan_rooms.first().copied();
-        self.repo = Some(RepoView::open(mode, &self.base).with_room(room));
+        let rooms = self.plan_rooms.clone();
+        self.repo = Some(RepoView::open(mode, &self.base).with_rooms(rooms));
         self.screen = Screen::Repo;
     }
 

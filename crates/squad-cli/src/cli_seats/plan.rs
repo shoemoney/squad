@@ -127,8 +127,12 @@ pub fn writer_rooms<'a>(
         .filter(|_| !settings.off)
         .filter_map(|nick| seats.get(&super::member_seat(nick)).copied())
         .map(|kind| {
-            let limit = settings.token_limit(kind, false);
-            (kind, limit.saturating_sub(fit_reserve(kind, u64::MAX)))
+            // The prompt and the answer share the limit with the code.
+            let other = fit_reserve(kind, u64::MAX) + crate::money::TYPICAL_PROMPT_TOKENS;
+            (
+                kind,
+                settings.token_limit(kind, false).saturating_sub(other),
+            )
         })
         .filter(|(_, room)| *room > 0)
         .collect();

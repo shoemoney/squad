@@ -8081,6 +8081,66 @@ async fn a_review_effort_checks_the_model_it_sends_once() {
 }
 
 #[tokio::test]
+async fn a_recommended_read_is_never_refused_for_its_size() {
+    let t = workspace::test_dir();
+    // Pack text just under and over each seat's room, and well past it.
+    for (kind, edge) in [(CliKind::Antigravity, 86_800), (CliKind::Codex, 41_700)] {
+        let mut cfg = config(t.path(), "http://localhost/", "success");
+        cfg.seats.insert("member:fake".into(), kind);
+        let pin = cfg.cli.pins[&CliKind::Codex].clone();
+        cfg.cli.pins.insert(kind, pin);
+        cfg.cli.token_limits.insert(kind, 32_000);
+        let rooms = cli_seats::plan::writer_rooms(&cfg.seats, &cfg.cli, ["fake"].into_iter());
+        let (s, _events) = shared_fixture(cfg, t.path());
+        let mut recommended = Vec::new();
+        for target in [edge * 9 / 10, edge - 600, edge + 600, edge * 108 / 100] {
+            let repo = tempfile::tempdir_in(t.path()).unwrap();
+            for n in 0..5 {
+                std::fs::write(repo.path().join(format!("m{n}.rs")), "// m\n").unwrap();
+            }
+            let pack_of = |lines: usize| {
+                std::fs::write(
+                    repo.path().join("a.rs"),
+                    "let value = 1; // padding text\n".repeat(lines),
+                )
+                .unwrap();
+                crate::codepack::build(repo.path(), &PackOptions::default()).unwrap()
+            };
+            // Every line adds 38 characters to the pack text.
+            let pack = pack_of((target - pack_of(0).chars()) / 38);
+            assert!(
+                pack.chars().abs_diff(target) < 100,
+                "{} {target}",
+                pack.chars()
+            );
+            let mut view =
+                crate::codeui::RepoView::open(Mode::Review, repo.path()).with_rooms(rooms.clone());
+            while view.is_scanning() {
+                view.poll();
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            let reads = view.recommended_label().starts_with("Read ");
+            recommended.push(reads);
+            for mode in [Mode::Review, Mode::Feature] {
+                let job = CodeJob {
+                    mode,
+                    repo: repo.path().into(),
+                    opts: PackOptions::default(),
+                    feature: String::new(),
+                    context: None,
+                };
+                let pack = crate::codepack::build(repo.path(), &PackOptions::default()).unwrap();
+                s.install(job, pack, "idea".into(), None);
+                let user = s.member_user(&"a feature request ".repeat(50));
+                let refused = !s.oversized_writers(&s.system_for(), &user).await.is_empty();
+                assert!(!(reads && refused), "{kind:?} {mode:?} {target}");
+            }
+        }
+        assert_eq!(recommended, [true, true, false, false], "{kind:?}");
+    }
+}
+
+#[tokio::test]
 async fn codex_size_counts_the_length_limit_it_adds_to_the_prompt() {
     let t = workspace::test_dir();
     let cfg = config(t.path(), "http://localhost/", "success");

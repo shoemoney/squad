@@ -101,8 +101,8 @@ pub struct RepoView {
     before_edit: String,
     /// The folder is inside a git repository.
     is_git: bool,
-    /// The smallest writer's plan seat and the code it takes per run.
-    room: Option<(crate::cli_seats::CliKind, u64)>,
+    /// The code each writer's plan seat takes per run, smallest first.
+    rooms: Vec<(crate::cli_seats::CliKind, u64)>,
     /// The folders and files to read; empty reads everything.
     only: Vec<String>,
     picking: Option<PathPick>,
@@ -147,7 +147,7 @@ impl RepoView {
             scroll: 0,
             before_edit: String::new(),
             is_git: true,
-            room: None,
+            rooms: Vec::new(),
             only: Vec::new(),
             picking: None,
         };
@@ -156,8 +156,8 @@ impl RepoView {
     }
 
     /// Say what the plan seats take, so a repo too big for them is not recommended.
-    pub fn with_room(mut self, room: Option<(crate::cli_seats::CliKind, u64)>) -> Self {
-        self.room = room;
+    pub fn with_rooms(mut self, rooms: Vec<(crate::cli_seats::CliKind, u64)>) -> Self {
+        self.rooms = rooms;
         self
     }
 
@@ -169,10 +169,13 @@ impl RepoView {
         }
     }
 
-    /// The seat the code on screen does not fit, if any.
-    fn too_big_for(&self) -> Option<(crate::cli_seats::CliKind, u64)> {
-        let pack = self.pack()?;
-        self.room.filter(|(_, room)| pack.est_tokens > *room)
+    /// The first seat the code on screen does not fit: its kind, its room and its count.
+    fn too_big_for(&self) -> Option<(crate::cli_seats::CliKind, u64, u64)> {
+        let size = self.pack()?.text_size();
+        self.rooms.iter().find_map(|&(kind, room)| {
+            let counted = crate::cli_seats::plan::code_tokens(kind, size);
+            (counted > room).then_some((kind, room, counted))
+        })
     }
 
     /// Read the folder in the path box again.
@@ -327,6 +330,11 @@ impl RepoView {
                 back,
             ],
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn recommended_label(&self) -> String {
+        self.items()[self.recommended()].1.clone()
     }
 
     /// The row marked "(recommended)", which the screen opens on.
@@ -664,9 +672,10 @@ impl RepoView {
                     put(buf, body, y, &plain::ellipsize(&only, width), theme.body());
                     y += 1;
                 }
-                if let Some((kind, room)) = self.too_big_for() {
+                if let Some((kind, room, counted)) = self.too_big_for() {
                     let text = format!(
-                        "Too big for your plans: they take up to about {} per run ({} is the smallest).",
+                        "Too big for your plans: about {} tokens, and they take up to about {} per run ({} is the smallest).",
+                        codepack::fmt_tokens(counted),
                         codepack::fmt_tokens(room),
                         kind.seat_name()
                     );
