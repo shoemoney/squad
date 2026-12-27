@@ -2112,8 +2112,12 @@ async fn a_scope_without_tests_still_leaves_room_for_the_list_of_them() {
     let e = refused(&b, Tool::CodeReview, args.clone()).await;
     let room = e.data.unwrap()["room"]["tokens"].as_u64().unwrap();
     // A file that fits the room, but not together with the names of the tests left out.
-    let kb = (room as usize * 7 / 2 - 4_000) / 1024;
-    source_file(t.path(), "src/ok/fine.rs", &long, kb);
+    let tokens = |kb| {
+        source_file(t.path(), "src/ok/fine.rs", &long, kb);
+        let size = crate::codepack::packed_size(&t.path().join("repo"), "src/ok/fine.rs");
+        cli_seats::plan::code_tokens(CliKind::Muse, size.unwrap().text())
+    };
+    let kb = (1..400).rev().find(|kb| tokens(*kb) + 800 <= room).unwrap();
     let e = refused(&b, Tool::CodeReview, args).await;
     assert_eq!(e.data.unwrap()["suggestedFocus"], json!([]), "{kb} KB");
 }
@@ -2142,7 +2146,7 @@ async fn letters_of_more_than_one_byte_count_as_bytes_at_the_byte_limit() {
     let (t, _server, mut b) = fixture("ok", true).await;
     let wide = format!("// {}\n", "計画を作る".repeat(12));
     source_file(t.path(), "big/one.rs", &wide, 300);
-    source_file(t.path(), "wide/two.rs", &wide, 120);
+    source_file(t.path(), "wide/two.rs", &wide, 100);
     source_file(t.path(), "ok/fine.rs", &wide, 20);
     b.cfg.cli.token_limits.insert(CliKind::Muse, 1_000_000);
     b.cfg.cli.max_prompt_bytes = 100_000;

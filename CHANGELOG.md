@@ -49,7 +49,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
-- A CLI that is stopped while saving its login, or that empties it after an error, no longer replaces your working login with a broken one, and the answer it had already finished is kept. A login in two files is saved whole or not at all.
+- A CLI that is stopped while saving its login, or that empties it after an error, no longer replaces your working login with a broken one, and the answer it had already finished is kept. A login in two files is saved whole or not at all, and never mixed with one you made during the call.
 - The MCP server no longer keeps a processor core busy while a call with `wait: true` is open.
 - A too-big refusal no longer shows byte figures for a limit that was not hit, and a Squad Leader that is signed out is no longer called too big.
 - `squad doctor` no longer says the Squad Leader runs on OpenRouter when its plan seat cannot run here, or promises a format repair that cannot run.
