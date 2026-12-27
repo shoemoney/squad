@@ -1159,7 +1159,11 @@ async fn antigravity_attacks_over_mcp_unless_the_prd_is_too_large() {
         let lane = &status["attackers"][2];
         assert_eq!(lane["state"] == "skipped", !attacks, "{status}");
         let spawns = std::fs::read_to_string(dir.join("spawns")).unwrap();
-        assert_eq!(spawns.lines().count(), if attacks { 2 } else { 1 }, "{status}");
+        assert_eq!(
+            spawns.lines().count(),
+            if attacks { 2 } else { 1 },
+            "{status}"
+        );
         let text = status.to_string();
         assert_eq!(text.contains("sits out"), !attacks, "{status}");
         assert!(!text.contains("Writer-only CLI seat"), "{status}");
