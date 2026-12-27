@@ -159,7 +159,7 @@ These are the rules the old server proved, applied to the new engine.
 7. **`receipt_id`** (optional) ties a start to a quote: unknown, used, expired (15 minutes), other-argument
    and price-rose receipts are `RECEIPT_INVALID`. A receipt is checked and marked used under one lock, so two
    simultaneous starts cannot both use it.
-8. **Local CLI seats need three gates:** stdio `--allow-cli`, `use_cli_seats: true`, and `max_usd`. Each call requires its own fallback consent. See [local CLI seat consent](#local-cli-seat-consent).
+8. **Starting on local CLI seats needs three gates:** stdio `--allow-cli`, `use_cli_seats: true`, and `max_usd`. A quote needs only the first two. Each call requires its own fallback consent. See [local CLI seat consent](#local-cli-seat-consent).
 
 Error codes: `INVALID_ARGUMENT`, `MISSING_ARGUMENT` (a required field was left out), `NOT_FOUND`, `PATH_NOT_ALLOWED`, `PRICING_FAILED`, `FIT_PROBLEM`,
 `CLI_NOT_ALLOWED`, `CLI_UNHEALTHY`, `CLI_PROMPT_TOO_BIG`, `CLI_QUOTA`, `CLI_CONSENT_REQUIRED`, `PRICE_CHANGED`, `OVER_MAX_USD`, `NEEDS_SELF_CONFIRM`, `DAILY_CAP`, `RECEIPT_INVALID`, `REQUEST_ID_REUSED`,

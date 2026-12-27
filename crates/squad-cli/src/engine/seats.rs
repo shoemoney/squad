@@ -131,6 +131,19 @@ pub struct SeatSize {
 /// The longest a too-big refusal waits to learn what else is wrong with the other seats.
 const OTHER_SEATS_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 impl SeatSize {
+    /// The most code, in the seat's tokens, that fits beside everything else this call carried:
+    /// Squad's words, the request and the room for the answer. `code_tokens` and `code_bytes`
+    /// are what the code in it came to.
+    pub(crate) fn room(&self, code_tokens: u64, code_bytes: usize) -> u64 {
+        let by_tokens = self
+            .limit_tokens
+            .saturating_sub(self.est_tokens.saturating_sub(code_tokens));
+        let spare = self
+            .cap_bytes
+            .saturating_sub(self.bytes.saturating_sub(code_bytes));
+        let by_bytes = u128::from(code_tokens) * spare as u128 / code_bytes.max(1) as u128;
+        u64::try_from(by_bytes).map_or(by_tokens, |bytes| by_tokens.min(bytes))
+    }
     /// The limit that was hit, and only that one.
     pub(super) fn facts(&self, counted: &str) -> String {
         if self.est_tokens > self.limit_tokens {
@@ -843,8 +856,9 @@ impl Shared {
         );
         let _ = self.tx.send(Ev::PlanRooms(rooms));
     }
-    /// [`Self::send_plan_rooms`] without the writers left out or moved off their seat.
-    pub(super) fn send_run_rooms(&self) {
+    /// [`Self::send_plan_rooms`] without the writers left out or moved off their seat, each
+    /// room taking off what this refused request really carries, not a typical one.
+    pub(super) fn send_run_rooms(&self, system: &str, user: &str) {
         let nicks: Vec<&str> = self
             .cfg
             .members
@@ -853,9 +867,18 @@ impl Shared {
             .filter(|m| self.seat_kind(&cli_seats::member_seat(&m.nick)).is_some())
             .map(|m| m.nick.as_str())
             .collect();
-        let state = self.seats.read().unwrap();
-        let rooms =
-            cli_seats::plan::writer_rooms(&state.router.seats, &state.settings, nicks.into_iter());
+        let mut rooms = {
+            let state = self.seats.read().unwrap();
+            cli_seats::plan::writer_rooms(&state.router.seats, &state.settings, nicks.into_iter())
+        };
+        if let Some(ctx) = self.ctx() {
+            for (kind, room) in &mut rooms {
+                let size = self.seat_size(*kind, system, user, openrouter::MAX_OUTPUT_TOKENS);
+                let code = cli_seats::plan::code_tokens(*kind, ctx.pack.text_size());
+                *room = size.room(code, ctx.text.len());
+            }
+            rooms.sort_by_key(|(_, room)| *room);
+        }
         let _ = self.tx.send(Ev::RunRooms(rooms));
     }
     /// Over the seat's byte or token limit, or a size its provider already refused.
@@ -914,21 +937,25 @@ impl Shared {
                     cli_seats::member_seat(&m.nick),
                     self.swapped(&m.model),
                     user,
+                    true,
                 )
             })
             .filter(|(seat, ..)| self.seat_kind(seat).is_some())
             .collect();
         if self.leader_seat_kind().is_some() {
             // Only its health: the leader's real prompts are sized when they exist.
-            seats.push(("leader".into(), self.leader_model(), ""));
+            seats.push(("leader".into(), self.leader_model(), "", false));
         }
         // One kind's seats share a login, so they go one after another; kinds go side by side.
         let mut kinds = std::collections::BTreeMap::<CliKind, Vec<_>>::new();
-        for (seat, model, user) in seats {
+        for (seat, model, user, sized) in seats {
             if let Some(kind) = self.seat_kind(&seat)
                 && !refused.iter().any(|p| p.seat == seat)
             {
-                kinds.entry(kind).or_default().push((seat, model, user));
+                kinds
+                    .entry(kind)
+                    .or_default()
+                    .push((seat, model, user, sized));
             }
         }
         // Cancelling, not dropping, ends a check: its process is reaped and a wait for a seat
@@ -937,9 +964,9 @@ impl Shared {
         let mode = self.mode();
         let checks = futures_util::future::join_all(kinds.into_values().map(|seats| async {
             let mut found = Vec::new();
-            for (seat, model, user) in seats {
+            for (seat, model, user, sized) in seats {
                 let result = self
-                    .plan_seat_capped_with_cancel(
+                    .check_and_plan_seat(
                         &seat,
                         &model,
                         None,
@@ -950,6 +977,7 @@ impl Shared {
                         Some(&stop),
                         mode,
                         true,
+                        sized,
                     )
                     .await;
                 if stop.is_cancelled() {
@@ -1147,6 +1175,27 @@ impl Shared {
         // False for a call that carries no code pack (format repair).
         packed: bool,
     ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
+        self.check_and_plan_seat(
+            seat, model, info, system, user, attack, cap, cancel, mode, packed, true,
+        )
+        .await
+    }
+    #[allow(clippy::too_many_arguments)]
+    async fn check_and_plan_seat(
+        &self,
+        seat: &str,
+        model: &str,
+        info: Option<&ModelInfo>,
+        system: &str,
+        user: &str,
+        attack: Option<Arc<crate::prompts::CliAttack>>,
+        cap: u64,
+        cancel: Option<&tokio_util::sync::CancellationToken>,
+        mode: Mode,
+        packed: bool,
+        // False to learn only whether the seat can run at all.
+        sized: bool,
+    ) -> Result<(CallPlan, Option<CliLine>), QuoteErr> {
         let cancel = cancel
             .cloned()
             .unwrap_or_else(|| self.run_cancel.lock().unwrap().clone());
@@ -1178,10 +1227,15 @@ impl Shared {
                 "Confirm the CLI path before use".into(),
             )
         })?;
-        if cli_seats::detect::Integrity::check(kind, pin)
-            .await
-            .is_none()
-        {
+        // Hashing the files can be slow on a slow disk. Nothing is running yet, so a caller
+        // that gave up does not wait for it.
+        let checked = tokio::select! {
+            checked = cli_seats::detect::Integrity::check(kind, pin) => checked,
+            _ = cancel.cancelled() => {
+                return Err(QuoteErr::Msg("Pricing cancelled; nothing sent".into()));
+            }
+        };
+        if checked.is_none() {
             self.cli_health.lock().unwrap().remove(&kind);
             return Err(problem(
                 if pin.bin.exists() {
@@ -1215,7 +1269,7 @@ impl Shared {
         }
         // Size needs no seat, so it is refused before any wait for one.
         let size = self.seat_size_for(kind, system, user, cap, attack.as_deref(), packed);
-        if self.over_limit(seat, &size) {
+        if sized && self.over_limit(seat, &size) {
             let p = self.too_big(seat, model, kind, &size, chars, packed).await;
             return Err(QuoteErr::Seat(vec![p]));
         }

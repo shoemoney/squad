@@ -1826,7 +1826,10 @@ async fn a_status_wait_ends_on_time_and_cancelling_it_leaves_the_run_alone() {
             json!({"run_id": run, "wait_seconds": 1}),
         )
         .await;
-    assert!(began.elapsed() >= Duration::from_secs(1), "{held}");
+    let waited = began.elapsed();
+    assert!(waited >= Duration::from_secs(1), "{held}");
+    // Room for a slow machine, but well short of a wait ten times as long.
+    assert!(waited < Duration::from_secs(6), "{waited:?} {held}");
     assert_eq!(held["status"], "running", "{held}");
 
     c.send(tool_call(
@@ -1944,30 +1947,34 @@ async fn the_server_stops_while_status_calls_are_waiting() {
         .as_str()
         .unwrap_or_else(|| panic!("{started}"))
         .to_owned();
-    let waiting = tokio::spawn(async move {
-        let request = h
-            .client
-            .post(&h.url)
-            .bearer_auth(&h.token)
-            .header("content-type", "application/json")
-            .header("accept", "application/json, text/event-stream")
-            .header("mcp-protocol-version", PROTOCOL)
-            .header("mcp-session-id", h.session.clone().unwrap())
-            .body(
-                tool_call(
-                    3,
-                    "squad_run_status",
-                    json!({"run_id": run, "wait_seconds": 600}),
-                )
-                .to_string(),
-            );
-        if let Ok(response) = request.send().await {
-            let _ = response.text().await;
-        }
-    });
+    let request = h
+        .client
+        .post(&h.url)
+        .bearer_auth(&h.token)
+        .header("content-type", "application/json")
+        .header("accept", "application/json, text/event-stream")
+        .header("mcp-protocol-version", PROTOCOL)
+        .header("mcp-session-id", h.session.clone().unwrap())
+        .body(
+            tool_call(
+                3,
+                "squad_run_status",
+                json!({"run_id": run, "wait_seconds": 600}),
+            )
+            .to_string(),
+        );
+    // The answer's headers come at once and its body when the wait ends.
+    let response = tokio::time::timeout(Duration::from_secs(10), request.send())
+        .await
+        .expect("the wait opens")
+        .unwrap();
+    assert!(response.status().is_success(), "{response:?}");
+    let waiting = tokio::spawn(response.text());
     tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(!waiting.is_finished(), "the wait ended before the stop");
     terminate(&mut child).await;
-    tokio::time::timeout(Duration::from_secs(5), waiting)
+    // A cut connection is as good an end as an answer: the request just must not hang.
+    let _ = tokio::time::timeout(Duration::from_secs(5), waiting)
         .await
         .expect("the waiting request ends")
         .unwrap();
