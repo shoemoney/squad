@@ -4191,7 +4191,7 @@ impl App {
     }
 
     fn seat_options(&self) -> Vec<String> {
-        self.seat_choices().into_iter().map(|o| o.label).collect()
+        self.seat_choices().into_iter().map(|o| o.text()).collect()
     }
     fn seat_choices(&self) -> Vec<crate::engine::RecoveryOption> {
         self.seat_issue
@@ -8952,12 +8952,12 @@ fn trim_first(options: &mut Vec<crate::engine::RecoveryOption>) {
     use crate::engine::{RecoveryAction, RecoveryOption};
     options.retain(|o| o.action != RecoveryAction::Back);
     for option in options.iter_mut() {
-        option.label = option.label.replace(" (recommended)", "");
+        option.recommended = false;
     }
     options.insert(
         0,
-        RecoveryOption::new(
-            "Limit to some folders or files (type-ahead) (recommended)",
+        RecoveryOption::suggested(
+            "Limit to some folders or files (type-ahead)",
             RecoveryAction::LimitPaths,
         ),
     );

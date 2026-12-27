@@ -3758,7 +3758,8 @@ async fn phase3_muse_before_writers_admits_three_and_offers_choice_for_four() {
             assert_eq!(problems[0].leader_capacity_writers, Some(count));
             assert!(problems[0].detail.contains("Before writers"));
             let options = problems[0].stage_options(Kind::Members, false);
-            assert!(options[0].contains("Squad Leader and ruling on OpenRouter (recommended"));
+            assert!(options[0].starts_with("Squad Leader and ruling on OpenRouter;"));
+            assert!(options[0].ends_with("(recommended)"));
             assert!(options[1].contains("fewer writers"));
             assert_eq!(options[2], "Cancel");
         }
@@ -7560,7 +7561,7 @@ async fn an_unpaid_openrouter_fallback_recommends_the_cli_retry() {
                 RecoveryAction::OpenRouter
             }
         );
-        assert!(first.label.ends_with("(recommended)"), "{}", first.label);
+        assert!(first.recommended, "{}", first.label);
     }
 }
 #[test]
@@ -7596,10 +7597,7 @@ fn out_of_credits_never_recommends_openrouter_in_any_recovery_menu() {
                 let unpaid = problem.stage_choices(stage, false);
                 let context = format!("{kind:?} {outcome:?} {stage:?}");
                 assert_eq!(unpaid.len(), paid.len(), "{context}");
-                let recommended: Vec<_> = unpaid
-                    .iter()
-                    .filter(|o| o.label.contains("(recommended"))
-                    .collect();
+                let recommended: Vec<_> = unpaid.iter().filter(|o| o.recommended).collect();
                 assert_eq!(recommended.len(), 1, "{context}");
                 assert_eq!(recommended[0].label, unpaid[0].label, "{context}");
                 assert_ne!(unpaid[0].action, OpenRouter, "{context}");
@@ -8523,4 +8521,17 @@ async fn a_held_seat_is_named_and_a_too_big_request_does_not_wait_for_it() {
         }
     }
     quoting.await.unwrap();
+}
+
+#[test]
+fn the_mark_comes_from_the_flag_and_screens_get_the_finished_words() {
+    let choice = RecoveryOption::suggested("Any wording", RecoveryAction::Back);
+    assert_eq!(choice.text(), "Any wording (recommended)");
+    assert_eq!(
+        serde_json::to_value(&choice).unwrap(),
+        serde_json::json!({"label": "Any wording (recommended)", "action": "back"})
+    );
+    let plain = RecoveryOption::new("Not recommended for large code", RecoveryAction::Back);
+    assert!(!plain.recommended);
+    assert_eq!(plain.text(), "Not recommended for large code");
 }
