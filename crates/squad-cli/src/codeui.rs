@@ -274,11 +274,15 @@ impl RepoView {
     pub fn editing(&self) -> bool {
         self.focus == Focus::Path
     }
-    /// Pasted text goes into the folder box when it is being edited.
+    /// Pasted text goes into whichever box is being typed in.
     pub fn paste(&mut self, text: &str) {
         if self.focus == Focus::Path {
             self.path.extend(text.chars().filter(|c| !c.is_control()));
             self.refresh_suggestions();
+        } else if self.focus == Focus::Only
+            && let Some(pick) = &mut self.picking
+        {
+            pick.paste(text);
         }
     }
 
@@ -869,6 +873,11 @@ impl PathPick {
             .collect()
     }
 
+    fn paste(&mut self, text: &str) {
+        self.typed.extend(text.chars().filter(|c| !c.is_control()));
+        self.refresh();
+    }
+
     /// Editing keys. Enter and Esc belong to the screen that holds the box.
     fn key(&mut self, key: KeyEvent) {
         let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
@@ -999,6 +1008,13 @@ impl FitView {
             selected: 0,
             paths: None,
             plans: None,
+        }
+    }
+
+    /// Pasted text goes into the folders box when it is open.
+    pub fn paste(&mut self, text: &str) {
+        if let Some(pick) = &mut self.paths {
+            pick.paste(text);
         }
     }
 

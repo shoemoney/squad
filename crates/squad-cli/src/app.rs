@@ -853,6 +853,10 @@ impl App {
                     if let Some(repo) = &mut self.repo {
                         repo.paste(&text);
                     }
+                } else if self.screen == Screen::Fit {
+                    if let Some(fit) = &mut self.fit {
+                        fit.paste(&text);
+                    }
                 } else if self.screen == Screen::Idea {
                     let clean: String = text
                         .replace("\r\n", "\n")
@@ -9061,6 +9065,59 @@ mod phase2_seat_choices {
         app.seat_issue.as_mut().unwrap().1.openrouter_model.clear();
         let text = screen(&mut app);
         assert!(text.contains(&format!("{said}.")), "{text}");
+    }
+
+    #[tokio::test]
+    async fn text_pasted_into_either_folder_picker_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("big.rs"), "let value = 1;\n".repeat(200)).unwrap();
+        let mut view = crate::codeui::RepoView::open(Mode::Review, dir.path())
+            .with_rooms(vec![(crate::cli_seats::CliKind::Antigravity, 500)]);
+        while view.is_scanning() {
+            view.poll();
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        let mut app = App::new(
+            Look::plain(),
+            vec![],
+            tokio::sync::mpsc::unbounded_channel().0,
+        );
+        app.repo = Some(view);
+        app.screen = Screen::Repo;
+        let shown = |app: &mut App| {
+            let area = Rect::new(0, 0, 120, 40);
+            let mut buf = Buffer::empty(area);
+            app.render(area, &mut buf);
+            buf.content().iter().map(|c| c.symbol()).collect::<String>()
+        };
+        let enter = || Msg::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        // The first row opens the picker.
+        app.update(enter());
+        app.update(Msg::Paste("src/pasted\n.rs".into()));
+        let text = shown(&mut app);
+        assert!(text.contains("src/pasted.rs"), "{text}");
+
+        app.fit = Some(crate::codeui::FitView::new(
+            crate::engine::FitReport {
+                kind: Kind::Members,
+                too_small: vec![],
+                needed: 0,
+                pack_tokens: 0,
+                swap_to: vec![],
+                can_trim: true,
+                has_tests: false,
+                tests_cut: 0,
+            },
+            Some(dir.path()),
+        ));
+        app.screen = Screen::Fit;
+        app.update(enter());
+        assert!(shown(&mut app).contains("big.rs"));
+        app.update(Msg::Paste("zz-pasted\t".into()));
+        // The paste also refreshes the matches under the box.
+        let text = shown(&mut app);
+        assert!(text.contains("zz-pasted"), "{text}");
+        assert!(!text.contains("big.rs "), "{text}");
     }
 
     #[tokio::test]
