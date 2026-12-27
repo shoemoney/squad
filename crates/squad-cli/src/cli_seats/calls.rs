@@ -20,7 +20,7 @@ impl std::fmt::Display for CallRefusal {
             Self::Cap { used, cap } => write!(f, "Used {used} of {cap} CLI calls today (SQUAD_CLI_DAILY_MAX_CALLS). Resets at 00:00 local time tomorrow. Nothing was sent."),
             Self::Timeout => f.write_str("Timed out waiting for the CLI call counter. Nothing was sent; try again or Back."),
             Self::Storage => f.write_str("Squad cannot save its daily CLI call record, so it will not start a CLI. Nothing was sent."),
-            Self::Corrupt => f.write_str("Squad cannot read its daily CLI call count (cli-calls.json in its data folder), so it will not start a CLI. Run squad doctor for the fix. Nothing was sent."),
+            Self::Corrupt => f.write_str("Squad cannot read its daily CLI call count (cli-calls.json in its data folder), so it will not start a CLI. Run squad doctor --seats for the fix. Nothing was sent."),
             Self::Cancelled => f.write_str("CLI call cancelled before dispatch. Nothing was sent."),
         }
     }
@@ -443,7 +443,7 @@ mod tests {
         .unwrap();
         assert_eq!(counter.today(&c).await, Err(CallRefusal::Corrupt));
         let message = CallRefusal::Corrupt.to_string();
-        assert!(message.contains("cli-calls.json") && message.contains("squad doctor"));
+        assert!(message.contains("cli-calls.json") && message.contains("squad doctor --seats"));
         fs::write(
             t.path().join("cli-calls.json"),
             format!(
