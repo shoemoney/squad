@@ -428,6 +428,8 @@ struct Priced {
     session: Session,
     view: Value,
     worst: Micros,
+    /// What the run is expected to pay: the worst case without paid cover for plan seats.
+    spend: Micros,
     expected: usize,
     cfg: Config,
     pack: Option<PackInfo>,
@@ -1150,6 +1152,7 @@ impl Backend {
             }
             p.view["cliSeats"] = p.view.get("cliSeats").cloned().unwrap_or(json!([]));
             p.view["counterfactualUsd"] = Value::Null;
+            let mut all = None;
             if !p.cfg.cli.off && !p.cfg.seats.is_empty() {
                 let mut baseline = req.clone();
                 baseline.use_cli_seats = false;
@@ -1162,9 +1165,10 @@ impl Backend {
                 };
                 if let Ok(Ok(original)) = original {
                     p.view["counterfactualUsd"] = original.view["typicalUsd"].clone();
+                    all = Some(original.spend);
                 }
             }
-            Self::money_notes(&mut p.view);
+            Self::money_notes(&mut p.view, all, p.spend);
         }
         Ok(priced)
     }
@@ -1181,20 +1185,18 @@ impl Backend {
 
     /// The OpenRouter money notes, from the same numbers as the fields beside them. The
     /// engine's own lines price later stages at their ceilings, so they are not used here.
-    fn money_notes(view: &mut Value) {
+    fn money_notes(view: &mut Value, all: Option<Micros>, left: Micros) {
         if view["cliSeats"].as_array().is_none_or(Vec::is_empty) {
             return;
         }
-        let micros = |key: &str| view[key].as_f64().map(money::usd_up);
-        let numbers = micros("counterfactualUsd").zip(micros("typicalUsd"));
         // A debate has no typical figure, only the most it can cost.
         let (about, saved) = if view["tool"] == Tool::Debate.name() {
             ("at most", "up to ")
         } else {
             ("about", "")
         };
-        let lines = match numbers {
-            Some((all, left)) => {
+        let lines = match all {
+            Some(all) => {
                 let saving = all.saturating_sub(left);
                 let pct = (saving * 100 + all / 2)
                     .checked_div(all)
@@ -1462,6 +1464,7 @@ impl Backend {
             session: s,
             view,
             worst,
+            spend: typical,
             expected,
             cfg,
             pack,
@@ -1501,6 +1504,10 @@ impl Backend {
                 _ => {}
             }
         };
+        // A debate line is one try and its two retries make three; a plan seat's line is $0, so
+        // this leaves out the paid cover bought in case a seat fails.
+        let paid = |q: &Quote| q.lines.iter().map(|l| l.micros).sum::<Micros>() * 3;
+        let mut spend = paid(&quote);
         let mut summary_total = 0;
         if summarize {
             s.debate(DebateCmd::EstimateSummary(
@@ -1523,7 +1530,10 @@ impl Backend {
                     Ev::Debate(DebateEv::Quote {
                         quote,
                         summary: true,
-                    }) => break quote.total(),
+                    }) => {
+                        spend += paid(&quote);
+                        break quote.total();
+                    }
                     Ev::Debate(DebateEv::Failed(m)) => {
                         return Err(McpError::new("PRICING_FAILED", m));
                     }
@@ -1555,6 +1565,7 @@ impl Backend {
             session: s,
             view,
             worst,
+            spend,
             expected: 0,
             cfg,
             pack: None,

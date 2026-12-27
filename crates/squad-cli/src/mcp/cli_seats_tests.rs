@@ -1173,6 +1173,44 @@ async fn with_seats_switched_off_the_smaller_offer_is_on_openrouter() {
     take_offer(&b, a, offer).await;
 }
 
+#[tokio::test]
+async fn paid_cover_for_a_debate_is_not_counted_as_money_spent() {
+    let (_t, _server, b) = fixture("ok", true).await;
+    let a = json!({"question":"Tabs or spaces?","model_a":"vendor/own","model_b":"vendor/repair","judge":"vendor/own","rounds":2,"use_cli_seats":true,"allow_openrouter_fallback":true,"max_usd":100});
+    let view = b
+        .quote(crate::mcp::types::QuoteArgs {
+            tool: Tool::Debate.name().into(),
+            args: a,
+        })
+        .await
+        .unwrap();
+    assert!(view["worstCaseUsd"].as_f64().unwrap() > 0.0, "{view}");
+    let all = crate::money::fmt_usd(crate::money::usd_up(
+        view["counterfactualUsd"].as_f64().unwrap(),
+    ));
+    assert_eq!(
+        money_notes(&view),
+        [format!("at most {all}"), format!("up to {all} (100%)")],
+        "{view}"
+    );
+}
+
+/// 4.03 dollars read back from the JSON number rounds up to 4.04.
+#[test]
+fn money_notes_use_the_micros_not_the_json_number() {
+    let all = 4_030_000;
+    let mut view = json!({
+        "tool": "squad_plan_idea", "cliSeats": [{}], "notes": [],
+        "counterfactualUsd": crate::mcp::runs::usd(all), "typicalUsd": 0.0,
+    });
+    Backend::money_notes(&mut view, Some(all), 0);
+    assert_eq!(
+        money_notes(&view),
+        ["about $4.03 typical", "$4.03 (100%)"],
+        "{view}"
+    );
+}
+
 /// The writers answer with PRDs far past the expected size, and the seat cap admits the
 /// expected combine but not the real one.
 async fn oversize() -> (tempfile::TempDir, OfflineServer, Backend) {
