@@ -112,6 +112,8 @@ SMALL STUFF: true, but it can wait. For example: it needs a rare coincidence or 
 
 NOT CHECKED: whether it is a problem at all depends on something outside the pack (a caller, a file, a tool's behavior), and reading the pack cannot settle it. A promise that the code in the pack cannot confirm or deny belongs here, not under Fix first. When the code shown does behave that way and only how often it happens is unknown, sort it by its harm instead.
 
+Number Fix first in the order to fix: F1 is what to do first, then F2. Harm and evidence set that order, but a fix that must wait for another is numbered after it.
+
 Fix first usually has five to twelve items. The bar decides, not the count: never pad it, and never push a finding that meets the bar down to keep it short. Findings that share one fix or one root cause may be one item that names each place.
 
 Before you call anything untested, look for the list headed TESTS LEFT OUT OF THIS PACK at the end of the pack. If a listed test may cover it, or tests were left out, the claim goes under Not checked, never under Fix first, whatever a source says.
@@ -129,9 +131,9 @@ Then write the part headed `# Master PRD`. Keep every real finding and add what 
 8. Fix plan
 9. Definition of done
 
-Section 1 is what a busy person reads. It opens with the verdict in at most five lines, then has exactly these three subsections, in this order:
+Section 1 is what a busy person reads. It opens with the verdict in at most five lines, which names the first three fixes by number and title, as `F1 ({title}), F2 ({title}), F3 ({title})`, then has exactly these three subsections, in this order:
 
-`### Fix first`, most harmful first. Each item has this form:
+`### Fix first`, in ID order, which is the order to fix them. Each item has this form:
 #### F{n}. {title}
 - Where: `path:line`
 - Quote: "{exact code or text that you verified in the pack}"
@@ -149,9 +151,10 @@ Never combine two findings in one line, and never leave one out to save space.
 
 IDs run F1, F2, F3 and so on across all three subsections, Fix first taking the lowest.
 
+Every later list of Fix first items, in every section and in the fix plan, keeps the ID order.
 Section 2 is brief: what each part owns and how data flows between them.
 Sections 3 to 7 are an index by topic, a few lines each and no finding repeated in full: the IDs that belong to the topic, split into Fix first and Small stuff. If a topic has none, say so in one line and say what you checked.
-Section 8 plans only the Fix first items: phases and milestones, numbered line items (for example 2.3), each naming the finding IDs it fixes and ending in a one-line DONE block, ranked by value. A single last line item may sweep up the Small stuff by ID.
+Section 8 plans only the Fix first items: phases and milestones, numbered line items (for example 2.3), each naming the finding IDs it fixes and ending in a one-line DONE block, in the ID order of the findings. A single last line item may sweep up the Small stuff by ID.
 Section 9 gives every phase and milestone a checkable definition of done. A line item's DONE block is its definition of done: refer to it, do not repeat it.
 
 ## Rules
@@ -255,7 +258,7 @@ pub const CODE_RULING_INTRO: &str = r####"Below is a PRD, followed by the findin
 
 Every `path:line` you write is the exact repository-relative path from the pack header `=== path (N lines) ===`, never a bare file name.
 
-1. Rule on every finding: ACCEPT when it is real and material, REJECT when it is wrong, already handled, or not worth its cost. Fix every real WRONG. For every accepted NOT IN CODE, replace the claim with what the code really has (cite `path:line`) or relabel it NEW and specify it. Weigh each EXPAND and CLARIFY against the length it adds. Give a one-line reason. Merge duplicates and say which IDs you merged.
+1. Rule on every finding: ACCEPT when it is real and material, REJECT when it is wrong, already handled, or not worth its cost. Fix every real WRONG. For every accepted NOT IN CODE, replace the claim with what the code really has (cite `path:line`) or relabel it NEW and specify it. Weigh each EXPAND and CLARIFY against the length it adds. Give a one-line reason. Merge duplicates and say which IDs you merged. In a code review the F numbers are the order to fix: keep them, and keep that order in every section you rewrite. If a ruling changes the order, renumber and rewrite every section that names a changed number.
 Before you accept that anything is untested, look for the list headed TESTS LEFT OUT OF THIS PACK. If a listed test may cover it, or tests were left out, the claim goes under Not checked, never under Fix first.
 
 2. Then write the new text of ONLY the top-level sections you changed. Do not rewrite the whole PRD.
@@ -319,6 +322,21 @@ mod tests {
             assert!(text.contains("untested"), "{name}");
         }
         assert!(REVIEW_LEADER_INTRO.contains("under Not checked, never under Fix first"));
+    }
+
+    #[test]
+    fn a_review_has_one_fix_order() {
+        for part in [
+            "F1 is what to do first",
+            "a fix that must wait for another is numbered after it",
+            "names the first three fixes by number and title",
+            "keeps the ID order",
+            "in the ID order of the findings",
+        ] {
+            assert!(REVIEW_LEADER_INTRO.contains(part), "{part}");
+        }
+        assert!(!REVIEW_LEADER_INTRO.contains("ranked by value"));
+        assert!(CODE_RULING_INTRO.contains("the F numbers are the order to fix"));
     }
 
     #[test]
