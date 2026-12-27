@@ -359,7 +359,9 @@ function loginForm() {
   const form = h('form', { class: 'card narrow', onsubmit: async (e) => {
     e.preventDefault();
     err.textContent = '';
-    const signed = await signIn(input.value);
+    let signed;
+    try { signed = await signIn(input.value); }
+    catch { err.textContent = 'Cannot reach Squad. Check that it is still running, then press Sign in again (recommended). Or close this tab.'; return; }
     if (!signed) { err.textContent = 'That token is not valid. Check it and try again.'; return; }
     input.value = '';
     // Reload rather than start() in place: after a restart or upgrade this tab may hold old scripts. The reload
@@ -389,11 +391,19 @@ async function signInScreen() {
   else loginForm();
 }
 
+/** No reload here: with storage blocked it would forget the session, and ask for the token again. */
+function startFailed() {
+  message('Check that Squad is still running, then press Try again (recommended): you do not need to sign in again for this. Or close this tab.', 'Squad did not load');
+  view.firstChild.append(h('div', { class: 'row' }, button({ label: 'Try again', kind: 'primary', onclick: () => start() })));
+}
+
 async function start() {
-  const stateRes = await fetch('/api/state', { headers: withSession() });
-  if (stateRes.status === 401) { await signInScreen(); return; }
-  if (!stateRes.ok) { message('Squad answered with an error. Reload the page, or start Squad again.'); return; }
-  store.state = await stateRes.json();
+  try {
+    const stateRes = await fetch('/api/state', { headers: withSession() });
+    if (stateRes.status === 401) { await signInScreen(); return; }
+    if (!stateRes.ok) { startFailed(); return; }
+    store.state = await stateRes.json();
+  } catch { startFailed(); return; }
   try { store.info = await api('/api/info'); } catch { store.info = { local: false, version: '', base: '', repo_start: '' }; }
   try { store.themes = await api('/api/themes'); } catch { store.themes = null; }
   document.getElementById('shell').replaceChildren(header(), h('div', { id: 'conn', class: 'conn', role: 'status', hidden: true }, spinner('Lost the connection. Reconnecting. Nothing is lost: Squad keeps running.')), view, footer());
