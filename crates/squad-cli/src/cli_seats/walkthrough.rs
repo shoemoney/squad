@@ -1364,6 +1364,8 @@ mod tests {
         let launch = t.path().join("repo/sub");
         std::fs::create_dir_all(&launch).unwrap();
         std::fs::create_dir(t.path().join("repo/.git")).unwrap();
+        // An empty folder is not a git root.
+        std::fs::write(t.path().join("repo/.git/HEAD"), "ref: refs/heads/main\n").unwrap();
         let local = fakecli::write(&t.path().join("repo/bin"), "claude-ok");
         let file = t.path().join("seats.env");
         let shadow_file = crate::config::default_env_file(&env).unwrap();
