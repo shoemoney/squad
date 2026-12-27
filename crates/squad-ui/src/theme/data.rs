@@ -424,6 +424,12 @@ pub fn builtin(name: &str) -> Option<ThemeData> {
                         "selection" => fg,
                         "selection_text" => bg,
                         "border" if mode == ThemeMode::Dark => data.color("dim_text"),
+                        _ if mode == ThemeMode::Mono => fg,
+                        "diff_added" | "free" => data.color("success"),
+                        "diff_removed" => data.color("error"),
+                        "paid" => data.color("warning"),
+                        "info" => data.color("link"),
+                        "heading" | "trail" => data.color("accent"),
                         _ => fg,
                     },
                 );
