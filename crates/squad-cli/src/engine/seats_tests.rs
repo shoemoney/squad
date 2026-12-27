@@ -4006,6 +4006,7 @@ async fn native_claude_leader_combine(probe_health: bool) {
     s.cli_health.lock().unwrap().insert(
         CliKind::Claude,
         pin,
+        Some("opus".into()),
         health::Health {
             version: "2.1.346 (Claude Code)".into(),
             flags_ok: true,
@@ -5844,21 +5845,21 @@ mod debate_phase7 {
             s.cli_health
                 .lock()
                 .unwrap()
-                .insert(kind, pin.clone(), health.clone());
+                .insert(kind, pin.clone(), None, health.clone());
         }
         s.clear_debate_health("debate_a");
         assert!(
             s.cli_health
                 .lock()
                 .unwrap()
-                .get(CliKind::Muse, &pin)
+                .get(CliKind::Muse, &pin, None)
                 .is_none()
         );
         assert!(
             s.cli_health
                 .lock()
                 .unwrap()
-                .get(CliKind::Claude, &pin)
+                .get(CliKind::Claude, &pin, None)
                 .is_some()
         );
     }
@@ -8021,6 +8022,62 @@ async fn a_member_named_like_the_leader_shows_its_own_effort() {
         let line = seen.unwrap();
         assert_eq!((line.who.as_str(), line.effort.as_str()), (nick, "high"));
     }
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn a_review_effort_checks_the_model_it_sends_once() {
+    use crate::cli_seats::Effort;
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = agy_attack_config(t.path(), &server.base_url, "agy-ok");
+    cfg.cli.review_effort = Some(Effort::High);
+    // Turns the health check on for a fake seat.
+    cfg.cli.fake_gemini_endpoints = Some("http://127.0.0.1:1".into());
+    let mut missing = cfg.clone();
+    missing
+        .cli
+        .models
+        .insert(CliKind::Antigravity, "no-such-model-medium".into());
+    let listed = || {
+        std::fs::read_to_string(t.path().join("fixture/probes"))
+            .map_or(0, |s| s.lines().filter(|l| *l == "models").count())
+    };
+    let review = |cfg: Config| {
+        let (s, events) = shared_fixture(cfg, t.path());
+        let job = CodeJob {
+            mode: Mode::Review,
+            repo: t.path().into(),
+            opts: PackOptions {
+                include_tests: true,
+                only: vec![],
+            },
+            feature: String::new(),
+            context: None,
+        };
+        let pack = crate::codepack::Pack::from_saved("demo", t.path(), String::new());
+        s.install(job, pack, "idea".into(), None);
+        (s, events)
+    };
+
+    let (s, _events) = review(cfg);
+    for _ in 0..2 {
+        let (plan, _) = s
+            .plan_seat("member:fake", "vendor/own", None, "system", "user")
+            .await
+            .unwrap();
+        assert_eq!(
+            plan.cli.unwrap().model.as_deref(),
+            Some("gemini-4-neon-high")
+        );
+    }
+    assert_eq!(listed(), 1);
+
+    let (s, _events) = review(missing);
+    let refused = s
+        .plan_seat("member:fake", "vendor/own", None, "system", "user")
+        .await;
+    assert!(matches!(refused, Err(QuoteErr::Seat(p)) if p[0].outcome == CliOutcome::BadFlags));
 }
 
 #[tokio::test]

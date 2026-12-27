@@ -1077,36 +1077,33 @@ impl Shared {
         let check_health = !settings.fake || settings.fake_gemini_endpoints.is_some();
         let mut flags_ok = true;
         let mut auth = cli_seats::health::Auth::Plan;
+        let (cli_model, effort) = cli_seats::seat_effort(&settings, mode, seat, kind);
         if check_health {
-            let cached = self.cli_health.lock().unwrap().get(kind, pin);
+            // Check the model this call sends; an effort setting can rename agy's.
+            let mut checked = settings.clone();
+            checked.models.extend(cli_model.clone().map(|m| (kind, m)));
+            let cached = self
+                .cli_health
+                .lock()
+                .unwrap()
+                .get(kind, pin, cli_model.as_deref());
             let h = match cached {
                 Some(h) => h,
                 None => {
-                    let h = self.check_seat_health(kind, pin, &settings, &cancel).await;
+                    let h = self.check_seat_health(kind, pin, &checked, &cancel).await;
                     if h.outcome != Some(CliOutcome::Cancelled) {
-                        self.cli_health
-                            .lock()
-                            .unwrap()
-                            .insert(kind, pin.clone(), h.clone());
+                        self.cli_health.lock().unwrap().insert(
+                            kind,
+                            pin.clone(),
+                            cli_model.clone(),
+                            h.clone(),
+                        );
                     }
                     h
                 }
             };
             flags_ok = h.flags_ok;
             auth = h.auth;
-            if let Some(outcome) = h.outcome {
-                return Err(problem(outcome, h.detail));
-            }
-        }
-        let (cli_model, effort) = cli_seats::seat_effort(&settings, mode, seat, kind);
-        // The health check above saw the configured agy model, not the swapped one.
-        if check_health
-            && kind == CliKind::Antigravity
-            && cli_model != settings.models.get(&kind).cloned()
-        {
-            let mut swapped = settings.clone();
-            swapped.models.extend(cli_model.clone().map(|m| (kind, m)));
-            let h = self.check_seat_health(kind, pin, &swapped, &cancel).await;
             if let Some(outcome) = h.outcome {
                 return Err(problem(outcome, h.detail));
             }
