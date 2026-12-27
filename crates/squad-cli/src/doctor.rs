@@ -196,6 +196,41 @@ async fn online_checks(cfg: &Config, line: &mut impl FnMut(&str, Option<bool>, S
     }
 }
 
+fn codex_action(cfg: &Config, outcome: &crate::cli_seats::health::CliOutcome) -> Option<String> {
+    use crate::cli_seats::health::CliOutcome as O;
+    let unlisted_model = cfg
+        .cli
+        .models
+        .get(&crate::cli_seats::CliKind::Codex)
+        .is_some_and(|m| !crate::cli_seats::codex::MODELS.contains(&m.as_str()));
+    Some(match outcome {
+        O::ApiBilling | O::AuthUnknown => {
+            "Run codex login with your ChatGPT plan, then squad doctor --seats".into()
+        }
+        O::LoggedOut => "Run codex once yourself (or codex login) to refresh the plan login, then squad doctor --seats".into(),
+        O::Quota => "Wait for the plan's usage limit to reset, then run squad doctor --seats".into(),
+        O::Overflow | O::TooBig => {
+            "Trim the request or included files to the 160,000-token prompt cap before retrying".into()
+        }
+        O::Cancelled => "Run squad doctor --seats again when ready".into(),
+        O::CallCap => {
+            "Wait for the local midnight call-count reset, then run squad doctor --seats".into()
+        }
+        O::CallsOff => "Set SQUAD_CLI_DAILY_MAX_CALLS above zero, restart Squad, then run squad doctor --seats".into(),
+        O::LocalFailure => {
+            "Check private-directory permissions and free disk space, then run squad doctor --seats".into()
+        }
+        O::BadFlags if unlisted_model => format!(
+            "Set SQUAD_CLI_CODEX_MODEL to one of {} or remove it, then run squad doctor --seats",
+            crate::cli_seats::codex::MODELS.join(", ")
+        ),
+        O::Missing | O::Unconfirmed | O::Unproven | O::BadFlags => {
+            "Confirm the exact Linux Codex CLI 0.180.0 release folder from docs/cli-seats.md, then run squad doctor --seats".into()
+        }
+        _ => return None,
+    })
+}
+
 fn seat_recovery(
     cfg: &Config,
     seat: &str,
@@ -273,6 +308,18 @@ fn seat_recovery(
                 "Run squad doctor --seats again to refresh the inconclusive account check"
             }
         };
+        return format!(
+            "{}: {}\n1. Keep OpenRouter (recommended; remove the seat line, price shown before sending).\n2. {action}.\n3. Exit doctor.",
+            outcome.label(),
+            h.detail
+        );
+    }
+    // Only the causes with a Codex-specific answer; the rest use the shared advice.
+    if *kind == CliKind::Codex
+        && let Some(h) = health
+        && let Some(outcome) = &h.outcome
+        && let Some(action) = codex_action(cfg, outcome)
+    {
         return format!(
             "{}: {}\n1. Keep OpenRouter (recommended; remove the seat line, price shown before sending).\n2. {action}.\n3. Exit doctor.",
             outcome.label(),
@@ -434,6 +481,17 @@ async fn seat_checks(
     if cfg
         .seats
         .values()
+        .any(|k| *k == crate::cli_seats::CliKind::Codex)
+    {
+        line(
+            "Codex stages",
+            None,
+            crate::cli_seats::codex::STAGE_POLICY.into(),
+        );
+    }
+    if cfg
+        .seats
+        .values()
         .any(|k| *k == crate::cli_seats::CliKind::Gemini)
     {
         line(
@@ -554,6 +612,21 @@ async fn seat_checks(
                     "{} (configured); effective backend blocked; nothing sent\n    Pin: {pin}; version: {version}\n    Checks: {checks}\n    Admission: not admitted: {}\n    Seat next step: remove the seat line to use OpenRouter (recommended), or wait for admission; exit",
                     kind.bin_name(),
                     kind.missing_proof()
+                )
+            } else if kind.admitted()
+                && !cfg.cli.off
+                && seat == "leader"
+                && matches!(
+                    kind,
+                    crate::cli_seats::CliKind::Gemini
+                        | crate::cli_seats::CliKind::Antigravity
+                        | crate::cli_seats::CliKind::Codex
+                )
+            {
+                format!(
+                    "{} (configured); effective backend OpenRouter under the seat failure policy: {} is not offered as Squad Leader\n    Pin: {pin}; version: {version}\n    Checks: {checks}\n    Admission: admitted kind; member seats only\n    Seat next step: keep the Squad Leader on OpenRouter (recommended); remove its seat line",
+                    kind.bin_name(),
+                    kind.bin_name()
                 )
             } else if kind.admitted()
                 && !cfg.cli.off
@@ -720,6 +793,58 @@ mod seat_tests {
                 text.contains(expected),
                 "{outcome:?}: expected {expected}: {text}"
             );
+        }
+    }
+    #[test]
+    fn codex_recovery_names_the_real_cause() {
+        use crate::cli_seats::{
+            CliKind,
+            health::{Auth, CliOutcome, Health},
+        };
+        let t = tempfile::tempdir().unwrap();
+        let env = BTreeMap::from([
+            ("HOME".into(), t.path().display().to_string()),
+            ("OPENROUTER_API_KEY".into(), "synthetic".into()),
+        ]);
+        let mut cfg = config::from_entries(&[], &env, None).unwrap();
+        cfg.cli.pins.insert(
+            CliKind::Codex,
+            crate::cli_seats::Pin {
+                bin: "/must-not-execute".into(),
+                version: "codex-cli 0.180.0".into(),
+                sha256: String::new(),
+                runtime_sha256: None,
+                interp: None,
+                interp_sha256: None,
+            },
+        );
+        for (outcome, expected, reinstall) in [
+            (CliOutcome::Overflow, "160,000-token", false),
+            (CliOutcome::TooBig, "160,000-token", false),
+            (CliOutcome::Cancelled, "again when ready", false),
+            (CliOutcome::CallCap, "midnight", false),
+            (CliOutcome::Unconfirmed, "release folder", true),
+            (CliOutcome::Missing, "release folder", true),
+            (CliOutcome::Unproven, "release folder", true),
+        ] {
+            let h = Health {
+                version: "codex-cli 0.180.0".into(),
+                flags_ok: true,
+                missing_flags: vec![],
+                auth: Auth::Plan,
+                detail: "health cause".into(),
+                outcome: Some(outcome.clone()),
+            };
+            let text = seat_recovery(
+                &cfg,
+                "member:gpt",
+                &CliKind::Codex,
+                "confirmed",
+                false,
+                Some(&h),
+            );
+            assert!(text.contains(expected), "{outcome:?}: {text}");
+            assert_eq!(text.contains("release folder"), reinstall, "{text}");
         }
     }
     #[tokio::test]
@@ -974,12 +1099,12 @@ mod seat_tests {
         assert!(text.contains("CLI seats: none configured; all seats on OpenRouter"));
         assert!(!t.path().join("data").exists());
         let path = config::seats_file(&env).unwrap();
-        config::save_seat_lines(&path, &[("SQUAD_SEAT_GPT".into(), "codex".into())]).unwrap();
+        config::save_seat_lines(&path, &[("SQUAD_SEAT_GPT".into(), "grok".into())]).unwrap();
         config::save_seat_lines(&path, &[("SQUAD_LEADER_SEAT".into(), "kimi".into())]).unwrap();
         env.insert("SQUAD_SEATS_OFF".into(), "1".into());
         let (text, code) = run_with_seats(&opts, &env, false, true).await;
         assert_eq!(code, 0);
-        assert!(text.contains("CLI seat for Member gpt: codex"));
+        assert!(text.contains("CLI seat for Member gpt: grok"));
         assert!(text.contains("not admitted:"));
         assert!(
             text.contains("no probes run; this kind requires qualification before configuration")
@@ -1038,7 +1163,7 @@ mod seat_tests {
             "Next: Fix seat configuration (recommended): edit {}",
             path.display()
         )));
-        std::fs::write(&path, "SQUAD_SEAT_GPT=codex\n").unwrap();
+        std::fs::write(&path, "SQUAD_SEAT_GPT=grok\n").unwrap();
         std::fs::create_dir_all(t.path().join("data")).unwrap();
         let counter = t.path().join("data/cli-calls.json");
         std::fs::write(&counter, "corrupt").unwrap();
@@ -1123,8 +1248,8 @@ mod seat_tests {
         ]
         .into();
         let mut cfg = config::from_entries(&[], &env, None).unwrap();
-        cfg.seats.insert("leader".into(), CliKind::Codex);
-        cfg.seats.insert("member:gpt".into(), CliKind::Codex);
+        cfg.seats.insert("leader".into(), CliKind::Grok);
+        cfg.seats.insert("member:gpt".into(), CliKind::Grok);
         let pin = Pin {
             sha256: detect::hash(&bin).unwrap(),
             bin: bin.clone(),
@@ -1133,7 +1258,7 @@ mod seat_tests {
             interp: Some(fs::canonicalize("/bin/sh").unwrap()),
             interp_sha256: Some(detect::hash(&fs::canonicalize("/bin/sh").unwrap()).unwrap()),
         };
-        cfg.cli.pins.insert(CliKind::Codex, pin);
+        cfg.cli.pins.insert(CliKind::Grok, pin);
         detect::HASH_READS
             .lock()
             .unwrap()
@@ -1152,7 +1277,7 @@ mod seat_tests {
         assert_eq!(output.matches("auth unknown; no probes run").count(), 2);
         assert_eq!(output.matches("not admitted:").count(), 2);
         assert!(!output.contains("Next:"));
-        cfg.cli.pins.get_mut(&CliKind::Codex).unwrap().sha256 = "0".repeat(64);
+        cfg.cli.pins.get_mut(&CliKind::Grok).unwrap().sha256 = "0".repeat(64);
         let mut unconfirmed = String::new();
         seat_checks(&cfg, &env, &mut |_, _, detail| {
             unconfirmed.push_str(&detail);
@@ -1262,6 +1387,34 @@ mod seat_tests {
             assert!(!t.path().join("fixture/spawns").exists());
         }
     }
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn a_member_only_kind_is_never_reported_as_the_leader_backend() {
+        use crate::cli_seats::CliKind;
+        let t = tempfile::tempdir().unwrap();
+        let env = [
+            ("HOME".into(), t.path().join("home").display().to_string()),
+            ("OPENROUTER_API_KEY".into(), "fixture-abcdefgh".into()),
+            (
+                "SQUAD_DATA_DIR".into(),
+                t.path().join("data").display().to_string(),
+            ),
+        ]
+        .into();
+        let mut cfg = config::from_entries(&[], &env, None).unwrap();
+        cfg.seats.insert("leader".into(), CliKind::Codex);
+        let mut output = String::new();
+        seat_checks(&cfg, &env, &mut |_, _, detail| {
+            output.push_str(&detail);
+            output.push('\n');
+        })
+        .await;
+        assert!(
+            output.contains("is not offered as Squad Leader"),
+            "{output}"
+        );
+        assert!(!output.contains("codex plan quota"), "{output}");
+    }
     #[tokio::test]
     async fn unadmitted_writer_is_blocked_with_concrete_fix() {
         let t = tempfile::tempdir().unwrap();
@@ -1272,7 +1425,7 @@ mod seat_tests {
                 "SQUAD_DATA_DIR".into(),
                 t.path().join("data").display().to_string(),
             ),
-            ("SQUAD_SEAT_GPT".into(), "codex".into()),
+            ("SQUAD_SEAT_GPT".into(), "grok".into()),
         ]
         .into();
         let (text, code) = run_with_seats(

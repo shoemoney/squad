@@ -1,7 +1,8 @@
-//! Optional plan-backed CLI seats: Muse, Claude, Gemini, Qwen and Antigravity on qualified OSes.
+//! Optional plan-backed CLI seats: Muse, Claude, Codex, Gemini, Qwen and Antigravity on qualified OSes.
 mod admission;
 pub mod antigravity;
 pub mod calls;
+pub mod codex;
 pub mod configure;
 pub mod detect;
 pub mod events;
@@ -89,6 +90,22 @@ pub struct CliSettings {
     pub fake_shape: Option<events::EventShape>,
     #[cfg(test)]
     pub fake_idle: Option<Duration>,
+    /// Tests use the Codex kind as a generic fake unless one asks for its real rules.
+    #[cfg(test)]
+    pub fake_real_codex: bool,
+}
+impl CliSettings {
+    /// Codex's member-only, pinned-release, catalog and private-login rules.
+    pub(crate) fn codex_rules(&self) -> bool {
+        #[cfg(test)]
+        {
+            self.fake_real_codex
+        }
+        #[cfg(not(test))]
+        {
+            true
+        }
+    }
 }
 impl Default for CliSettings {
     fn default() -> Self {
@@ -123,6 +140,8 @@ impl Default for CliSettings {
             fake_shape: None,
             #[cfg(test)]
             fake_idle: None,
+            #[cfg(test)]
+            fake_real_codex: false,
         }
     }
 }

@@ -293,14 +293,14 @@ impl Draft {
                 if !offered().contains(&kind) {
                     return Err("That CLI is not offered here".into());
                 }
-                if matches!(kind, CliKind::Gemini | CliKind::Antigravity)
-                    && !self.seat.starts_with("member:")
+                if matches!(
+                    kind,
+                    CliKind::Gemini | CliKind::Antigravity | CliKind::Codex
+                ) && !self.seat.starts_with("member:")
                 {
-                    return Err("This CLI is writers only. Choose OpenRouter (recommended), another CLI, or Back.".into());
+                    return Err("This CLI is for member seats only. Choose OpenRouter (recommended), another CLI, or Back.".into());
                 }
-                if matches!(kind, CliKind::Qwen | CliKind::Codex)
-                    || !super::admitted(kind, &self.settings)
-                {
+                if kind == CliKind::Qwen || !super::admitted(kind, &self.settings) {
                     self.notice = format!(
                         "{}: {} is not admitted in this release. Nothing to set up; nothing changed. Choose OpenRouter (recommended), another CLI, or Back.",
                         kind.bin_name(),
@@ -701,16 +701,19 @@ impl Draft {
                 add("OpenRouter (recommended)".into(), "openrouter");
                 for kind in offered().into_iter().filter(|k| {
                     !self.settings.off
-                        && !matches!(k, CliKind::Qwen | CliKind::Codex)
+                        && *k != CliKind::Qwen
                         && super::admitted(*k, &self.settings)
                         && (self.seat.starts_with("member:")
-                            || !matches!(k, CliKind::Gemini | CliKind::Antigravity))
+                            || !matches!(
+                                k,
+                                CliKind::Gemini | CliKind::Antigravity | CliKind::Codex
+                            ))
                 }) {
                     add(backend_label(kind).into(), kind.bin_name());
                 }
                 (
                     "2. Pick a CLI",
-                    "gemini and agy are PRD writers only; they are hidden for leader and debate seats.\nqwen — not available: not admitted; Token Plan key does not qualify.\ncodex — not available: held; complete prevention of file changes and command execution is unverified.\nA CLI seat is opt-in. Prompts go directly to that provider under its plan and data terms; OpenRouter remains required for paid stages. Muse Contributor mode may share data. Never pool accounts.".into(), None, vec![])
+                    "gemini and agy are PRD writers only, codex is a member seat (PRDs and attacks); all three are hidden for leader and debate seats.\nqwen — not available: not admitted; Token Plan key does not qualify.\nA CLI seat is opt-in. Prompts go directly to that provider under its plan and data terms; OpenRouter remains required for paid stages. Muse Contributor mode may share data. Never pool accounts.".into(), None, vec![])
             }
             Step::Path => {
                 let Some(kind) = kind else {
@@ -993,9 +996,7 @@ fn backend_label(kind: CliKind) -> &'static str {
         CliKind::Gemini => "gemini — Workspace Code Assist only; writers only",
         CliKind::Qwen => "qwen — not admitted; Token Plan key does not qualify",
         CliKind::Antigravity => "agy — personal Google plan via agy login; Workspace unsupported",
-        CliKind::Codex => {
-            "codex — held: complete prevention of file changes and command execution is unverified"
-        }
+        CliKind::Codex => "codex — ChatGPT plan; Linux member seats: PRDs and attacks",
         _ => "Not offered",
     }
 }
@@ -1011,7 +1012,7 @@ fn description(kind: CliKind) -> &'static str {
             "personal Google plan via agy login; writers only; Workspace unsupported; requires an admitted Linux pin"
         }
         CliKind::Codex => {
-            "held: complete prevention of file changes and command execution is unverified"
+            "ChatGPT plan login; member seats only; requires the admitted Linux 0.180.0 pin"
         }
         _ => "not admitted",
     }
@@ -1020,6 +1021,7 @@ fn install_guidance(kind: CliKind) -> String {
     let versions = kind.version_advice();
     let guide = match kind {
         CliKind::Antigravity => super::antigravity::reinstall_guidance(),
+        CliKind::Codex => super::codex::reinstall_guidance(),
         CliKind::Claude => format!("Install the qualified Linux native Claude Code {versions} from the official Claude Code distribution. {}", super::recovery::GUIDE),
         CliKind::Muse => format!("Install Muse Code from https://dev.meta.ai/docs/muse-code/ and keep the Meta launcher with its adjacent versioned payloads in a private frozen folder, because a normal install updates itself (docs/cli-seats.md, Pinned Muse installation). Version: {versions}."),
         CliKind::Gemini => format!("Install the qualified Gemini CLI {versions} package from https://github.com/google-gemini/gemini-cli/releases outside this project. A Workspace Code Assist Standard/Enterprise login is required."),
@@ -1044,6 +1046,7 @@ fn models(kind: CliKind) -> Vec<String> {
             "gemini-3.1-flash-lite",
         ],
         CliKind::Claude => vec!["opus", "sonnet", "haiku", "claude-opus-5-6"],
+        CliKind::Codex => super::codex::MODELS.to_vec(),
         CliKind::Antigravity => vec![
             "gemini-4-neon-medium",
             "gemini-4-neon-high",
@@ -1451,6 +1454,7 @@ mod tests {
                 .iter()
                 .all(|c| !matches!(c.value.as_str(), "qwen" | "codex"))
         );
+        assert!(v.detail.contains("codex is a member seat"));
         assert!(d.apply(choose("agy"), &cx).await.is_err());
         let cursor = TerminalView {
             text: "clau".into(),

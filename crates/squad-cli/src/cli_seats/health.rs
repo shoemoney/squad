@@ -161,6 +161,14 @@ pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
             return outcome;
         }
     }
+    if kind == CliKind::Codex {
+        if s.contains("401 unauthorized") || s.contains("sign in again") {
+            return CliOutcome::LoggedOut;
+        }
+        if s.contains("out of room in the model's context window") {
+            return CliOutcome::Overflow;
+        }
+    }
     if kind == CliKind::Claude
         && (s.contains("rate_limit_error")
             || s.contains("you've hit your limit")
@@ -224,7 +232,17 @@ pub fn classify(kind: CliKind, code: Option<i32>, stderr: &str) -> CliOutcome {
         CliOutcome::Failed(code.unwrap_or(-1))
     }
 }
+fn both_streams(output: &std::process::Output) -> String {
+    format!(
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    )
+}
 pub fn auth_from_status(kind: CliKind, text: &str) -> Auth {
+    if kind == CliKind::Codex && text.lines().any(|l| l.trim() == "Logged in using ChatGPT") {
+        return Auth::Plan;
+    }
     if kind == CliKind::Antigravity {
         return super::antigravity::auth(text);
     }
@@ -390,7 +408,11 @@ where
         h.outcome = Some(
             if matches!(
                 kind,
-                CliKind::Claude | CliKind::Gemini | CliKind::Antigravity | CliKind::Qwen
+                CliKind::Claude
+                    | CliKind::Codex
+                    | CliKind::Gemini
+                    | CliKind::Antigravity
+                    | CliKind::Qwen
             ) && !pin.bin.exists()
             {
                 CliOutcome::Missing
@@ -417,9 +439,15 @@ where
         h.detail = format!("not admitted: {}", kind.missing_proof());
         return h;
     }
-    if kind == CliKind::Antigravity && !super::prove::version_is_proven(kind, pin, settings) {
+    if (kind == CliKind::Antigravity || (kind == CliKind::Codex && settings.codex_rules()))
+        && !super::prove::version_is_proven(kind, pin, settings)
+    {
         h.outcome = Some(CliOutcome::Unproven);
-        h.detail = super::antigravity::reinstall_guidance();
+        h.detail = if kind == CliKind::Codex {
+            super::codex::reinstall_guidance()
+        } else {
+            super::antigravity::reinstall_guidance()
+        };
         return h;
     }
     let result = async {
@@ -448,7 +476,12 @@ where
             }
             let help = run::probe_checked(
                 pin,
-                &["--help"],
+                // Codex's model flags belong to exec, not the top-level command.
+                if kind == CliKind::Codex && settings.codex_rules() {
+                    &["exec", "--help"]
+                } else {
+                    &["--help"]
+                },
                 &ws,
                 settings,
                 cancel,
@@ -506,7 +539,11 @@ where
                         classify(
                             kind,
                             status.status.code(),
-                            &String::from_utf8_lossy(&status.stderr),
+                            &if kind == CliKind::Codex {
+                                both_streams(&status)
+                            } else {
+                                String::from_utf8_lossy(&status.stderr).into_owned()
+                            },
                         ),
                         "CLI login-status probe failed",
                     ));
@@ -526,9 +563,21 @@ where
                     Auth::ApiKey
                 } else if kind == CliKind::Muse {
                     muse_auth(&status.stdout, ws.muse_oauth())
+                } else if kind == CliKind::Codex {
+                    // `codex login status` reports on stderr, warnings on either stream.
+                    classify_auth(kind, &both_streams(&status))
                 } else {
                     classify_auth(kind, &String::from_utf8_lossy(&status.stdout))
                 };
+                if kind == CliKind::Codex && settings.codex_rules() && h.auth == Auth::Plan {
+                    super::codex::prepare(
+                        pin, &ws, settings, cancel,
+                        deadline.saturating_duration_since(tokio::time::Instant::now()),
+                        integrity.clone(),
+                        settings.models.get(&kind).map(String::as_str),
+                    ).await?;
+                    h.detail = "Signed in with a ChatGPT plan; tools removed from the model catalog; member seat only (PRDs and Blow it up attacks).".into();
+                }
             } else if h.flags_ok && kind == CliKind::Qwen {
                 // Qwen has no login-status command. Its one admitted route is the
                 // inherited Token Plan key (a stored login is never copied), which the

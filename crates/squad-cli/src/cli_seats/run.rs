@@ -519,6 +519,21 @@ impl std::fmt::Display for OutputLimitStop {
     }
 }
 impl std::error::Error for OutputLimitStop {}
+/// A plan limit or a dead login: no reconnect can fix either, so stop at once.
+fn codex_final_cause(error: &str) -> Option<CliOutcome> {
+    let outcome = super::health::classify(super::CliKind::Codex, None, error);
+    (outcome == CliOutcome::LoggedOut
+        || outcome == CliOutcome::Quota && error.to_ascii_lowercase().contains("usage limit"))
+    .then_some(outcome)
+}
+#[derive(Debug)]
+struct CodexStop(CliOutcome, String);
+impl std::fmt::Display for CodexStop {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.1)
+    }
+}
+impl std::error::Error for CodexStop {}
 #[derive(Debug)]
 struct QwenQuotaRetry;
 #[derive(Debug)]
@@ -601,6 +616,12 @@ fn emit_event(
             && let Some(outcome) = super::antigravity::diagnostic(error)
         {
             return Err(std::io::Error::other(AgyStop::new(outcome, error)));
+        }
+        if stream.shape == super::events::EventShape::CodexJson
+            && let Some(error) = &p.error
+            && let Some(outcome) = codex_final_cause(error)
+        {
+            return Err(std::io::Error::other(CodexStop(outcome, error.clone())));
         }
         if p.quota_retry
             || (p.retry
@@ -798,7 +819,7 @@ pub(crate) async fn call_tracked(
         if !super::prove::version_is_proven(call.kind, &call.pin, &settings) {
             return Err(workspace::Error::new(
                 CliOutcome::Unproven,
-                if call.kind == super::CliKind::Muse { super::prove::muse_refusal(Some(&call.pin)) } else { "This exact CLI version and full pin need complete isolation proof. Nothing was sent.".into() },
+                if call.kind == super::CliKind::Muse { super::prove::muse_refusal(Some(&call.pin)) } else if call.kind == super::CliKind::Codex { super::codex::reinstall_guidance() } else { "This exact CLI version and full pin need complete isolation proof. Nothing was sent.".into() },
             ));
         }
         let ws = std::sync::Arc::new(
@@ -820,6 +841,21 @@ pub(crate) async fn call_tracked(
                 // Admin-delivered controls that can inject MCP servers are refused here,
                 // before the CLI (and so any model call) starts.
                 super::gemini_account::check(&ws.home, &call.pin, &settings, &stop, deadline).await?;
+            }
+            let prepare = call.kind == super::CliKind::Codex;
+            #[cfg(test)]
+            let prepare = prepare && (!settings.fake || settings.codex_rules());
+            if prepare {
+                super::codex::prepare(
+                    &call.pin,
+                    &ws,
+                    &settings,
+                    &stop,
+                    deadline.saturating_duration_since(tokio::time::Instant::now()),
+                    integrity.clone(),
+                    call.model.as_deref(),
+                )
+                .await?;
             }
             let args = writer_args(&call, &ws, &settings)?;
             ws.write_prompt(&input)?;
@@ -846,7 +882,13 @@ pub(crate) async fn call_tracked(
             };
             #[cfg(test)]
             let shape = settings.fake_shape.unwrap_or(shape);
-            let idle = crate::openrouter::IDLE_TIMEOUT;
+            // Codex prints nothing until a whole message is done, so only the
+            // call budget bounds its silence.
+            let idle = if call.kind == super::CliKind::Codex {
+                call.budget.min(settings.timeout)
+            } else {
+                crate::openrouter::IDLE_TIMEOUT
+            };
             #[cfg(test)]
             let idle = settings.fake_idle.unwrap_or(idle);
             let stream = WriterStream {
@@ -891,7 +933,7 @@ pub(crate) async fn call_tracked(
             if !output.status.success() {
                 let diagnostic = match call.kind {
                     super::CliKind::Claude => claude_diagnostic(&stderr, &raw),
-                    super::CliKind::Gemini | super::CliKind::Antigravity | super::CliKind::Qwen => stream_diagnostic(stream.shape, &stderr, &raw),
+                    super::CliKind::Codex | super::CliKind::Gemini | super::CliKind::Antigravity | super::CliKind::Qwen => stream_diagnostic(stream.shape, &stderr, &raw),
                     _ => stderr.clone(),
                 };
                 let outcome = super::health::classify(call.kind, output.status.code(), &diagnostic);
@@ -904,7 +946,23 @@ pub(crate) async fn call_tracked(
             };
             let mut usage = None;
             let mut served_model = call.model.clone();
+            if call.kind == super::CliKind::Codex {
+                served_model.get_or_insert_with(|| super::codex::DEFAULT_MODEL.into());
+            }
             let mut terminal = false;
+            let mut notice: Option<String> = None;
+            let mut reconnected = false;
+            let mut answer_parts = 0;
+            // A Codex cause can sit on any error line: a limit reported before the
+            // last reconnect notice must still be read as a limit.
+            let all_errors = if call.kind == super::CliKind::Codex {
+                stream_diagnostic(stream.shape, "", &raw)
+            } else {
+                String::new()
+            };
+            let cause = |error: &str| {
+                super::health::classify(call.kind, None, if all_errors.is_empty() { error } else { &all_errors })
+            };
             let mut agy_session = super::events::AgySession::default();
             let mut muse_session = super::events::MuseSession::default();
             for raw in raw.lines().filter(|_| stream.shape.streams()) {
@@ -922,20 +980,38 @@ pub(crate) async fn call_tracked(
                         ));
                     }
                     if let Some(error) = p.error {
+                        if p.transient {
+                            notice = Some(error);
+                            reconnected = true;
+                            continue;
+                        }
                         return Err(workspace::Error::new(
-                            if p.protocol { CliOutcome::Protocol } else { super::health::classify(call.kind, None, &error) },
+                            if p.protocol { CliOutcome::Protocol } else { cause(&error) },
                             error,
                         ));
                     }
+                    if p.text.contains(&nonce) {
+                        answer_parts += 1;
+                    }
                     text.push_str(&p.text);
+                    if p.terminal {
+                        notice = None;
+                    }
                     terminal |= p.terminal;
                     if p.usage.is_some() { usage = p.usage; }
                     if p.served_model.is_some() { served_model = p.served_model; }
                 }
             }
             reported_usage = usage.clone();
+            if let Some(error) = notice {
+                return Err(workspace::Error::new(cause(&error), error));
+            }
+            // After a reconnect only an answer that arrived whole, once, is trusted.
+            if reconnected && answer_parts > 1 {
+                return Err(workspace::Error::new(CliOutcome::Protocol, "The CLI reconnected and repeated or split the answer"));
+            }
             // A zero exit without the terminal success event may be a truncated stream.
-            if matches!(stream.shape, super::events::EventShape::MuseJson | super::events::EventShape::GeminiStreamJson | super::events::EventShape::AntigravityStreamJson | super::events::EventShape::QwenStreamJson) && !terminal {
+            if stream.shape.streams() && stream.shape != super::events::EventShape::ClaudeStreamJson && !terminal {
                 return Err(workspace::Error::new(CliOutcome::Protocol, "The CLI stream ended without a final result"));
             }
             // A Muse stream reaching this point has its successful terminal event.
@@ -1048,7 +1124,10 @@ fn writer_args(
             .map_err(|e| workspace::Error::new(CliOutcome::BadFlags, e));
     }
     #[cfg(test)]
-    if settings.fake && call.kind != super::CliKind::Muse {
+    if settings.fake
+        && call.kind != super::CliKind::Muse
+        && !(call.kind == super::CliKind::Codex && settings.codex_rules())
+    {
         let mut args: Vec<String> = [
             "exec",
             "--disable",
@@ -1499,6 +1578,10 @@ async fn supervise(
                 Err(workspace::Error::new(stop.outcome.clone(),
                     format!("Antigravity: {}. Squad stopped the process. Next: keep OpenRouter (recommended), {} then check again, or Back.", stop.cause, if matches!(stop.outcome, CliOutcome::LoggedOut | CliOutcome::AuthUnknown | CliOutcome::UnsupportedAccount) { format!("run {};", super::CliKind::Antigravity.login_command()) } else { "wait for the selected model's quota or provider capacity to recover;".into() })))
             },
+            Ok(Err(e)) if e.get_ref().is_some_and(|e| e.is::<CodexStop>()) => {
+                let stop = e.get_ref().and_then(|e| e.downcast_ref::<CodexStop>()).expect("checked stop type");
+                Err(workspace::Error::new(stop.0.clone(), ws.redact(&stop.1)))
+            }
             Ok(Err(e)) if e.get_ref().is_some_and(|e| e.is::<OutputLimitStop>()) => Err(workspace::Error::new(CliOutcome::OutputLimit, OUTPUT_LIMIT)),
             Ok(Err(e)) if e.get_ref().is_some_and(|e| e.is::<QwenQuotaRetry>()) => Err(workspace::Error::new(CliOutcome::Quota, "Qwen Code's provider rejected the request and the CLI began retrying (HTTP 429: quota exhausted or rate limited). Squad stopped it and retried nothing. Next: use OpenRouter (recommended), wait for the plan to reset or the limit to pass, or Back")),
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidData => Err(workspace::Error::new(CliOutcome::Protocol, format!("CLI output was malformed, unsupported or exceeded its cap: {e}"))),
@@ -3522,6 +3605,199 @@ pub(crate) mod writer_tests {
             std::fs::read_to_string(t.path().join("fixture/refresh-generation")).unwrap(),
             "2"
         );
+    }
+    #[tokio::test]
+    async fn a_codex_reconnect_is_forgiven_only_for_a_whole_completed_answer() {
+        const START: &str = "<<<SQUAD_ANSWER:0123456789abcdef>>>";
+        const END: &str = "<<<END_SQUAD_ANSWER:0123456789abcdef>>>";
+        let message = |text: String| {
+            serde_json::json!({"type": "item.completed", "item": {"type": "agent_message", "text": text}})
+                .to_string()
+        };
+        let whole = message(format!("{START}\nPlan.\n{END}"));
+        let first = message(format!("{START}\nPl"));
+        let rest = message(format!("an.\n{END}"));
+        let notice = r#"{"type":"error","message":"Reconnecting... 1/5"}"#.to_owned();
+        let done =
+            r#"{"type":"turn.completed","usage":{"input_tokens":1,"output_tokens":1}}"#.to_owned();
+        let failed = r#"{"type":"turn.failed","error":{"message":"stream lost"}}"#.to_owned();
+        let item_error =
+            r#"{"type":"item.completed","item":{"type":"error","message":"bad"}}"#.to_owned();
+        let run = async |lines: Vec<&String>| {
+            let t = workspace::test_dir();
+            let (c, s, e) = fixture(t.path(), "success");
+            let text: String = lines.iter().map(|l| format!("{l}\n")).collect();
+            std::fs::write(t.path().join("fixture/replay"), text).unwrap();
+            invoke(&c, &s, &e, None).await
+        };
+        for lines in [
+            vec![&notice, &whole, &done],
+            vec![&message("Working.".into()), &notice, &whole, &done],
+        ] {
+            assert_eq!(run(lines).await.unwrap().text, "Plan.");
+        }
+        for lines in [
+            vec![&whole, &notice, &whole, &done],
+            vec![&first, &notice, &whole, &done],
+            vec![&first, &notice, &rest, &done],
+            vec![&whole, &notice],
+            vec![&whole, &done, &notice],
+            vec![&notice, &whole, &failed],
+            vec![&item_error, &whole, &done],
+        ] {
+            assert!(run(lines.clone()).await.is_err(), "{lines:?}");
+        }
+        // The limit is read even when a reconnect notice and a bare failure follow it.
+        let limit = r#"{"type":"item.completed","item":{"type":"error","message":"You've hit your usage limit."}}"#.to_owned();
+        let error = run(vec![&notice, &failed, &limit]).await.unwrap_err();
+        assert_eq!(error.cli, Some(CliOutcome::Quota), "{}", error.message);
+    }
+    #[cfg(target_os = "linux")]
+    const CODEX_LOGIN_EXPIRY: &str = "a.eyJleHAiOjQxMDI0NDQ4MDB9.c"; // expires in 2100
+
+    /// A fake Codex run under the production rules: catalog, config, login copy,
+    /// status and arguments. The `status`, `exit` and `mode` files steer it.
+    #[cfg(target_os = "linux")]
+    fn real_codex_fixture(
+        t: &std::path::Path,
+    ) -> (
+        CliCall,
+        CliSettings,
+        std::collections::BTreeMap<String, String>,
+        String,
+    ) {
+        let (mut c, mut s, e) = fixture(t, "success");
+        let mut entry = serde_json::Map::new();
+        for field in super::super::codex::CATALOG_FIELDS {
+            entry.insert((*field).into(), serde_json::Value::Null);
+        }
+        entry.insert("slug".into(), super::super::codex::DEFAULT_MODEL.into());
+        entry.insert("shell_type".into(), "unified_exec".into());
+        let catalog = serde_json::json!({"models": [entry]}).to_string();
+        std::fs::write(t.join("catalog.json"), catalog).unwrap();
+        std::fs::write(t.join("status"), "Logged in using ChatGPT").unwrap();
+        let flags = CliKind::Codex.required_flags().join(" ");
+        std::fs::write(
+            &c.bin,
+            format!(
+                r#"import json, os, re, shutil, sys, time
+T = {trace:?}
+read = lambda name, default='': open(T + '/' + name).read() if os.path.exists(T + '/' + name) else default
+args = sys.argv[1:]
+if args == ['--version']:
+    print('synthetic-1')
+elif args == ['exec', '--help']:
+    print('{flags}')
+elif args == ['login', 'status']:
+    print(read('warning'))
+    print(read('status'), file=sys.stderr)
+    sys.exit(int(read('exit', '0')))
+elif args == ['debug', 'models', '--bundled']:
+    print(read('catalog.json'))
+else:
+    home = os.environ['CODEX_HOME']
+    json.dump(args, open(T + '/argv.json', 'w'))
+    for name in ['config.toml', 'squad-models.json', 'auth.json']:
+        shutil.copy(home + '/' + name, T + '/seen-' + name)
+    open(T + '/seen-home', 'w').write(home)
+    nonce = re.findall(r'<<<SQUAD_ANSWER:([0-9a-f]{{16}})>>>', sys.stdin.read())[-1]
+    if read('mode') == 'limit':
+        print(json.dumps({{'type': 'error', 'message': "You've hit your usage limit."}}), flush=True)
+        time.sleep(30)
+    # A CLI that drops or rewrites its own login copy.
+    os.remove(home + '/auth.json') if read('mode') == 'logout' else open(home + '/auth.json', 'w').write('{{}}')
+    if read('mode') == 'logout':
+        print(json.dumps({{'type': 'turn.failed', 'error': {{'message': '401 Unauthorized'}}}}))
+        sys.exit(1)
+    answer = '<<<SQUAD_ANSWER:' + nonce + '>>>\nPlan.\n<<<END_SQUAD_ANSWER:' + nonce + '>>>'
+    print(json.dumps({{'type': 'item.completed', 'item': {{'type': 'agent_message', 'text': answer}}}}))
+    print(json.dumps({{'type': 'turn.completed', 'usage': {{'input_tokens': 1, 'output_tokens': 1}}}}))
+"#,
+                trace = t.display().to_string()
+            ),
+        )
+        .unwrap();
+        c.pin.sha256 = super::super::detect::hash(&c.bin).unwrap();
+        s.pins.insert(CliKind::Codex, c.pin.clone());
+        s.fake_real_codex = true;
+        // Every value is made up.
+        let login = serde_json::json!({"auth_mode": "chatgpt", "OPENAI_API_KEY": null,
+            "tokens": {"id_token": "a.e30.c", "access_token": CODEX_LOGIN_EXPIRY,
+                "refresh_token": "synthetic-refresh", "account_id": "synthetic"},
+            "last_refresh": "2026-01-01T00:00:00Z"})
+        .to_string();
+        std::fs::write(
+            std::path::PathBuf::from(&e["HOME"]).join(".codex/auth.json"),
+            &login,
+        )
+        .unwrap();
+        (c, s, e, login)
+    }
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn a_codex_dispatch_under_real_rules_uses_a_tool_less_catalog_and_a_stripped_login() {
+        let t = workspace::test_dir();
+        let (c, s, e, login) = real_codex_fixture(t.path());
+        let source = std::path::PathBuf::from(&e["HOME"]).join(".codex/auth.json");
+        assert_eq!(invoke(&c, &s, &e, None).await.unwrap().text, "Plan.");
+        let read = |name: &str| std::fs::read_to_string(t.path().join(name)).unwrap();
+        let argv: Vec<String> = serde_json::from_str(&read("argv.json")).unwrap();
+        assert_eq!(argv, super::super::codex::model_args(None).unwrap());
+        let config = read("seen-config.toml");
+        assert!(config.contains("model_catalog_json"), "{config}");
+        assert!(config.contains("web_search = \"disabled\""), "{config}");
+        let seen: serde_json::Value =
+            serde_json::from_str(&read("seen-squad-models.json")).unwrap();
+        assert_eq!(seen["models"][0]["shell_type"], "disabled");
+        let copy: serde_json::Value = serde_json::from_str(&read("seen-auth.json")).unwrap();
+        assert_eq!(copy["tokens"]["refresh_token"], "");
+        assert!(!std::path::Path::new(&read("seen-home")).exists());
+        // The fake rewrote its copy; nothing was written back.
+        assert_eq!(std::fs::read_to_string(&source).unwrap(), login);
+
+        // A CLI that removes its login copy still reports the real failure.
+        std::fs::write(t.path().join("mode"), "logout").unwrap();
+        let error = invoke(&c, &s, &e, None).await.unwrap_err();
+        assert_eq!(error.cli, Some(CliOutcome::LoggedOut), "{}", error.message);
+        assert_eq!(std::fs::read_to_string(&source).unwrap(), login);
+
+        // A usage limit stops the child at once.
+        std::fs::write(t.path().join("mode"), "limit").unwrap();
+        let started = std::time::Instant::now();
+        let error = invoke(&c, &s, &e, None).await.unwrap_err();
+        assert_eq!(error.cli, Some(CliOutcome::Quota), "{}", error.message);
+        assert!(started.elapsed() < Duration::from_secs(4));
+    }
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn codex_health_under_real_rules_names_the_real_cause() {
+        use crate::cli_seats::health;
+        let t = workspace::test_dir();
+        let (c, mut s, e, _) = real_codex_fixture(t.path());
+        let check = async |s: &CliSettings| health::check(CliKind::Codex, &c.pin, &e, s).await;
+        let set = |name: &str, text: &str| std::fs::write(t.path().join(name), text).unwrap();
+        set("warning", "WARNING: something unrelated");
+        let h = check(&s).await;
+        assert_eq!(h.outcome, None, "{}", h.detail);
+        assert!(h.detail.contains("Signed in with a ChatGPT plan"));
+        for (status, exit, outcome) in [
+            ("Not logged in", "1", CliOutcome::LoggedOut),
+            ("something else", "0", CliOutcome::AuthUnknown),
+        ] {
+            set("status", status);
+            set("exit", exit);
+            let h = check(&s).await;
+            assert_eq!(h.outcome, Some(outcome), "{}", h.detail);
+            assert!(!h.detail.contains("Signed in"), "{}", h.detail);
+        }
+        set("status", "Logged in using ChatGPT");
+        set("exit", "0");
+        s.models.insert(CliKind::Codex, "gpt-unlisted".into());
+        let h = check(&s).await;
+        assert_eq!(h.outcome, Some(CliOutcome::BadFlags), "{}", h.detail);
+        s.models.clear();
+        std::fs::remove_file(&c.pin.bin).unwrap();
+        assert_eq!(check(&s).await.outcome, Some(CliOutcome::Missing));
     }
     #[tokio::test]
     async fn writer_dispatch_checks_the_four_field_proof_after_integrity() {
