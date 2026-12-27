@@ -421,7 +421,7 @@ pub fn builtin(name: &str) -> Option<ThemeData> {
         "mono" => Some(ThemeMode::Mono),
         _ => None,
     } {
-        let mut data = (*crate::fx::Palette::with_mode(ColorTier::TrueColor, mode).data).clone();
+        let mut data = crate::theme::palette::default_data(mode);
         let (bg, fg) = if mode == ThemeMode::Light {
             (Color::Rgb(255, 255, 255), Color::Rgb(0, 0, 0))
         } else {

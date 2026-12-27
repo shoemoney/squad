@@ -246,7 +246,7 @@ impl MarkdownRenderer {
                                 span.style = palette.reader_style(span.style);
                             }
                             let role = semantic_role(&block.kind, &line);
-                            if let Some(role) = role.filter(|_| !palette.legacy) {
+                            if let Some(role) = role.filter(|_| !palette.no_color()) {
                                 let color = palette.semantic(role);
                                 line.style.fg = Some(color);
                                 for span in &mut line.spans {
