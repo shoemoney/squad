@@ -6311,6 +6311,16 @@ impl App {
                 }
             }
         }
+        // Also what a reopened folder shows, where no transcript is loaded.
+        if let Attack::SatOut { reason } = &view.attack {
+            lines.push(Line::raw(""));
+            lines.push(Line::styled("- sat out this attack", theme.warning()));
+            lines.extend(
+                wrap_words(reason, width.max(10))
+                    .into_iter()
+                    .map(Line::raw),
+            );
+        }
         lines
     }
 
@@ -7863,6 +7873,22 @@ mod seat_tests {
             matches!(&app.members[0].attack, Attack::SatOut { reason } if reason == "too large")
         );
         assert!(matches!(app.members[1].attack, Attack::Idle));
+        app.tab = 0;
+        app.members[0].pane.transcript = Default::default();
+        let mut reopened =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 30)).unwrap();
+        reopened
+            .draw(|f| app.render(f.area(), f.buffer_mut()))
+            .unwrap();
+        let text: String = reopened
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        assert!(text.contains("sat out this attack"), "{text}");
+        assert!(text.contains("too large"), "{text}");
     }
     fn problem(who: &str) -> crate::engine::SeatProblem {
         crate::engine::SeatProblem {
