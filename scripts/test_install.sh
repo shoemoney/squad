@@ -170,4 +170,14 @@ release 2.0.0
 if installer --version v3.0.0; then fail "wrong version was installed over a working copy"; fi
 [ "$("$work/home/.local/bin/squad" --version)" = "squad 1.0.0" ] || fail "wrong version replaced the working copy"
 
+# J9: a dry run never goes online.
+new_home
+fake curl 'echo called >>"$HOME/online"; exit 6'
+fake wget 'echo called >>"$HOME/online"; exit 4'
+MIRROR="" installer --dry-run || fail "dry run failed with no connection"
+[ ! -e "$work/home/online" ] || fail "dry run went online"
+said "latest release" || fail "dry run: does not say which release"
+said "releases/latest/download/squad-cli-" || fail "dry run: wrong download address"
+unfake
+
 echo "install.sh checks passed"

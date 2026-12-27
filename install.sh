@@ -509,6 +509,8 @@ main() {
     case "$VERSION" in v*) tag="$VERSION" ;; *) tag="v$VERSION" ;; esac
   elif [ -n "$BASE_URL" ]; then
     tag="(mirror)"
+  elif [ "$DRY_RUN" = 1 ]; then
+    tag="latest release"
   else
     tag=$(resolve_latest)
     say "Latest published stable release: $tag (development README features may be newer)."
@@ -516,6 +518,8 @@ main() {
 
   if [ -n "$BASE_URL" ]; then
     url="${BASE_URL%/}"
+  elif [ "$tag" = "latest release" ]; then
+    url="https://github.com/$REPO/releases/latest/download"
   else
     url="https://github.com/$REPO/releases/download/$tag"
   fi
