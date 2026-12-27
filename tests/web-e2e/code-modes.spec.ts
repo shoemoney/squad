@@ -48,11 +48,13 @@ test.describe('Code Review and Plan a New Feature, on a small git repository', (
     const ours = () => app.locator('#view').evaluate((view) => {
       const copy = view.cloneNode(true) as HTMLElement;
       copy.querySelectorAll('pre, .doc').forEach((el) => el.remove());
-      return copy.textContent;
+      const text = copy.textContent ?? '';
+      const at = text.indexOf('PRD');
+      return at < 0 ? '' : text.slice(Math.max(0, at - 120), at + 60);
     });
-    expect(await ours()).not.toContain('PRD');
+    expect(await ours()).toBe('');
     await combine(app);
-    expect(await ours()).not.toContain('PRD');
+    expect(await ours()).toBe('');
     await expect(app).toHaveTitle(/Ultimate review ready/);
     await app.goto(stack.origin);
     await app.getByRole('button', { name: /Back to the menu/ }).click();
