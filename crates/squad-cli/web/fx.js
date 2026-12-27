@@ -247,13 +247,13 @@ const priceOpen = () => !!(store.state && (store.state.quote || store.state.pric
 export function fxEvent(name, data) {
   if (heldBlow && (name === 'approved' || (name === 'stage' && /^attack:/.test(data.target) && data.stage.status === 'running'))) {
     const held = heldBlow; heldBlow = null;
-    showBanner(window.innerWidth < 600 ? held.short || held.banner : held.banner, held.ms || 1500, held.title);
+    showBanner(modeWords(window.innerWidth < 600 ? held.short || held.banner : held.banner), held.ms || 1500, held.title);
   } else if (heldBlow && name === 'failed') heldBlow = null;
   if (name === 'milestone' && data.name === 'BlowStart' && priceOpen()) { heldBlow = data; return; }
   if (name === 'milestone') {
     const narrow = window.innerWidth < 600;
     const text = narrow ? data.short || data.banner : data.banner;
-    if (text) showBanner(text, data.ms || 1800, data.title);
+    if (text) showBanner(modeWords(text), data.ms || 1800, data.title);
     const m = /^WriterLands\((\d+)\)/.exec(data.name);
     const n = store.state ? store.state.members.length : 0;
     if (m) tabBurst(+m[1], signature(+m[1]), 22);
