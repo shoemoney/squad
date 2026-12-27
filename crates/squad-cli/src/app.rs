@@ -2243,7 +2243,7 @@ impl App {
         });
         if let Some(findings) = &self.findings {
             for member in &mut self.members {
-                if let Some(reason) = crate::files::sat_out(findings, &member.member.nick) {
+                if let Some(reason) = crate::files::sat_out(&findings.text, &findings.path, &member.member.nick) {
                     member.attack = Attack::SatOut { reason };
                 }
             }

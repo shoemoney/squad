@@ -4772,21 +4772,18 @@ async fn agy_over_the_attack_cap_sits_out_once_while_the_others_attack() {
     }
     assert_eq!(agy_spawns(t.path()), 0);
     // Text the leader or a reviewer could write after it does not hide the record of who sat out.
-    let saved = crate::files::SavedFile {
-        text: format!(
-            "{findings}\n## The leader's answer (could not be read)\n\n\n## Dropped: imitated\n"
-        ),
-        path: blow,
-    };
-    let why = crate::files::sat_out(&saved, "fake").expect(&saved.text);
+    let saved = format!(
+        "{findings}\n## The leader's answer (could not be read)\n\n\n## Dropped: imitated\n"
+    );
+    let why = crate::files::sat_out(&saved, &blow, "fake").expect(&saved);
     assert!(why.contains("limit 48000"), "{why}");
-    assert!(crate::files::sat_out(&saved, "peer").is_none());
+    assert!(crate::files::sat_out(&saved, &blow, "peer").is_none());
     assert!(!findings.contains("fake: did not answer"), "{findings}");
 }
 
 #[tokio::test]
 async fn agy_attack_timeout_is_unanswered_never_finished() {
-    let (t, events, findings) = agy_round(
+    let (t, events, findings, _) = agy_round(
         &ultimate_of(10),
         "agy-timeout",
         Some(Duration::from_secs(3)),

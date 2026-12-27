@@ -1270,7 +1270,7 @@ async fn a_leader_seat_that_cannot_lead_names_the_ways_on() {
         })
         .await
         .unwrap_err()
-        .to_string();
+        .message;
     assert!(error.contains("allow_openrouter_fallback: true"), "{error}");
     assert!(error.contains("SQUAD_LEADER_SEAT"), "{error}");
     assert!(!error.contains("use_cli_seats: false"), "{error}");

@@ -280,8 +280,8 @@ pub fn sat_out_record(findings: &Path) -> PathBuf {
 }
 
 /// Why `nick` sat the last Blow it up round out.
-pub fn sat_out(findings: &SavedFile, nick: &str) -> Option<String> {
-    let record = std::fs::read_to_string(sat_out_record(&findings.path))
+pub fn sat_out(findings: &str, path: &Path, nick: &str) -> Option<String> {
+    let record = std::fs::read_to_string(sat_out_record(path))
         .ok()
         .and_then(|text| {
             serde_json::from_str::<std::collections::BTreeMap<String, String>>(&text).ok()
@@ -290,7 +290,6 @@ pub fn sat_out(findings: &SavedFile, nick: &str) -> Option<String> {
         return record.get(nick).cloned();
     }
     // A folder saved before the record existed: read the findings file.
-    let findings = &findings.text;
     let tail = &findings[findings.rfind("\n## Dropped: ")?..];
     let tail = &tail[..tail.find("\n## The leader").unwrap_or(tail.len())];
     let after = &tail[tail.find(&format!("\n### {nick}: sat out\n\n"))?..];

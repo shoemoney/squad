@@ -4652,12 +4652,12 @@ impl Shared {
                 );
                 let path = folder.blow_file();
                 let saved = folder.save(&path, &text).is_ok();
-                let record: BTreeMap<&str, &str> = sat_out
+                let record: std::collections::BTreeMap<&str, &str> = sat_out
                     .iter()
                     .map(|(_, nick, reason)| (nick.as_str(), reason.as_str()))
                     .collect();
                 if let Ok(json) = serde_json::to_string(&record) {
-                    let _ = folder.save(&files::sat_out_record(&path), &json);
+                    let _ = folder.save(&crate::files::sat_out_record(&path), &json);
                 }
                 Findings {
                     text,

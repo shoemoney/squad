@@ -1737,7 +1737,7 @@ impl Inner {
         }
         if let Some(f) = &run.findings {
             for m in &mut self.state.members {
-                if let Some(reason) = files::sat_out(f, &m.nick) {
+                if let Some(reason) = files::sat_out(&f.text, &f.path, &m.nick) {
                     m.attack.sat_out(reason);
                 }
             }
