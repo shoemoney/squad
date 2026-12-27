@@ -209,7 +209,9 @@ routed remainder can start even below the all-OpenRouter baseline.
 ### Running a job on plan seats at $0
 
 Pass `use_cli_seats: true` and `max_usd` (the quote's `startWith.max_usd`), and leave
-`allow_openrouter_fallback` out. Plan seat calls cost $0 on OpenRouter. Anything left in `worstCaseUsd`
+`allow_openrouter_fallback` out. A seat may print nothing until its answer is done, so with seats on a run
+is only treated as stuck after a silence longer than `SQUAD_CLI_TIMEOUT_SECS` plus two minutes (10 minutes
+without seats). Plan seat calls cost $0 on OpenRouter. Anything left in `worstCaseUsd`
 is OpenRouter work: writers without a seat, and format repair if a PRD misses a section.
 
 A job that runs in the terminal app can be quoted here: a plan seat is gated on the same expected PRD size

@@ -54,7 +54,7 @@ rustix = { version = "1", features = ["process"] }
 [dev-dependencies]
 tempfile.workspace = true
 rcgen = { version = "0.13", default-features = false, features = ["ring", "pem"] }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync", "process"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync", "process", "test-util"] }
 
 [lints]
 workspace = true

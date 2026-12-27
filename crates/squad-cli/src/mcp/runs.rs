@@ -263,6 +263,8 @@ impl RunHandle {
 pub struct Session {
     pub cmd: UnboundedSender<Cmd>,
     pub ev: UnboundedReceiver<Ev>,
+    /// The longest silence before the engine counts as stopped; see [`idle_limit`].
+    idle: Duration,
 }
 pub enum Wait {
     Got(Ev),
@@ -272,6 +274,18 @@ pub enum Wait {
 /// The longest an engine may go without a single event (a streaming call sends many; the
 /// engine's own idle limit is five minutes) before the run is failed.
 const RECV_IDLE: Duration = Duration::from_secs(600);
+/// Added to a plan seat's time limit for its start, checks and clean-up.
+const SEAT_MARGIN: Duration = Duration::from_secs(120);
+
+/// A plan seat can print nothing until its whole answer is done, so with seats on the engine may
+/// be silent for as long as one seat is allowed to run.
+fn idle_limit(cfg: &Config) -> Duration {
+    if cfg.cli.off || cfg.seats.is_empty() {
+        RECV_IDLE
+    } else {
+        RECV_IDLE.max(cfg.cli.timeout + SEAT_MARGIN)
+    }
+}
 
 impl Session {
     pub fn spawn(
@@ -280,8 +294,9 @@ impl Session {
         ledger: SharedLedger,
         tuning: engine::Tuning,
     ) -> Result<Self, String> {
+        let idle = idle_limit(&cfg);
         let (cmd, ev) = engine::spawn_tuned(cfg, cwd, ledger, tuning)?;
-        Ok(Self { cmd, ev })
+        Ok(Self { cmd, ev, idle })
     }
     pub fn send(&self, cmd: Cmd) {
         let _ = self.cmd.send(cmd);
@@ -295,10 +310,11 @@ impl Session {
             return Wait::Cancelled;
         }
         tokio::select! {
-            ev = tokio::time::timeout(RECV_IDLE, self.ev.recv()) => match ev {
+            ev = tokio::time::timeout(self.idle, self.ev.recv()) => match ev {
                 Ok(Some(Ev::Debate(DebateEv::For(_, inner)))) => Wait::Got(Ev::Debate(*inner)),
                 Ok(Some(ev)) => Wait::Got(ev),
-                // No event at all for ten minutes: the engine is stuck, so free the slot.
+                // No event for longer than anything running may stay silent: the engine is
+                // stuck, so free the slot.
                 Ok(None) | Err(_) => Wait::Closed,
             },
             _ = cancel.wait_for(|c| *c) => Wait::Cancelled,
@@ -1346,7 +1362,11 @@ mod consent_regression {
             let root = tempfile::tempdir().unwrap();
             let (cmd, _commands) = tokio::sync::mpsc::unbounded_channel();
             let (events, ev) = tokio::sync::mpsc::unbounded_channel();
-            let session = Session { cmd, ev };
+            let session = Session {
+                cmd,
+                ev,
+                idle: RECV_IDLE,
+            };
             let run = RunHandle::new("test-consent".into(), "squad_debate", Some(100), 0, vec![]);
             events
                 .send(Ev::Debate(DebateEv::SeatConsent {
@@ -1381,6 +1401,61 @@ mod consent_regression {
             assert!(error.contains("Next:"));
             assert!(error.contains("approve the new price"));
             assert!(!error.contains("allow_openrouter_fallback"));
+        }
+    }
+}
+
+#[cfg(test)]
+mod idle_tests {
+    use super::*;
+    use crate::cli_seats::CliKind;
+    use tokio::time::{Instant, sleep};
+
+    fn config(seats: bool) -> Config {
+        let env = [("HOME".to_owned(), "/nonexistent".to_owned())].into();
+        let mut cfg = crate::config::from_entries(&[], &env, None).unwrap();
+        cfg.cli.off = false;
+        if seats {
+            cfg.seats.insert("member:a".into(), CliKind::Codex);
+        }
+        cfg
+    }
+
+    #[allow(clippy::type_complexity)]
+    fn session(cfg: &Config) -> (Session, UnboundedSender<Ev>, watch::Receiver<bool>) {
+        let (cmd, _) = tokio::sync::mpsc::unbounded_channel();
+        let (events, ev) = tokio::sync::mpsc::unbounded_channel();
+        let (_keep, cancel) = watch::channel(false);
+        // The sender must live, or a closed channel reads as a cancel.
+        std::mem::forget(_keep);
+        let idle = idle_limit(cfg);
+        (Session { cmd, ev, idle }, events, cancel)
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_silent_running_seat_does_not_trip_the_limit() {
+        let cfg = config(true);
+        let (mut s, events, mut cancel) = session(&cfg);
+        let silence = cfg.cli.timeout;
+        assert!(silence > RECV_IDLE);
+        tokio::spawn(async move {
+            sleep(silence).await;
+            events.send(Ev::PricingCancelled(Kind::Members)).unwrap();
+            sleep(Duration::from_secs(1)).await;
+        });
+        assert!(matches!(s.recv(&mut cancel).await, Wait::Got(_)));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_stopped_engine_is_still_noticed() {
+        for (seats, limit) in [
+            (true, config(true).cli.timeout + SEAT_MARGIN),
+            (false, RECV_IDLE),
+        ] {
+            let (mut s, _events, mut cancel) = session(&config(seats));
+            let start = Instant::now();
+            assert!(matches!(s.recv(&mut cancel).await, Wait::Closed));
+            assert_eq!(start.elapsed().as_secs(), limit.as_secs());
         }
     }
 }
