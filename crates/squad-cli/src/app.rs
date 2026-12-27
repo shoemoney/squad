@@ -525,6 +525,8 @@ pub struct App {
     plan_rooms: Vec<(crate::cli_seats::CliKind, u64)>,
     /// The realistic token count of the last code pack.
     code_tokens: u64,
+    /// The seat the price check is waiting for, and since when.
+    seat_busy: Option<(crate::cli_seats::CliKind, Duration)>,
     /// What `run.json` keeps about a code run's pack; set when the pack is read or a run is opened.
     code_info: Option<crate::files::CodeInfo>,
     /// Lines about the pack and caching that arrived just before a quote.
@@ -625,6 +627,7 @@ impl App {
             seats_view: None,
             plan_rooms: Vec::new(),
             code_tokens: 0,
+            seat_busy: None,
             seats_cursor: Default::default(),
             seats_back: None,
             seat_selected: 0,
@@ -1432,7 +1435,9 @@ impl App {
                 }
             }
             Ev::PlanRooms(rooms) => self.plan_rooms = rooms,
+            Ev::SeatBusy(kind) => self.seat_busy = kind.map(|kind| (kind, self.clock)),
             Ev::Pricing(kind) => {
+                self.seat_busy = None;
                 self.pending_notes.clear();
                 match kind {
                     Kind::Combine => self.combine = CombineState::Pricing,
@@ -4743,6 +4748,14 @@ impl App {
                 Kind::Blow => "Pricing Blow it up…",
             }
         };
+        let waiting = self.seat_busy.map(|(kind, since)| {
+            format!(
+                "Waiting for the {} seat: another Squad run is using it. {}",
+                kind.seat_name(),
+                fmt_elapsed(self.clock.saturating_sub(since))
+            )
+        });
+        let what = waiting.as_deref().unwrap_or(what);
         let then = if self.seat_proving {
             "Next: a pass saves the proof and checks the seat again. Esc: cancel without saving."
         } else {
@@ -4783,7 +4796,11 @@ impl App {
                 theme.chrome(),
             ));
             lines.push(Line::styled(
-                "▸ 1  Wait for the price (recommended) · usually a few seconds",
+                if waiting.is_some() {
+                    "▸ 1  Wait for the price (recommended) · it goes on when the seat is free"
+                } else {
+                    "▸ 1  Wait for the price (recommended) · usually a few seconds"
+                },
                 theme.selected(),
             ));
             lines.push(Line::styled("  2  Cancel (Esc)", theme.body()));

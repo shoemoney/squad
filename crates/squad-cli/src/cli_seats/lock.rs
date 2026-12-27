@@ -10,6 +10,21 @@ pub enum LockError {
     Cancelled,
     Storage(std::io::Error),
 }
+type OnWait = Box<dyn Fn(bool) + Send + Sync>;
+tokio::task_local! {
+    static ON_WAIT: OnWait;
+}
+/// Run `work`, telling `on_wait` when a lock it needs is held elsewhere (true) and when
+/// it has been handed over (false), so a screen can say what the wait is for.
+pub async fn reporting<T>(
+    on_wait: impl Fn(bool) + Send + Sync + 'static,
+    work: impl std::future::Future<Output = T>,
+) -> T {
+    ON_WAIT.scope(Box::new(on_wait), work).await
+}
+fn report(waiting: bool) {
+    let _ = ON_WAIT.try_with(|on_wait| on_wait(waiting));
+}
 pub struct Guard {
     _file: File,
     contended: bool,
@@ -37,12 +52,18 @@ impl Guard {
             }
             match file.try_lock() {
                 Ok(()) => {
+                    if contended {
+                        report(false);
+                    }
                     return Ok(Self {
                         _file: file,
                         contended,
                     });
                 }
                 Err(std::fs::TryLockError::WouldBlock) => {
+                    if !contended {
+                        report(true);
+                    }
                     contended = true;
                     #[cfg(test)]
                     if path.file_name().is_some_and(|n| n == "cli-calls.lock") {

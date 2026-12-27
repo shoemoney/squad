@@ -801,6 +801,62 @@ impl Shared {
         );
         let _ = self.tx.send(Ev::PlanRooms(rooms));
     }
+    /// Over the seat's byte or token limit, or a size its provider already refused.
+    fn over_limit(&self, seat: &str, size: &SeatSize) -> bool {
+        let overflowed = self
+            .cli_overflowed
+            .lock()
+            .unwrap()
+            .get(seat)
+            .is_some_and(|at| size.bytes >= *at);
+        size.bytes > size.cap_bytes || size.est_tokens > size.limit_tokens || overflowed
+    }
+    /// The writers whose seat cannot take this prompt. Touches no seat.
+    pub(super) async fn oversized_writers(&self, system: &str, user: &str) -> Vec<SeatProblem> {
+        let mut problems = Vec::new();
+        for member in &self.cfg.members {
+            let seat = cli_seats::member_seat(&member.nick);
+            let Some(kind) = self
+                .seat_kind(&seat)
+                .filter(|_| !self.writer_skipped(member))
+            else {
+                continue;
+            };
+            let settings = self.seats.read().unwrap().settings.clone();
+            // An unusable seat has its own problem to report, and no limit to compare.
+            if !cli_seats::admitted(kind, &settings)
+                || !settings.pins.contains_key(&kind)
+                || settings.token_limit(kind, false) == 0
+            {
+                continue;
+            }
+            let size = self.seat_size(kind, system, user, openrouter::MAX_OUTPUT_TOKENS);
+            if self.over_limit(&seat, &size) {
+                let model = self.swapped(&member.model);
+                let chars = system.chars().count() + user.chars().count();
+                problems.push(self.too_big(&seat, &model, kind, &size, chars).await);
+            }
+        }
+        problems
+    }
+    /// The health check, saying so when another Squad run holds the seat.
+    async fn check_seat_health(
+        &self,
+        kind: CliKind,
+        pin: &cli_seats::Pin,
+        settings: &cli_seats::CliSettings,
+        cancel: &tokio_util::sync::CancellationToken,
+    ) -> cli_seats::health::Health {
+        let tx = self.tx.clone();
+        let env = self.seat_env();
+        cli_seats::lock::reporting(
+            move |waiting| {
+                let _ = tx.send(Ev::SeatBusy(waiting.then_some(kind)));
+            },
+            cli_seats::health::check_with(kind, pin, &env, settings, cancel),
+        )
+        .await
+    }
     /// The Codex seat adds its length limit after the prompt is built.
     pub(super) fn suffix_chars(kind: CliKind) -> usize {
         if kind == CliKind::Codex {
@@ -998,6 +1054,12 @@ impl Shared {
                 },
             ));
         }
+        // Size needs no seat, so it is refused before any wait for one.
+        let size = self.seat_size_for(kind, system, user, cap, attack.as_deref(), packed);
+        if self.over_limit(seat, &size) {
+            let p = self.too_big(seat, model, kind, &size, chars).await;
+            return Err(QuoteErr::Seat(vec![p]));
+        }
         #[cfg(not(test))]
         let check_health = true;
         #[cfg(test)]
@@ -1009,14 +1071,7 @@ impl Shared {
             let h = match cached {
                 Some(h) => h,
                 None => {
-                    let h = cli_seats::health::check_with(
-                        kind,
-                        pin,
-                        &self.seat_env(),
-                        &settings,
-                        &cancel,
-                    )
-                    .await;
+                    let h = self.check_seat_health(kind, pin, &settings, &cancel).await;
                     if h.outcome != Some(CliOutcome::Cancelled) {
                         self.cli_health
                             .lock()
@@ -1032,17 +1087,6 @@ impl Shared {
                 return Err(problem(outcome, h.detail));
             }
         }
-        let size = self.seat_size_for(kind, system, user, cap, attack.as_deref(), packed);
-        let overflow = self
-            .cli_overflowed
-            .lock()
-            .unwrap()
-            .get(seat)
-            .is_some_and(|at| size.bytes >= *at);
-        if size.bytes > size.cap_bytes || size.est_tokens > size.limit_tokens || overflow {
-            let p = self.too_big(seat, model, kind, &size, chars).await;
-            return Err(QuoteErr::Seat(vec![p]));
-        }
         let (cli_model, effort) = cli_seats::seat_effort(&settings, mode, seat, kind);
         // The health check above saw the configured agy model, not the swapped one.
         if check_health
@@ -1051,8 +1095,7 @@ impl Shared {
         {
             let mut swapped = settings.clone();
             swapped.models.extend(cli_model.clone().map(|m| (kind, m)));
-            let h =
-                cli_seats::health::check_with(kind, pin, &self.seat_env(), &swapped, &cancel).await;
+            let h = self.check_seat_health(kind, pin, &swapped, &cancel).await;
             if let Some(outcome) = h.outcome {
                 return Err(problem(outcome, h.detail));
             }

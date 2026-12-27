@@ -8443,3 +8443,84 @@ async fn a_too_big_writer_is_offered_the_paid_model_only_when_the_code_fits_it()
         assert_eq!(options[0], "Back and send less (recommended)");
     }
 }
+
+#[tokio::test]
+async fn a_held_seat_is_named_and_a_too_big_request_does_not_wait_for_it() {
+    use crate::app::Look;
+    use crate::app::{App, Msg};
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let mut cfg = config(t.path(), &server.base_url, "success");
+    // Turns the health check on for a fake seat.
+    cfg.cli.fake_gemini_endpoints = Some("http://127.0.0.1:1".into());
+    let stop = tokio_util::sync::CancellationToken::new();
+    let held = workspace::Workspace::create(
+        CliKind::Codex,
+        "holder",
+        &cfg.cli.fake_env,
+        &cfg.cli,
+        true,
+        &stop,
+    )
+    .await
+    .unwrap();
+
+    // One seat alone, and a later writer behind one that fits and would have to wait.
+    let mut small = cfg.clone();
+    small.cli.token_limits.insert(CliKind::Codex, 1);
+    let (s, _events) = shared_fixture(small, t.path());
+    let refused = tokio::time::timeout(
+        Duration::from_secs(5),
+        s.plan_seat("member:fake", "vendor/own", None, "system", "user"),
+    )
+    .await
+    .expect("a too-big call waited for the seat");
+    assert!(matches!(refused, Err(QuoteErr::Seat(p)) if p[0].outcome == CliOutcome::TooBig));
+
+    let mut two = cfg.clone();
+    two.members.push(Member {
+        nick: "other".into(),
+        model: "vendor/own".into(),
+    });
+    two.seats.insert("member:other".into(), CliKind::Codex);
+    let (s, _events) = shared_fixture(two, t.path());
+    s.cli_overflowed
+        .lock()
+        .unwrap()
+        .insert("member:other".into(), 0);
+    let refused = tokio::time::timeout(Duration::from_secs(5), s.quote_members("idea"))
+        .await
+        .expect("a too-big request waited for the seat");
+    assert!(matches!(refused, Err(QuoteErr::Seat(p)) if p[0].seat == "member:other"));
+
+    let (s, mut events) = shared_fixture(cfg, t.path());
+    let quoting = tokio::spawn(async move {
+        let _ = s.quote_members("idea").await;
+    });
+    let (tx, _commands) = unbounded_channel();
+    let mut app = App::new(Look::plain(), vec![], tx);
+    app.update(Msg::Engine(Ev::Pricing(Kind::Members)));
+    loop {
+        if let ev @ Ev::SeatBusy(_) = event(&mut events).await {
+            assert!(matches!(ev, Ev::SeatBusy(Some(CliKind::Codex))));
+            app.update(Msg::Engine(ev));
+            break;
+        }
+    }
+    let area = ratatui::layout::Rect::new(0, 0, 120, 30);
+    let mut buf = ratatui::buffer::Buffer::empty(area);
+    app.render(area, &mut buf);
+    let screen: String = buf.content().iter().map(|c| c.symbol()).collect();
+    assert!(
+        screen.contains("Waiting for the ChatGPT seat: another Squad run is using it."),
+        "{screen}"
+    );
+    assert!(!screen.contains("usually a few seconds"), "{screen}");
+    drop(held);
+    loop {
+        if let Ev::SeatBusy(None) = event(&mut events).await {
+            break;
+        }
+    }
+    quoting.await.unwrap();
+}

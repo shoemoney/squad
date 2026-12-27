@@ -384,6 +384,8 @@ pub enum Ev {
     PricingCancelled(Kind),
     /// The seats changed: what each writer's plan now takes, smallest first.
     PlanRooms(Vec<(cli_seats::CliKind, u64)>),
+    /// The price check is waiting for a seat another Squad run holds; None when it has it.
+    SeatBusy(Option<cli_seats::CliKind>),
     Seats(cli_seats::plan::SeatQuote),
     SeatIssue {
         kind: Kind,
@@ -2091,6 +2093,11 @@ impl Shared {
     ) -> Result<(Quote, Vec<(String, String)>, PendingMembers), QuoteErr> {
         let system = self.system_for();
         let user = self.member_user(idea);
+        // Size needs no seat, so a too-big request is refused without waiting for one.
+        let too_big = self.oversized_writers(&system, &user).await;
+        if !too_big.is_empty() {
+            return Err(QuoteErr::Seat(too_big));
+        }
         // Validate every routed seat before catalogue/window errors can hide one.
         let mut seat_plans = std::collections::HashMap::new();
         let mut problems = Vec::new();
