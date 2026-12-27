@@ -1013,13 +1013,15 @@ impl PathPick {
             .map(|m| m.0.clone())
             .collect();
         let target = codepack::common_prefix(&names);
-        if target.len() > self.last().len() {
+        if target.len() > self.last().trim_start_matches("./").len() {
             self.replace_last(&target);
         }
     }
 
     fn hints(&self) -> &'static [(&'static str, &'static str)] {
-        if self.mark.is_none() && self.found.paths.is_empty() {
+        if self.found.paths.is_empty() && self.chosen().is_empty() {
+            &[("Esc", "Back")]
+        } else if self.mark.is_none() && self.found.paths.is_empty() {
             &[("Enter", "Use typed"), ("Esc", "Back")]
         } else if self.mark.is_none() && self.chosen().is_empty() {
             &[("↑/↓", "Mark"), ("Tab", "Complete"), ("Esc", "Back")]
@@ -1512,6 +1514,12 @@ mod tests {
         press(&mut pick, KeyCode::Tab);
         assert_eq!(pick.typed, "app.rs, crates/cli/src/web/");
         assert!(pick.hints().contains(&("Tab", "Complete")));
+        // The way a shell writes a path is no obstacle.
+        pick.typed = "./crates/cli/src/w".into();
+        pick.refresh();
+        press(&mut pick, KeyCode::Tab);
+        assert_eq!(pick.typed, "crates/cli/src/web/");
+        assert_eq!(PathPick::new(None, &[]).hints(), &[("Esc", "Back")]);
     }
 
     #[test]
