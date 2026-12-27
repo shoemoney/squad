@@ -3,7 +3,7 @@
 # reader, and real runs against a made-up release.
 # The stand-in commands are single-quoted on purpose, and installer has no
 # arguments for a plain install.
-# shellcheck disable=SC2016,SC2119,SC2120
+# shellcheck disable=SC2016,SC2119,SC2120,SC2329
 set -euo pipefail
 cd "$(dirname "$0")/.."
 bash -n install.sh
@@ -95,6 +95,27 @@ fake ldd 'echo "musl libc (x86_64)"'
 refused "musl"
 fake ldd 'echo "ldd (GNU libc) 2.31"'
 refused "old glibc"
+unfake
+
+# J2: musl tools on a glibc machine are not a musl machine.
+release 1.0.0
+new_home
+touch "$work/libc/ld-musl-x86_64.so.1"
+fake uname 'case "$1" in -s) echo Linux ;; -m) echo x86_64 ;; esac'
+fake ldd 'echo "ldd (Ubuntu GLIBC 2.43) 2.43"'
+installer || fail "glibc machine with musl tools was refused"
+fake ldd 'echo "musl libc (x86_64)" >&2; exit 1'
+if installer; then fail "musl machine was accepted"; fi
+said "musl system" || fail "musl machine: wrong reason"
+# With no ldd at all, the loader file is the only clue.
+(
+  eval "$(sed -n '/^have() {/p;/^check_linux_libc() {/,/^}/p' "$work/install.sh")"
+  refuse() { echo "refused: $1"; exit 3; }
+  need() { echo "need $1"; exit 4; }
+  PATH="$work/none" check_linux_libc
+) >"$work/out" 2>&1 || true
+said "musl system" || fail "no ldd but a musl loader: not treated as musl"
+rm "$work/libc/"ld-musl-*
 unfake
 
 echo "install.sh checks passed"

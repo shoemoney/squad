@@ -267,13 +267,16 @@ unsupported() {
 }
 
 check_linux_libc() {
-  local out ver="" major minor loader musl=0 rest version_pattern='[0-9]+\.[0-9]+'
-  for loader in /lib/ld-musl-*; do [ ! -e "$loader" ] || musl=1; done
-  if [ "$musl" = 0 ]; then
-    need ldd
+  local out="" ver="" major minor loader musl=0 rest version_pattern='[0-9]+\.[0-9]+'
+  # ldd belongs to the C library in use. A musl loader on its own only means
+  # musl tools are installed, so it counts only when there is no ldd.
+  if have ldd; then
     out=$(ldd --version 2>&1 || true)
     out=${out%%$'\n'*}
     case "$out" in *musl*|*Musl*) musl=1 ;; esac
+  else
+    for loader in /lib/ld-musl-*; do [ ! -e "$loader" ] || musl=1; done
+    [ "$musl" = 1 ] || need ldd
   fi
   if [ "$musl" = 1 ]; then
     refuse "This looks like a musl system (for example Alpine). The Squad release is built
