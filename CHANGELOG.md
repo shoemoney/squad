@@ -64,8 +64,11 @@ All notable changes to Squad will be documented in this file, following
 - A code review gives one fix order: F1 is what to do first, everywhere in the report.
 - A plan for an idea says up front how much work it is and the smallest version worth building first.
 - A code review that is too big for your plans says so before you start, with the size and what your smallest plan takes, and recommends choosing folders instead of paying.
-- The folder picker lists only what Squad would read, biggest folders first, with sizes.
+- The folder picker lists only what Squad would read, biggest folders first, with sizes. It never lists files that a folder link leads to outside the repository.
+- When one file alone is too big for your plans, Squad says so and suggests choosing other files.
+- Squad offers to leave out the tests only when that makes the code small enough, and the paid model only when it can really take the call.
 - When another Squad run is using a seat, the price check says which seat it waits for and for how long. Code that is too big is refused without waiting.
+- The Gemini (Antigravity) seat is checked once per price, on the model it will really use.
 - The internal answer markers no longer show in the live text.
 - `squad doctor --seats` no longer tells you to keep OpenRouter when your plan seats are ready.
 - `squad doctor --seats` shows the warning about a Squad Leader limit on its `Next:` line, also when every check passes.
