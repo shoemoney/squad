@@ -1036,14 +1036,19 @@ async fn three_writer_claude_leader_quote_is_free_instead_of_unhealthy() {
 
 #[tokio::test]
 async fn paid_cover_for_a_seat_leader_is_still_priced_on_the_ceiling() {
-    let (_t, _server, b) = claude_fixture().await;
     let mut a = args();
     a["allow_openrouter_fallback"] = json!(true);
-    let view = quote(&b, a).await;
-    // Three 64,000-token PRDs read by the paid leader cost far more than the expected size.
+    let (_t, _server, b) = claude_fixture().await;
+    let seat = quote(&b, a.clone()).await;
+    // The same combine with a paid leader is priced on three 64,000-token PRDs.
+    let (_t2, _server2, mut paid) = claude_fixture().await;
+    paid.cfg.seats.remove("leader");
+    let paid = quote(&paid, a).await;
+    let cover = seat["stages"]["combineWorstCaseUsd"].as_f64().unwrap();
+    let ceiling = paid["stages"]["combineWorstCaseUsd"].as_f64().unwrap();
     assert!(
-        view["stages"]["combineWorstCaseUsd"].as_f64().unwrap() > 0.5,
-        "{view}"
+        (cover - ceiling).abs() < 0.001,
+        "cover {cover}, ceiling {ceiling}"
     );
 }
 
@@ -1124,4 +1129,78 @@ async fn writer_only_attacker_is_left_out_without_consent() {
         let notes = view["notes"].to_string();
         assert!(notes.contains("c: Writer-only CLI seat"), "{notes}");
     }
+}
+
+#[tokio::test]
+async fn plan_seat_note_names_the_paid_stages_of_a_mixed_roster() {
+    let (_t, _server, mut b) = claude_fixture().await;
+    b.cfg.seats.remove("leader");
+    b.cfg.seats.remove("member:c");
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    let view = quote(&b, a).await;
+    let notes = view["notes"].to_string();
+    assert!(
+        notes.contains("writing by c; the combine; Blow it up; format repair"),
+        "{notes}"
+    );
+}
+
+/// The Ultimate PRD fits the leader's seat, and the ruling prompt with three long finding
+/// lists does not.
+async fn oversize_ruling() -> (tempfile::TempDir, OfflineServer, Backend) {
+    let (t, server, mut b) = claude_fixture().await;
+    b.cfg.cli.token_limits.insert(CliKind::Claude, 90_000);
+    let write = |name: &str, text: String| {
+        std::fs::write(t.path().join("claude").join(name), text).unwrap();
+    };
+    write(
+        "combine-answer",
+        format!(
+            "# Analysis\nAgreed.\n# Master PRD\n{}\n# Audit\nComplete.",
+            full_prd("Synthetic", 30_000)
+        ),
+    );
+    write(
+        "review-answer",
+        format!(
+            "### D1. Thin\n- Type: EXPAND\n- Section: 1\n- Quote: \"Synthetic section 1 body.\"\n- Problem: thin\n- Fix: {}\n",
+            "more ".repeat(8_000)
+        ),
+    );
+    (t, server, b)
+}
+
+#[tokio::test]
+async fn oversize_ruling_stops_typed_and_never_pays() {
+    let (_t, server, b) = oversize_ruling().await;
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    let status = b.run_status(&run.id).unwrap();
+    let error = status["error"].as_str().unwrap();
+    assert!(error.starts_with("CLI_PROMPT_TOO_BIG"), "{error}");
+    assert!(error.contains("Ultimate PRD"), "{error}");
+    assert_eq!(server.chat_requests("vendor/own"), 0);
+}
+
+#[tokio::test]
+async fn failed_paid_ruling_reports_the_failure_and_the_spend() {
+    let (_t, server, b) = oversize_ruling().await;
+    server.behave("vendor/own", Reply::Status(500), 0, None);
+    let mut a = args();
+    a["blow_it_up"] = json!(true);
+    a["allow_openrouter_fallback"] = json!(true);
+    let (_, run) = b.start(Tool::PlanIdea, a).await.unwrap();
+    let run = run.unwrap();
+    terminal(&run).await;
+    let status = b.run_status(&run.id).unwrap();
+    let error = status["error"].as_str().unwrap();
+    assert!(error.starts_with("The ruling failed"), "{error}");
+    assert!(error.contains("500"), "{error}");
+    assert!(error.contains("Spent on OpenRouter"), "{error}");
+    assert!(!error.contains("not used"), "{error}");
+    assert!(server.chat_requests("vendor/own") > 0);
 }

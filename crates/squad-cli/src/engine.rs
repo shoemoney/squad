@@ -537,7 +537,7 @@ struct PendingCombine {
 }
 
 /// Why a Gemini or Antigravity writer does not attack when paid fallback is not allowed.
-pub(crate) const WRITER_ONLY_ATTACK_SKIPPED: &str = "Writer-only CLI seat: its attack is a paid OpenRouter call and fallback is not allowed, so it is left out.";
+const WRITER_ONLY_ATTACK_SKIPPED: &str = "Writer-only CLI seat: its attack is a paid OpenRouter call and fallback is not allowed, so it is left out.";
 /// How long a PRD is assumed to be when the later stages are bounded before it exists: the most
 /// a writer is allowed to produce, so the estimate is a true upper bound.
 const ESTIMATE_PRD_TOKENS: usize = openrouter::MAX_OUTPUT_TOKENS as usize;
@@ -3891,8 +3891,7 @@ impl Shared {
             ultimate.to_owned()
         };
         let seat_user = prompts::attack_user_message_for(self.mode(), idea, &seat_ultimate);
-        let fail_policy =
-            self.seats.read().unwrap().settings.on_failure == cli_seats::FailurePolicy::Fail;
+        let skip_paid = self.seats.read().unwrap().settings.skip_paid_attackers;
         let mut writer_only = Vec::new();
         let mut attacker_chars = Vec::new();
         if matches!(
@@ -3936,12 +3935,19 @@ impl Shared {
                 let QuoteErr::Seat(problems) = refusal else {
                     return Err(refusal);
                 };
-                if !fail_policy {
+                if !skip_paid {
                     return Err(QuoteErr::Seat(problems));
                 }
                 // Its attack would be a paid call nobody allowed: the others go on.
                 writer_only.extend(problems);
                 skipped.push((member.nick.clone(), WRITER_ONLY_ATTACK_SKIPPED.to_owned()));
+                if up_front {
+                    // An up-front estimate reports no skips, so the quote is told here.
+                    let _ = self.tx.send(Ev::QuoteNote(vec![format!(
+                        "{}: {WRITER_ONLY_ATTACK_SKIPPED} Pass allow_openrouter_fallback: true to include it.",
+                        member.nick
+                    )]));
+                }
                 continue;
             }
             if self.attack_seat_kind(&seat).is_some() {

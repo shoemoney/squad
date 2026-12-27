@@ -7323,3 +7323,29 @@ async fn a_maximum_cjk_block_at_the_byte_cap_never_fails_after_the_answers() {
         });
     }
 }
+
+#[tokio::test]
+async fn writer_only_attacker_stops_a_fail_policy_unless_mcp_withheld_the_fallback() {
+    let t = workspace::test_dir();
+    let server =
+        support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
+    let mut cfg = phase3_config(t.path(), &server.base_url, "success");
+    cfg.members.push(Member {
+        nick: "google".into(),
+        model: "vendor/own".into(),
+    });
+    cfg.seats.insert("member:google".into(), CliKind::Gemini);
+    cfg.cli.on_failure = FailurePolicy::Fail;
+    // A terminal or web session: the policy alone never drops an attacker.
+    let (s, _rx) = shared_fixture(cfg.clone(), t.path());
+    let Err(QuoteErr::Seat(problems)) = s.quote_blow("idea", "Ultimate", false).await else {
+        panic!("expected the writer-only stop")
+    };
+    assert_eq!(problems[0].kind, CliKind::Gemini);
+    cfg.cli.skip_paid_attackers = true;
+    let (s, _rx) = shared_fixture(cfg, t.path());
+    let Ok((_, skipped, _)) = s.quote_blow("idea", "Ultimate", false).await else {
+        panic!("expected the other writers to go on")
+    };
+    assert_eq!(skipped[0].0, "google");
+}
