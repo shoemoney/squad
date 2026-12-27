@@ -72,6 +72,17 @@ test.describe('squad -w local', () => {
     await expect(page.locator('.conn')).toContainText('You are signed out');
   });
 
+  test('a replaced connection cannot mark the new one as lost', async ({ app }) => {
+    await app.route('**/api/events', (route) => route.abort());
+    await app.evaluate(async () => { const core = '/assets/core.js'; (await import(core)).connect(); });
+    await expect(app.locator('.conn')).toContainText('Lost the connection');
+    await app.unroute('**/api/events');
+    await app.evaluate(async () => { const core = '/assets/core.js'; (await import(core)).connect(); });
+    await expect(app.locator('.conn')).toBeHidden();
+    await app.waitForTimeout(3500); // past the old connection's retry wait
+    await expect(app.locator('.conn')).toBeHidden();
+  });
+
   test('it listens on loopback only', async ({ stack }) => {
     const lan = Object.values(networkInterfaces()).flat().find((i) => i && i.family === 'IPv4' && !i.internal);
     test.skip(!lan, 'this machine has no non-loopback IPv4 address to try');

@@ -198,6 +198,7 @@ export async function connect() {
     store.connected = false; emit('conn');
     await new Promise((done) => setTimeout(done, 3000));
   }
+  if (signal.aborted) return; // replaced while waiting: the newer connection owns the status
   store.connected = false; emit('conn');
 }
 
