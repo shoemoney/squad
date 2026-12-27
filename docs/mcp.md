@@ -127,8 +127,9 @@ reservations that had not been used. A call already in flight finishes and is bi
 
 These are the rules the old server proved, applied to the new engine.
 
-1. **No `max_usd` means a quote.** A paid start call without `max_usd` returns the quote and a `receiptId`,
-   `started: false`, and sends nothing. (A run whose worst case is $0 starts.)
+1. **No `max_usd` means a quote.** A paid start call without `max_usd` sends nothing. It returns the quote and
+   a `receiptId` with `started: false`, except above `SQUAD_CONFIRM_USD` without `--allow-self-confirm`, where
+   it fails with `NEEDS_SELF_CONFIRM`, the quote and no receipt (rule 3). (A run whose worst case is $0 starts.)
 2. **A run starts only if its complete worst case is at or below `max_usd`.** The worst case covers the
    writers with their retries, the combine and Blow it up (or the debate turns, ruling and summary).
    The combine and Blow it up cannot be priced before their inputs exist, so before the run they are bounded
@@ -258,7 +259,7 @@ For example, call `squad_quote` with:
 
 With `--allow-cli`, inspect `cliSeats` (who, kind, model and pinned version), `worstCaseUsd` (the
 OpenRouter remainder), `counterfactualUsd` (all-OpenRouter typical estimate for PRD/review runs and worst-case estimate for debates, null
-when unavailable; the OpenRouter money notes are worked out from it), and the existing blockers. Without `--allow-cli`, quote/start and roster replies retain their original fields. Quote inspection does not start a
+when unavailable; the OpenRouter money notes are worked out from it, and do not count the paid cover bought for a failed seat as money spent), and the existing blockers. Without `--allow-cli`, quote/start and roster replies retain their original fields. Quote inspection does not start a
 model call. Plan quota is separate from USD. Muse notices disclose its
 Contributor-mode limitation before use. Start with the same arguments and the
 returned `receiptId` as `receipt_id`. Receipts are one-use, expire after 15
@@ -279,8 +280,8 @@ installation pins/integrity for the roster in use; unrelated installed pins do n
 
 When `max_usd` is missing and configured seats could run, CLI seats are not priced and the quote uses OpenRouter.
 Adding the ceiling with `use_cli_seats: true` enables configured seats: request a
-fresh quote, inspect its seat plan and notices, and start with its new receipt.
-The earlier receipt cannot authorize the changed arguments. Design Review always
+fresh quote, inspect its seat plan and notices, and start with its new receipt, if it has one.
+An earlier receipt cannot authorize the changed arguments. Design Review always
 uses OpenRouter, regardless of saved seats or per-call CLI consent; an explicit CLI request includes a note explaining this. Routed debate logs retain each turn’s successful backend and results identify the actual judge backend.
 
 Every CLI error includes one client-actionable `Next:` step. Unconfirmed/changed binaries cannot be pinned

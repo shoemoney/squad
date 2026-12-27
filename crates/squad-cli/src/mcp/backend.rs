@@ -1143,7 +1143,12 @@ impl Backend {
                     .any(|seat| Self::uses_seat(req, &self.cfg, seat))
                 && !matches!(req.spec, Spec::Design { .. })
             {
-                p.view["notes"].as_array_mut().unwrap().push(json!("CLI seats were not priced because max_usd is missing; this quote uses OpenRouter. Adding max_usd with use_cli_seats: true enables configured CLI seats and changes the plan. Next: request a fresh squad_quote with max_usd, inspect its cliSeats and Muse notices, then use that new receipt_id to start. This receipt cannot authorize the changed arguments."));
+                let receipt = if self.over_confirm_line(p.worst) {
+                    "."
+                } else {
+                    ", then use that new receipt_id to start. This receipt cannot authorize the changed arguments."
+                };
+                p.view["notes"].as_array_mut().unwrap().push(json!(format!("CLI seats were not priced because max_usd is missing; this quote uses OpenRouter. Adding max_usd with use_cli_seats: true enables configured CLI seats and changes the plan. Next: request a fresh squad_quote with max_usd and inspect its cliSeats and Muse notices{receipt}")));
             }
             if req.use_cli_seats && matches!(req.spec, Spec::Design { .. }) {
                 p.view["notes"].as_array_mut().unwrap().push(json!(

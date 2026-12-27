@@ -1150,6 +1150,14 @@ async fn a_held_job_that_only_lacks_max_usd_is_offered_whole_on_its_seats() {
     let blockers = q["blockers"].to_string();
     assert!(blockers.contains("the whole job would start"), "{q}");
     assert!(!blockers.contains("alone will not start"), "{q}");
+    // No receipt was issued, so no note may speak of one.
+    assert!(q.get("receiptId").is_none(), "{q}");
+    let notes = q["notes"].to_string();
+    assert!(
+        notes.contains("not priced because max_usd is missing"),
+        "{notes}"
+    );
+    assert!(!notes.contains("receipt"), "{notes}");
     a["blow_it_up"] = json!(false);
     take_offer(&b, a, &q["smallerThatStarts"]["args"]).await;
     assert_eq!(server.chat_requests("vendor/own"), 0);
