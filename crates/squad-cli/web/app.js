@@ -1,6 +1,6 @@
 // Squad in the browser: sign-in, the page shell (budget, YOLO, theme), the router and the keyboard.
 // Rule for the whole page: model and user text goes in with textContent, never innerHTML.
-import { store, ui, api, act, connect, keepSession, withSession, on, emit, go, closeOverlay, ApiError } from './core.js';
+import { store, ui, api, act, connect, keepSession, withSession, on, emit, go, closeOverlay, isLocal, ApiError } from './core.js';
 import { h, $, announce, toast, money, button, setMotionOff, motion, spinner } from './ui.js';
 import { icon, brandMark } from './icons.js';
 import * as views from './views.js';
@@ -278,11 +278,18 @@ function render() {
     const want = store.restarted ? 'restarted' : 'lost';
     if (conn.dataset.kind !== want) {
       conn.dataset.kind = want;
-      conn.replaceChildren(store.restarted
-        ? h('span', null, 'Squad restarted. Open the new link it printed in the terminal.')
-        : spinner('Lost the connection. Reconnecting. Nothing is lost: Squad keeps running.'));
+      conn.replaceChildren(...(store.restarted
+        ? signedOut()
+        : [spinner('Lost the connection. Reconnecting. Nothing is lost: Squad keeps running.')]));
     }
   }
+}
+/** The session is gone for good: it ended, or Squad restarted. */
+function signedOut() {
+  const what = 'You are signed out: your session ended or Squad restarted.';
+  if (isLocal()) return [h('span', null, `${what} Start Squad again if it is not running, then open the new link it printed (recommended), or close this tab.`)];
+  return [h('span', null, `${what} Sign in again, or close this tab.`),
+    button({ label: 'Sign in again (recommended)', kind: 'primary', onclick: () => location.reload() })];
 }
 function schedule() { if (!scheduled) { scheduled = true; requestAnimationFrame(render); } }
 

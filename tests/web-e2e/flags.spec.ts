@@ -59,6 +59,12 @@ test.describe('squad -w local', () => {
     } finally { rmSync(profile, { recursive: true, force: true }); }
   });
 
+  test('after sign-out the open page stops updating and says what to do', async ({ app }) => {
+    await app.evaluate(async () => { await fetch('/api/logout', { method: 'POST', headers: { 'X-Squad-Session': localStorage.getItem('squad-session') ?? '' } }); });
+    await expect(app.locator('.conn')).toContainText('You are signed out');
+    await expect(app.locator('.conn')).toContainText('(recommended)');
+  });
+
   test('it listens on loopback only', async ({ stack }) => {
     const lan = Object.values(networkInterfaces()).flat().find((i) => i && i.family === 'IPv4' && !i.internal);
     test.skip(!lan, 'this machine has no non-loopback IPv4 address to try');

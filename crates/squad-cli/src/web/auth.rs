@@ -18,6 +18,7 @@ use std::{
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
+use tokio_util::sync::CancellationToken;
 
 pub const SESSION_HEADER: &str = "x-squad-session";
 const FAILURES_PER_MINUTE: usize = 20;
@@ -37,6 +38,14 @@ pub struct PeerAddr(pub SocketAddr);
 struct Session {
     created: Instant,
     last_seen: Instant,
+    /// Cancelled when the session is removed, however that happens.
+    ended: CancellationToken,
+}
+
+impl Drop for Session {
+    fn drop(&mut self) {
+        self.ended.cancel();
+    }
 }
 
 /// Limits that tests shorten.
@@ -198,14 +207,20 @@ impl AuthState {
             Session {
                 created: (self.clock)(),
                 last_seen: (self.clock)(),
+                ended: CancellationToken::new(),
             },
         );
         id
     }
 
-    /// Whether this session is live, marking it as used now. A session past its idle or
-    /// absolute limit is removed.
-    pub(super) fn live(&self, id: &str) -> bool {
+    /// Whether this session is live, marking it as used now.
+    fn live(&self, id: &str) -> bool {
+        self.touch(id).is_some()
+    }
+
+    /// Mark a live session as used now: its end signal and the time left before its absolute
+    /// limit. A session past its idle or absolute limit is removed.
+    fn touch(&self, id: &str) -> Option<(CancellationToken, Duration)> {
         let mut sessions = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
         let now = (self.clock)();
         let limits = self.limits;
@@ -217,14 +232,26 @@ impl AuthState {
                 && (!idles || now.duration_since(s.last_seen) < limits.idle)
         });
         // Compare against every stored id so the time taken does not say how much matched.
-        let mut found = false;
+        let mut found = None;
         for (stored, session) in sessions.iter_mut() {
             if constant_time_eq(stored.as_bytes(), id.as_bytes()) {
                 session.last_seen = now;
-                found = true;
+                let left = limits.absolute - now.duration_since(session.created);
+                found = Some((session.ended.clone(), left));
             }
         }
         found
+    }
+
+    /// Returns when this session ends: sign-out, expiry, or being pushed out by newer ones. While
+    /// it is polled (an open event stream) the session counts as in use.
+    pub async fn ended(self: Arc<Self>, id: String) {
+        while let Some((ended, left)) = self.touch(&id) {
+            tokio::select! {
+                () = ended.cancelled() => return,
+                () = tokio::time::sleep(left.min(Duration::from_secs(60))) => {}
+            }
+        }
     }
 
     fn drop_session(&self, id: &str) {
@@ -495,6 +522,34 @@ mod tests {
         assert!(local.live(&id));
         *now.lock().unwrap() += Duration::from_millis(1);
         assert!(!local.live(&id), "absolute expiry is exact, even after use");
+    }
+
+    #[tokio::test]
+    async fn a_session_signals_its_end_on_expiry_and_when_pushed_out() {
+        let wait = Duration::from_secs(5);
+        let short = state(
+            WebBind::Local,
+            Limits {
+                absolute: Duration::from_millis(100),
+                ..Limits::default()
+            },
+        );
+        let id = short.new_session();
+        tokio::time::timeout(wait, short.clone().ended(id.clone()))
+            .await
+            .expect("ends at its limit with no request");
+        assert!(!short.live(&id));
+        let full = state(WebBind::Local, Limits::default());
+        let oldest = full.new_session();
+        let ended = tokio::spawn(full.clone().ended(oldest));
+        tokio::task::yield_now().await;
+        for _ in 0..MAX_SESSIONS {
+            full.new_session();
+        }
+        tokio::time::timeout(wait, ended)
+            .await
+            .expect("ends when pushed out")
+            .unwrap();
     }
 
     #[test]

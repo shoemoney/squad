@@ -1251,6 +1251,31 @@ async fn the_event_stream_starts_with_a_snapshot_and_carries_a_whole_run() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn signing_out_closes_the_open_event_stream() {
+    use futures_util::StreamExt;
+    let web = boot().await;
+    let mut stream = events_request(&web, None)
+        .send()
+        .await
+        .unwrap()
+        .bytes_stream();
+    stream.next().await.expect("the snapshot").unwrap();
+    let out = web
+        .http
+        .post(format!("{}/api/logout", web.base))
+        .header("x-squad-session", &web.session);
+    assert_eq!(raw_status(&web, out).await, 200);
+    let closed = tokio::time::timeout(Duration::from_secs(5), async {
+        while stream.next().await.is_some() {}
+    });
+    assert!(
+        closed.await.is_ok(),
+        "the stream stayed open after sign-out"
+    );
+    web.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn last_event_id_replays_what_was_missed() {
     let web = boot().await;
     web.ok(json!({"type": "submit", "idea": "bees"})).await;
