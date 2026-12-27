@@ -254,21 +254,36 @@ fn route(cfg: &Config, seat: &str, model: &str) -> String {
     text + &fallback
 }
 
-/// Where an incomplete answer is reformatted: the Squad Leader's plan when it can run there.
+/// Where an incomplete answer is reformatted: the Squad Leader's plan when it leads on one.
+/// Like the engine, pays OpenRouter for such a leader only when it may take over unasked.
 fn repair_route(cfg: &Config) -> String {
+    use crate::cli_seats;
     let model = &cfg.format_model;
-    let Some(kind) = cfg
+    let Some(&kind) = cfg
         .seats
-        .get(crate::cli_seats::LEADER)
-        .filter(|k| leader_on_plan(cfg) && cfg.cli.pins.contains_key(k))
+        .get(cli_seats::LEADER)
+        .filter(|k| !cfg.cli.off && cli_seats::can_lead(&cfg.cli, **k))
     else {
         return format!("OpenRouter, {model}");
     };
-    let mut text = format!(
-        "{} plan (the Squad Leader's), low effort, $0",
-        kind.seat_name()
-    );
-    if paid_takeover(cfg) {
+    let plan = kind.seat_name();
+    let paid = paid_takeover(cfg);
+    if !kind.admitted() {
+        return if paid {
+            format!("OpenRouter, {model} (the Squad Leader's {plan} seat is not admitted here)")
+        } else {
+            format!("cannot run: the Squad Leader's {plan} seat is not admitted here")
+        };
+    }
+    if !cfg.cli.pins.contains_key(&kind) {
+        return if paid {
+            format!("OpenRouter, {model} (the Squad Leader's {plan} CLI path is not confirmed)")
+        } else {
+            format!("cannot run until the Squad Leader's {plan} CLI path is confirmed")
+        };
+    }
+    let mut text = format!("{plan} plan (the Squad Leader's), low effort, $0");
+    if paid {
         text.push_str(&format!("; if that fails: OpenRouter {model}"));
     }
     text
@@ -1303,6 +1318,49 @@ mod seat_tests {
             "info Format repair model: OpenRouter, vendor/format",
         ] {
             has_line(&text, line);
+        }
+    }
+    #[tokio::test]
+    async fn plain_doctor_names_no_repair_for_a_leader_that_is_not_admitted() {
+        use crate::cli_seats::FailurePolicy;
+        let t = tempfile::tempdir().unwrap();
+        let env = plain_env(t.path());
+        let mut cfg = plain_config(&env, &[("leader", "grok")]);
+        let text = plain(t.path(), &env, cfg.clone()).await;
+        has_line(
+            &text,
+            "info Format repair model: cannot run: the Squad Leader's Grok seat is not admitted here",
+        );
+        cfg.cli.on_failure = FailurePolicy::OpenRouter;
+        let text = plain(t.path(), &env, cfg).await;
+        has_line(
+            &text,
+            "info Format repair model: OpenRouter, vendor/format (the Squad Leader's Grok seat is not admitted here)",
+        );
+    }
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn plain_doctor_does_not_promise_a_repair_the_engine_will_not_pay_for() {
+        use crate::cli_seats::FailurePolicy;
+        let t = tempfile::tempdir().unwrap();
+        let env = plain_env(t.path());
+        let mut cfg = plain_config(&env, &[("leader", "claude")]);
+        cfg.cli.pins.clear();
+        for policy in [FailurePolicy::Ask, FailurePolicy::Fail] {
+            cfg.cli.on_failure = policy;
+            let text = plain(t.path(), &env, cfg.clone()).await;
+            has_line(
+                &text,
+                "info Format repair model: cannot run until the Squad Leader's Claude CLI path is confirmed",
+            );
+        }
+        for policy in [FailurePolicy::OpenRouter, FailurePolicy::Fallbacks] {
+            cfg.cli.on_failure = policy;
+            let text = plain(t.path(), &env, cfg.clone()).await;
+            has_line(
+                &text,
+                "info Format repair model: OpenRouter, vendor/format (the Squad Leader's Claude CLI path is not confirmed)",
+            );
         }
     }
     #[tokio::test]
