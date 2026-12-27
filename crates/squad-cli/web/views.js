@@ -469,10 +469,6 @@ export function pricingPanel() {
 }
 
 const AFTER = {
-  members: 'After you approve: writers usually finish in 1 to 4 minutes; then you can combine them.',
-  combine: 'After you approve: the combine usually takes 3 to 10 minutes; then you choose Blow it up, build it, read it or exit.',
-  blow: 'After you approve: Blow it up usually takes 5 to 10 minutes; then your plan is ready to build.',
-  retry: 'After you approve: the retry usually takes 1 to 4 minutes.',
   debate: 'After you approve: the debaters take turns, then the judge scores it. This usually takes a few minutes.',
   summary: 'After you approve: the summary usually takes under a minute, then you can save it.',
 };
@@ -550,22 +546,25 @@ export function consentPanel(q) {
     if (!a || a === document.body || a === heading) approveBtn.focus();
   }, 700);
   const detail = h('div', { class: 'price-detail' },
-    h('h3', null, 'What each call can cost at most'),
-    h('table', { class: 'prices' }, h('caption', { class: 'sr-only' }, 'What each call can cost at most'), h('thead', null, h('tr', null, h('th', null, 'Call'), h('th', { class: 'num' }, 'Up to'), h('th', null, 'Model'))), h('tbody', null, ...rows)),
-    q.extra ? h('p', null, h('strong', null, q.extra.label), `: ${q.extra.micros ? q.extra.usd : 'free'} extra, included in this price. Each extra try is held against your daily cap as it happens; Squad stops if the cap would be passed.`) : null,
+    rows.length && !q.money ? h('h3', null, 'What each call can cost at most') : null,
+    !rows.length || q.money ? null : h('table', { class: 'prices' }, h('caption', { class: 'sr-only' }, 'What each call can cost at most'), h('thead', null, h('tr', null, h('th', null, 'Call'), h('th', { class: 'num' }, 'Up to'), h('th', null, 'Model'))), h('tbody', null, ...rows)),
+    q.extra && !q.money ? h('p', null, h('strong', null, q.extra.label), `: ${q.extra.micros ? q.extra.usd : 'free'} extra, included in this price. Each extra try is held against your daily cap as it happens; Squad stops if the cap would be passed.`) : null,
     ...(q.notes || []).map((t) => h('p', { class: 'help' }, t)));
-  const after = asking ? 'After you approve: the questions arrive in about 30 seconds. Once you answer, the combine usually takes 3 to 10 minutes.' : review && kind === 'members' ? 'After you approve: the reviewers usually finish in 1 to 4 minutes; then you can combine them into one review.' : (AFTER[kind] || AFTER.members);
+  // Plan flows get their sentence from the server, which knows the mode and the seats.
+  const after = q.after || AFTER[kind] || AFTER.debate;
+  // All on plans: one money line says it, so the totals and the worst-case words go.
+  const onPlans = q.money;
   const el = h('section', { class: 'card panel consent', 'aria-labelledby': 'consent-title' },
     heading,
     h('p', { class: 'lead' }, modeWords(q.title)),
     ...(q.skipped || []).map(([nick, why]) => h('p', { class: 'warn' }, h('strong', null, display(nick)), ` skipped: ${why}`)),
-    h('div', { class: 'totals' },
+    onPlans ? h('p', { class: 'lead' }, onPlans) : h('div', { class: 'totals' },
       h('div', null, h('span', { class: 'dim' }, 'Worst-case total, retries included'), h('strong', { class: 'big' }, q.free ? 'free' : q.total)),
       q.typical ? h('div', null, h('span', { class: 'dim' }, 'Typical cost, about'), h('strong', { class: 'big soft' }, typicalText(q.typical))) : null),
     capLine(q),
     asking ? h('p', { class: 'ask-first' }, 'The Squad Leader takes about 30 seconds to find where the writers disagreed, then asks you up to 5 questions.') : null,
     list,
-    h('p', { class: 'help' }, 'Worst case: the prompt plus every allowed output token at the listed prices. You are usually charged far less.'),
+    onPlans ? null : h('p', { class: 'help' }, 'Worst case: the prompt plus every allowed output token at the listed prices. You are usually charged far less.'),
     h('p', { class: 'after' }, after),
     detail);
   return {

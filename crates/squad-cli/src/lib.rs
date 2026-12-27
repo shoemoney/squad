@@ -19,6 +19,7 @@ pub mod modes;
 pub mod money;
 pub mod openrouter;
 pub mod plain;
+mod price_words;
 pub mod prompts;
 mod prompts_code;
 mod prompts_consts;

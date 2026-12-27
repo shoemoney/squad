@@ -1120,9 +1120,11 @@ fn a_skipped_writer_is_not_counted_in_the_price_heading_or_blamed_for_failed_att
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ");
-        assert!(!flat.contains("Three PRDs"), "{w}x{h}\n{text}");
+        // A Code Review calls them reviews, not PRDs.
+        assert!(!flat.contains("PRD"), "{w}x{h}\n{text}");
+        assert!(!flat.contains("Three reviews"), "{w}x{h}\n{text}");
         assert!(
-            flat.contains("Two PRDs written at the same time"),
+            flat.contains("Two reviews written at the same time"),
             "{w}x{h}\n{text}"
         );
         assert!(

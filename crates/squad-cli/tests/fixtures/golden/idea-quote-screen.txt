@@ -22,7 +22,7 @@
 │                                                                                                  │
 │                                                                                                  │
 │ Worst-case total, retries included  up to $1.50                                                  │
-│ After you approve: writers usually finish in 1-4 min; then you can combine them.                 │
+│ After you approve: the writers draft their PRDs in about 4 minutes; then you can combine them.   │
 │ ▸ [Enter] Approve this price and start (recommended)                                             │
 │   [Esc]   Cancel; nothing is sent                                                                │
 │                                                                                                  │
