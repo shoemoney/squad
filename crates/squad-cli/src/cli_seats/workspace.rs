@@ -457,16 +457,17 @@ fn main_credentials<'a>(kind: CliKind, found: Vec<(String, &'a str)>) -> Vec<(St
             .cloned()
             .collect()
     };
-    let own = match kind {
-        CliKind::Grok => "key",
-        CliKind::Muse => "apikey",
-        _ => "",
-    };
-    let tokens = pick(&|key| key.ends_with("accesstoken") || key.ends_with("refreshtoken"));
+    let tokens = pick(&|key| {
+        key.ends_with("accesstoken")
+            || key.ends_with("refreshtoken")
+            // Grok calls its access token just "key".
+            || (kind == CliKind::Grok && key == "key")
+    });
     if !tokens.is_empty() {
         return tokens;
     }
-    let own = pick(&|key| key == own);
+    // Only a fallback: a Muse OAuth login may drop its API key.
+    let own = pick(&|key| kind == CliKind::Muse && key == "apikey");
     if own.is_empty() { found } else { own }
 }
 /// Whether `after` can still sign in the way `before` did. A CLI killed while writing, or one
@@ -477,12 +478,22 @@ fn still_a_login(kind: CliKind, before: &[u8], after: &[u8]) -> bool {
         return false;
     }
     let Ok(before) = serde_json::from_slice::<Value>(before) else {
-        // Not JSON, so its parts are unknown: text must at least stay text.
-        return std::str::from_utf8(before).is_err() || std::str::from_utf8(after).is_ok();
+        // Not JSON, so its parts are unknown: text must stay text, and a file less than half
+        // as long was most likely cut while it was written.
+        return after.len() * 2 >= before.len()
+            && (std::str::from_utf8(before).is_err() || std::str::from_utf8(after).is_ok());
     };
     let Ok(after) = serde_json::from_slice::<Value>(after) else {
         return false;
     };
+    let emptied = |value: &Value| {
+        value.as_object().is_some_and(serde_json::Map::is_empty)
+            || value.as_array().is_some_and(Vec::is_empty)
+    };
+    // A file with no named credential has nothing else to be checked by.
+    if emptied(&after) && !emptied(&before) {
+        return false;
+    }
     let mut had = Vec::new();
     credential_strings(&before, "", &mut had);
     had.retain(|(_, old)| !old.is_empty());
@@ -1091,33 +1102,38 @@ impl Workspace {
         self.inherited_key = None;
         let mut result = Ok(());
         let mut scrub_failed = false;
-        for c in &self.credentials {
-            // A copy that is never written back is only deleted: the CLI may have
-            // removed it itself, which must not replace the real failure.
-            if c.write_back {
-                match fs::read(&c.private) {
-                    Ok(after)
-                        if after != c.before && still_a_login(self.kind, &c.before, &after) =>
+        // A copy that is never written back is only deleted: the CLI may have removed it
+        // itself, which must not replace the real failure.
+        let mut compare = Vec::new();
+        let mut hold_back = false;
+        for c in self.credentials.iter().filter(|c| c.write_back) {
+            match fs::read(&c.private) {
+                Ok(after) if after == c.before => {}
+                Ok(after) if still_a_login(self.kind, &c.before, &after) => {
+                    compare.push((c, Some(after)));
+                }
+                Ok(after) => {
+                    hold_back = true;
+                    // Text that is only much shorter may still be a login, so a change to
+                    // the real file is still reported.
+                    if !after.iter().all(u8::is_ascii_whitespace)
+                        && serde_json::from_slice::<serde_json::Value>(&c.before).is_err()
                     {
-                        // A link put there since is a change too, and is not followed.
-                        if !fs::symlink_metadata(&c.real).is_ok_and(|m| m.is_file())
-                            || fs::read(&c.real).ok().as_deref() != Some(c.before.as_slice())
-                        {
-                            result = Err(Error::new(
-                                CliOutcome::Unconfirmed,
-                                "CLI login changed elsewhere; sign in again",
-                            ));
-                        } else if write_bytes(&c.real, &after).is_err() {
-                            result = Err(login_error());
-                        }
+                        compare.push((c, None));
                     }
-                    // Removed by the CLI: like an emptied one, nothing to copy back.
-                    Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-                        result = Err(login_error());
-                    }
-                    _ => {}
+                }
+                // Removed by the CLI: nothing to copy back, and no reason to hold the others.
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(_) => {
+                    hold_back = true;
+                    result = Err(login_error());
                 }
             }
+        }
+        if let Err(e) = copy_back(&compare, hold_back, || {}) {
+            result = Err(e);
+        }
+        for c in &self.credentials {
             if fs::remove_file(&c.private).is_err() && c.private.exists() {
                 scrub_failed = true;
                 result = Err(login_error());
@@ -1182,7 +1198,47 @@ impl Drop for Workspace {
     }
 }
 
-fn write_bytes(p: &Path, bytes: &[u8]) -> Result<(), Error> {
+/// Replace each real login with its renewed bytes: all of them, or none when one changed
+/// elsewhere or `hold_back` says another file of this login is not fit to copy. `staged` runs
+/// once the new files are on disk, which is where a test writes as the person's own CLI would.
+/// An entry without bytes is only compared.
+fn copy_back(
+    logins: &[(&Credential, Option<Vec<u8>>)],
+    hold_back: bool,
+    staged: impl FnOnce(),
+) -> Result<(), Error> {
+    // Written and synced first: the last look at the real files is then just before the renames.
+    let files: Vec<_> = logins
+        .iter()
+        .filter_map(|(c, after)| after.as_ref().map(|after| (c, stage(&c.real, after))))
+        .collect();
+    staged();
+    // A link put there since is a change too, and is not followed.
+    let unchanged = |c: &Credential| {
+        fs::symlink_metadata(&c.real).is_ok_and(|m| m.is_file())
+            && fs::read(&c.real).ok().as_deref() == Some(c.before.as_slice())
+    };
+    if !logins.iter().all(|(c, _)| unchanged(c)) {
+        return Err(Error::new(
+            CliOutcome::Unconfirmed,
+            "CLI login changed elsewhere; sign in again",
+        ));
+    }
+    if hold_back {
+        return Ok(());
+    }
+    let files = files
+        .into_iter()
+        .map(|(c, file)| file.map(|file| (c, file)))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|_| login_error())?;
+    for (c, file) in files {
+        file.persist(&c.real).map_err(|_| login_error())?;
+    }
+    Ok(())
+}
+/// `bytes` in an owner-only file beside `p`, synced and ready to be renamed over it.
+fn stage(p: &Path, bytes: &[u8]) -> Result<tempfile::NamedTempFile, Error> {
     use std::io::Write;
     let dir = p
         .parent()
@@ -1190,7 +1246,12 @@ fn write_bytes(p: &Path, bytes: &[u8]) -> Result<(), Error> {
     let mut f = tempfile::NamedTempFile::new_in(dir).map_err(|e| Error::io_at(dir, e))?;
     f.write_all(bytes).map_err(|e| Error::io_at(p, e))?;
     f.as_file().sync_all().map_err(|e| Error::io_at(p, e))?;
-    f.persist(p).map_err(|e| Error::io_at(p, e.error))?;
+    Ok(f)
+}
+fn write_bytes(p: &Path, bytes: &[u8]) -> Result<(), Error> {
+    stage(p, bytes)?
+        .persist(p)
+        .map_err(|e| Error::io_at(p, e.error))?;
     Ok(())
 }
 pub fn child_env(
@@ -2113,6 +2174,55 @@ mod tests {
                 false,
             ),
             (
+                "Grok key emptied beside a refresh token",
+                CliKind::Grok,
+                r#"{"account":{"key":"k1","refresh_token":"r1"}}"#,
+                r#"{"account":{"key":"","refresh_token":"r1"}}"#,
+                false,
+            ),
+            (
+                "Grok key dropped beside a refresh token",
+                CliKind::Grok,
+                r#"{"account":{"key":"k1","refresh_token":"r1"}}"#,
+                r#"{"account":{"refresh_token":"r2"}}"#,
+                false,
+            ),
+            (
+                "no credential names, emptied to an empty object",
+                CliKind::Kimi,
+                r#"{"active":"someone","old":[]}"#,
+                "{}",
+                false,
+            ),
+            (
+                "no credential names, emptied to an empty list",
+                CliKind::Kimi,
+                r#"["someone"]"#,
+                "[]",
+                false,
+            ),
+            (
+                "no credential names, changed",
+                CliKind::Kimi,
+                r#"{"active":"someone","old":[]}"#,
+                r#"{"active":null,"old":["someone"]}"#,
+                true,
+            ),
+            (
+                "not JSON, cut short",
+                CliKind::Kimi,
+                "made-up-opaque-login-1",
+                "made-up-op",
+                false,
+            ),
+            (
+                "not JSON, renewed a little shorter",
+                CliKind::Kimi,
+                "made-up-opaque-login-1",
+                "made-up-login-2",
+                true,
+            ),
+            (
                 "Muse API key alone, emptied",
                 CliKind::Muse,
                 r#"{"providers":{"meta":{"api_key":"k1"}}}"#,
@@ -2127,6 +2237,110 @@ mod tests {
             let expected = if copied_back { new } else { old };
             assert_eq!(fs::read_to_string(&real).unwrap(), expected, "{name}");
         }
+    }
+    #[tokio::test]
+    async fn a_login_in_two_files_is_copied_back_whole_or_not_at_all() {
+        const OLD: [&str; 2] = [
+            r#"{"access_token":"a1","refresh_token":"r1"}"#,
+            r#"{"session_token":"s1"}"#,
+        ];
+        const NEW: [&str; 2] = [
+            r#"{"access_token":"a2","refresh_token":"r2"}"#,
+            r#"{"session_token":"s2"}"#,
+        ];
+        const CUT: &str = r#"{"session_"#;
+        // What the CLI leaves in each copy (None: removed), what the person's own CLI writes to
+        // the second real file, what the real files then hold, and whether that is an error.
+        type Case = (
+            &'static str,
+            [Option<&'static str>; 2],
+            Option<&'static str>,
+            [&'static str; 2],
+            bool,
+        );
+        let cases: [Case; 7] = [
+            (
+                "both renewed",
+                [Some(NEW[0]), Some(NEW[1])],
+                None,
+                NEW,
+                false,
+            ),
+            (
+                "first renewed alone",
+                [Some(NEW[0]), Some(OLD[1])],
+                None,
+                [NEW[0], OLD[1]],
+                false,
+            ),
+            (
+                "second renewed alone",
+                [Some(OLD[0]), Some(NEW[1])],
+                None,
+                [OLD[0], NEW[1]],
+                false,
+            ),
+            (
+                "second removed",
+                [Some(NEW[0]), None],
+                None,
+                [NEW[0], OLD[1]],
+                false,
+            ),
+            ("second cut", [Some(NEW[0]), Some(CUT)], None, OLD, false),
+            ("first cut", [Some(CUT), Some(NEW[1])], None, OLD, false),
+            (
+                "second changed elsewhere",
+                [Some(NEW[0]), Some(NEW[1])],
+                Some("theirs"),
+                [OLD[0], "theirs"],
+                true,
+            ),
+        ];
+        for (name, left, theirs, expected, error) in cases {
+            let (t, mut w) = fixture(CliKind::Antigravity);
+            let env: BTreeMap<String, String> = [(
+                "HOME".into(),
+                t.path().join("fake-home").display().to_string(),
+            )]
+            .into();
+            let reals: Vec<PathBuf> = CliKind::Antigravity
+                .login_paths(&env, &child_env(&w, None, &BTreeMap::new()))
+                .into_iter()
+                .map(|(real, _)| real)
+                .collect();
+            for (real, old) in reals.iter().zip(OLD) {
+                fs::create_dir_all(real.parent().unwrap()).unwrap();
+                crate::config::write_private(real, old).unwrap();
+            }
+            w.copy_login(&env, &t.path().join("data"), &CancellationToken::new())
+                .await
+                .unwrap();
+            for (c, left) in w.credentials.iter().zip(left) {
+                match left {
+                    Some(left) => fs::write(&c.private, left).unwrap(),
+                    None => fs::remove_file(&c.private).unwrap(),
+                }
+            }
+            if let Some(theirs) = theirs {
+                fs::write(&reals[1], theirs).unwrap();
+            }
+            assert_eq!(w.finish().is_err(), error, "{name}");
+            for (real, expected) in reals.iter().zip(expected) {
+                assert_eq!(fs::read_to_string(real).unwrap(), expected, "{name}");
+                // No staged file is left beside the login.
+                let beside = fs::read_dir(real.parent().unwrap()).unwrap().count();
+                assert_eq!(beside, 2, "{name}");
+            }
+        }
+    }
+    #[tokio::test]
+    async fn a_login_written_while_ours_was_staged_is_not_overwritten() {
+        let (_t, w, real) = copied(CliKind::Kimi, "token-1").await;
+        let renewed = [(&w.credentials[0], Some(b"token-2".to_vec()))];
+        let e = copy_back(&renewed, false, || fs::write(&real, "theirs").unwrap()).unwrap_err();
+        assert_eq!(e.outcome, CliOutcome::Unconfirmed);
+        assert_eq!(fs::read(&real).unwrap(), b"theirs");
     }
     #[tokio::test]
     async fn a_link_put_where_the_login_was_is_left_alone() {
