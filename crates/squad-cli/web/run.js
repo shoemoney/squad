@@ -573,7 +573,7 @@ function runView() {
       const url = (s.idea || '').replace(/^Design review of\s+/i, '');
       return h('p', { class: 'dim packline' }, icon('design'), url ? `Reviewing the page ${url}` : 'Reviewing a page');
     }
-    return h('p', { class: 'dim packline' }, icon('folder'), `${p.name}: ${p.files.toLocaleString()} files read, ${p.skipped} skipped, ${p.lines.toLocaleString()} lines, about ${p.tokens.toLocaleString()} tokens`);
+    return h('p', { class: 'dim packline' }, icon('folder'), `${p.name}: ${p.files.toLocaleString()} files read, ${p.skipped} skipped, ${p.lines.toLocaleString()} lines, about ${p.tokens_about} tokens`);
   }
 
   function tabs() {

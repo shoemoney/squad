@@ -2293,7 +2293,11 @@ impl Inner {
             skipped: info.skipped,
             tokens: info.tokens,
         });
+        // The number the terminal shows for this code, not the price's ceiling.
+        let about = crate::codeui::plan_tokens(&self.plan_rooms, info.size);
+        let about = crate::codepack::fmt_tokens(about.unwrap_or(info.est_tokens));
         let pack = json!({
+            "tokens_about": about,
             "mode": info.mode.key(), "name": info.name, "repo": path_text(&info.repo),
             "files": info.files, "skipped": info.skipped, "lines": info.lines,
             "tokens": info.tokens, "bytes": info.bytes, "hash": info.hash,

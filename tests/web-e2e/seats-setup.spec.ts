@@ -755,6 +755,9 @@ test('a review too big for the plan seat offers the terminal folders box, with s
     await shot('recovery');
     await limit.click();
     await expect(page.getByRole('heading', { name: 'The code is too big for your plans' })).toBeVisible();
+    // One number for one folder: the run screen counts it as the start screen did.
+    const about = /This code is about (.*) tokens\./.exec((await page.locator('#view').textContent()) ?? '')?.[1];
+    await expect(page.locator('.packline')).toContainText(`about ${about} tokens`);
     await expect(page.locator('#view')).toContainText(/This code is about .* tokens\./);
     await expect(page.locator('#view')).toContainText(/seat takes up to about .* per run\./);
     const box = page.locator('#fit-paths');
