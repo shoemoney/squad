@@ -326,7 +326,7 @@ Models ending in `-latest` are OpenRouter aliases, priced from OpenRouter's own 
 
 **v1.1.0-beta.1 is a prerelease** with optional CLI seats. Stable **v1.0.1** remains the default for the installer and Homebrew; the beta requires `install.sh --version v1.1.0-beta.1` as shown above. Savings figures above are historical measurements.
 
-`squad setup` now offers **Keep every seat on OpenRouter (recommended)** after the key. This adds one optional screen; its first Enter keeps OpenRouter and closes it when no CLI seats are configured. To inspect or change seats later, press **Shift+S** on the terminal start menu or in local web (`squad -w local`). Follow the six numbered steps, confirm a CLI outside the project, choose its model and check its plan login. **Save** atomically writes the pin, model and seat to `~/.config/squad/seats.env` (or `$XDG_CONFIG_HOME/squad/seats.env`) and reloads the next quote without restarting. **Esc / Back** returns one step without writing; Back from Review returns one step and keeps the draft; closing the walkthrough discards the unsaved draft. First setup recommends OpenRouter; reopened setup recommends reviewing saved seats. CLI seats are opt-in. Admitted Muse, Claude Code, Workspace Gemini, personal Google Antigravity and Codex show their account and stage limits. Debate A, B and Judge can also be assigned to admitted Muse or Claude Code seats; summaries use the leader seat. Gemini and Antigravity remain PRD writers only, and Codex is a member seat (PRDs and Blow it up attacks). Debate failures offer the picked OpenRouter role model (priced before approval), Check again, or Stop/Back. Disable all includes debate roles. A [real one-round Muse/Claude debate](docs/benchmarks/cli-seats-p7b/README.md) saved both turns and its ruling with three plan calls and $0 OpenRouter spend. Remote web cannot open setup or inspect host paths. The eight start-menu options are unchanged.
+`squad setup` now offers **Keep every seat on OpenRouter (recommended)** after the key. This adds one optional screen; its first Enter keeps OpenRouter and closes it when no CLI seats are configured. To inspect or change seats later, press **Shift+S** on the terminal start menu or in local web (`squad -w local`). Follow the six numbered steps, confirm a CLI outside the project, choose its model and check its plan login. **Save** atomically writes the pin, model and seat to `~/.config/squad/seats.env` (or `$XDG_CONFIG_HOME/squad/seats.env`) and reloads the next quote without restarting. **Esc / Back** returns one step without writing; Back from Review returns one step and keeps the draft; closing the walkthrough discards the unsaved draft. First setup recommends OpenRouter; reopened setup recommends reviewing saved seats. CLI seats are opt-in. Admitted Muse, Claude Code, Workspace Gemini, personal Google Antigravity and Codex show their account and stage limits. Debate A, B and Judge can also be assigned to admitted Muse or Claude Code seats; summaries use the leader seat. Gemini writes PRDs only; Antigravity and Codex write PRDs and attack in Blow it up; none of the three leads or debates. Debate failures offer the picked OpenRouter role model (priced before approval), Check again, or Stop/Back. Disable all includes debate roles. A [real one-round Muse/Claude debate](docs/benchmarks/cli-seats-p7b/README.md) saved both turns and its ruling with three plan calls and $0 OpenRouter spend. Remote web cannot open setup or inspect host paths. The eight start-menu options are unchanged.
 
 Local stdio MCP can use those saved seats with `squad mcp --allow-cli` and
 per-call `use_cli_seats: true` plus `max_usd`. Each call defaults to failing a
@@ -353,21 +353,23 @@ If Muse restarts an answer partway (it can when writing Chinese or Japanese text
 
 Build log: [The alias was the pin](blog/2026-12-21-the-alias-was-the-pin.md), on moving the leader seat to a newer model.
 
-**Which CLIs can be a seat** (Phase 7a):
+**Which CLIs can be a seat:**
 
-| CLI | Version | Status | Login |
-| --- | --- | --- | --- |
-| Muse Code | 1.5.1 (1.5.1-R11278.1) recommended; 1.4.28 (1.4.28-R10562.1) still accepted | Admitted on Linux for each recorded full pin; macOS unqualified | `muse login` |
-| Claude Code | 2.1.346 | Admitted, Linux, inherited plan token | `claude setup-token` |
-| Gemini CLI | 0.73.0 | Admitted, Linux; stored Gemini Code Assist Standard/Enterprise (Workspace) login, reported account preflight, terminal capacity/timeouts; writers only; attacks, combine and ruling use priced OpenRouter with seat policy | sign in with `gemini` once |
-| Antigravity CLI (`agy`) | 1.5.30 | Linux, exact native pin; personal Ultra tested; writers only; paid weekly + five-hour quota required; AI credits off | One private login home per account; [install and sign-in instructions](docs/cli-seats.md#antigravity-pinned-install-and-account-setup) |
-| Qwen Code | 0.29.10 | **Not admitted yet**: inherited QwenCloud Token Plan key mode is built and proven on a mock provider; every-surface/process-group controls are enforced; the four live model steps await the key (plan-billed Credits, hard stop, no pay-as-you-go) | No key enables this build; live qualification pending |
-| Grok | 1.0.112 | **Deferred**: no subscription login; `usage --json` in a logged-out home cannot show plan usage; logged-in behaviour untested; leader/socket isolation unverified | Logged-in usage and isolation still need qualification |
-| Codex CLI | 0.180.0 | Admitted, Linux, exact release folder; member seats only (PRD writer and Blow it up attacker), tools removed, `gpt-6.3-astra` at low effort | `codex login` with a ChatGPT plan; [pinned install](docs/cli-seats.md#codex-cli-01800-pinned-member-seat) |
-| Kimi | 2.10.0 | **Excluded**: paid owned-agent login works; 122,935-byte stdin probe failed its marker check; isolation and complete smoke still unqualified | Use OpenRouter; see the decision record |
-| opencode | 1.19.6 | **Deferred**: no complete subscription, prompt-input, tool-denial and isolation proof | See [decision record](docs/cli-seats.md#phase-7a-qualification-and-decisions) |
-| Copilot CLI, Cursor agent, droid | Not installed on the checked Linux machines (dev3 and dev4) | **Deferred** pending pinned local qualification | See decision record |
-| Mistral Vibe, iFlow | Not installed on the checked Linux machines (dev3 and dev4) | **Deferred**: no verified no-execution headless qualification | See decision record |
+| CLI | Version | What the seat can do | Status | Login |
+| --- | --- | --- | --- | --- |
+| Claude Code | 2.1.346 | Writes, attacks, leads, debates | Admitted on Linux, inherited plan token | `claude setup-token` |
+| Muse Code | 1.5.1 (1.5.1-R11278.1) recommended; 1.4.28 (1.4.28-R10562.1) still accepted | Writes, attacks, leads, debates | Admitted on Linux for each recorded full pin; macOS unqualified | `muse login` |
+| Codex CLI | 0.180.0 | Writes and attacks | Admitted on Linux, exact release folder; tools removed, `gpt-6.3-astra` at low effort | `codex login` with a ChatGPT plan; [pinned install](docs/cli-seats.md#codex-cli-01800-pinned-member-seat) |
+| Antigravity CLI (`agy`) | 1.5.30 | Writes and attacks | Admitted on Linux, exact native pin; personal Ultra tested; paid weekly and five-hour quota required; AI credits off | one private login home per account; [install and sign-in](docs/cli-seats.md#antigravity-pinned-install-and-account-setup) |
+| Gemini CLI | 0.73.0 | Writes only | Admitted on Linux; Gemini Code Assist Standard/Enterprise (Workspace) login only | sign in with `gemini` once |
+| Qwen Code | 0.29.10 | Nothing yet | **Not admitted**: Token Plan key mode is built, the four live model steps await the key | a key alone does not enable it |
+| Grok | 1.0.112 | Nothing | **Deferred**: no subscription login; isolation unverified | not offered |
+| Kimi | 2.10.0 | Nothing | **Excluded**: stdin probe failed its marker check | use OpenRouter |
+| opencode | 1.19.6 | Nothing | **Deferred**: no complete isolation proof | not offered |
+| Copilot CLI, Cursor agent, droid, Mistral Vibe, iFlow | not installed on the checked machines | Nothing | **Deferred** pending local qualification | not offered |
+
+"Leads" means combine and ruling. A stage a seat cannot do runs on OpenRouter
+under your seat failure setting, with the price shown first.
 
 **Code Review effort.** Set `SQUAD_CLI_REVIEW_EFFORT=high` (writers and attackers) and `SQUAD_CLI_REVIEW_LEADER_EFFORT=medium` (combine and ruling) in `seats.env` to make Claude Code, Codex and Antigravity seats think harder in Code Review only. Values are `low`, `medium` and `high`; unset keeps low. See [Code Review effort](docs/cli-seats.md#code-review-effort).
 

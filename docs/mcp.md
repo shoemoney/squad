@@ -223,9 +223,11 @@ The real prompt is checked again when the PRDs exist. If it is too big for the s
 nothing is sent to OpenRouter. With `allow_openrouter_fallback: true` that stage alone moves to OpenRouter,
 still under `max_usd`.
 
-Gemini and Antigravity seats only write. Without fallback consent their Blow it up attack is left out
+Gemini seats only write. Without fallback consent their Blow it up attack is left out
 (the quote's `notes` and the run's `warnings` say so) and the other writers go on. The round still needs two
-attackers, and a writer-only Squad Leader still needs `allow_openrouter_fallback: true`.
+attackers. A Squad Leader seat that cannot lead (Gemini, Antigravity or Codex) still needs
+`allow_openrouter_fallback: true`. Antigravity and Codex seats write and attack on their plans; an
+Antigravity attack on a PRD too large for its seat is skipped at no cost.
 
 For example, call `squad_quote` with:
 
@@ -269,12 +271,12 @@ local runs.
 
 The admitted Linux kinds are Claude Code 2.1.346, Muse Code 1.5.1 or 1.4.28 (default model
 `muse-wonder-1.0`), Gemini CLI 0.73.0 for Code Assist Standard/Enterprise Workspace,
-and Antigravity 1.5.30 (default `gemini-4-neon-medium`, PRD writers only).
-Gemini is also PRD-writer-only. Muse and Claude can use the supported leader and
-debate stages. Muse passes `--contributor-mode off`, but only flag acceptance is
+Antigravity 1.5.30 (default `gemini-4-neon-medium`, PRD writers and attacks) and Codex CLI 0.180.0
+(default `gpt-6.3-astra`, PRD writers and attacks). Gemini writes PRDs only. Muse and Claude can use the
+supported leader and debate stages. Muse passes `--contributor-mode off`, but only flag acceptance is
 verified: its Contributor effect is an owner-accepted known limitation (signed off by the owner 2026-12-15). Squad cannot independently verify server-side behavior. Qwen Code
 0.29.10 remains unadmitted pending live qualification; Kimi is excluded after
-failed stdin transport proof; Grok and Codex are deferred. None is enabled by
+failed stdin transport proof; Grok is deferred. None is enabled by
 MCP consent. See the [seat guide](cli-seats.md), [measured benchmark](benchmarks/cli-seats-p4/README.md)
 and [hardening checks](cli-seats-hardening.md). No release tag or packaging change
 is implied by this feature.

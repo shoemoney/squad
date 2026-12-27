@@ -6,8 +6,26 @@ backend: **1.5.1 (1.5.1-R11278.1)** is the recommended release and 1.4.28
 [private frozen folder](#pinned-muse-installation). Opt in through `seats.env`; the other writers,
 format repairs and Design Review stay on OpenRouter. Admitted Muse and Claude Code seats can argue and judge debates; summaries use the leader seat. The Squad Leader can combine, rule and revise on Muse.
 **Codex CLI 0.180.0** is admitted on Linux as a tool-less, ChatGPT-plan **member seat** (see [Codex CLI 0.180.0](#codex-cli-01800-pinned-member-seat)).
-Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and **Gemini CLI 0.73.0** on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login (see [Phase 5](#phase-5-gemini-and-qwen)). Qwen Code 0.29.10 has an inherited Token Plan key mode that is implemented and proven without the plan; it stays **not admitted** until its live smoke passes. Antigravity CLI 1.5.30 adds Linux writer-only admission for personal Google accounts (see Phase 5b below). Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
+Claude Code 2.1.346 is also admitted on Linux with an inherited plan token, and **Gemini CLI 0.73.0** on Linux with a stored Gemini Code Assist Standard/Enterprise (Workspace) login (see [Phase 5](#phase-5-gemini-and-qwen)). Qwen Code 0.29.10 has an inherited Token Plan key mode that is implemented and proven without the plan; it stays **not admitted** until its live smoke passes. Antigravity CLI 1.5.30 is admitted on Linux for personal Google accounts, to write PRDs and attack in Blow it up (see Phase 5b below). Other CLI kinds remain unadmitted. There is no login flow: sign in to Muse
 yourself before configuring it. No synthetic-admission switch ships in the binary.
+
+## Which seat can do what
+
+| CLI | Version | What the seat can do | Status | Login |
+| --- | --- | --- | --- | --- |
+| Claude Code | 2.1.346 | Writes, attacks, leads, debates | Admitted on Linux, inherited plan token | `claude setup-token` |
+| Muse Code | 1.5.1 (1.5.1-R11278.1) recommended; 1.4.28 (1.4.28-R10562.1) still accepted | Writes, attacks, leads, debates | Admitted on Linux for each recorded full pin; macOS unqualified | `muse login` |
+| Codex CLI | 0.180.0 | Writes and attacks | Admitted on Linux, exact release folder; tools removed, `gpt-6.3-astra` at low effort | `codex login` with a ChatGPT plan; [pinned install](#codex-cli-01800-pinned-member-seat) |
+| Antigravity CLI (`agy`) | 1.5.30 | Writes and attacks | Admitted on Linux, exact native pin; personal Ultra tested; paid weekly and five-hour quota required; AI credits off | one private login home per account; [install and sign-in](#antigravity-pinned-install-and-account-setup) |
+| Gemini CLI | 0.73.0 | Writes only | Admitted on Linux; Gemini Code Assist Standard/Enterprise (Workspace) login only | sign in with `gemini` once |
+| Qwen Code | 0.29.10 | Nothing yet | **Not admitted**: Token Plan key mode is built, the four live model steps await the key | a key alone does not enable it |
+| Grok | 1.0.112 | Nothing | **Deferred**: no subscription login; isolation unverified | not offered |
+| Kimi | 2.10.0 | Nothing | **Excluded**: stdin probe failed its marker check | use OpenRouter |
+| opencode | 1.19.6 | Nothing | **Deferred**: no complete isolation proof | not offered |
+| Copilot CLI, Cursor agent, droid, Mistral Vibe, iFlow | not installed on the checked machines | Nothing | **Deferred** pending local qualification | not offered |
+
+"Leads" means combine and ruling. A stage a seat cannot do runs on OpenRouter
+under your seat failure setting, with the price shown first.
 
 Run `squad doctor --seats` to inspect configured backends, pin integrity, versions,
 flag/auth state and today's CLI count. An active writer routed to an unadmitted kind is blocked, so remove its seat line to use OpenRouter or wait for admission. Doctor and the engine share the OS-scoped admission rule below. For a refused Muse pin, follow the cause-specific recovery below. Installation and confirmation are quota-free; the separate opt-in diagnostic smoke spends up to four plan model turns.
@@ -78,7 +96,7 @@ cannot open seat setup, complete host paths or show host shadow lines. Local std
    | Gemini | Linux Code Assist Standard/Enterprise **Workspace** login; writers only |
    | Codex | Exact Linux 0.180.0 release folder; ChatGPT plan via `codex login`; member seats only (PRDs and Blow it up attacks) |
    | Qwen | **Not available**; not admitted; a Token Plan key alone does not admit it |
-   | Antigravity (`agy`) | Exact Linux 1.5.30 pin; personal Google plan via `agy login`; writers only; Workspace unsupported |
+   | Antigravity (`agy`) | Exact Linux 1.5.30 pin; personal Google plan via `agy login`; writes and attacks only; Workspace unsupported |
 
 3. **Confirm the path.** Candidates come from configuration, PATH and usual
    installation folders. Listing does not run them; versions are intentionally deferred until confirmation to avoid executing an unconfirmed candidate. Select a candidate or type
@@ -1362,10 +1380,11 @@ whole-process cap: 240 seconds, or 900 seconds for a call with a `medium` or `hi
 
 `AGY_CLI_DISABLE_AUTO_UPDATE=true` disables updates; integrity is independently checked before
 spawn and after the entire process group is reaped, so any updater drift refuses the answer.
-Writers are the only locally offered role. Attack, combine and ruling remain unqualified and
-route to configured OpenRouter models with the existing D16a `ask`/`fail`/paid-policy choices
-and typed `requires_price_approval`, including terminal and local web YOLO flows.
-The attack-role Safety requirement is covered by writer-only routing and the shared tool-event tripwire; Antigravity never executes a local attack stage.
+Antigravity writes PRDs and attacks in Blow it up. An attack may use up to 48,000 estimated
+prompt tokens; a larger PRD means Antigravity sits out that attack, with nothing sent or charged.
+Combine, ruling and debate remain unqualified and route to configured OpenRouter models with the
+existing D16a `ask`/`fail`/paid-policy choices and typed `requires_price_approval`, including
+terminal and local web YOLO flows. A tool step during an attack trips the same Safety tripwire.
 
 The hostile live receipt distinguishes a Safety tool tripwire from “no leak, no tool run”; a successful answer alone does not establish a tool refusal. Individual access/refresh/id token strings and a private-home canary are checked in raw stdout/stderr before redaction, including on failure. Offline fake-agy tests separately prove the tool tripwire and leak detection for successful answers, text before tools and stderr. Streaming stderr and result-error overage stops are synthetic tests; real overage billing and Workspace captures remain untested; real starter status and Ultra quota captures are committed fixtures.
 
@@ -1448,7 +1467,7 @@ quote without a restart; Back leaves the file unchanged. The summary uses
 `SQUAD_LEADER_SEAT`. Remote web and MCP retain their existing CLI restrictions.
 
 Muse and Claude Code may fill these roles on their admitted operating systems
-and pins. **Gemini and Antigravity stay PRD writers only.** A debate turn is a
+and pins. **Gemini, Antigravity and Codex take no debate role.** A debate turn is a
 separate role from an admitted PRD writer; the existing writer qualification does
 not authorize debate or judging. Configuring one of those kinds for a debate
 role produces a typed seat problem before a model call. No admission was widened.
