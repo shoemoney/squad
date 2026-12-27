@@ -180,4 +180,39 @@ said "latest release" || fail "dry run: does not say which release"
 said "releases/latest/download/squad-cli-" || fail "dry run: wrong download address"
 unfake
 
+# J12: a server that stops sending does not hang the installer.
+new_home
+cat >"$work/stall.py" <<'EOF'
+import socket, sys, threading
+s = socket.socket()
+s.bind(("127.0.0.1", 0))
+s.listen(16)
+with open(sys.argv[1], "w") as f:
+    f.write(str(s.getsockname()[1]))
+while True:
+    c, _ = s.accept()
+    c.recv(4096)
+    c.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 100000\r\n\r\nx")
+    # Hang up in the end, so that a broken installer fails here and does not hang.
+    threading.Timer(25, c.shutdown, [socket.SHUT_RDWR]).start()
+EOF
+python3 -I "$work/stall.py" "$work/port" &
+server=$!
+for _ in $(seq 100); do
+  [ ! -s "$work/port" ] || break
+  sleep 0.1
+done
+[ -s "$work/port" ] || fail "the stalling server did not start"
+# The same installer with a 2 second limit and no retries, so the test is quick.
+cp "$work/install.sh" "$work/install.full"
+sed -e 's/--speed-time 30/--speed-time 2/' -e 's/--retry 3/--retry 0/' "$work/install.full" >"$work/install.sh"
+started_at=$SECONDS
+if MIRROR="http://127.0.0.1:$(cat "$work/port")" installer; then fail "a stalled download succeeded"; fi
+[ $((SECONDS - started_at)) -lt 20 ] || fail "a stalled download did not give up"
+said "download failed" || fail "stalled download: wrong message"
+cp "$work/install.full" "$work/install.sh"
+grep -q -- '--speed-time 30' install.sh || fail "the stall limit is not 30 seconds"
+[ "$(grep -c 'wget --no-config' install.sh)" = "$(grep 'wget --no-config' install.sh | grep -c -- '--timeout=30')" ] ||
+  fail "a wget call has no time limit"
+
 echo "install.sh checks passed"

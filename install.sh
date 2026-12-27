@@ -19,7 +19,8 @@ VERSION="${SQUAD_VERSION:-}"
 INSTALL_DIR="${SQUAD_INSTALL_DIR:-}"
 BASE_URL="${SQUAD_BASE_URL:-}"
 ALLOW_INSECURE="${SQUAD_INSTALL_ALLOW_INSECURE:-0}"
-CURL_OPTIONS=(-q)
+# A transfer under 100 bytes a second for 30 seconds is stalled.
+CURL_OPTIONS=(-q --speed-limit 100 --speed-time 30)
 if [ "$ALLOW_INSECURE" != 1 ]; then CURL_OPTIONS+=(--proto '=https' --proto-redir '=https'); fi
 TMP=""
 STAGED=""
@@ -308,7 +309,7 @@ resolve_latest() {
     tag=$(curl "${CURL_OPTIONS[@]}" -fsSLI --retry 2 --connect-timeout 20 -o /dev/null -w '%{url_effective}' "$url" 2>/dev/null || true)
     tag=${tag##*/}
   else
-    headers=$(wget --no-config -S --spider --max-redirect=0 "$url" 2>&1 || true)
+    headers=$(wget --no-config -S --spider --max-redirect=0 --tries=3 --timeout=30 "$url" 2>&1 || true)
     while read -r header value _rest; do
       case "$header" in [Ll]ocation:) tag=${value%$'\r'}; break ;; esac
     done <<< "$headers"
