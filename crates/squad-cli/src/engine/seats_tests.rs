@@ -8403,3 +8403,39 @@ async fn a_code_ruling_is_priced_with_its_whole_frame() {
         assert!(ruled.micros >= real, "{mode:?}: {} < {real}", ruled.micros);
     }
 }
+
+#[tokio::test]
+async fn a_too_big_writer_is_offered_the_paid_model_only_when_the_code_fits_it() {
+    for window in [1_000_000u64, 1] {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+        let mut cfg = config(t.path(), &server.base_url, "success");
+        cfg.cli.token_limits.insert(CliKind::Codex, 1);
+        std::fs::write(t.path().join("main.rs"), "fn main() {}\n").unwrap();
+        let (s, _events) = shared_fixture(cfg, t.path());
+        s.begin_code(CodeJob {
+            mode: Mode::Review,
+            repo: t.path().into(),
+            opts: PackOptions::default(),
+            feature: String::new(),
+            context: None,
+        })
+        .await
+        .unwrap();
+        let mut catalog = s.catalog().await.unwrap();
+        for info in catalog.0.values_mut() {
+            info.context_length = window;
+        }
+        *s.catalog.lock().unwrap() = Some(catalog);
+        let Err(QuoteErr::Seat(problems)) = s
+            .plan_seat("member:fake", "vendor/own", None, "system", "user")
+            .await
+        else {
+            panic!("expected a too-big seat")
+        };
+        let options = problems[0].stage_options(Kind::Members, false);
+        let paid = options.iter().any(|o| o.contains("OpenRouter"));
+        assert_eq!(paid, window > 1, "{options:?}");
+        assert_eq!(options[0], "Back and send less (recommended)");
+    }
+}

@@ -4194,20 +4194,7 @@ impl App {
                     && self.folder.is_none()
                     && matches!(self.mode, Mode::Review | Mode::Feature)
                 {
-                    options.insert(
-                        options.len() - 1,
-                        crate::engine::RecoveryOption::new(
-                            "Leave out the tests and price again",
-                            crate::engine::RecoveryAction::NoTests,
-                        ),
-                    );
-                    options.insert(
-                        options.len() - 1,
-                        crate::engine::RecoveryOption::new(
-                            "Limit to some folders or files (type-ahead)",
-                            crate::engine::RecoveryAction::LimitPaths,
-                        ),
-                    );
+                    trim_first(&mut options);
                 }
                 options
             })
@@ -8799,9 +8786,18 @@ mod phase2_seat_choices {
             },
         ));
         let options = app.seat_options();
-        assert!(options[0].contains("recommended"));
-        assert!(options.last().unwrap().starts_with("Back"));
-        assert!(options.iter().any(|o| o.starts_with("Leave out the tests")));
+        assert_eq!(
+            options,
+            [
+                "Limit to some folders or files (type-ahead) (recommended)",
+                "Leave out the tests and price again",
+                "Use this seat's OpenRouter model (price shown next)",
+                "Back",
+            ]
+        );
+        // With no paid model that can take the code, none is offered.
+        app.seat_issue.as_mut().unwrap().1.openrouter_model.clear();
+        assert!(app.seat_options().iter().all(|o| !o.contains("OpenRouter")));
         app.seat_selected = options
             .iter()
             .position(|o| o.starts_with("Limit to some folders"))
@@ -8810,6 +8806,30 @@ mod phase2_seat_choices {
         assert_eq!(app.screen, Screen::Fit);
         assert!(rx.try_recv().is_err());
     }
+}
+
+/// Cutting the code is free, so those choices lead and Back closes the list.
+fn trim_first(options: &mut Vec<crate::engine::RecoveryOption>) {
+    use crate::engine::{RecoveryAction, RecoveryOption};
+    options.retain(|o| o.action != RecoveryAction::Back);
+    for option in options.iter_mut() {
+        option.label = option.label.replace(" (recommended)", "");
+    }
+    options.insert(
+        0,
+        RecoveryOption::new(
+            "Limit to some folders or files (type-ahead) (recommended)",
+            RecoveryAction::LimitPaths,
+        ),
+    );
+    options.insert(
+        1,
+        RecoveryOption::new(
+            "Leave out the tests and price again",
+            RecoveryAction::NoTests,
+        ),
+    );
+    options.push(RecoveryOption::new("Back", RecoveryAction::Back));
 }
 
 /// Paths are suggestions only. SeatPin applies the full trust rules before execution.

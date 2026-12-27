@@ -233,6 +233,19 @@ impl SeatProblem {
             return Self::capacity_choices(writers);
         }
         let mut options = self.base_choices(can_skip);
+        // A writer's prompt is too big: paying is never the first answer to that.
+        if self.outcome == CliOutcome::TooBig
+            && stage == Kind::Members
+            && self.seat.starts_with("member:")
+        {
+            for option in &mut options {
+                option.label = match option.action {
+                    RecoveryAction::Back => "Back and send less (recommended)".into(),
+                    _ => option.label.replace(" (recommended)", ""),
+                };
+            }
+            options.sort_by_key(|o| o.action != RecoveryAction::Back);
+        }
         if self.seat == "leader" && !self.proof {
             options.retain(|s| s.action != RecoveryAction::LeaveFailed);
             if let Some(option) = options
@@ -440,6 +453,8 @@ impl SeatProblem {
             ];
         }
         let mut options: Vec<RecoveryOption> = match self.outcome {
+            // No paid model can take this prompt either.
+            CliOutcome::TooBig if self.openrouter_model.is_empty() => vec![],
             CliOutcome::UnsupportedAccount if self.kind == CliKind::Antigravity => vec![
                 RecoveryOption::new("Use this seat's OpenRouter model (price shown next) (recommended)", RecoveryAction::OpenRouter),
                 RecoveryOption::new("Sign in with your plan (personal Google account; shows agy login)", RecoveryAction::LoginGuide),
@@ -557,7 +572,14 @@ impl SeatProblem {
                 path.display()
             );
         }
-        options.push(RecoveryOption::new("Back", RecoveryAction::Back));
+        options.push(RecoveryOption::new(
+            if options.is_empty() {
+                "Back (recommended)"
+            } else {
+                "Back"
+            },
+            RecoveryAction::Back,
+        ));
         options
     }
 }
@@ -737,6 +759,38 @@ impl Shared {
             .lock()
             .unwrap()
             .contains(&cli_seats::member_seat(&member.nick))
+    }
+    /// A plan seat's refusal of a prompt that is over its limits. The paid model is
+    /// offered only when the catalogue says its window can take the same call.
+    async fn too_big(
+        &self,
+        seat: &str,
+        model: &str,
+        kind: CliKind,
+        size: &SeatSize,
+        chars: usize,
+    ) -> SeatProblem {
+        let paid_fits = self.catalog().await.ok().is_none_or(|catalog| {
+            catalog
+                .priced(model)
+                .ok()
+                .is_none_or(|info| self.fits(info, chars, MEMBER_FIT_OUTPUT_TOKENS))
+        });
+        let counted = if kind == CliKind::Antigravity {
+            "prompt tokens; answer not counted"
+        } else {
+            "tokens including answer"
+        };
+        self.seat_problem(
+            seat,
+            if paid_fits { model } else { "" },
+            kind,
+            CliOutcome::TooBig,
+            format!(
+                "CLI prompt: {} bytes (cap {}), about {} {counted} (limit {})",
+                size.bytes, size.cap_bytes, size.est_tokens, size.limit_tokens
+            ),
+        )
     }
     /// The Codex seat adds its length limit after the prompt is built.
     pub(super) fn suffix_chars(kind: CliKind) -> usize {
@@ -977,24 +1031,7 @@ impl Shared {
             .get(seat)
             .is_some_and(|at| size.bytes >= *at);
         if size.bytes > size.cap_bytes || size.est_tokens > size.limit_tokens || overflow {
-            let p = self.seat_problem(
-                seat,
-                model,
-                kind,
-                CliOutcome::TooBig,
-                format!(
-                    "CLI prompt: {} bytes (cap {}), about {} {} (limit {})",
-                    size.bytes,
-                    size.cap_bytes,
-                    size.est_tokens,
-                    if kind == CliKind::Antigravity {
-                        "prompt tokens; answer not counted"
-                    } else {
-                        "tokens including answer"
-                    },
-                    size.limit_tokens
-                ),
-            );
+            let p = self.too_big(seat, model, kind, &size, chars).await;
             return Err(QuoteErr::Seat(vec![p]));
         }
         let (cli_model, effort) = cli_seats::seat_effort(&settings, mode, seat, kind);
