@@ -1092,6 +1092,47 @@ const COMMON_NAMES: &[&str] = &[
     "from", "name", "path", "data", "self", "build", "type", "value",
 ];
 
+/// A name's words, lowercased: `TestLoginUser` and `login_user` share `login` and `user`.
+fn name_words(name: &str) -> Vec<String> {
+    let mut words = vec![String::new()];
+    let mut lower = false;
+    for c in name.chars() {
+        let word = words.last_mut().expect("never empty");
+        let split = !c.is_alphanumeric() || (lower && c.is_uppercase());
+        if split && !word.is_empty() {
+            words.push(String::new());
+        }
+        if c.is_alphanumeric() {
+            words
+                .last_mut()
+                .expect("never empty")
+                .extend(c.to_lowercase());
+        }
+        lower = c.is_lowercase();
+    }
+    words.retain(|w| !w.is_empty());
+    words
+}
+
+/// True when some run of the test name's words is a packed name. Lookups only, so the cost
+/// does not grow with how many names are packed.
+fn speaks_of(test: &str, wanted: &HashSet<String>) -> bool {
+    let words = name_words(test);
+    (0..words.len()).any(|from| {
+        let to = words.len().min(from + 6);
+        (from + 1..=to).any(|to| wanted.contains(&words[from..to].join("_")))
+    })
+}
+
+/// How many packed names a test file mentions, walking whichever set is smaller.
+fn mentioned(words: &HashSet<&str>, wanted: &HashSet<String>) -> usize {
+    if words.len() < wanted.len() {
+        words.iter().filter(|w| wanted.contains(**w)).count()
+    } else {
+        wanted.iter().filter(|n| words.contains(n.as_str())).count()
+    }
+}
+
 /// What a test must mention to count as near the packed code: module names and public names.
 fn packed_names<'a>(sources: impl Iterator<Item = (&'a str, &'a str)>) -> HashSet<String> {
     const DECLARES: &[&str] = &[
@@ -1119,14 +1160,16 @@ fn packed_names<'a>(sources: impl Iterator<Item = (&'a str, &'a str)>) -> HashSe
         if module.len() >= 3 && !COMMON_NAMES.contains(&module) {
             names.insert(module.to_owned());
         }
+        // Rust and JavaScript mark what is public; elsewhere a top-level declaration counts too.
+        let ext = path.rsplit_once('.').map_or("", |(_, e)| e);
+        let marked = matches!(ext, "rs" | "js" | "jsx" | "mjs" | "cjs" | "ts" | "tsx");
         for line in text.lines() {
+            let top = !line.starts_with(char::is_whitespace);
             let line = line.trim_start();
             let public = ["pub ", "pub(crate) ", "export ", "public "]
                 .iter()
                 .find_map(|p| line.strip_prefix(p));
-            // Rust and JavaScript mark what is public; elsewhere a top-level declaration is.
-            let marked = path.ends_with(".rs") || path.ends_with(".js") || path.ends_with(".ts");
-            let Some(rest) = public.or_else(|| (!marked).then_some(line)) else {
+            let Some(rest) = public.or_else(|| (top && !marked).then_some(line)) else {
                 continue;
             };
             let rest = ["default ", "async "]
@@ -1372,7 +1415,7 @@ fn left_out_tests(
             continue;
         }
         let words: HashSet<&str> = text.split(|c: char| !is_word_char(c)).collect();
-        let mentions = wanted.iter().filter(|n| words.contains(n.as_str())).count();
+        let mentions = mentioned(&words, &wanted);
         found.push((named, mentions, same, path, test_names(path, &text)));
     }
     found.sort_by_key(|(named, mentions, same, path, names)| {
@@ -1387,7 +1430,7 @@ fn render_test_index(
     found: Vec<(bool, usize, bool, &str, Vec<String>)>,
     wanted: &HashSet<String>,
 ) -> String {
-    let wanted: Vec<String> = wanted.iter().map(|w| w.to_lowercase()).collect();
+    let wanted: HashSet<String> = wanted.iter().map(|w| name_words(w).join("_")).collect();
     let mut out = format!(
         "=== TESTS LEFT OUT OF THIS PACK ===\n{total} test files exist in the repository and were \
 not sent to you. Listed nearest first, with test names where they could be read. Look here before \
@@ -1397,11 +1440,6 @@ you call anything untested.\n"
     let limit = TEST_INDEX_BYTES - 100;
     let mut listed = 0;
     for (_, _, _, path, mut names) in found {
-        // Names that speak of the packed code survive the cut.
-        names.sort_by_cached_key(|n| {
-            let n = n.to_lowercase();
-            !wanted.iter().any(|w| n.contains(w.as_str()))
-        });
         let left = limit.saturating_sub(out.len());
         let mut line = format!("- {path}");
         // 30 bytes hold "(+N more tests)".
@@ -1410,6 +1448,11 @@ you call anything untested.\n"
         }
         let named_left = TEST_INDEX_NAMED_BYTES.saturating_sub(out.len());
         let room = TEST_INDEX_LINE_BYTES.min(named_left).max(line.len() + 30);
+        // Names that speak of the packed code survive the cut. With no room for any name,
+        // there is nothing to order.
+        if room > line.len() + 30 {
+            names.sort_by_cached_key(|n| !speaks_of(n, &wanted));
+        }
         let mut shown = 0;
         for name in &names {
             if line.len() + name.len() + 2 + 30 > room {
@@ -2758,5 +2801,53 @@ mod tests {
         );
         let pack = build(r, &PackOptions::default()).unwrap();
         assert!(index_of(&pack).contains("- tests/huge.rs\n"));
+    }
+
+    #[test]
+    fn only_public_or_top_level_names_are_looked_for_in_tests() {
+        let sources = [
+            (
+                "ui/a.tsx",
+                "export function Shown() {}\n  const local_one = 1;\nconst file_local = 2;\n",
+            ),
+            ("py/b.py", "def top_level():\n    def nested_one():\n"),
+            (
+                "j/C.java",
+                "public class Widget {\n    public void pressIt() {}\n",
+            ),
+        ];
+        let names = packed_names(sources.iter().copied());
+        for name in ["Shown", "top_level", "Widget"] {
+            assert!(names.contains(name), "{name}: {names:?}");
+        }
+        for name in ["local_one", "file_local", "nested_one"] {
+            assert!(!names.contains(name), "{name}: {names:?}");
+        }
+    }
+
+    #[test]
+    fn a_large_repo_with_thousands_of_tests_packs_in_seconds() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        // About 6 MB of source, some 150 thousand public names.
+        for file in 0..6 {
+            let source: String = (0..25_000)
+                .map(|i| format!("export const name_{file}_{i} = {i};\n"))
+                .collect();
+            write(r, &format!("src/m{file}.ts"), &source);
+        }
+        let tests: String = (0..20)
+            .map(|i| format!("it('does the thing number {i}', () => name_0_{i});\n"))
+            .collect();
+        for i in 0..3_000 {
+            write(r, &format!("tests/t{i}.test.ts"), &tests);
+        }
+        let start = std::time::Instant::now();
+        let pack = build(r, &only(&["src"])).unwrap();
+        let took = start.elapsed();
+        assert!(index_of(&pack).contains("3000 test files"));
+        // A generous bound for a loaded debug build: work that grows with names times tests
+        // takes minutes here.
+        assert!(took.as_secs() < 30, "{took:?}");
     }
 }
