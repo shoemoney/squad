@@ -94,6 +94,7 @@ if os.path.isfile(os.environ.get('CODEX_HOME','')+'/config.toml'):
     record['owned_config'] = open(os.environ['CODEX_HOME']+'/config.toml').read()
 save_record()
 with open(ROOT + '/spawns', 'a') as f: f.write('spawn\n')
+with open(ROOT + '/argvs', 'a') as f: f.write(json.dumps(args)+'\n')
 with open(ROOT + '/timeline', 'a') as f: f.write(json.dumps({'event':'start','at':time.time()})+'\n')
 if MODE == 'refresh':
     auth=os.environ['CODEX_HOME']+'/auth.json'
