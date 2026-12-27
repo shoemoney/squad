@@ -1105,7 +1105,10 @@ fn writer_args(
         .map_err(|e| workspace::Error::new(CliOutcome::BadFlags, e));
     }
     #[cfg(test)]
-    if settings.fake && call.kind != super::CliKind::Muse {
+    if settings.fake
+        && call.kind != super::CliKind::Muse
+        && !(call.kind == super::CliKind::Claude && settings.fake_real_claude)
+    {
         let mut args: Vec<String> = [
             "exec",
             "--disable",

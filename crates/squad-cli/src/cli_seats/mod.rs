@@ -220,6 +220,9 @@ pub struct CliSettings {
     /// Tests use the Codex kind as a generic fake unless one asks for its real rules.
     #[cfg(test)]
     pub fake_real_codex: bool,
+    /// Fake seats send generic arguments unless a test asks for Claude's real ones.
+    #[cfg(test)]
+    pub fake_real_claude: bool,
 }
 impl CliSettings {
     /// Member seats write and attack, but never lead, debate or design.
@@ -275,6 +278,8 @@ impl Default for CliSettings {
             fake_idle: None,
             #[cfg(test)]
             fake_real_codex: false,
+            #[cfg(test)]
+            fake_real_claude: false,
         }
     }
 }

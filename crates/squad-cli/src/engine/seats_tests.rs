@@ -5201,6 +5201,7 @@ mod debate_phase7 {
             "CLAUDE_CODE_OAUTH_TOKEN".into(),
             "synthetic-plan-token".into(),
         );
+        cfg.cli.fake_real_claude = true;
         // A combine needs two finished reviews.
         cfg.members.push(Member {
             nick: "other".into(),
