@@ -241,9 +241,12 @@ impl MarkdownRenderer {
                 if start < stop {
                     for source in &block.wrapped[start..stop] {
                         let mut line = source.clone();
-                        if let Some(palette) = palette.filter(|p| !p.legacy) {
+                        if let Some(palette) = palette {
+                            for span in &mut line.spans {
+                                span.style = palette.reader_style(span.style);
+                            }
                             let role = semantic_role(&block.kind, &line);
-                            if let Some(role) = role {
+                            if let Some(role) = role.filter(|_| !palette.legacy) {
                                 let color = palette.semantic(role);
                                 line.style.fg = Some(color);
                                 for span in &mut line.spans {

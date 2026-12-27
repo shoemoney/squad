@@ -598,6 +598,19 @@ impl Palette {
         style.bg = None;
         style
     }
+    /// The theme's version of a style the markdown reader stored.
+    pub fn reader_style(&self, style: Style) -> Style {
+        if self.tier == ColorTier::NoColor {
+            return self.mono_style(style);
+        }
+        let role = match style.fg {
+            Some(crate::theme::legacy::QUIET) => Role::Muted,
+            Some(crate::theme::legacy::CODE) => Role::Code,
+            Some(crate::theme::legacy::LINK) => Role::Link,
+            _ => return style,
+        };
+        style.fg(self.role(role))
+    }
     /// Final pass over a finished frame: nothing leaves it that this terminal cannot
     /// show or that disappears into the background.
     pub fn finish_buffer(&self, buffer: &mut Buffer) {
