@@ -635,11 +635,22 @@ function planFolders(fit) {
   let mine = 0;
   const source = async (typed) => {
     const seq = ++mine;
+    // What the line says belongs to the choice before this one.
+    line.textContent = '';
     // Each answer reads the repository: ask once the typing pauses.
     await new Promise((done) => setTimeout(done, 120));
     if (seq !== mine) return [];
     const root = (store.state.pack && store.state.pack.repo) || ui.form.repo;
-    const res = await api(`/api/repo/paths?path=${encodeURIComponent(root)}&typed=${encodeURIComponent(typed || '')}`);
+    let res;
+    try {
+      res = await api(`/api/repo/paths?path=${encodeURIComponent(root)}&typed=${encodeURIComponent(typed || '')}`);
+    } catch (e) {
+      if (seq === mine) {
+        line.textContent = 'Squad could not check this choice. Change a letter to try again (recommended), or use it as it is: it is checked again before the price.';
+        line.className = 'warn';
+      }
+      throw e;
+    }
     if (seq !== mine) return [];
     line.textContent = res.line ? res.line.text : '';
     line.className = res.line && !res.line.fits ? 'warn' : '';
@@ -648,7 +659,11 @@ function planFolders(fit) {
     return res.rows.map((r) => ({ value: head ? `${head} ${r.path}` : r.path, label: `${r.path}  ${r.size}${r.fits ? '  fits' : ''}` }));
   };
   const paths = combobox({ id: 'fit-paths', label: 'Folders or files to read (comma separated)', source, openOnFocus: true, help: 'Pick from the list as you type.',
-    onPick: (picked) => source(picked).catch(() => {}) });
+    // A folder opens on what is inside it, as in the terminal; a file only updates the line.
+    onPick: (picked) => {
+      if (picked.endsWith('/')) paths.input.dispatchEvent(new Event('input'));
+      else source(picked).catch(() => {});
+    } });
   const use = button({ label: 'Use only these (recommended)', kind: 'primary', icon: 'check', onclick: () => {
     const picked = paths.input.value.split(',').map((p) => p.trim()).filter(Boolean);
     if (!picked.length) { toast('Type at least one folder or file.', 'error'); return; }

@@ -44,6 +44,8 @@ pub enum NoArtifact {
 }
 
 const ARTIFACT_DIRS: [&str; 2] = ["squad-prds", "squad-debates"];
+/// The longest path the system itself takes.
+const MAX_ARTIFACT_PATH: usize = 4096;
 const OUTSIDE: &str = "That path is outside squad-prds and squad-debates.";
 
 /// A file or folder inside `<base>/squad-prds` or `<base>/squad-debates`, named relative to
@@ -54,6 +56,10 @@ pub fn confine_artifact(base: &Path, rel: &str) -> Result<PathBuf, NoArtifact> {
     let rel = rel.trim();
     if rel.is_empty() || rel.contains('\0') {
         return Err(Refused("The path is empty.".to_owned()));
+    }
+    // A missing path is searched part by part below, so its length has to be bounded.
+    if rel.len() > MAX_ARTIFACT_PATH {
+        return Err(Refused("That path is too long.".to_owned()));
     }
     let mut parts = Path::new(rel)
         .components()
@@ -94,12 +100,16 @@ pub fn confine_artifact(base: &Path, rel: &str) -> Result<PathBuf, NoArtifact> {
         Ok(_) => return Err(Refused(OUTSIDE.to_owned())),
         Err(error) => error,
     };
+    // Any other error is not a missing file, and needs no search.
+    if error.kind() != ErrorKind::NotFound {
+        return Err(Refused(OUTSIDE.to_owned()));
+    }
     // "Missing" only when the part that is there stays inside.
     let there = full
         .ancestors()
         .find(|p| std::fs::symlink_metadata(p).is_ok());
     let inside = there.is_some_and(|p| p.canonicalize().is_ok_and(|c| c.starts_with(&root)));
-    if inside && error.kind() == ErrorKind::NotFound {
+    if inside {
         Err(missing())
     } else {
         Err(Refused(OUTSIDE.to_owned()))
@@ -109,6 +119,18 @@ pub fn confine_artifact(base: &Path, rel: &str) -> Result<PathBuf, NoArtifact> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn a_huge_path_is_refused_without_looking_up_every_part() {
+        let base = tempfile::tempdir().unwrap();
+        std::fs::create_dir(base.path().join("squad-prds")).unwrap();
+        let huge = format!("squad-prds/{}", "a/".repeat(256 * 1024));
+        let start = std::time::Instant::now();
+        let answer = confine_artifact(base.path(), &huge);
+        assert!(matches!(answer, Err(NoArtifact::Refused(_))), "{answer:?}");
+        assert!(start.elapsed().as_secs() < 2, "{:?}", start.elapsed());
+    }
 
     #[cfg(unix)]
     #[test]

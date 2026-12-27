@@ -752,6 +752,7 @@ test('a review too big for the plan seat offers the terminal folders box, with s
     await expect(stats).toContainText('Tokens, about');
     await expect(stats).not.toContainText('at most');
     await expect(stats.locator('dd').last()).toHaveText(/^\d+(\.\d)?k$/);
+    const counted = await stats.locator('dd').last().textContent();
     await shot('start');
     await page.getByRole('button', { name: /Read this repo/ }).click();
     const region = page.getByRole('region', { name: 'CLI seat recovery' });
@@ -761,11 +762,19 @@ test('a review too big for the plan seat offers the terminal folders box, with s
     await limit.click();
     await expect(page.getByRole('heading', { name: 'The code is too big for your plans' })).toBeVisible();
     // One number for one folder: the run screen counts it as the start screen did.
-    const about = /This code is about (.*) tokens\./.exec((await page.locator('#view').textContent()) ?? '')?.[1];
-    await expect(page.locator('.packline')).toContainText(`about ${about} tokens`);
-    await expect(page.locator('#view')).toContainText(/This code is about .* tokens\./);
+    await expect(page.locator('.packline')).toContainText(`about ${counted} tokens`);
+    await expect(page.locator('#view')).toContainText(`This code is about ${counted} tokens.`);
     await expect(page.locator('#view')).toContainText(/seat takes up to about .* per run\./);
     const box = page.locator('#fit-paths');
+    // Picking a folder shows what is inside it, not the list it was picked from.
+    await box.fill('sr');
+    await page.getByRole('option', { name: /^src\/ / }).click();
+    await expect(box).toHaveValue('src/');
+    await expect(page.getByRole('option', { name: /src\/lib\.rs .* fits$/ })).toBeVisible();
+    await box.press('Escape');
+    await box.press('ArrowDown');
+    await expect(page.getByRole('option', { name: /src\/lib\.rs/ })).toBeVisible();
+    await expect(page.getByRole('option', { name: /^src\/ / })).toHaveCount(0);
     await box.fill('src/');
     await expect(page.getByRole('option', { name: /src\/lib\.rs .* fits$/ })).toBeVisible();
     await expect(page.getByRole('option', { name: /src\/big\.rs/ })).not.toContainText('fits');
@@ -780,6 +789,12 @@ test('a review too big for the plan seat offers the terminal folders box, with s
     await page.getByRole('button', { name: 'Use only these (recommended)' }).click();
     await expect(page.locator('#consent-title')).toBeVisible();
     expect(stack.requests()).toHaveLength(0);
+    // Nor did the plan seat get a prompt: only version, help, usage and settings were asked.
+    const prompted = () => readFileSync(path.join(f.root, 'probes'), 'utf8').split('\n')
+      .filter((call) => call && !['--version', '--help', 'usage --json', 'config status --json'].includes(call));
+    expect(prompted()).toEqual([]);
+    await approve(page);
+    await expect.poll(() => prompted().length).toBeGreaterThan(0);
   } finally { await stack.stop(); rmSync(f.root, { recursive: true, force: true }); }
 });
 
@@ -807,6 +822,22 @@ test('the folders box asks once per pause, names only what it shows, and closes 
     await box.fill('part');
     await expect(page.getByRole('option')).toHaveCount(12);
     await expect(page.getByText('fits = small enough by itself')).toBeHidden();
+
+    // While the next answer is on its way, the last verdict is gone; a failed one says so.
+    await page.unroute('**/api/repo/paths?*');
+    await box.fill('src/lib.rs');
+    await expect(page.locator('#fit-line')).toContainText('fits your plans.');
+    let fail = () => {};
+    const held = new Promise<void>((done) => { fail = done; });
+    await page.route('**/api/repo/paths?*', async (r) => { await held; await r.abort(); });
+    await box.fill('src/big.rs');
+    await expect(page.locator('#fit-line')).toHaveText('');
+    fail();
+    await expect(page.locator('#fit-line')).toContainText('could not check this choice');
+    await page.unroute('**/api/repo/paths?*');
+    await page.route('**/api/repo/paths?*', (r) => r.fulfill({ json: { rows, line: null } }));
+    await box.fill('part');
+    await expect(page.getByRole('option')).toHaveCount(12);
 
     // The list fails right after a pick: nothing is left unhandled.
     await page.unroute('**/api/repo/paths?*');
