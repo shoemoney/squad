@@ -271,7 +271,7 @@ fn role_rgb(mode: ThemeMode, role: Role) -> Option<(u8, u8, u8)> {
 fn role_ansi(mode: ThemeMode, role: Role) -> Color {
     match (mode, role) {
         (ThemeMode::Mono, _) => Color::Reset,
-        (ThemeMode::Dark, Role::Accent) => Color::LightBlue,
+        (ThemeMode::Dark, Role::Accent) => Color::LightCyan,
         (ThemeMode::Dark, Role::Error) => Color::LightRed,
         (ThemeMode::Dark, Role::Warning) => Color::Yellow,
         (ThemeMode::Dark, Role::Success) => Color::LightGreen,
@@ -394,7 +394,11 @@ impl Palette {
     }
     pub fn from_data(tier: ColorTier, data: crate::theme::data::ThemeData) -> Self {
         let mut palette = Self::with_mode(tier, data.mode());
-        if tier != ColorTier::NoColor {
+        if tier == ColorTier::Ansi16 {
+            palette.use_sixteen(&data);
+            palette.data = std::sync::Arc::new(data);
+            palette.legacy = false;
+        } else if tier != ColorTier::NoColor {
             palette.slots = data.members.map(|c| {
                 data.emitted(
                     c,
@@ -415,6 +419,53 @@ impl Palette {
             palette.legacy = false;
         }
         palette
+    }
+    /// Soft theme colours round to the same few of 16, so this tier takes hand-picked ones.
+    /// Pure black or white in a theme stays plain, so a mono-based theme gets no hues.
+    fn use_sixteen(&mut self, data: &crate::theme::data::ThemeData) {
+        let light = data.light;
+        let plain = if light { Color::Black } else { Color::White };
+        let hueless = |c| matches!(c, Color::Rgb(0, 0, 0) | Color::Rgb(255, 255, 255));
+        let members = if light {
+            ANSI_MEMBERS_LIGHT
+        } else {
+            ANSI_MEMBERS
+        };
+        self.slots = std::array::from_fn(|i| match members[i] {
+            _ if hueless(data.members[i]) => plain,
+            Color::Reset => plain,
+            // xterm's two blues and its plain magenta are under 4.5:1 on black.
+            Color::Blue | Color::LightBlue if !light => Color::LightCyan,
+            Color::Magenta if !light => Color::LightMagenta,
+            colour => colour,
+        });
+        let pick = |name: &str| {
+            let role = match name {
+                "accent" | "heading" | "trail" => Role::Accent,
+                "error" | "diff_removed" => Role::Error,
+                "warning" | "paid" => Role::Warning,
+                "success" | "diff_added" | "free" => Role::Success,
+                "link" | "info" => Role::Link,
+                "code" => Role::Code,
+                "dim_text" => Role::Muted,
+                "border" => Role::Rule,
+                "selection_text" => return data.foreground(name, ColorTier::Ansi16),
+                _ => return plain,
+            };
+            match role_ansi(data.mode(), role) {
+                _ if hueless(data.color(name)) => plain,
+                Color::Reset => plain,
+                colour => colour,
+            }
+        };
+        self.mapped_roles = std::sync::Arc::new(
+            crate::theme::data::ROLES
+                .iter()
+                .copied()
+                .filter(|r| !["background", "surface", "selection"].contains(r))
+                .map(|r| (r, pick(r)))
+                .collect(),
+        );
     }
     pub fn semantic(&self, role: &str) -> Color {
         self.mapped_roles.get(role).copied().unwrap_or(Color::Reset)
@@ -845,20 +896,21 @@ fn darken_until_readable(base: (u8, u8, u8), tier: ColorTier) -> (u8, u8, u8) {
     (0, 0, 0)
 }
 
+/// What a standard xterm shows for the 16 basic colours.
 const ANSI: [(u8, u8, u8); 16] = [
     (0, 0, 0),
-    (128, 0, 0),
-    (0, 128, 0),
-    (128, 128, 0),
-    (0, 0, 128),
-    (128, 0, 128),
-    (0, 128, 128),
-    (192, 192, 192),
-    (128, 128, 128),
+    (205, 0, 0),
+    (0, 205, 0),
+    (205, 205, 0),
+    (0, 0, 238),
+    (205, 0, 205),
+    (0, 205, 205),
+    (229, 229, 229),
+    (127, 127, 127),
     (255, 0, 0),
     (0, 255, 0),
     (255, 255, 0),
-    (0, 0, 255),
+    (92, 92, 255),
     (255, 0, 255),
     (0, 255, 255),
     (255, 255, 255),

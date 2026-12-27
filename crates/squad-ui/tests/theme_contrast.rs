@@ -8,7 +8,11 @@ use squad_ui::{
 };
 use std::path::Path;
 
-const DEPTHS: [ColorTier; 2] = [ColorTier::TrueColor, ColorTier::Indexed256];
+const DEPTHS: [ColorTier; 3] = [
+    ColorTier::TrueColor,
+    ColorTier::Indexed256,
+    ColorTier::Ansi16,
+];
 
 fn named(tier: ColorTier, name: &str) -> Theme {
     Theme::named(tier, name, Path::new("unused")).unwrap()
@@ -75,4 +79,14 @@ fn mono_has_no_colour_at_any_depth() {
             assert_eq!(theme.palette.semantic(role), Color::Reset, "{role}");
         }
     }
+}
+
+#[test]
+fn the_contrast_maths_uses_what_a_basic_terminal_really_shows() {
+    let ratio = contrast_ratio(to_rgb(Color::Green).unwrap(), (255, 255, 255));
+    assert!(
+        (2.0..2.3).contains(&ratio),
+        "green on white is {ratio:.2}:1"
+    );
+    assert_eq!(to_rgb(Color::LightBlue), Some((92, 92, 255)));
 }

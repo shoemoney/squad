@@ -69,10 +69,12 @@ muted violet. `crates/squad-ui/tests/theme_contrast.rs` checks every role in eve
 built-in theme at each colour depth, and `theme_files.rs` beside it checks theme
 files.
 
-Without true colour, each foreground uses the nearest readable entry in the
-256-colour or standard ANSI-16 table. ANSI-16 backgrounds use black or white so
-rounding a dark panel to grey cannot destroy contrast. Selection uses the opposite black/white pair, plus the cursor and bold emphasis, in this constrained tier. Quantization may
-merge member hues; names and roster order still distinguish every member.
+With 256 colours, each foreground uses the nearest readable entry in that table.
+With only 16, soft colours would round into each other, so every theme uses the
+same hand-picked colours for its dark or light group, on a black or white
+background; pure black or white in a theme stays plain. Selection uses the
+opposite black/white pair, plus the cursor and bold emphasis. Member hues may
+repeat; names and roster order still distinguish every member.
 The application cannot control a terminal's customized ANSI colour table.
 Mono clears all colours while retaining emphasis, underlines and focus.
 
