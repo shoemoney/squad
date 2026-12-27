@@ -2108,7 +2108,7 @@ impl Shared {
         if !too_big.is_empty() {
             let fits = self.leaving_tests_out_fits(&system, &user, &too_big);
             let _ = self.tx.send(Ev::LeaveTestsOut(fits));
-            self.send_run_rooms();
+            self.send_run_rooms(&system, &user);
             if self.seats.read().unwrap().settings.refused_sizes.is_some() {
                 let others = self.other_seat_problems(&system, &user, &too_big).await;
                 too_big.extend(others);

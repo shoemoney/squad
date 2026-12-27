@@ -3,7 +3,7 @@
 use super::backend::McpError;
 use crate::{
     cli_seats::{health::CliOutcome, plan},
-    codepack,
+    codepack::{self, PackOptions},
     engine::{PackInfo, SeatProblem, SeatSize},
     money,
 };
@@ -31,18 +31,24 @@ struct Fit<'a> {
 }
 
 fn fit<'a>(problem: &'a SeatProblem, size: &SeatSize, job: &Job) -> Option<Fit<'a>> {
-    // Only the token limit has a room to name.
-    if size.est_tokens <= size.limit_tokens {
+    // Refused only because it overflowed before: there is no limit to measure against.
+    if size.est_tokens <= size.limit_tokens && size.bytes <= size.cap_bytes {
         return None;
     }
-    let (bytes, tokens) = match job {
-        Job::Code { pack, .. } => (pack.bytes, plan::code_tokens(problem.kind, pack.size)),
-        Job::Text { text, .. } => (text.len() as u64, money::input_tokens(text.chars().count())),
+    // `sent` is the job's part of the prompt in bytes, numbered lines and all for code.
+    let (bytes, sent, tokens) = match job {
+        Job::Code { pack, .. } => (
+            pack.bytes,
+            pack.size.0,
+            plan::code_tokens(problem.kind, pack.size),
+        ),
+        Job::Text { text, .. } => (
+            text.len() as u64,
+            text.len(),
+            money::input_tokens(text.chars().count()),
+        ),
     };
-    // Squad's instructions, the request and the answer share the seat's limit with the job.
-    let room_tokens = size
-        .limit_tokens
-        .saturating_sub(size.est_tokens.saturating_sub(tokens));
+    let room_tokens = size.room(tokens, sent);
     let room_bytes =
         (u128::from(bytes) * u128::from(room_tokens) / u128::from(tokens.max(1))) as u64;
     Some(Fit {
@@ -89,7 +95,7 @@ pub(super) fn explain(
     });
     let advice = match job {
         Job::Code { pack, focus } if f.room_kb > 0 => {
-            let (largest, suggested) = scope(&pack.repo, focus, f.room_bytes);
+            let (largest, suggested) = scope(&pack.repo, focus, &f);
             let example = if suggested.is_empty() {
                 ""
             } else {
@@ -117,8 +123,18 @@ pub(super) fn explain(
     base
 }
 
-/// The largest files or folders in the scope, and some that fit `room` bytes together.
-fn scope(repo: &Path, focus: &[String], room: u64) -> (Vec<Value>, Vec<String>) {
+/// Whether the code of these paths, packed as a focused run would pack it, fits the seat.
+fn packs_into(repo: &Path, only: &[String], f: &Fit) -> bool {
+    let options = PackOptions {
+        include_tests: true,
+        only: only.to_vec(),
+    };
+    codepack::build(repo, &options)
+        .is_ok_and(|pack| plan::code_tokens(f.problem.kind, pack.text_size()) <= f.room_tokens)
+}
+
+/// The largest files or folders in the scope, and some that fit the seat together.
+fn scope(repo: &Path, focus: &[String], f: &Fit) -> (Vec<Value>, Vec<String>) {
     let inside = |path: &str| {
         focus.is_empty()
             || focus.iter().any(|f| {
@@ -130,8 +146,11 @@ fn scope(repo: &Path, focus: &[String], room: u64) -> (Vec<Value>, Vec<String>) 
         .into_iter()
         .filter(|(path, _)| inside(path))
         .collect();
-    let children =
-        |folder: &str| -> Vec<(String, u64)> { codepack::suggest_paths(&files, folder).paths };
+    let children = |folder: &str| -> Vec<(String, u64)> {
+        // The rest are matches from deeper down and elsewhere.
+        let found = codepack::suggest_paths(&files, folder);
+        found.paths.into_iter().take(found.continuing).collect()
+    };
     // Start where the scope first branches.
     let mut top = children("");
     while let [(only, _)] = top.as_slice()
@@ -145,15 +164,22 @@ fn scope(repo: &Path, focus: &[String], room: u64) -> (Vec<Value>, Vec<String>) 
         .take(6)
         .map(|(path, bytes)| json!({"path": path, "kb": bytes.div_ceil(1024)}))
         .collect();
-    // Room for line numbers and the list of tests left out.
-    let mut left = (room / 10 * 9).saturating_sub(8 * 1024);
+    let mut left = f.room_bytes;
     let (mut queue, mut suggested) = (top, Vec::new());
-    while !queue.is_empty() && suggested.len() < 5 {
+    // Each try reads the files, so stop after a few that turn out not to fit.
+    let mut misses = 0;
+    while !queue.is_empty() && suggested.len() < 5 && misses < 8 {
         let (path, bytes) = queue.remove(0);
         if bytes <= left {
-            left -= bytes;
-            suggested.push(path);
-        } else if path.ends_with('/') {
+            suggested.push(path.clone());
+            if packs_into(repo, &suggested, f) {
+                left -= bytes;
+                continue;
+            }
+            suggested.pop();
+            misses += 1;
+        }
+        if path.ends_with('/') {
             queue.extend(children(&path));
             queue.sort_by_key(|(_, bytes)| std::cmp::Reverse(*bytes));
         }

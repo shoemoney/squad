@@ -2027,3 +2027,124 @@ async fn a_slow_check_of_another_seat_is_dropped_and_leaves_no_process() {
         "the check's process is still there"
     );
 }
+
+fn source_file(root: &std::path::Path, path: &str, line: &str, kb: usize) {
+    let file = root.join("repo").join(path);
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    std::fs::write(file, line.repeat(kb * 1024 / line.len())).unwrap();
+}
+fn paths(list: &Value) -> Vec<String> {
+    list.as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["path"].as_str().or(e.as_str()).unwrap().to_owned())
+        .collect()
+}
+/// Quote again with the suggested folders: they must fit.
+async fn suggestion_fits(b: &Backend, data: &Value) {
+    let mut focused = code_args(Tool::CodeReview);
+    focused["focus"] = data["suggestedFocus"].clone();
+    let q = b
+        .quote(crate::mcp::types::QuoteArgs {
+            tool: Tool::CodeReview.name().into(),
+            args: focused,
+        })
+        .await;
+    assert!(q.is_ok(), "{data}: {}", q.unwrap_err().message);
+}
+
+#[tokio::test]
+async fn nested_folders_are_listed_once_and_never_inside_each_other() {
+    let (t, _server, mut b) = fixture("ok", true).await;
+    let line = "fn one_more_line_of_source_code() {}\n";
+    for (path, kb) in [
+        ("crates/a/src/one.rs", 100),
+        ("crates/a/src/two.rs", 90),
+        ("crates/b/src/one.rs", 60),
+        ("crates/b/src/two.rs", 15),
+        ("other/a/one.rs", 20),
+        ("other/crates/two.rs", 15),
+    ] {
+        source_file(t.path(), path, line, kb);
+    }
+    b.cfg.cli.token_limits.insert(CliKind::Muse, 60_000);
+    // The combine has its own check: give the leader room, so only the writers decide.
+    b.cfg.cli.token_limits.insert(CliKind::Muse, 60_000);
+    // The combine has its own check: leave it off the plan, so only the writers decide.
+    b.cfg.seats.remove("leader");
+    let e = refused(&b, Tool::CodeReview, code_args(Tool::CodeReview)).await;
+    let data = e.data.unwrap();
+    assert_eq!(paths(&data["largest"]), ["crates/", "other/"], "{data}");
+    let suggested = paths(&data["suggestedFocus"]);
+    assert!(suggested.len() > 1, "{data}");
+    for (i, one) in suggested.iter().enumerate() {
+        for (j, two) in suggested.iter().enumerate() {
+            assert!(i == j || !two.starts_with(one.as_str()), "{data}");
+        }
+    }
+    suggestion_fits(&b, &data).await;
+}
+
+#[tokio::test]
+async fn a_suggested_folder_of_short_lines_is_measured_as_it_will_be_packed() {
+    let (t, _server, mut b) = fixture("ok", true).await;
+    let long = format!("// {}\n", "a long line of source ".repeat(8));
+    source_file(t.path(), "big/one.rs", &long, 400);
+    // Little source, but every line gains a number in the pack.
+    source_file(t.path(), "short/list.rs", "x\n", 80);
+    source_file(t.path(), "ok/fine.rs", &long, 20);
+    b.cfg.cli.token_limits.insert(CliKind::Muse, 60_000);
+    let e = refused(&b, Tool::CodeReview, code_args(Tool::CodeReview)).await;
+    let data = e.data.unwrap();
+    assert_eq!(data["suggestedFocus"], json!(["ok/"]), "{data}");
+    suggestion_fits(&b, &data).await;
+}
+
+#[tokio::test]
+async fn a_leader_that_cannot_run_is_named_whatever_the_size_of_the_code() {
+    let (t, _server, mut b) = fixture("ok", true).await;
+    big_repo(t.path());
+    // Turns the health check on for a fake seat.
+    b.cfg.cli.fake_gemini_endpoints = Some("http://127.0.0.1:1".into());
+    let pin = b.cfg.cli.pins[&CliKind::Muse].clone();
+    b.cfg.cli.pins.insert(CliKind::Claude, pin);
+    b.cfg.cli.token_limits.insert(CliKind::Claude, 60_000);
+    b.cfg.cli.token_limits.insert(CliKind::Muse, 1);
+    // Only the health check sees that the leader's CLI changed since it was confirmed.
+    b.cfg.cli.pins.get_mut(&CliKind::Muse).unwrap().version = "older".into();
+    b.cfg.seats.insert("member:a".into(), CliKind::Claude);
+    b.cfg.seats.insert("member:b".into(), CliKind::Claude);
+    let e = refused(&b, Tool::CodeReview, code_args(Tool::CodeReview)).await;
+    assert_eq!(e.code, "CLI_UNHEALTHY", "{}", e.message);
+    assert!(e.message.contains("Squad Leader (muse)"), "{}", e.message);
+    assert!(
+        !e.message.contains("Squad Leader (muse): prompt exceeds"),
+        "{}",
+        e.message
+    );
+}
+
+#[tokio::test]
+async fn one_big_file_deep_down_is_found_without_listing_every_level_again() {
+    let (t, _server, mut b) = fixture("ok", true).await;
+    let deep = format!(
+        "{}huge.rs",
+        (0..24).map(|i| format!("d{i}/")).collect::<String>()
+    );
+    source_file(
+        t.path(),
+        &deep,
+        "fn one_more_line_of_source_code() {}\n",
+        400,
+    );
+    b.cfg.cli.token_limits.insert(CliKind::Muse, 60_000);
+    let began = std::time::Instant::now();
+    let e = refused(&b, Tool::CodeReview, code_args(Tool::CodeReview)).await;
+    let data = e.data.unwrap();
+    assert!(
+        began.elapsed() < std::time::Duration::from_secs(10),
+        "{data}"
+    );
+    assert_eq!(paths(&data["largest"]), [deep], "{data}");
+    assert_eq!(data["suggestedFocus"], json!([]), "{data}");
+}

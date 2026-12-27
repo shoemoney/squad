@@ -8750,6 +8750,53 @@ async fn a_too_big_writer_is_offered_the_paid_model_only_when_the_code_fits_it()
     }
 }
 
+#[tokio::test]
+async fn a_refusal_sends_rooms_that_take_off_this_request() {
+    let t = workspace::test_dir();
+    let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+    let line = "let value = 1; // padding text\n";
+    let repo = tempfile::tempdir_in(t.path()).unwrap();
+    std::fs::write(repo.path().join("a.rs"), line.repeat(1_800)).unwrap();
+    // A long request at the token limit, then a short one at the byte limit.
+    for bytes in [false, true] {
+        let mut cfg = config(t.path(), &server.base_url, "success");
+        cfg.cli.token_limits.insert(CliKind::Codex, 55_000);
+        if bytes {
+            cfg.cli.token_limits.insert(CliKind::Codex, 1_000_000);
+            cfg.cli.max_prompt_bytes = 40_000;
+        }
+        let typical = cli_seats::plan::writer_rooms(&cfg.seats, &cfg.cli, ["fake"].into_iter());
+        let (s, mut events) = shared_fixture(cfg, t.path());
+        let job = CodeJob {
+            mode: Mode::Feature,
+            repo: repo.path().into(),
+            opts: PackOptions::default(),
+            feature: String::new(),
+            context: None,
+        };
+        let pack = crate::codepack::build(repo.path(), &PackOptions::default()).unwrap();
+        let code = cli_seats::plan::code_tokens(CliKind::Codex, pack.text_size());
+        assert!(
+            code < typical[0].1 || bytes,
+            "the typical room takes this code"
+        );
+        s.install(job, pack, "idea".into(), None);
+        let request = "x".repeat(if bytes { 10 } else { 60_000 });
+        assert!(s.quote_members(&request).await.is_err());
+        let rooms = std::iter::from_fn(|| events.try_recv().ok())
+            .find_map(|ev| match ev {
+                Ev::RunRooms(rooms) => Some(rooms),
+                _ => None,
+            })
+            .expect("rooms of the refused run");
+        assert!(
+            rooms[0].1 < code,
+            "code refused is code over the room: {rooms:?}"
+        );
+        assert!(rooms[0].1 > 0, "{rooms:?}");
+    }
+}
+
 #[cfg(target_os = "linux")]
 #[tokio::test]
 async fn naming_the_other_seats_gives_up_on_a_held_one() {
@@ -8889,4 +8936,47 @@ fn the_mark_comes_from_the_flag_and_screens_get_the_finished_words() {
     let plain = RecoveryOption::new("Not recommended for large code", RecoveryAction::Back);
     assert!(!plain.recommended);
     assert_eq!(plain.text(), "Not recommended for large code");
+}
+
+#[test]
+fn a_cancelled_check_does_not_wait_for_a_slow_disk() {
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .max_blocking_threads(1)
+        .build()
+        .unwrap();
+    rt.block_on(async {
+        let t = workspace::test_dir();
+        let server = support::OfflineServer::start(&["vendor/own", "vendor/repair"]).await;
+        let (s, _events) = shared_fixture(config(t.path(), &server.base_url, "success"), t.path());
+        // The one thread that reads files is busy, so the check cannot finish.
+        let (release, held) = std::sync::mpsc::channel::<()>();
+        let busy = tokio::task::spawn_blocking(move || held.recv());
+        let stop = tokio_util::sync::CancellationToken::new();
+        let mode = s.mode();
+        let plan = s.plan_seat_capped_with_cancel(
+            "member:fake",
+            "vendor/own",
+            None,
+            "system",
+            "user",
+            None,
+            100,
+            Some(&stop),
+            mode,
+            true,
+        );
+        let cancel = async {
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            stop.cancel();
+        };
+        let limit = std::time::Duration::from_secs(5);
+        let done = tokio::time::timeout(limit, async { tokio::join!(plan, cancel).0 }).await;
+        drop(release);
+        let _ = busy.await;
+        assert!(
+            matches!(done, Ok(Err(QuoteErr::Msg(ref m))) if m.contains("cancelled")),
+            "the check was waited for"
+        );
+    });
 }
