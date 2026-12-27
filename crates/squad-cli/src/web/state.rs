@@ -1698,7 +1698,7 @@ impl Inner {
         // The one file in the pack is over that seat's room by itself.
         let alone = self.code_only_file.is_some()
             && self
-                .plan_rooms
+                .rooms()
                 .iter()
                 .any(|(kind, room)| *kind == p.kind && code_tokens(*kind, self.code_size) > *room);
         let label = if alone {

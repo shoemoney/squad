@@ -714,8 +714,7 @@ impl RepoView {
                     y += 1;
                 }
                 if let Some((kind, room, counted)) = self.too_big_for() {
-                    let (counted, room) =
-                        (codepack::fmt_tokens(counted), codepack::fmt_tokens(room));
+                    let (counted, room) = codepack::fmt_over(counted, room);
                     let seat = kind.seat_name();
                     let text = match pack.only_file() {
                         Some(file) => format!(
@@ -1158,27 +1157,35 @@ impl PathPick {
         // Smallest first, so the first seat it does not fit is the one that decides.
         let refusing = self.rooms.iter().find(over);
         let &(kind, room) = refusing.or_else(|| self.rooms.first())?;
-        let about = codepack::fmt_tokens(code_tokens(kind, size));
-        Some(match refusing {
-            Some(_) => (
-                format!(
-                    "About {about} tokens: too big for {} ({}).",
-                    kind.seat_name(),
-                    codepack::fmt_tokens(room)
-                ),
-                false,
-            ),
-            None => (format!("About {about} tokens: fits your plans."), true),
+        let tokens = code_tokens(kind, size);
+        Some(if refusing.is_some() {
+            let (about, room) = codepack::fmt_over(tokens, room);
+            let seat = kind.seat_name();
+            let text = format!("About {about} tokens: too big for {seat} ({room}).");
+            (text, false)
+        } else {
+            let about = codepack::fmt_tokens(tokens);
+            (format!("About {about} tokens: fits your plans."), true)
         })
     }
 
     fn fits(&self, path: &str) -> bool {
-        let size = self.size(&[path.to_owned()]);
-        !self.rooms.is_empty()
-            && self
-                .rooms
-                .iter()
-                .all(|&(kind, room)| code_tokens(kind, size) <= room)
+        let only = [path.to_owned()];
+        // Every row on screen asks, so what is clearly too big is not read for it.
+        let Some(&(_, smallest)) = self.rooms.first() else {
+            return false;
+        };
+        let inside = self
+            .files
+            .iter()
+            .filter(|f| codepack::under_only(&f.0, &only));
+        if inside.map(|f| f.1).sum::<u64>() / 4 > smallest {
+            return false;
+        }
+        let size = self.size(&only);
+        self.rooms
+            .iter()
+            .all(|&(kind, room)| code_tokens(kind, size) <= room)
     }
 
     fn draw(&self, theme: &Theme, body: Rect, buf: &mut Buffer, mut y: u16) {
@@ -1211,8 +1218,8 @@ impl PathPick {
             };
             if self.warned {
                 text.push_str(
-                    " Choose less (recommended), or press Enter again for the other ways \
-                     (a paid model, priced first).",
+                    " Choose less (recommended), or press Enter again to keep it and see the \
+                     other ways.",
                 );
             }
             for row in wrap(&text, usize::from(body.width.saturating_sub(2))) {
@@ -1277,15 +1284,18 @@ impl PathPick {
 /// Text cut at the front to fit `width` columns, so its end stays on screen.
 fn keep_end(text: &str, width: usize) -> String {
     use squad_ui::text::{boundaries, display_width};
-    if display_width(text) <= width {
-        return text.to_owned();
+    let (mut used, mut start) = (0, text.len());
+    // From the end, so a very long text costs no more than what is shown.
+    for part in boundaries(text).windows(2).rev() {
+        used += display_width(&text[part[0]..part[1]]);
+        if used > width {
+            return format!("…{}", &text[start..]);
+        }
+        if used < width {
+            start = part[0];
+        }
     }
-    let room = width.saturating_sub(1);
-    let start = boundaries(text)
-        .into_iter()
-        .find(|&at| display_width(&text[at..]) <= room)
-        .unwrap_or(text.len());
-    format!("…{}", &text[start..])
+    text.to_owned()
 }
 
 /// The fit check's screen: which models cannot hold the pack, and the ways out.
@@ -1696,6 +1706,31 @@ mod tests {
     }
 
     #[test]
+    fn a_row_that_is_clearly_too_big_is_not_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::write(root.join("app.rs"), "}\n".repeat(9_000)).unwrap();
+        let pick = PathPick::new(Some(root), &[(CliKind::Antigravity, 1_000)]);
+        assert!(!pick.fits("app.rs"));
+        assert!(
+            pick.sizes.borrow().is_empty(),
+            "read for a mark in the list"
+        );
+    }
+
+    #[test]
+    fn a_size_that_rounds_to_its_limit_is_shown_exactly() {
+        assert_eq!(
+            codepack::fmt_over(29_040, 29_000),
+            ("29040".into(), "29000".into())
+        );
+        assert_eq!(
+            codepack::fmt_over(29_100, 29_000),
+            ("29.1k".into(), "29.0k".into())
+        );
+    }
+
+    #[test]
     fn a_choice_that_is_far_too_big_shows_its_real_size() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
@@ -1788,7 +1823,7 @@ mod tests {
         assert!(
             words(&pick).contains(
                 "too big for Gemini (29.0k). Choose less (recommended), or press Enter \
-                 again for the other ways (a paid model, priced first)."
+                 again to keep it and see the other ways."
             ),
             "{}",
             seen(&pick)
@@ -1819,6 +1854,8 @@ mod tests {
         // Wide characters take two columns each.
         let cut = keep_end("日本語日本語abc", 8);
         assert_eq!(cut, "…本語abc");
+        assert_eq!(keep_end("日本語", 6), "日本語");
+        assert_eq!(keep_end("日本語a", 6), "…本語a");
     }
 
     #[test]

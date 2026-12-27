@@ -72,14 +72,19 @@ fn recent(failures: &mut Failures, key: IpAddr, now: Instant) -> usize {
 
 fn record(failures: &mut Failures, key: IpAddr, now: Instant) {
     if failures.len() >= MAX_TRACKED_ADDRESSES && !failures.contains_key(&key) {
-        // Forget addresses whose failures all expired. If still full, forget the quietest one,
-        // and a blocked one last: it records no new failure, so it looks quiet.
+        // Forget failures that expired. If still full, forget the address with the fewest, so
+        // one that is blocked or close to it goes last: it may be quiet for that very reason.
         let cutoff = now.checked_sub(Duration::from_secs(60));
-        failures.retain(|_, list| cutoff.is_none_or(|c| list.back().is_some_and(|t| *t >= c)));
+        failures.retain(|_, list| {
+            while cutoff.is_some_and(|c| list.front().is_some_and(|t| *t < c)) {
+                list.pop_front();
+            }
+            !list.is_empty()
+        });
         if failures.len() >= MAX_TRACKED_ADDRESSES
             && let Some(oldest) = failures
                 .iter()
-                .min_by_key(|(_, list)| (list.len() >= FAILURES_PER_MINUTE, list.back().copied()))
+                .min_by_key(|(_, list)| (list.len(), list.back().copied()))
                 .map(|(k, _)| *k)
         {
             failures.remove(&oldest);
@@ -743,7 +748,8 @@ mod tests {
             auth.attempt(counted, "wrong");
         }
         advance(1);
-        for i in 1..MAX_TRACKED_ADDRESSES as u32 {
+        // One more than the map holds.
+        for i in 1..=MAX_TRACKED_ADDRESSES as u32 {
             auth.attempt(IpAddr::from(std::net::Ipv4Addr::from(i)), "wrong");
         }
         assert_eq!(auth.tracked(), MAX_TRACKED_ADDRESSES);
@@ -764,6 +770,26 @@ mod tests {
         }
         assert_eq!(auth.tracked(), MAX_TRACKED_ADDRESSES);
         assert_eq!(auth.attempt(blocked, "wrong"), Attempt::Blocked);
+    }
+
+    #[test]
+    fn failures_that_expired_do_not_keep_an_address_in_a_full_map() {
+        let start = Instant::now();
+        let at = |secs| start + Duration::from_secs(secs);
+        let ip = |i: u32| IpAddr::from(std::net::Ipv4Addr::from(i));
+        let mut failures = Failures::new();
+        // Nineteen old failures and a late one: one is left when the map is full.
+        for _ in 1..FAILURES_PER_MINUTE {
+            record(&mut failures, ip(0), at(0));
+        }
+        record(&mut failures, ip(0), at(58));
+        for i in 1..MAX_TRACKED_ADDRESSES as u32 {
+            record(&mut failures, ip(i), at(59));
+            record(&mut failures, ip(i), at(59));
+        }
+        record(&mut failures, ip(u32::MAX), at(61));
+        assert_eq!(failures.len(), MAX_TRACKED_ADDRESSES);
+        assert!(!failures.contains_key(&ip(0)));
     }
 
     #[test]

@@ -8800,8 +8800,8 @@ async fn a_refusal_sends_rooms_that_take_off_this_request() {
             code < typical[0].1 || bytes,
             "the typical room takes this code"
         );
-        s.install(job, pack, "idea".into(), None);
         let request = "x".repeat(if bytes { 10 } else { 60_000 });
+        s.install(job, pack, request.clone(), None);
         let Err(QuoteErr::Seat(problems)) = s.quote_members(&request).await else {
             panic!("expected a too-big seat")
         };
@@ -8835,6 +8835,16 @@ async fn a_refusal_sends_rooms_that_take_off_this_request() {
                 crate::codepack::fmt_tokens(code)
             );
             assert_eq!(said, &format!("{code} {takes}"));
+            // A merge or an attack carries drafts too: choosing less code is not the answer.
+            let drafts = format!("{}\n{}", s.member_user(&request), "draft ".repeat(40_000));
+            let Err(QuoteErr::Seat(merge)) = s
+                .plan_seat("member:fake", "vendor/own", None, &s.system_for(), &drafts)
+                .await
+            else {
+                panic!("expected a too-big merge")
+            };
+            assert!(!merge[0].code_too_big(), "{}", merge[0].detail);
+            assert!(merge[0].detail.starts_with("CLI prompt: about "));
         }
     }
 }
@@ -8864,14 +8874,15 @@ async fn the_start_screen_has_the_room_the_run_will_have() {
         let idea = format!("Code review of the repository `{}`", pack.name);
         s.install(job, pack, idea.clone(), None);
         s.send_run_rooms(&s.system_for(), &s.member_user(&idea));
-        let (mut start, mut run) = (0, 0);
+        let (mut start, mut run) = (None, None);
         for ev in std::iter::from_fn(|| events.try_recv().ok()) {
             match ev {
-                Ev::PlanRooms(rooms) => start = rooms[0].1,
-                Ev::RunRooms(rooms) => run = rooms[0].1,
+                Ev::PlanRooms(rooms) => start = Some(rooms[0].1),
+                Ev::RunRooms(rooms) => run = Some(rooms[0].1),
                 _ => {}
             }
         }
+        let (start, run) = (start.expect("no plan rooms"), run.expect("no run rooms"));
         assert!(
             start <= run && run - start < 30,
             "{kind:?}: {start} against {run}"

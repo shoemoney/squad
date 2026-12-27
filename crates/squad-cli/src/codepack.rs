@@ -168,7 +168,10 @@ impl Pack {
             .skipped
             .iter()
             .filter(|s| {
-                chosen(&s.path) || (s.why.starts_with("possible secret") && is_code(&s.path))
+                chosen(&s.path)
+                    || (s.why.starts_with("possible secret")
+                        && is_code(&s.path)
+                        && under_only(&s.path, only))
             })
             .map(|s| {
                 let why = s.why.replacen(" (", ": ", 1);
@@ -423,6 +426,14 @@ pub fn fmt_tokens(tokens: u64) -> String {
         format!("{:.1}k", tokens as f64 / 1_000.0)
     } else {
         format!("{:.2}M", tokens as f64 / 1_000_000.0)
+    }
+}
+
+/// A size and the smaller limit it is over, exact when rounding would make them look the same.
+pub fn fmt_over(size: u64, limit: u64) -> (String, String) {
+    match (fmt_tokens(size), fmt_tokens(limit)) {
+        (a, b) if a == b => (size.to_string(), limit.to_string()),
+        rounded => rounded,
     }
 }
 
@@ -2571,6 +2582,25 @@ mod tests {
     }
 
     #[test]
+    fn a_secret_named_file_outside_the_choice_is_not_reported() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "src/ok.rs", "fn ok() {}\n");
+        write(r, "ops/.env.sh", "echo hello\n");
+        let said = |only: &[&str]| {
+            let only: Vec<String> = only.iter().map(|o| (*o).to_owned()).collect();
+            let options = PackOptions {
+                include_tests: true,
+                only: only.clone(),
+            };
+            build(r, &options).unwrap().not_read(&only)
+        };
+        assert_eq!(said(&["src/"]), None);
+        let all = "Not read: ops/.env.sh (possible secret: file name).";
+        assert_eq!(said(&[]).as_deref(), Some(all));
+    }
+
+    #[test]
     fn a_private_key_block_or_a_token_inside_source_skips_the_whole_file_and_never_prints_it() {
         let dir = tempfile::tempdir().unwrap();
         let r = dir.path();
@@ -2623,7 +2653,11 @@ mod tests {
         assert!(line.ends_with(", and 2 more."), "{line}");
         assert!(!line.contains("notes.txt"), "{line}");
         let line = pack.not_read(&["./notes.txt".to_owned()]).unwrap();
-        assert!(line.contains(", and 3 more."), "{line}");
+        assert!(
+            line.starts_with("Not read: notes.txt (possible secret: "),
+            "{line}"
+        );
+        assert!(!line.contains("aws.rs"), "not in the choice: {line}");
         // The report and the pack never hold a secret.
         let all = format!("{}{}{line}", pack.text, pack.skipped_report());
         for secret in [

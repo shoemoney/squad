@@ -928,8 +928,9 @@ impl Shared {
     pub(super) fn send_run_rooms(&self, system: &str, user: &str) {
         let _ = self.tx.send(Ev::RunRooms(self.run_rooms(system, user)));
     }
-    /// Why a seat cannot take a prompt. Code over the token limit is said as the folders box
-    /// says it; anything else keeps the exact facts.
+    /// Why a seat cannot take a prompt. A writer's code over the token limit is said as the
+    /// folders box says it; anything else keeps the exact facts: a merge or an attack also
+    /// carries the drafts, which choosing less code does not shrink.
     pub(super) fn size_words(
         &self,
         kind: CliKind,
@@ -940,7 +941,8 @@ impl Shared {
     ) -> String {
         let ctx = self
             .ctx()
-            .filter(|_| packed && size.est_tokens > size.limit_tokens);
+            .filter(|_| packed && size.est_tokens > size.limit_tokens)
+            .filter(|ctx| user == self.member_user(&ctx.idea));
         let Some(ctx) = ctx else {
             let counted = if kind == CliKind::Antigravity {
                 "prompt tokens; answer not counted"
@@ -955,13 +957,13 @@ impl Shared {
         // The size the folders box shows, unless this seat counts the code higher and that
         // figure would look as if it fitted.
         let shown = crate::codeui::plan_tokens(&self.run_rooms(system, user), text)
+            .filter(|shown| {
+                crate::codepack::fmt_tokens(*shown) != crate::codepack::fmt_tokens(room)
+            })
             .filter(|shown| *shown > room)
             .unwrap_or(own);
-        format!(
-            "The code is about {} tokens. This plan takes about {} per run.",
-            crate::codepack::fmt_tokens(shown),
-            crate::codepack::fmt_tokens(room)
-        )
+        let (shown, room) = crate::codepack::fmt_over(shown, room);
+        format!("The code is about {shown} tokens. This plan takes about {room} per run.")
     }
     /// Over the seat's byte or token limit, or a size its provider already refused.
     fn over_limit(&self, seat: &str, size: &SeatSize) -> bool {

@@ -728,6 +728,7 @@ mod tests {
         );
         assert!(error.message.contains("https://goo.gle/manage-gemini-cli"));
         assert!(!error.message.contains("private-copy"));
+        assert!(!error.message.contains("privatecopyaccesstoken"));
     }
     #[tokio::test]
     async fn controls_that_only_restrict_are_inert_and_do_not_refuse() {

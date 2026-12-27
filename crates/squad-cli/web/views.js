@@ -640,8 +640,12 @@ function planFolders(fit) {
   const line = h('p', { id: 'fit-line', role: 'status' });
   const legend = h('p', { class: 'help', hidden: true }, 'fits = small enough by itself to read in one run');
   let mine = 0;
+  // The choice already called too big: asking again takes it anyway.
+  let warned = null;
+  let busy = false;
   const source = async (typed, listed = true) => {
     const seq = ++mine;
+    warned = null;
     // What the line says belongs to the choice before this one.
     line.textContent = '';
     // Each answer reads the repository: ask once the typing pauses.
@@ -672,26 +676,31 @@ function planFolders(fit) {
       if (picked.endsWith('/')) paths.input.dispatchEvent(new Event('input'));
       else source(picked, false).catch(() => {});
     } });
-  // The choice already called too big: asking again takes it anyway.
-  let warned = null;
   const use = button({ label: 'Use only these (recommended)', kind: 'primary', icon: 'check', onclick: async () => {
+    if (busy) return;
     const typed = paths.input.value;
     const picked = typed.split(',').map((p) => p.trim()).filter(Boolean);
     if (!picked.length) { toast('Type at least one folder or file.', 'error'); return; }
     if (warned !== typed) {
+      const seq = ++mine;
       const root = (store.state.pack && store.state.pack.repo) || ui.form.repo;
+      busy = true;
       // A check that fails leaves it to the run, which checks again before the price.
       const res = await api(`/api/repo/paths?path=${encodeURIComponent(root)}&typed=${encodeURIComponent(typed)}`).catch(() => null);
+      busy = false;
+      // The text changed, or this screen is gone, while the check ran.
+      if (seq !== mine || !el.isConnected) return;
       if (res && res.line && !res.line.fits) {
         warned = typed;
-        line.textContent = `${res.line.text} Choose less (recommended), or press the button again for the other ways (a paid model, priced first).`;
+        line.textContent = `${res.line.text} Choose less (recommended), or press the button again to keep it and see the other ways.`;
         line.className = 'warn';
         return;
       }
     }
-    act({ type: 'fit_paths', paths: picked }).catch(() => {});
+    busy = true;
+    act({ type: 'fit_paths', paths: picked }).catch(() => {}).finally(() => { busy = false; });
   } });
-  const cancel = button({ label: 'Cancel. Nothing is sent.', icon: 'x', onclick: async () => { try { await act({ type: 'reset' }); go('menu'); } catch { /* shown */ } } });
+  const cancel = button({ label: 'Cancel. Nothing is sent.', icon: 'x', onclick: async () => { mine += 1; try { await act({ type: 'reset' }); go('menu'); } catch { /* shown */ } } });
   const el = h('section', { class: 'card panel', 'aria-labelledby': 'fit-title' },
     h('h2', { id: 'fit-title' }, 'The code is too big for your plans'),
     ...fit.plans.map((text) => h('p', { class: 'lead' }, text)),

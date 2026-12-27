@@ -2729,6 +2729,7 @@ impl App {
         self.rule_stats = None;
         self.yolo_total = None;
         self.submitted = format!("Design review of {url}");
+        self.code_only.clear();
         self.send(Cmd::SubmitCode(CodeJob {
             mode: Mode::Design,
             repo: repo.unwrap_or_default(),
@@ -4326,7 +4327,8 @@ impl App {
     /// The one file in the pack, when it is over the refusing seat's room by itself.
     fn lone_file_too_big(&self, refused: crate::cli_seats::CliKind) -> Option<&str> {
         // Only that seat: another may have left the run since its room was read.
-        let over = self.mode_rooms().iter().any(|(kind, room)| {
+        let rooms = self.run_rooms.as_ref().unwrap_or(self.mode_rooms());
+        let over = rooms.iter().any(|(kind, room)| {
             *kind == refused && crate::cli_seats::plan::code_tokens(*kind, self.code_size) > *room
         });
         self.code_only_file.as_deref().filter(|_| over)

@@ -32,8 +32,8 @@ All notable changes to Squad will be documented in this file, following
 
 - See which folders fit before you choose. When code is too big for a plan seat, the folders and files box finds what you type anywhere in a path, lets you pick with the arrow keys and Enter, shows each size, marks what fits, and says how big your whole choice is. It measures the files as they will be sent, for the smallest plan that has to read them, and takes off your request and an attached review. In the browser too, for Code Review and Plan a New Feature.
 - The folders box comes back with what you typed, so you can cut it down instead of typing it again. A long list of paths shows its end, where you are typing.
-- When your choice is too big, the first Enter says so and what to do; press Enter again for the other ways.
-- The price screen and `squad_quote` name the files that are not read although you chose them, or although they are code, and why (for example a possible secret).
+- When your choice is too big, the first Enter says so and what to do; press Enter again to keep it and see the other ways.
+- The price screen and `squad_quote` name the files you chose that are not read, and code that is left out as a possible secret, and say why.
 - MCP: `squad_run_status` can wait. Pass `wait_seconds` (up to 600) and it answers as soon as the run ends; cancelling that wait does not cancel the run. The answer says what to call next, and shows how many words are written while the Squad Leader is writing.
 - MCP: a job too big for your plan seats is refused with `CLI_PROMPT_TOO_BIG`, its size, what the smallest seat takes and, for code, the folders that would fit.
 - MCP: `squad_quote` with `use_cli_seats: true` prices your plan seats without a `max_usd`. Starting still needs one.

@@ -113,7 +113,7 @@ pub fn notes(
     }
     // Neither what was left out nor what is left of the day's calls may fall off a short screen.
     let read = usize::from(out.len() > code_at && out[code_at].starts_with("Code read:"));
-    for line in [calls, not_read].into_iter().flatten() {
+    for line in [not_read, calls].into_iter().flatten() {
         out.insert(code_at + read, line);
     }
     out.iter().map(|line| whole_cents(line)).collect()
