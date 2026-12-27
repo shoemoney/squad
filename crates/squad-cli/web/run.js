@@ -1,7 +1,7 @@
 // The run screens: price and fit panels, writer tabs with live streams, the combine, Blow it up,
 // the finale with the hand-off prompt, and the reader. Streaming text is shown with textContent;
 // finished documents are the server's own rendered Markdown.
-import { store, ui, api, act, go, on, emit, openReader, openHandoff, closeOverlay, isLocal, stageOf } from './core.js';
+import { store, ui, api, act, go, on, emit, openReader, openHandoff, closeOverlay, isLocal, stageOf, modeWords } from './core.js';
 import { h, button, optionList, fieldError, toast, money, display, spinner, setServerHtml, relPath, copyText, chars, announce, demoteHeadings } from './ui.js';
 import { icon } from './icons.js';
 import { pricingPanel, consentPanel, fitPanel, seatRecovery } from './views.js';
@@ -155,7 +155,7 @@ function writerPanel(i) {
     w.cost_micros || w.banked_micros ? h('span', { class: 'dim' }, `${money(w.cost_micros + w.banked_micros)}${w.cost_unknown ? ' (cost not reported)' : ''}`) : null,
     live(w) ? button({ label: 'Skip this writer', icon: 'skip', onclick: () => act({ type: 'skip_member', index: i }).catch(() => {}) }) : null,
     w.status === 'failed' && !(store.state.seat_recovery || []).length && !blowBusy() && !askState() ? button({ label: 'Retry', icon: 'retry', key: 'r', onclick: () => act({ type: 'prepare_retry', index: i }).catch(() => {}) }) : null);
-  return [head, ...stageBody(w, `member:${i}`, `${display(m.nick)}'s PRD`)];
+  return [head, ...stageBody(w, `member:${i}`, modeWords(`${display(m.nick)}'s PRD`))];
 }
 
 function combinePanel(askBox) {
@@ -164,7 +164,7 @@ function combinePanel(askBox) {
   const asking = askState();
   const word = asking === 'waiting' ? 'waiting for you' : asking === 'running' ? 'finding disagreements'
     : { idle: 'not started', pricing: 'pricing', running: 'combining', repairing: 'repairing', done: 'done', failed: 'failed' }[c.status] || c.status;
-  const head = h('div', { class: 'panel-head' }, icon('star'), h('h2', null, 'Ultimate PRD'), h('span', { class: `chip ${asking ? 'running' : c.status}` }, word), c.cost_micros ? h('span', { class: 'dim' }, money(c.cost_micros)) : null);
+  const head = h('div', { class: 'panel-head' }, icon('star'), h('h2', null, modeWords('Ultimate PRD')), h('span', { class: `chip ${asking ? 'running' : c.status}` }, word), c.cost_micros ? h('span', { class: 'dim' }, money(c.cost_micros)) : null);
   if (asking === 'waiting') return [head, askBox().el];
   if (asking === 'running') return [head, ...askRunning()];
   const ask = s.ask;
@@ -172,9 +172,9 @@ function combinePanel(askBox) {
   if (c.status === 'pricing' && (ask?.status === 'decided' || skipped)) return [head, skipped, h('p', { class: 'wait' }, spinner('Starting the combine'))].filter(Boolean);
   if (c.status === 'idle') {
     if (ask?.status === 'decided' || skipped) return [head, skipped, h('p', { class: 'wait' }, spinner('Starting the combine'))].filter(Boolean);
-    return [head, h('p', { class: 'lead' }, unlocked() ? 'Every writer is in. Combine them into one Ultimate PRD. You see the price first.' : 'The Ultimate PRD unlocks when every writer has finished and at least two of them made a PRD.')];
+    return [head, h('p', { class: 'lead' }, modeWords(unlocked() ? 'Every writer is in. Combine them into one Ultimate PRD. You see the price first.' : 'The Ultimate PRD unlocks when every writer has finished and at least two of them made a PRD.'))];
   }
-  return [head, skipped, decisionsFold(), ...stageBody(c, 'combine', 'The Ultimate PRD')].filter(Boolean);
+  return [head, skipped, decisionsFold(), ...stageBody(c, 'combine', modeWords('The Ultimate PRD'))].filter(Boolean);
 }
 
 // ---------------------------------------------------------------- ask me first
@@ -459,7 +459,7 @@ function nextOptions() {
     const doc = s.blow.v2 ? 'v2' : 'Ultimate';
     const o = [{ label: `Copy the build prompt for ${doc} (recommended)`, icon: 'copy', hint: 'A ready-to-paste prompt for Claude Code, Codex or Cursor', act: () => (root_.finaleEl ? root_.finaleEl.copyNow() : openFinalHandoff()) }];
     if (s.blow.v2_path) o.push({ label: 'Read v2', icon: 'book', act: () => openDoc('Ultimate v2', s.blow.v2_path) });
-    else if (s.combine.path) o.push({ label: 'Read the Ultimate', icon: 'book', act: () => openDoc('Ultimate PRD', s.combine.path) });
+    else if (s.combine.path) o.push({ label: 'Read the Ultimate', icon: 'book', act: () => openDoc(modeWords('Ultimate PRD'), s.combine.path) });
     if (s.blow.findings_path) o.push({ label: 'Read findings', icon: 'book', act: () => openDoc('Findings', s.blow.findings_path) });
     o.push({ label: 'Open the hand-off page (copy or download)', icon: 'build', act: () => openFinalHandoff() }, newPlan, menuOpt);
     return o;
@@ -468,19 +468,19 @@ function nextOptions() {
     return [
       { label: 'Blow it up, price first (recommended)', icon: 'boom', hint: 'Other models attack the Ultimate; the leader rules on every finding', act: act1({ type: 'prepare_blow' }) },
       { label: 'Build it with your coding agent (Ultimate)', icon: 'build', act: () => openFinalHandoff() },
-      { label: 'Read the Ultimate', icon: 'book', act: () => openDoc('Ultimate PRD', s.combine.path) },
+      { label: 'Read the Ultimate', icon: 'book', act: () => openDoc(modeWords('Ultimate PRD'), s.combine.path) },
       newPlan, menuOpt,
     ];
   }
   if (s.combine.status === 'failed') {
     return [
       { label: 'Try the combine again, price first (recommended)', icon: 'retry', act: () => act(combineAction()).catch(() => {}) },
-      ...(doneCount() ? [{ label: 'Read a PRD', icon: 'book', act: () => openFirstDone() }] : []), newPlan, menuOpt];
+      ...(doneCount() ? [{ label: modeWords('Read a PRD'), icon: 'book', act: () => openFirstDone() }] : []), newPlan, menuOpt];
   }
   if (unlocked()) {
-    const o = [{ label: 'Combine into the Ultimate PRD, price first (recommended)', icon: 'star', hint: 'One model reads every draft and writes the best single plan', act: () => act(combineAction()).catch(() => {}) }];
+    const o = [{ label: modeWords('Combine into the Ultimate PRD, price first (recommended)'), icon: 'star', hint: 'One model reads every draft and writes the best single plan', act: () => act(combineAction()).catch(() => {}) }];
     members().forEach((m, i) => { if (m.writer.status === 'failed') o.push(retryOpt(i, ' first, price shown first')); });
-    o.push({ label: 'Read a PRD', icon: 'book', act: () => openFirstDone() }, newPlan, menuOpt);
+    o.push({ label: modeWords('Read a PRD'), icon: 'book', act: () => openFirstDone() }, newPlan, menuOpt);
     return o;
   }
   // Writers still working, or a writer failed while others run.
@@ -498,7 +498,7 @@ function openDoc(title, path) { openReader(title, relPath(path) || path); }
 function openFirstDone() {
   const i = members().findIndex((m) => m.writer.status === 'done');
   const m = members()[i];
-  if (m) openDoc(`${display(m.nick)}'s PRD`, m.writer.path);
+  if (m) openDoc(modeWords(`${display(m.nick)}'s PRD`), m.writer.path);
 }
 function openFinalHandoff() {
   const s = store.state;
@@ -628,7 +628,7 @@ function runView() {
       if (!battle) battle = createBattle();
       setBattle(battle);
       panel.append(battle.el);
-      if (s.blow.rule.status === 'idle' && s.combine.status !== 'done') panel.prepend(h('p', { class: 'lead' }, 'Blow it up needs the Ultimate PRD first. Finish the writers, then combine them.'));
+      if (s.blow.rule.status === 'idle' && s.combine.status !== 'done') panel.prepend(h('p', { class: 'lead' }, modeWords('Blow it up needs the Ultimate PRD first. Finish the writers, then combine them.')));
     }
     return panel;
   }
@@ -656,7 +656,7 @@ function runView() {
       const w = members().filter((m) => live(m.writer)).length;
       const text = askState() === 'waiting' ? '' : askState() === 'running' ? 'The Squad Leader is reading the drafts for disagreements, about 30 seconds. You can read the finished drafts while you wait.'
         : live(s.blow.rule) || members().some((m) => live(m.attack)) ? 'Blow it up is running. The attackers go first, then the leader rules on every finding. This usually takes 5 to 10 minutes.'
-        : live(s.combine) ? 'The Ultimate PRD is being written. This usually takes 3 to 10 minutes. You can read the finished drafts while you wait.'
+        : live(s.combine) ? modeWords('The Ultimate PRD is being written. This usually takes 3 to 10 minutes. You can read the finished drafts while you wait.')
           : w ? `${w} writer${w === 1 ? ' is' : 's are'} still working, usually 1 to 4 minutes. Open a tab to watch one, or read a finished draft. When they are in, you can combine them.`
             : 'Working. Nothing needs your answer right now.';
       if (!text || (askState() && ui.tab === combineTab())) return null; // the panel already says it
@@ -693,7 +693,7 @@ function runView() {
       h('h3', null, 'Build it with your coding agent'),
       h('p', { class: 'help' }, 'Paste this prompt into your coding agent. It points at the saved plan and tells the agent to build it phase by phase.'),
       prompt, h('div', { class: 'row' }, copy,
-        b.v2_path ? button({ label: 'Read v2', icon: 'book', onclick: () => openDoc('Ultimate v2', b.v2_path) }) : button({ label: 'Read the Ultimate', icon: 'book', onclick: () => openDoc('Ultimate PRD', s.combine.path) }),
+        b.v2_path ? button({ label: 'Read v2', icon: 'book', onclick: () => openDoc('Ultimate v2', b.v2_path) }) : button({ label: 'Read the Ultimate', icon: 'book', onclick: () => openDoc(modeWords('Ultimate PRD'), s.combine.path) }),
         b.findings_path ? button({ label: 'Read findings', icon: 'book', onclick: () => openDoc('Findings', b.findings_path) }) : null,
         button({ label: 'New plan', icon: 'idea', onclick: async () => { try { await act({ type: 'reset' }); go('plan'); } catch { /* shown */ } } })),
       status);
@@ -846,9 +846,9 @@ function runView() {
         case 'c': if (root_.finaleEl) { root_.finaleEl.copyNow(); return true; } return false;
         case 'v': ui.camera = !ui.camera; battle && battle.setCamera(ui.camera); toast(`Battle camera ${ui.camera ? 'on' : 'off'}.`); return true;
         case 'o': {
-          if (ui.tab < members().length) { const m = members()[ui.tab]; if (m.writer.path) openDoc(`${display(m.nick)}'s PRD`, m.writer.path); }
-          else if (ui.tab === combineTab() && s.combine.path) openDoc('Ultimate PRD', s.combine.path);
-          else if (ui.tab === blowTab() && (s.blow.v2_path || s.combine.path)) openDoc(s.blow.v2_path ? 'Ultimate v2' : 'Ultimate PRD', s.blow.v2_path || s.combine.path);
+          if (ui.tab < members().length) { const m = members()[ui.tab]; if (m.writer.path) openDoc(modeWords(`${display(m.nick)}'s PRD`), m.writer.path); }
+          else if (ui.tab === combineTab() && s.combine.path) openDoc(modeWords('Ultimate PRD'), s.combine.path);
+          else if (ui.tab === blowTab() && (s.blow.v2_path || s.combine.path)) openDoc(s.blow.v2_path ? 'Ultimate v2' : modeWords('Ultimate PRD'), s.blow.v2_path || s.combine.path);
           return true;
         }
         case 'r': { const i = members()[ui.tab]?.writer.status === 'failed' ? ui.tab : members().findIndex((m) => m.writer.status === 'failed'); if (i >= 0 && !runBusy()) act({ type: 'prepare_retry', index: i }).catch(() => {}); return true; }

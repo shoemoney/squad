@@ -1,6 +1,6 @@
 // Squad in the browser: sign-in, the page shell (budget, YOLO, theme), the router and the keyboard.
 // Rule for the whole page: model and user text goes in with textContent, never innerHTML.
-import { store, ui, api, act, connect, keepSession, linksOnEnter, withSession, on, emit, go, closeOverlay, isLocal, ApiError } from './core.js';
+import { store, ui, api, act, connect, keepSession, linksOnEnter, modeWords, withSession, on, emit, go, closeOverlay, isLocal, ApiError } from './core.js';
 import { h, $, announce, toast, money, button, setMotionOff, motion, spinner } from './ui.js';
 import { icon, brandMark } from './icons.js';
 import * as views from './views.js';
@@ -237,7 +237,7 @@ function pageTitle(s, route) {
     const live = (st) => ['pricing', 'running', 'repairing'].includes(st.status);
     part = s.quote ? 'Price' : s.fit ? 'Fit check' : s.pricing ? 'Getting the price'
       : b === 'done' ? 'Plan ready' : (live(s.blow.rule) || s.members.some((m) => live(m.attack))) ? 'Blow it up'
-        : s.ask?.status === 'waiting' && !['running', 'repairing', 'done'].includes(s.combine.status) ? 'Your answers' : live(s.combine) || s.ask?.status === 'running' ? 'Combining' : s.combine.status === 'done' ? 'Ultimate PRD ready' : 'Writers';
+        : s.ask?.status === 'waiting' && !['running', 'repairing', 'done'].includes(s.combine.status) ? 'Your answers' : live(s.combine) || s.ask?.status === 'running' ? 'Combining' : s.combine.status === 'done' ? modeWords('Ultimate PRD ready') : 'Writers';
   } else if (route.name === 'debate') {
     part = s.quote ? 'Price' : s.debate.status === 'pricing' ? 'Getting the price' : s.debate.status === 'finished' || s.debate.status === 'stopped' ? 'Verdict' : 'Debate';
   } else if (route.name === 'reader') part = 'Reading';

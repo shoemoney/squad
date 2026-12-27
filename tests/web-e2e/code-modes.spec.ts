@@ -36,6 +36,24 @@ test.describe('Code Review and Plan a New Feature, on a small git repository', (
     await expect(app.locator('#consent-title')).toHaveCount(0);
   });
 
+  test('a review keeps saying review on the run and saved screens', async ({ app, stack }) => {
+    await menuOption(app, 3).click();
+    await app.locator('#repo-path').fill(stack.work);
+    await app.getByRole('button', { name: /Read this repo/ }).click();
+    await approve(app);
+    await waitState(app, 'reviews finished', (s) => s.members.length > 0 && s.members.every((m: { writer: { status: string } }) => m.writer.status === 'done'));
+    await expect(app.getByRole('button', { name: /Combine into the Ultimate review, price first/ })).toBeVisible();
+    await expect(app.getByRole('button', { name: 'Read a review' })).toBeVisible();
+    await expect(app.locator('#view')).not.toContainText('PRD');
+    await combine(app);
+    await expect(app.locator('#view')).not.toContainText('PRD');
+    await expect(app).toHaveTitle(/Ultimate review ready/);
+    await app.goto(stack.origin);
+    await app.getByRole('button', { name: /Back to the menu/ }).click();
+    await menuOption(app, 7).click();
+    await expect(app.locator('#saved-list')).toContainText('writer reviews');
+  });
+
   test('Plan a New Feature: repo, then the feature box, then the price; the feature text survives a cancel', async ({ app, stack }) => {
     await menuOption(app, 2).click();
     await expect(app.getByRole('heading', { name: 'Which repository is the feature for?' })).toBeVisible();

@@ -50,6 +50,12 @@ window.addEventListener('storage', (e) => {
   if ((e.key === SESSION_KEY || e.key === null) && stored() !== session) location.reload();
 });
 
+/** Review modes write reviews, not PRDs: words that say PRD are reworded per mode. */
+export function modeWords(text, mode = store.state && store.state.mode) {
+  if (mode !== 'review' && mode !== 'design') return text;
+  return text.replace(/\bPRDs\b/g, 'reviews').replace(/\bPRD\b/g, 'review');
+}
+
 /** Whether Enter in Squad's terminal prints a new link right now (`-w local`); false when unknown. */
 export async function linksOnEnter() {
   try { return (await (await fetch('/api/session')).json()).links_on_enter === true; } catch { return false; }
@@ -81,7 +87,7 @@ export async function act(action, { quiet = false } = {}) {
   try {
     return await api('/api/cmd', { method: 'POST', body: { request_id, action } });
   } catch (e) {
-    if (!quiet) toast(e.message, 'error');
+    if (!quiet) toast(modeWords(e.message), 'error');
     throw e;
   }
 }
