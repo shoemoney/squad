@@ -808,7 +808,7 @@ test('the folders box asks once per pause, names only what it shows, and closes 
     await page.getByRole('button', { name: /Read this repo/ }).click();
     await page.getByRole('button', { name: /Limit to some folders or files/ }).click();
     const box = page.locator('#fit-paths');
-    await expect(page.getByRole('option').first()).toBeVisible();
+    await expect(page.locator('#fit-paths-list [role=option]').first()).toBeVisible();
 
     const asked: string[] = [];
     page.on('request', (r) => { if (r.url().includes('/api/repo/paths')) asked.push(r.url()); });
@@ -820,7 +820,7 @@ test('the folders box asks once per pause, names only what it shows, and closes 
     const rows = Array.from({ length: 13 }, (_, i) => ({ path: `part-${i}`, size: '1 KB', fits: i === 12 }));
     await page.route('**/api/repo/paths?*', (r) => r.fulfill({ json: { rows, line: null } }));
     await box.fill('part');
-    await expect(page.getByRole('option')).toHaveCount(12);
+    await expect(page.locator('#fit-paths-list [role=option]')).toHaveCount(12);
     await expect(page.getByText('fits = small enough by itself')).toBeHidden();
 
     // While the next answer is on its way, the last verdict is gone; a failed one says so.
@@ -837,13 +837,13 @@ test('the folders box asks once per pause, names only what it shows, and closes 
     await page.unroute('**/api/repo/paths?*');
     await page.route('**/api/repo/paths?*', (r) => r.fulfill({ json: { rows, line: null } }));
     await box.fill('part');
-    await expect(page.getByRole('option')).toHaveCount(12);
+    await expect(page.locator('#fit-paths-list [role=option]')).toHaveCount(12);
 
     // The list fails right after a pick: nothing is left unhandled.
     await page.unroute('**/api/repo/paths?*');
     await page.route('**/api/repo/paths?*', (r) => r.abort());
     const failed = page.waitForEvent('requestfailed');
-    await page.getByRole('option').first().click();
+    await page.locator('#fit-paths-list [role=option]').first().click();
     await failed;
 
     // Another tab chooses the folders while the cursor is still in this box.
