@@ -194,7 +194,24 @@ pub fn validate_options(
                 "PRIVATE KEY-----",
                 &mut problems,
             );
+            // Parse each file, then try the pair, so every fault is in this one refusal.
+            let certs_ok = cert.as_deref().is_some_and(|path| {
+                super::tls::load_certs(path)
+                    .map_err(|why| problems.push(format!("--tls-cert: {why}.")))
+                    .is_ok()
+            });
+            let key_ok = key.as_deref().is_some_and(|path| {
+                super::tls::load_key(path)
+                    .map_err(|why| problems.push(format!("--tls-key: {why}.")))
+                    .is_ok()
+            });
             if let (Some(cert), Some(key)) = (cert, key) {
+                if certs_ok
+                    && key_ok
+                    && let Err(why) = super::tls::load_tls_config(&cert, &key)
+                {
+                    problems.push(format!("--tls-cert and --tls-key: {why}."));
+                }
                 tls = Some(TlsFiles { cert, key });
             }
 
@@ -314,9 +331,21 @@ pub fn origin_string(url: &reqwest::Url) -> String {
     }
 }
 
-/// True when `path` is a regular readable file (used by tests and the TLS loader).
-pub fn readable(path: &Path) -> bool {
-    std::fs::File::open(path).is_ok()
+/// A private key that everyone on the computer can read starts anyway, with this warning.
+pub(super) fn loose_key_warning(key: &Path) -> Option<String> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(key).ok()?.permissions().mode();
+        if mode & 0o007 != 0 {
+            return Some(format!(
+                "Warning: everyone on this computer can read the private key {0}. Run: chmod 600 {0} (recommended).",
+                key.display()
+            ));
+        }
+    }
+    let _ = key;
+    None
 }
 
 /// The process environment plus the `SQUAD_WEB_*` lines of a file that is trusted for them:
@@ -391,6 +420,22 @@ mod tests {
             let said = problems.join(" ");
             assert!(said.contains("--public-origin"), "{said}");
             assert!(!said.contains("SECRETMARK"), "{said}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_key_everyone_can_read_is_warned_about() {
+        use std::os::unix::fs::PermissionsExt;
+        let t = tempfile::tempdir().unwrap();
+        let key = t.path().join("key.pem");
+        std::fs::write(&key, "k").unwrap();
+        let mode = |m| std::fs::set_permissions(&key, std::fs::Permissions::from_mode(m)).unwrap();
+        mode(0o644);
+        assert!(loose_key_warning(&key).unwrap().contains("chmod 600"));
+        for private in [0o640, 0o600] {
+            mode(private);
+            assert_eq!(loose_key_warning(&key), None);
         }
     }
 }
