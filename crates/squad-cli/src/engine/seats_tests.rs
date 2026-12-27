@@ -4712,6 +4712,16 @@ async fn agy_round(
     mode: &str,
     timeout: Option<Duration>,
 ) -> (tempfile::TempDir, Vec<Ev>, String, PathBuf) {
+    agy_round_over(ultimate, mode, timeout, |_| {}).await
+}
+
+/// The same round in a folder that `earlier` has already written to.
+async fn agy_round_over(
+    ultimate: &str,
+    mode: &str,
+    timeout: Option<Duration>,
+    earlier: impl FnOnce(&OutputDir),
+) -> (tempfile::TempDir, Vec<Ev>, String, PathBuf) {
     let t = workspace::test_dir();
     let server =
         support::OfflineServer::start(&["vendor/own", "vendor/peer", "vendor/repair"]).await;
@@ -4730,6 +4740,7 @@ async fn agy_round(
     let (s, mut rx) = shared_fixture(cfg, t.path());
     let (_, _, pending) = s.quote_blow("idea", ultimate, false).await.unwrap();
     let folder = OutputDir::create(t.path(), "agy-round").unwrap();
+    earlier(&folder);
     s.run_blow(pending, folder.clone()).await;
     let events = std::iter::from_fn(|| rx.try_recv().ok()).collect();
     let findings = std::fs::read_to_string(folder.blow_file()).unwrap();
@@ -4788,6 +4799,20 @@ async fn agy_over_the_attack_cap_sits_out_once_while_the_others_attack() {
     assert!(why.contains("limit 48000"), "{why}");
     assert!(crate::files::sat_out(&saved, Some(&blow), "peer").is_none());
     assert!(!findings.contains("fake: did not answer"), "{findings}");
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn an_earlier_rounds_sat_out_record_never_speaks_for_this_one() {
+    use std::os::unix::fs::PermissionsExt;
+    // A record that cannot be written over stands in for a save that fails.
+    let (_t, _, findings, blow) = agy_round_over(&ultimate_of(10), "agy-ok", None, |folder| {
+        let record = crate::files::sat_out_record(&folder.blow_file());
+        std::fs::write(&record, r#"{"fake":"from the round before"}"#).unwrap();
+        std::fs::set_permissions(&record, std::fs::Permissions::from_mode(0o444)).unwrap();
+    })
+    .await;
+    assert_eq!(crate::files::sat_out(&findings, Some(&blow), "fake"), None);
 }
 
 #[tokio::test]
@@ -8106,10 +8131,20 @@ async fn writer_only_attacker_stops_a_fail_policy_unless_mcp_withheld_the_fallba
     assert_eq!(problems[0].kind, CliKind::Gemini);
     cfg.cli.skip_paid_attackers = true;
     let (s, _rx) = shared_fixture(cfg, t.path());
-    let Ok((_, skipped, _)) = s.quote_blow("idea", "Ultimate", false).await else {
+    let Ok((_, skipped, pending)) = s.quote_blow("idea", "Ultimate", false).await else {
         panic!("expected the other writers to go on")
     };
     assert_eq!(skipped[0].0, "google");
+    // A reopened run still says why it did not attack.
+    let folder = OutputDir::create(t.path(), "writer-only").unwrap();
+    s.run_blow(pending, folder.clone()).await;
+    let findings = std::fs::read_to_string(folder.blow_file()).unwrap();
+    let why = crate::files::sat_out(&findings, Some(&folder.blow_file()), "google");
+    assert_eq!(
+        why.as_deref(),
+        Some(WRITER_ONLY_ATTACK_SKIPPED),
+        "{findings}"
+    );
 }
 
 /// A model with a 200,000-token window and a dearer long-prompt tier: a ceiling-sized prompt
