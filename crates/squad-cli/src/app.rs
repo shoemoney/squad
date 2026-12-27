@@ -523,6 +523,8 @@ pub struct App {
     fit: Option<FitView>,
     /// What each writer's plan seat takes, smallest first.
     plan_rooms: Vec<(crate::cli_seats::CliKind, u64)>,
+    /// The same for the writers still in the run, once a price check found one too small.
+    run_rooms: Option<Vec<(crate::cli_seats::CliKind, u64)>>,
     /// Leaving out the tests would get the code past every writer that refused it.
     leaving_tests_out_fits: bool,
     /// The pack's characters and lines, and its path when it is one file.
@@ -629,6 +631,7 @@ impl App {
             seat_issue: None,
             seats_view: None,
             plan_rooms: Vec::new(),
+            run_rooms: None,
             leaving_tests_out_fits: false,
             code_size: (0, 0),
             code_only_file: None,
@@ -1444,6 +1447,7 @@ impl App {
                 }
             }
             Ev::PlanRooms(rooms) => self.plan_rooms = rooms,
+            Ev::RunRooms(rooms) => self.run_rooms = Some(rooms),
             Ev::LeaveTestsOut(fits) => self.leaving_tests_out_fits = fits,
             Ev::SeatBusy(kind) => self.seat_busy = kind.map(|kind| (kind, self.clock)),
             Ev::Pricing(kind) => {
@@ -1463,6 +1467,7 @@ impl App {
             }
             Ev::Pack(info) => {
                 self.leaving_tests_out_fits = false;
+                self.run_rooms = None;
                 self.code_size = info.size;
                 self.code_only_file = info.only_file.clone();
                 self.code_info = Some(crate::files::CodeInfo {
@@ -4263,6 +4268,31 @@ impl App {
         });
         self.code_only_file.as_deref().filter(|_| over)
     }
+    /// What the folder screen plans for: the smallest room among the writers still in the
+    /// run that refused this code or would refuse it. A seat the code fits is never named.
+    fn plan_size(&self, refused: crate::cli_seats::CliKind) -> PlanSize {
+        use crate::cli_seats::{health::CliOutcome, plan::code_tokens};
+        let rooms = self.run_rooms.as_ref().unwrap_or(&self.plan_rooms);
+        let too_small: Vec<_> = rooms
+            .iter()
+            .filter(|(kind, room)| {
+                *kind == refused
+                    || code_tokens(*kind, self.code_size) > *room
+                    || self
+                        .seat_problems
+                        .iter()
+                        .any(|(_, p)| p.kind == *kind && p.outcome == CliOutcome::TooBig)
+            })
+            .copied()
+            .collect();
+        let seat = too_small.iter().min_by_key(|(_, room)| *room).copied();
+        PlanSize {
+            code_tokens: code_tokens(seat.map_or(refused, |s| s.0), self.code_size),
+            seat,
+            smallest: too_small.len() > 1,
+            rooms: rooms.clone(),
+        }
+    }
     /// A new pricing screen starts with no wait of an earlier one on it.
     fn show_pricing(&mut self, kind: Kind) {
         self.seat_busy = None;
@@ -4402,18 +4432,8 @@ impl App {
                             has_tests: false,
                             tests_cut: 0,
                         };
-                        // Count and room of the seat that refused, not of another writer.
-                        let mut view = FitView::new(report, root.as_deref()).for_plans(PlanSize {
-                            code_tokens: crate::cli_seats::plan::code_tokens(
-                                p.kind,
-                                self.code_size,
-                            ),
-                            seat: self
-                                .plan_rooms
-                                .iter()
-                                .find(|(kind, _)| *kind == p.kind)
-                                .copied(),
-                        });
+                        let mut view =
+                            FitView::new(report, root.as_deref()).for_plans(self.plan_size(p.kind));
                         view.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
                         self.fit = Some(view);
                         self.seat_issue = None;
@@ -8961,7 +8981,7 @@ mod phase2_seat_choices {
         // About 2.27M tokens on the Claude seat.
         app.code_size = (7_945_000, 0);
         app.set_plan_rooms(vec![
-            (CliKind::Antigravity, 32_000),
+            (CliKind::Antigravity, 3_000_000),
             (CliKind::Claude, 116_000),
         ]);
         app.seat_issue = Some((
@@ -8997,6 +9017,58 @@ mod phase2_seat_choices {
             assert!(text.contains(expected), "{text}");
         }
         assert!(!text.contains("about 0 tokens"), "{text}");
+    }
+
+    #[test]
+    fn the_folder_screen_plans_for_the_smallest_seat_too_small_for_the_code() {
+        use crate::cli_seats::{CliKind, health::CliOutcome};
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(Look::plain(), vec![], tx);
+        app.code_size = (600_000, 0);
+        app.set_plan_rooms(vec![
+            (CliKind::Antigravity, 29_000),
+            (CliKind::Claude, 101_000),
+        ]);
+        // Gemini would refuse it too, though only Claude's refusal is on screen.
+        let plan = app.plan_size(CliKind::Claude);
+        assert_eq!(plan.seat, Some((CliKind::Antigravity, 29_000)));
+        assert!(plan.smallest);
+        assert_eq!(
+            plan.code_tokens,
+            crate::cli_seats::plan::code_tokens(CliKind::Antigravity, (600_000, 0))
+        );
+        // A seat the code fits is never named.
+        app.code_size = (60_000, 0);
+        let plan = app.plan_size(CliKind::Claude);
+        assert_eq!(plan.seat, Some((CliKind::Claude, 101_000)));
+        assert!(!plan.smallest);
+        // A seat that refused counts, whatever the estimate says.
+        app.seat_problems = vec![(
+            Kind::Members,
+            crate::engine::SeatProblem {
+                leader_capacity_writers: None,
+                during_run: false,
+                out_of_credits: false,
+                proof: false,
+                seat: "member:neon".into(),
+                who: "neon".into(),
+                kind: CliKind::Antigravity,
+                outcome: CliOutcome::TooBig,
+                detail: "too big".into(),
+                candidate: None,
+                openrouter_model: String::new(),
+            },
+        )];
+        assert_eq!(
+            app.plan_size(CliKind::Claude).seat,
+            Some((CliKind::Antigravity, 29_000))
+        );
+        // Unless that writer has left the run.
+        app.engine(Ev::RunRooms(vec![(CliKind::Claude, 101_000)]));
+        app.code_size = (600_000, 0);
+        let plan = app.plan_size(CliKind::Claude);
+        assert_eq!(plan.seat, Some((CliKind::Claude, 101_000)));
+        assert_eq!(plan.rooms, [(CliKind::Claude, 101_000)]);
     }
 
     #[test]

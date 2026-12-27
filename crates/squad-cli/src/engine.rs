@@ -390,6 +390,8 @@ pub enum Ev {
     PlanRooms(Vec<(cli_seats::CliKind, u64)>),
     /// Whether leaving out the tests brings every refused writer under its limits.
     LeaveTestsOut(bool),
+    /// Sent with a too-big refusal: the rooms of the writers still in the run.
+    RunRooms(Vec<(cli_seats::CliKind, u64)>),
     /// The price check is waiting for a seat another Squad run holds; None when it has it.
     SeatBusy(Option<cli_seats::CliKind>),
     Seats(cli_seats::plan::SeatQuote),
@@ -2106,6 +2108,7 @@ impl Shared {
         if !too_big.is_empty() {
             let fits = self.leaving_tests_out_fits(&system, &user, &too_big);
             let _ = self.tx.send(Ev::LeaveTestsOut(fits));
+            self.send_run_rooms();
             return Err(QuoteErr::Seat(too_big));
         }
         // Validate every routed seat before catalogue/window errors can hide one.

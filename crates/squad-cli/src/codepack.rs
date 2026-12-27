@@ -1074,7 +1074,7 @@ fn glob(pattern: &str, text: &str) -> bool {
     go(pattern.as_bytes(), text.as_bytes())
 }
 
-fn under_only(path: &str, only: &[String]) -> bool {
+pub fn under_only(path: &str, only: &[String]) -> bool {
     only.is_empty()
         || only.iter().any(|o| {
             let o = o.trim().trim_start_matches("./").trim_end_matches('/');
@@ -1731,10 +1731,19 @@ pub fn readable_files(root: &Path) -> Vec<(String, u64)> {
         .collect()
 }
 
-/// Type-ahead inside a repo: the folders and files that continue what was typed, out of
-/// [`readable_files`]. Folders come first; each group has the most code first.
-pub fn suggest_paths(files: &[(String, u64)], input: &str) -> Vec<(String, u64)> {
-    let input = input.trim_start_matches("./");
+/// What [`suggest_paths`] found.
+#[derive(Debug, Default)]
+pub struct Suggestions {
+    pub paths: Vec<(String, u64)>,
+    /// How many of `paths`, from the front, continue what was typed.
+    pub continuing: usize,
+}
+
+/// Type-ahead inside a repo, out of [`readable_files`], without case. First what continues the
+/// typed text (folders, then files), then anything with that text elsewhere in its path: folders
+/// whose own name has it, files, other folders. Each group has the most code first.
+pub fn suggest_paths(files: &[(String, u64)], input: &str) -> Suggestions {
+    let input = input.trim_start_matches("./").trim_end();
     let (dir, prefix) = match input.rfind('/') {
         Some(i) => (&input[..=i], &input[i + 1..]),
         None => ("", input),
@@ -1752,7 +1761,53 @@ pub fn suggest_paths(files: &[(String, u64)], input: &str) -> Vec<(String, u64)>
     }
     let mut found: Vec<_> = sizes.into_iter().collect();
     found.sort_by_key(|(name, bytes)| (!name.ends_with('/'), std::cmp::Reverse(*bytes)));
+    let continuing = found.len();
+    if !input.is_empty() {
+        let typed: std::collections::HashSet<String> = found.iter().map(|f| f.0.clone()).collect();
+        found.extend(paths_containing(files, &input.to_lowercase(), &typed));
+    }
+    Suggestions {
+        paths: found,
+        continuing,
+    }
+}
+
+/// Folders and files with `needle` anywhere in their path, but not the needle itself.
+fn paths_containing(
+    files: &[(String, u64)],
+    needle: &str,
+    skip: &std::collections::HashSet<String>,
+) -> Vec<(String, u64)> {
+    let mut sizes = std::collections::BTreeMap::<&str, u64>::new();
+    for (path, bytes) in files {
+        for (end, _) in path.match_indices('/') {
+            *sizes.entry(&path[..=end]).or_default() += bytes;
+        }
+        *sizes.entry(path).or_default() += bytes;
+    }
+    let mut found: Vec<(u8, u64, &str)> = sizes
+        .into_iter()
+        .filter(|(path, _)| !skip.contains(*path))
+        .filter_map(|(path, bytes)| {
+            let low = path.to_lowercase();
+            let at = low.rfind(needle)?;
+            if low == needle {
+                return None;
+            }
+            let group = match low.strip_suffix('/') {
+                None => 1,
+                // The match reaches into the folder's own name, not only its parents'.
+                Some(folder) if at + needle.len() > folder.rfind('/').map_or(0, |i| i + 1) => 0,
+                Some(_) => 2,
+            };
+            Some((group, bytes, path))
+        })
+        .collect();
+    found.sort_by_key(|(group, bytes, _)| (*group, std::cmp::Reverse(*bytes)));
     found
+        .into_iter()
+        .map(|(_, bytes, path)| (path.to_owned(), bytes))
+        .collect()
 }
 
 /// `~` and `~/x` to the home folder.
@@ -2186,12 +2241,53 @@ mod tests {
             std::fs::write(root.join(path), text).unwrap();
         }
         let files = readable_files(root);
-        let names: Vec<_> = suggest_paths(&files, "")
-            .into_iter()
-            .map(|(name, _)| name)
-            .collect();
-        assert_eq!(names, ["big/", "small/", "main.rs"]);
-        assert_eq!(suggest_paths(&files, "big/"), [("big/b.rs".to_owned(), 45)]);
+        let names = |input: &str| -> Vec<String> {
+            let found = suggest_paths(&files, input);
+            found.paths.into_iter().map(|(name, _)| name).collect()
+        };
+        assert_eq!(names(""), ["big/", "small/", "main.rs"]);
+        assert_eq!(
+            suggest_paths(&files, "big/").paths,
+            [("big/b.rs".to_owned(), 45)]
+        );
+    }
+
+    #[test]
+    fn path_suggestions_match_the_middle_of_a_path_too() {
+        let files: Vec<(String, u64)> = [
+            ("crates/cli/src/web/static/app.js", 40),
+            ("crates/cli/src/web/mod.rs", 10),
+            ("crates/cli/src/webby.rs", 30),
+            ("docs/Web.md", 90),
+            ("webroot/x.rs", 1),
+        ]
+        .map(|(path, bytes)| (path.to_owned(), bytes))
+        .into();
+        let found = suggest_paths(&files, "WEB");
+        assert_eq!(found.continuing, 1);
+        let names: Vec<&str> = found.paths.iter().map(|p| p.0.as_str()).collect();
+        assert_eq!(
+            names,
+            [
+                // Continues what was typed, then folders by their own name, files, the rest.
+                "webroot/",
+                "crates/cli/src/web/",
+                "docs/Web.md",
+                "crates/cli/src/web/static/app.js",
+                "crates/cli/src/webby.rs",
+                "crates/cli/src/web/mod.rs",
+                "webroot/x.rs",
+                "crates/cli/src/web/static/",
+            ]
+        );
+        let found = suggest_paths(&files, "cli/src/web");
+        assert_eq!(found.continuing, 0);
+        assert_eq!(
+            found.paths[0],
+            ("crates/cli/src/web/".to_owned(), 50),
+            "{found:?}"
+        );
+        assert!(suggest_paths(&files, "nothing").paths.is_empty());
     }
 
     #[test]

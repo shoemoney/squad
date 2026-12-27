@@ -586,6 +586,7 @@ expand the shipped record. Other kinds retain their own record requirements.
 - Arrow keys select; Enter acts; Esc returns without sending anything.
 - Binary paths offer filesystem type-ahead; Tab completes and Enter confirms through the trust checks.
 - Oversized code prompts offer priced OpenRouter, leaving out tests, limiting folders/files with type-ahead, and Back.
+- The folders box matches anywhere in a path, ↑/↓ and Enter pick a match, and it says about how many tokens the typed paths are and whether every plan seat takes them.
 - OpenRouter choices always open a new price before approval in the terminal and local web front end, including with YOLO. This includes Gemini attacks, combine and ruling, and CLI failure fallback policies.
 - Leave this seat out appears only for members before writers start.
 - API billing offers plan sign-in instructions, priced OpenRouter, and Back.
