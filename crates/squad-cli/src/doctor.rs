@@ -870,6 +870,8 @@ pub async fn run_with_proof(
 #[cfg(test)]
 mod seat_tests {
     use super::*;
+    // These seats run only on Linux, so their rosters are tested there.
+    #[cfg(target_os = "linux")]
     fn seated(seats: &[(&str, crate::cli_seats::CliKind)]) -> Config {
         let env = BTreeMap::from([
             ("HOME".into(), "/nonexistent".into()),
@@ -883,6 +885,7 @@ mod seat_tests {
         cfg.seats = seats.iter().map(|(s, k)| ((*s).into(), *k)).collect();
         cfg
     }
+    #[cfg(target_os = "linux")]
     #[test]
     fn next_line_points_to_the_plans_when_seats_are_ready() {
         use crate::cli_seats::CliKind;
@@ -904,6 +907,7 @@ mod seat_tests {
         cfg.seats.clear();
         assert_eq!(plans_ready_action(&cfg), None);
     }
+    #[cfg(target_os = "linux")]
     #[test]
     fn a_roster_wholly_on_plans_is_not_called_mixed() {
         use crate::cli_seats::CliKind;
@@ -923,6 +927,7 @@ mod seat_tests {
             "start Squad to price the mixed roster"
         );
     }
+    #[cfg(target_os = "linux")]
     #[test]
     fn next_line_does_not_promise_zero_when_openrouter_may_take_over() {
         use crate::cli_seats::{CliKind, FailurePolicy};
@@ -947,6 +952,7 @@ mod seat_tests {
             );
         }
     }
+    #[cfg(target_os = "linux")]
     #[test]
     fn a_gemini_seat_outside_the_roster_does_not_make_it_mixed() {
         use crate::cli_seats::CliKind;
@@ -1027,6 +1033,7 @@ mod seat_tests {
             assert!(text.contains(next), "{text}");
         }
     }
+    #[cfg(target_os = "linux")]
     #[tokio::test]
     async fn stage_lines_follow_a_leader_on_a_plan() {
         let t = tempfile::tempdir().unwrap();
