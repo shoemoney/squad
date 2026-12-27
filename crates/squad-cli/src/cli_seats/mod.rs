@@ -143,11 +143,13 @@ pub fn writer_only(kind: CliKind) -> bool {
 pub fn review_stages(settings: &CliSettings, seat: &str, kind: CliKind) -> Option<String> {
     let label = || effort_label(settings, Mode::Review, seat, kind);
     if seat == LEADER {
-        Some(if writer_only(kind) || kind == CliKind::Antigravity || settings.member_only(kind) {
-            "no CLI stage (combine and ruling use OpenRouter)".into()
-        } else {
-            format!("{} (combine and ruling)", label())
-        })
+        Some(
+            if writer_only(kind) || kind == CliKind::Antigravity || settings.member_only(kind) {
+                "no CLI stage (combine and ruling use OpenRouter)".into()
+            } else {
+                format!("{} (combine and ruling)", label())
+            },
+        )
     } else if !seat.starts_with("member:") {
         None
     } else if writer_only(kind) {
