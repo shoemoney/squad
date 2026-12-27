@@ -1228,7 +1228,6 @@ async fn a_moved_attacker_uses_only_its_own_model() {
             full_prd("Synthetic", 60_000)
         ),
     );
-    write("review-answer", "# Rulings\nnone".into());
     server.behave("vendor/own", Reply::Status(500), 0, None);
     let mut a = args();
     a["blow_it_up"] = json!(true);
@@ -1253,7 +1252,12 @@ async fn a_ruling_returns_to_the_plan_seat_after_an_oversize_combine() {
         0,
         None,
     );
-    std::fs::write(t.path().join("claude/review-answer"), "# Rulings\nnone").unwrap();
+    // A finding that survives the quote check, so the ruling is really sent.
+    std::fs::write(
+        t.path().join("claude/review-answer"),
+        "### D1. Thin\n- Type: EXPAND\n- Section: 1\n- Quote: \"Synthetic section 1 body.\"\n- Problem: thin\n- Fix: more\n",
+    )
+    .unwrap();
     let mut a = args();
     a["blow_it_up"] = json!(true);
     a["allow_openrouter_fallback"] = json!(true);
@@ -1261,6 +1265,7 @@ async fn a_ruling_returns_to_the_plan_seat_after_an_oversize_combine() {
     let run = run.unwrap();
     terminal(&run).await;
     let status = b.run_status(&run.id).unwrap();
+    assert_eq!(status["status"], "completed", "{status}");
     // Only the combine was paid: the attacks and the ruling ran on the plan.
     assert_eq!(server.chat_requests("vendor/own"), 1, "{status}");
 }
