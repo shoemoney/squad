@@ -2077,7 +2077,7 @@ mod seat_tests {
         std::fs::create_dir_all(&login).unwrap();
         crate::config::write_private(
             &login.join("antigravity-oauth-token-unified"),
-            r#"{"token":{"access_token":"synthetic-agy-private-token"}}"#,
+            r#"{"token":{"access_token":"syntheticagyprivatetoken"}}"#,
         )
         .unwrap();
         let bin = fakecli::write(&t.path().join("fixture"), "agy-ok");

@@ -128,6 +128,17 @@ pub struct SeatSize {
     pub est_tokens: u64,
     pub limit_tokens: u64,
 }
+/// Sort key for refusals shown one at a time: too big before anything else, smallest room first.
+pub fn smallest_first(p: &SeatProblem, rooms: &[(CliKind, u64)]) -> (bool, u64) {
+    let room = rooms
+        .iter()
+        .find(|r| r.0 == p.kind)
+        .map_or(u64::MAX, |r| r.1);
+    match p.outcome {
+        CliOutcome::TooBig => (false, room),
+        _ => (true, 0),
+    }
+}
 /// The longest a too-big refusal waits to learn what else is wrong with the other seats.
 const OTHER_SEATS_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 impl SeatSize {
@@ -174,6 +185,36 @@ pub struct SeatProblem {
     pub openrouter_model: String,
 }
 impl SeatProblem {
+    /// Who has the problem and what it is, for a heading.
+    pub fn headline(&self) -> String {
+        if self.proof && self.outcome != CliOutcome::Cancelled {
+            return format!(
+                "Proof for {} on {} did not pass",
+                self.who,
+                self.kind.bin_name()
+            );
+        }
+        if self.outcome == CliOutcome::TooBig {
+            let mut who = self.who.chars();
+            let first = who.next().map(|c| c.to_uppercase().to_string());
+            return format!(
+                "{}{}: {} plan",
+                first.unwrap_or_default(),
+                who.as_str(),
+                self.kind.seat_name()
+            );
+        }
+        format!(
+            "{} on {}: {}",
+            self.who,
+            self.kind.bin_name(),
+            self.outcome.label()
+        )
+    }
+    /// Refused only because the code is over the plan's room.
+    pub fn code_too_big(&self) -> bool {
+        self.outcome == CliOutcome::TooBig && self.detail.starts_with("The code is about ")
+    }
     pub fn capacity_options(writers: usize) -> Vec<String> {
         Self::capacity_choices(writers)
             .into_iter()
@@ -808,7 +849,7 @@ impl Shared {
         model: &str,
         kind: CliKind,
         size: &SeatSize,
-        chars: usize,
+        (system, user): (&str, &str),
         // False for a call that carries no code pack, whatever an earlier run left loaded.
         packed: bool,
     ) -> SeatProblem {
@@ -817,6 +858,7 @@ impl Shared {
         } else {
             MEMBER_FIT_OUTPUT_TOKENS
         };
+        let chars = system.chars().count() + user.chars().count();
         let paid_fits = self.catalog().await.ok().is_none_or(|catalog| {
             catalog.priced(model).ok().is_none_or(|info| {
                 if packed && self.ctx().is_some() {
@@ -827,11 +869,7 @@ impl Shared {
                 }
             })
         });
-        let counted = if kind == CliKind::Antigravity {
-            "prompt tokens; answer not counted"
-        } else {
-            "tokens including answer"
-        };
+        let words = self.size_words(kind, size, system, user, packed);
         if let Some(sizes) = &self.seats.read().unwrap().settings.refused_sizes {
             sizes
                 .lock()
@@ -843,21 +881,21 @@ impl Shared {
             if paid_fits { model } else { "" },
             kind,
             CliOutcome::TooBig,
-            format!("CLI prompt: {}", size.facts(counted)),
+            words,
         )
     }
     pub(super) fn send_plan_rooms(&self) {
         let state = self.seats.read().unwrap();
-        let rooms = cli_seats::plan::writer_rooms(
-            &state.router.seats,
-            &state.settings,
-            self.cfg.members.iter().map(|m| m.nick.as_str()),
-        );
-        let _ = self.tx.send(Ev::PlanRooms(rooms));
+        let rooms = |mode| {
+            let nicks = self.cfg.members.iter().map(|m| m.nick.as_str());
+            cli_seats::plan::mode_rooms(&state.router.seats, &state.settings, nicks, mode)
+        };
+        let _ = self.tx.send(Ev::PlanRooms(rooms(Mode::Review)));
+        let _ = self.tx.send(Ev::FeatureRooms(rooms(Mode::Feature)));
     }
-    /// [`Self::send_plan_rooms`] without the writers left out or moved off their seat, each
-    /// room taking off what this refused request really carries, not a typical one.
-    pub(super) fn send_run_rooms(&self, system: &str, user: &str) {
+    /// The rooms of the writers still in the run, each taking off what this request and the
+    /// loaded pack really carry.
+    fn run_rooms(&self, system: &str, user: &str) -> Vec<(CliKind, u64)> {
         let nicks: Vec<&str> = self
             .cfg
             .members
@@ -868,7 +906,12 @@ impl Shared {
             .collect();
         let mut rooms = {
             let state = self.seats.read().unwrap();
-            cli_seats::plan::writer_rooms(&state.router.seats, &state.settings, nicks.into_iter())
+            cli_seats::plan::writer_rooms(
+                &state.router.seats,
+                &state.settings,
+                nicks.into_iter(),
+                |kind| cli_seats::plan::besides(kind, system, user),
+            )
         };
         if let Some(ctx) = self.ctx() {
             for (kind, room) in &mut rooms {
@@ -878,7 +921,49 @@ impl Shared {
             }
             rooms.sort_by_key(|(_, room)| *room);
         }
-        let _ = self.tx.send(Ev::RunRooms(rooms));
+        rooms
+    }
+    /// [`Self::send_plan_rooms`] for a refused request: the writers left out or moved off
+    /// their seat are gone.
+    pub(super) fn send_run_rooms(&self, system: &str, user: &str) {
+        let _ = self.tx.send(Ev::RunRooms(self.run_rooms(system, user)));
+    }
+    /// Why a seat cannot take a prompt. A writer's code over the token limit is said as the
+    /// folders box says it; anything else keeps the exact facts: a merge or an attack also
+    /// carries the drafts, which choosing less code does not shrink.
+    pub(super) fn size_words(
+        &self,
+        kind: CliKind,
+        size: &SeatSize,
+        system: &str,
+        user: &str,
+        packed: bool,
+    ) -> String {
+        let ctx = self
+            .ctx()
+            .filter(|_| packed && size.est_tokens > size.limit_tokens)
+            .filter(|ctx| user == self.member_user(&ctx.idea));
+        let Some(ctx) = ctx else {
+            let counted = if kind == CliKind::Antigravity {
+                "prompt tokens; answer not counted"
+            } else {
+                "tokens including answer"
+            };
+            return format!("CLI prompt: {}", size.facts(counted));
+        };
+        let text = ctx.pack.text_size();
+        let own = cli_seats::plan::code_tokens(kind, text);
+        let room = size.room(kind, own, ctx.text.len());
+        // The size the folders box shows, unless this seat counts the code higher and that
+        // figure would look as if it fitted.
+        let shown = crate::codeui::plan_tokens(&self.run_rooms(system, user), text)
+            .filter(|shown| {
+                crate::codepack::fmt_tokens(*shown) != crate::codepack::fmt_tokens(room)
+            })
+            .filter(|shown| *shown > room)
+            .unwrap_or(own);
+        let (shown, room) = crate::codepack::fmt_over(shown, room);
+        format!("The code is about {shown} tokens. This plan takes about {room} per run.")
     }
     /// Over the seat's byte or token limit, or a size its provider already refused.
     fn over_limit(&self, seat: &str, size: &SeatSize) -> bool {
@@ -912,8 +997,8 @@ impl Shared {
             let size = self.seat_size(kind, system, user, openrouter::MAX_OUTPUT_TOKENS);
             if self.over_limit(&seat, &size) {
                 let model = self.swapped(&member.model);
-                let chars = system.chars().count() + user.chars().count();
-                problems.push(self.too_big(&seat, &model, kind, &size, chars, true).await);
+                let asked = (system, user);
+                problems.push(self.too_big(&seat, &model, kind, &size, asked, true).await);
             }
         }
         problems
@@ -1269,7 +1354,9 @@ impl Shared {
         // Size needs no seat, so it is refused before any wait for one.
         let size = self.seat_size_for(kind, system, user, cap, attack.as_deref(), packed);
         if sized && self.over_limit(seat, &size) {
-            let p = self.too_big(seat, model, kind, &size, chars, packed).await;
+            let p = self
+                .too_big(seat, model, kind, &size, (system, user), packed)
+                .await;
             return Err(QuoteErr::Seat(vec![p]));
         }
         #[cfg(not(test))]

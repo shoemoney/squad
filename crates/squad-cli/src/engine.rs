@@ -21,7 +21,9 @@ use rand::seq::SliceRandom;
 pub(crate) use seats::assert_recovery_label_action;
 #[cfg(all(test, unix))]
 pub(crate) use seats::support as cli_test_support;
-pub use seats::{RecoveryAction, RecoveryOption, RecoveryResolution, SeatProblem, SeatSize};
+pub use seats::{
+    RecoveryAction, RecoveryOption, RecoveryResolution, SeatProblem, SeatSize, smallest_first,
+};
 use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
@@ -388,6 +390,8 @@ pub enum Ev {
     PricingCancelled(Kind),
     /// The seats changed: what each writer's plan now takes, smallest first.
     PlanRooms(Vec<(cli_seats::CliKind, u64)>),
+    /// The same for Plan a New Feature, whose words take other room than a review's.
+    FeatureRooms(Vec<(cli_seats::CliKind, u64)>),
     /// Whether leaving out the tests brings every refused writer under its limits.
     LeaveTestsOut(bool),
     /// Sent with a too-big refusal: the rooms of the writers still in the run.
@@ -2395,11 +2399,13 @@ impl Shared {
         .await;
         let total = quote.base_total();
         self.plan_repair_note();
-        self.send_notes(self.cache_notes(
-            &readers,
-            quote.lines.iter().map(|l| l.micros).sum(),
-            chars,
-        ));
+        let mut notes =
+            self.cache_notes(&readers, quote.lines.iter().map(|l| l.micros).sum(), chars);
+        notes.extend(
+            self.ctx()
+                .and_then(|ctx| ctx.pack.not_read(&ctx.job.opts.only)),
+        );
+        self.send_notes(notes);
         Ok((
             quote,
             skipped,
@@ -2800,8 +2806,14 @@ impl Shared {
                 let result = Err(CallError {
                     cli: Some(cli_seats::health::CliOutcome::TooBig),
                     message: format!(
-                        "CLI prompt: {}. Nothing was sent. Next: use priced OpenRouter or Back.",
-                        size.facts("tokens including answer")
+                        "{} Nothing was sent. Next: use priced OpenRouter or Back.",
+                        self.size_words(
+                            call.kind,
+                            &size,
+                            system.as_deref().unwrap_or_default(),
+                            &user,
+                            plan.prefix.is_some(),
+                        )
                     ),
                     sent: Sent::No,
                     usage: None,

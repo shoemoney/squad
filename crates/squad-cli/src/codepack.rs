@@ -156,6 +156,35 @@ impl Pack {
             .filter(|s| s.why.starts_with(SIZE_LIMIT_WHY) && classify(&s.path) == Class::Test)
             .count()
     }
+    /// One line about the files a person would expect in the pack that are not: chosen by name,
+    /// or code that looks like it holds a secret.
+    pub fn not_read(&self, only: &[String]) -> Option<String> {
+        const NAMED: usize = 3;
+        let chosen = |path: &str| {
+            only.iter()
+                .any(|o| o.trim().trim_start_matches("./") == path)
+        };
+        let missed: Vec<String> = self
+            .skipped
+            .iter()
+            .filter(|s| {
+                chosen(&s.path)
+                    || (s.why.starts_with("possible secret")
+                        && is_code(&s.path)
+                        && under_only(&s.path, only))
+            })
+            .map(|s| {
+                let why = s.why.replacen(" (", ": ", 1);
+                format!("{} ({})", s.path, why.trim_end_matches(')'))
+            })
+            .collect();
+        let more = match missed.len().saturating_sub(NAMED) {
+            0 => String::new(),
+            n => format!(", and {n} more"),
+        };
+        let named = missed[..missed.len().min(NAMED)].join(", ");
+        (!missed.is_empty()).then(|| format!("Not read: {named}{more}."))
+    }
     /// The pack's code without line numbers, normalised like the PRD text is for a quote check.
     pub fn checked(&self) -> &str {
         self.checked.get_or_init(|| {
@@ -397,6 +426,14 @@ pub fn fmt_tokens(tokens: u64) -> String {
         format!("{:.1}k", tokens as f64 / 1_000.0)
     } else {
         format!("{:.2}M", tokens as f64 / 1_000_000.0)
+    }
+}
+
+/// A size and the smaller limit it is over, exact when rounding would make them look the same.
+pub fn fmt_over(size: u64, limit: u64) -> (String, String) {
+    match (fmt_tokens(size), fmt_tokens(limit)) {
+        (a, b) if a == b => (size.to_string(), limit.to_string()),
+        rounded => rounded,
     }
 }
 
@@ -2545,6 +2582,25 @@ mod tests {
     }
 
     #[test]
+    fn a_secret_named_file_outside_the_choice_is_not_reported() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "src/ok.rs", "fn ok() {}\n");
+        write(r, "ops/.env.sh", "echo hello\n");
+        let said = |only: &[&str]| {
+            let only: Vec<String> = only.iter().map(|o| (*o).to_owned()).collect();
+            let options = PackOptions {
+                include_tests: true,
+                only: only.clone(),
+            };
+            build(r, &options).unwrap().not_read(&only)
+        };
+        assert_eq!(said(&["src/"]), None);
+        let all = "Not read: ops/.env.sh (possible secret: file name).";
+        assert_eq!(said(&[]).as_deref(), Some(all));
+    }
+
+    #[test]
     fn a_private_key_block_or_a_token_inside_source_skips_the_whole_file_and_never_prints_it() {
         let dir = tempfile::tempdir().unwrap();
         let r = dir.path();
@@ -2588,8 +2644,22 @@ mod tests {
         ] {
             assert_eq!(why(&pack, name), format!("possible secret ({kind})"));
         }
+        // Code that is not read is named once, whatever was chosen; other files only when chosen.
+        let line = pack.not_read(&[]).unwrap();
+        assert!(
+            line.starts_with("Not read: aws.rs (possible secret: AWS access key), "),
+            "{line}"
+        );
+        assert!(line.ends_with(", and 2 more."), "{line}");
+        assert!(!line.contains("notes.txt"), "{line}");
+        let line = pack.not_read(&["./notes.txt".to_owned()]).unwrap();
+        assert!(
+            line.starts_with("Not read: notes.txt (possible secret: "),
+            "{line}"
+        );
+        assert!(!line.contains("aws.rs"), "not in the choice: {line}");
         // The report and the pack never hold a secret.
-        let all = format!("{}{}", pack.text, pack.skipped_report());
+        let all = format!("{}{}{line}", pack.text, pack.skipped_report());
         for secret in [
             "IOSFODNN7EXAMPLE",
             "0123456789abcdef",
@@ -2607,16 +2677,71 @@ mod tests {
         );
     }
 
+    /// A review of this repository must be able to read all of its own code. A made-up value that
+    /// looks real drops the whole file: write it as letters only, or join it from two pieces.
+    #[test]
+    fn no_tracked_code_file_here_is_left_out_as_a_possible_secret() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let folders = ["crates/", "scripts/", "tests/"];
+        // Not there in a packaged crate.
+        if !folders.iter().all(|f| root.join(f).is_dir()) {
+            return;
+        }
+        let Some(files) = list_with_git(&root) else {
+            return;
+        };
+        let mut flagged = Vec::new();
+        for path in files {
+            if !is_code(&path) || !folders.iter().any(|f| path.starts_with(f)) {
+                continue;
+            }
+            if path_reason(&path).is_some_and(|why| why.starts_with("possible secret")) {
+                flagged.push(format!("{path}: file name"));
+                continue;
+            }
+            let Ok(text) = std::fs::read_to_string(root.join(&path)) else {
+                continue;
+            };
+            let Some(whole) = secret_in(&text) else {
+                continue;
+            };
+            let before = flagged.len();
+            for (i, line) in text.lines().enumerate() {
+                if let Some(kind) = secret_in(line) {
+                    flagged.push(format!("{path}:{}: {kind}", i + 1));
+                }
+            }
+            if flagged.len() == before {
+                flagged.push(format!("{path}: {whole}"));
+            }
+        }
+        assert!(flagged.is_empty(), "{}", flagged.join("\n"));
+    }
+
     #[test]
     fn more_credential_shapes_are_caught_and_their_controls_are_not() {
-        let jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dBjftJeZ4CVPmB92K27uhbUJU1p1r";
+        // Joined, so that a review of this file still reads it.
+        let jwt = concat!(
+            "eyJhbGciOiJIUzI1NiJ9.",
+            "eyJzdWIiOiIxMjM0NTY3ODkwIn0.",
+            "dBjftJeZ4CVPmB92K27uhbUJU1p1r"
+        );
         for (text, kind) in [
-            ("key = \"sk_live_0123456789abcdefABCD\"", "Stripe key"),
-            ("rk_live_0123456789abcdefABCD", "Stripe key"),
-            ("npm_0123456789abcdefghijklmnopqrstuvwxyz", "npm token"),
+            (
+                concat!("key = \"sk_", "live_0123456789abcdefABCD\""),
+                "Stripe key",
+            ),
+            (concat!("rk_", "live_0123456789abcdefABCD"), "Stripe key"),
+            (
+                concat!("npm_", "0123456789abcdefghijklmnopqrstuvwxyz"),
+                "npm token",
+            ),
             (jwt, "JWT"),
             (
-                "url = \"postgres://admin:hunter2pw@db.example.com/app\"",
+                concat!(
+                    "url = \"postgres://admin:",
+                    "hunter2pw@db.example.com/app\""
+                ),
                 "credentials in a URL",
             ),
             (

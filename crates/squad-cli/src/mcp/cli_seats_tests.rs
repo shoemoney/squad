@@ -1498,7 +1498,7 @@ async fn antigravity_attacks_over_mcp_unless_the_prd_is_too_large() {
         std::fs::create_dir_all(&login).unwrap();
         config::write_private(
             &login.join("antigravity-oauth-token-unified"),
-            r#"{"token":{"access_token":"synthetic-agy-mcp-token"}}"#,
+            r#"{"token":{"access_token":"syntheticagymcptoken"}}"#,
         )
         .unwrap();
         std::fs::write(dir.join("answer"), full_prd("Agy", 2600)).unwrap();
@@ -2096,6 +2096,30 @@ async fn a_suggested_folder_of_short_lines_is_measured_as_it_will_be_packed() {
     let data = e.data.unwrap();
     assert_eq!(data["suggestedFocus"], json!(["ok/"]), "{data}");
     suggestion_fits(&b, &data).await;
+}
+
+#[tokio::test]
+async fn a_chosen_file_that_is_not_read_is_named_in_the_quote() {
+    let (t, _server, b) = fixture("ok", true).await;
+    source_file(t.path(), "src/ok.rs", "fn fine() {}\n", 1);
+    // Put together here, or this file would be left out of a review of Squad itself.
+    let line = format!("// https://user:{}@host\n", "hunter22");
+    source_file(t.path(), "src/key.rs", &line, 1);
+    let mut args = code_args(Tool::CodeReview);
+    args["focus"] = json!(["src/ok.rs", "src/key.rs"]);
+    let quote = b
+        .quote(crate::mcp::types::QuoteArgs {
+            tool: Tool::CodeReview.name().into(),
+            args,
+        })
+        .await
+        .unwrap();
+    assert!(
+        quote["notes"].as_array().unwrap().contains(&json!(
+            "Not read: src/key.rs (possible secret: credentials in a URL)."
+        )),
+        "{quote}"
+    );
 }
 
 #[tokio::test]

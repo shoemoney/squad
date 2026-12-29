@@ -4010,7 +4010,7 @@ else:
         std::fs::create_dir_all(&login).unwrap();
         crate::config::write_private(
             &login.join("oauth_creds.json"),
-            r#"{"access_token":"gemini-access-0123456789abcdef","refresh_token":"gemini-refresh-fedcba9876543210","expiry_date":1}"#,
+            r#"{"access_token":"geminiaccesstokenvalue","refresh_token":"geminirefreshtokenvalue","expiry_date":1}"#,
         )
         .unwrap();
         crate::config::write_private(&login.join("google_accounts.json"), "{}").unwrap();
@@ -4033,7 +4033,7 @@ else:
         std::fs::create_dir_all(&login).unwrap();
         crate::config::write_private(
             &login.join("antigravity-oauth-token-unified"),
-            r#"{"token":{"access_token":"synthetic-agy-private-token"}}"#,
+            r#"{"token":{"access_token":"syntheticagyprivatetoken"}}"#,
         )
         .unwrap();
         (call, settings, env)
@@ -4445,7 +4445,7 @@ else:
             let t = workspace::test_dir();
             let (c, mut s, e) = agy_fixture(t.path(), mode);
             let audit = std::sync::Arc::new(super::super::antigravity::RawAudit::new([
-                "synthetic-agy-private-token".into(),
+                "syntheticagyprivatetoken".into(),
             ]));
             s.raw_audit = Some(audit.clone());
             let result = invoke(&c, &s, &e, None).await;
@@ -4754,7 +4754,7 @@ else:
     }
     #[tokio::test]
     async fn a_login_secret_a_cli_prints_is_redacted_across_chunks_and_channels() {
-        let token = "gemini-access-0123456789abcdef";
+        let token = "geminiaccesstokenvalue";
         let t = workspace::test_dir();
         let (call, settings, env) = gemini_fixture(t.path(), "gemini-leak");
         let mut seen = String::new();
@@ -4967,7 +4967,7 @@ else:
         settings.fake_gemini_endpoints = Some(base);
         crate::config::write_private(
             &std::path::Path::new(&env["HOME"]).join(".gemini/oauth_creds.json"),
-            r#"{"access_token":"synthetic-access","expiry_date":9999999999999}"#,
+            r#"{"access_token":"syntheticaccess","expiry_date":9999999999999}"#,
         )
         .unwrap();
         let h = super::super::health::check_with(
@@ -5029,7 +5029,7 @@ else:
         settings.fake_gemini_endpoints = Some(base);
         crate::config::write_private(
             &std::path::Path::new(&env["HOME"]).join(".gemini/oauth_creds.json"),
-            r#"{"access_token":"synthetic-access","expiry_date":9999999999999}"#,
+            r#"{"access_token":"syntheticaccess","expiry_date":9999999999999}"#,
         )
         .unwrap();
         let h = super::super::health::check_with(
@@ -5063,7 +5063,7 @@ else:
         let t = workspace::test_dir();
         let (call, mut settings, env) = gemini_fixture(t.path(), "gemini-ok");
         settings.fake_gemini_endpoints = Some(base);
-        crate::config::write_private(&std::path::Path::new(&env["HOME"]).join(".gemini/oauth_creds.json"), r#"{"access_token":"synthetic-access","refresh_token":"synthetic-refresh","expiry_date":9999999999999}"#).unwrap();
+        crate::config::write_private(&std::path::Path::new(&env["HOME"]).join(".gemini/oauth_creds.json"), r#"{"access_token":"syntheticaccess","refresh_token":"syntheticrefresh","expiry_date":9999999999999}"#).unwrap();
         let h = super::super::health::check_with(
             CliKind::Gemini,
             &call.pin,
@@ -5102,7 +5102,7 @@ else:
             let (call, mut settings, env) = gemini_fixture(t.path(), "gemini-ok");
             settings.fake_gemini_endpoints = Some(base);
             let login = std::path::Path::new(&env["HOME"]).join(".gemini/oauth_creds.json");
-            crate::config::write_private(&login, r#"{"access_token":"synthetic-access","refresh_token":"synthetic-refresh","expiry_date":9999999999999}"#).unwrap();
+            crate::config::write_private(&login, r#"{"access_token":"syntheticaccess","refresh_token":"syntheticrefresh","expiry_date":9999999999999}"#).unwrap();
             let limiter = std::sync::Arc::new(super::super::calls::Limiter::new(1));
             let key = crate::config::ApiKey::new("synthetic-key".into());
             let stop = CancellationToken::new();
